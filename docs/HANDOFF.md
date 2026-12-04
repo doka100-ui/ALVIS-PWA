@@ -4,7 +4,7 @@
 - 既存Avatar Studio / 既存アバターを変更せず、独立ページ `tools/avatar-studio-v2.html` をdevelopmentへ追加。
 - 顔は連続したBufferGeometryの一体型メッシュ。目・まぶた・唇・髪束・首・肩は独立メッシュとし、表情/まばたき/顔幅/顔長/目サイズを調整可能。
 - 軽量/標準/高精細の3段階メッシュ密度切替、正面/横顔カメラ、GLB試作書き出しを追加。ポリゴン数を画面に表示。
-- `tests/avatar-studio-v2.test.mjs` と専用GitHub Actions workflowを追加。テスト実行結果はworkflow完了後に記録する。
+- `tests/avatar-studio-v2.test.mjs` と専用GitHub Actions workflowを追加。run 47300128808 / 47300339460 はいずれもsuccess。CIは静的回帰テストであり、実ブラウザ描画/実機性能の確認ではない。
 - 現段階は形状・負荷の方向性を確認する試作。VRM Humanoid骨格、正式なVRM表情規格、実機iPad/iPhone性能、顔の参照一致は未検証。GLB出力はVRM完成版ではない。
 - 既存Avatar Studio、ALVIS本体、Service Worker/app build v377、IndexedDB/localStorage、記憶・履歴・同期・バックアップは変更なし。
 - 試作URL: https://development.alvis-pwa.pages.dev/tools/avatar-studio-v2.html
