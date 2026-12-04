@@ -17,7 +17,7 @@
 - リポジトリ: doka100-ui/ALVIS-PWA
 - 作業ブランチ: development のみ。既定ブランチは main。main/productionは変更禁止。
 - development HEADは固定値を正本にしない。開発再開・コミット前にGitHubのdevelopmentブランチ先端を必ず再取得し、古いSHAを現行と誤認しない。
-- アプリ本体ビルド: v359（公開学習Worker結果の取得UI・安全なpending学習メモ取り込みを追加。Service Worker cache v359）
+- アプリ本体ビルド: v360（公開学習Worker結果の取得UI、承認済み公開学習メモのDrive手動保存を追加。Service Worker cache v360）
 - 自律成長システムはPhase 1部分実装。安全な自動コード修正ランナー、CI必須ゲート、rollback自動化、外部スケジューラー接続は未実装。
 - 実機iPad/iPhone Safari検証・公開環境での最新デプロイ確認は、確認済みと記録されない限り未実施扱いにする。
 
@@ -28,7 +28,7 @@
 - Phase A: 既存独自同期Worker、AES-GCM保管庫、暗号化バックアップをDrive連携から分離する設計を完了。
 - Phase B1: `assets/alvis-drive-client.mjs` とmock fetch testsを追加。Google Driveのdrive.file scopeでフォルダ作成/一覧/新規テキスト保存/取得/明示ID削除。multipart uploadはCRLF修正済み。専用CI run 47264602372 success。
 - Phase B2: 統合版クラウド同期ページにGoogle OAuth接続UIを追加。GISは明示操作で読み込み、短命access tokenだけをメモリ内利用。Client Secret/refresh tokenは扱わない。ロック/pagehide時にtoken破棄し、OAuth chooserのtimeout/遅延callbackも処理。Google Cloud Client IDと実アカウント接続は未確認。
-- Phase C: Drive接続中かつALVISログイン中にユーザーが押した場合のみ、既存 `ALVIS_ENCRYPTED_V1` を復号せず日時付き新規JSONファイルとしてDriveへ保存。自動アップロード/上書き/自動復元なし。Driveからの一覧/ダウンロード/復元UIは未実装。
+- Phase C: Drive接続中かつALVISログイン中にユーザーが押した場合のみ、既存 `ALVIS_ENCRYPTED_V1` を復号せず日時付き新規JSONファイルとしてDriveへ保存。さらにv360で、ユーザー承認済みの公開Worker研究メモだけを、元の検証済みsourceWorkerRecordから新規JSONとしてDriveへ保存するボタンを追加。編集可能な自由記述、会話、長期記憶はエクスポートしない。自動アップロード/上書き/自動復元なし。Driveからの一覧/ダウンロード/復元UIは未実装。
 - Phase D: `workers/alvis-public-learning.js` / `workers/wrangler.toml` / `tests/alvis-public-learning.test.mjs` を追加。UTC 6時間ごとにCloudflare公式4ソースのうち1件だけ取得し、Workers AI `@cf/google/gemma-4-26b-a4b-it` で日本語要約。Llama 3.2 1Bは2026-11-20廃止のため使用しない。KVへ30日TTL・最大20件。GET /resultsのみ、固定公開URLのみ、CORSはdevelopment origin限定。成果は `privacyClass:"public"` / `reviewStatus:"pending"`。個人会話/長期記憶/復号鍵/端末データ/Google tokenは送らない。旧モデルでのWorker専用CI run 47265714962 success。2026-11-20のLlama 3.2 1B廃止を発見しGemma 4 26B A4Bへ切り替え。redirect拒否も追加。新モデル切替CI run 47266307850 success、redirect拒否CI run 47266235316 success。AI呼び出しは `max_completion_tokens:320` と `store:false` を指定し、応答の保存を要求しない。
 - v359: `assets/alvis-public-learning-client.mjs` と統合版自律成長画面のWorker URL入力・結果取得UIを追加。HTTPS workers.dev URLのみ許可し、資格情報なしのGETで公開/pending結果だけ取得。出典URLはdevelopers.cloudflare.comのみ許可し、ALVISロック/pagehide後は取り込みを中止。重複IDを除外し、既存 `data.learnings` に未承認の `external_research` メモとして保存。ユーザー承認までは会話コンテキストに入らない。
 - v358のoffline-first regression run 47265256908 success。v359のoffline-first/dashboard-image run 47266173666 success、公開学習結果クライアントのサイズ制限テストrun 47266370239 success。最新Workerの `store:false` 回帰テストrun 47266659422は確認待ち。deployment workflow run 47267529116はCloudflare API token未設定でvalidate段階にてfailure（deploy未実行）。最新のdeployment-workflow回帰テストrun 47267750130はqueuedで完了待ち。Dashboard preview browser smoke run 47266173734はCloudflare Pages deployment待ち。実機iPad/iPhone検証は未実施。
