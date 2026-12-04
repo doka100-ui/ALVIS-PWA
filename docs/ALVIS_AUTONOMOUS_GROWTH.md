@@ -16,7 +16,7 @@
 
 ## 現状確認（2026-12-04）
 
-- アプリ本体は v356。2026-12-04時点の実装HEADは本書更新時点の `development`。main/productionは変更していない。
+- アプリ本体は v357。2026-12-04時点の実装HEADは本書更新時点の `development`。main/productionは変更していない。
 - `index-integrated.html` には既に `improvements`、`autonomyTasks`、`learnings`、`autonomyIssues` があり、暗号化保管庫の既存データ構造で保持される。
 - 成長計画・課題分析・研究候補・タスク提案・振り返りに加え、任意ONのローカル監視と、別途ONが必要な自律目標の自動提案（60秒アイドル・6時間間隔・Qwen既ロード時のみ）を実装。提案は下書きに留まり、タスク登録はユーザー確認が必要。
 - v351で自律タスクの進捗サマリー（完了/振り返り/学び承認待ち/評価内訳）を追加。
@@ -34,7 +34,7 @@
 - 学習Workerの対象は公開テーマ・公開情報・公開仕様だけ。結果は出典付きのpending成果としてDriveへ保存し、次回ログイン後に検証して学習候補へ取り込む。長期記憶登録は別途ユーザー承認。
 - Google OAuthはdrive.file最小権限を基本とし、ブラウザへrefresh token/Client Secretを保存しない。完全終了中にWorkerがDriveへ直接書く場合は、継続OAuth権限とバックエンドSecret Storeが必要なため、scope/保存/失効方法を説明したうえで別途明示同意を得る。
 - 実装順は Phase A（設計）→ B（Drive接続UI・テスト用ファイル）→ C（暗号化バックアップ保存）→ D（公開学習Worker/Cron）→ E（起動時取り込み）。
-- Phase A設計とPhase B1の独立Drive APIアダプター/単体テスト/専用テストWorkflowをdevelopmentへ追加済み。OAuth UIから未接続で、Google Cloud設定、OAuth認証、refresh token取得、Cloudflare Worker/Cron/Secret登録、Drive API実通信、アプリ本体UI統合は未実施。専用Workflowの初回結果待ち。
+- Phase A設計、Phase B1の独立Drive APIアダプター/単体テスト/専用テストWorkflow、Phase B2のGoogle Drive接続UI/設定手順書をdevelopmentへ追加済み。Driveアダプター単体テストWorkflowはsuccess。OAuth Client ID/Google Cloud設定、実Google認証・Drive API通信、refresh token取得、Cloudflare Worker/Cron/Secret登録、アプリ終了中のDrive保存は未実施。
 - 無料枠・料金・Cron制限は実装時に再確認し、有料化/カード登録が必要な構成は採用しない。
 
 ## 二層アーキテクチャ
