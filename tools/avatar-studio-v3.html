@@ -119,10 +119,18 @@ function applyLocalBodyShapes(){
   attr.needsUpdate=true;mesh.geometry.computeVertexNormals();
  }
 }
+function applyTargetPreset(){
+ const target={weight:-.35,muscle:-.15,height:0,proportions:0};
+ for(const [id,value] of Object.entries(target)){applyBodyMorph(id,value);const c=bodyControls.find(x=>x.spec.id===id);if(c){c.input.value=String(value);c.out.textContent=value.toFixed(2)}}
+ const local={shoulders:-.25,bust:-.15,waist:-.45,hips:-.20,thighs:-.32,calves:-.28,arms:-.22};
+ for(const [id,value] of Object.entries(local)){localShapeValues[id]=value;const c=bodyControls.find(x=>x.spec.id===id);if(c){c.input.value=String(value);c.out.textContent=value.toFixed(2)}}
+ applyLocalBodyShapes();
+}
 function buildBodyControls(){
  const root=document.querySelector("#bodyMorphs");root.innerHTML="";bodyControls=[];
+ const preset=document.createElement("button");preset.type="button";preset.className="primary";preset.textContent="170cm・50kg 目標体型を適用";preset.addEventListener("click",applyTargetPreset);root.append(preset);
  for(const spec of BODY_SLIDERS){const wrap=document.createElement("div");wrap.className="control";const label=document.createElement("label"),title=document.createElement("span"),out=document.createElement("output");title.textContent=spec.label;out.textContent="0.00";label.append(title,out);const input=document.createElement("input");input.type="range";input.min="-1";input.max="1";input.step=".01";input.value="0";input.addEventListener("input",()=>{const value=Number(input.value);applyBodyMorph(spec.id,value);out.textContent=value.toFixed(2)});wrap.append(label,input);root.append(wrap);bodyControls.push({spec,input,out});}
- const heading=document.createElement("p");heading.className="note";heading.textContent="部位別シルエット調整（試作）";root.append(heading);
+ const heading=document.createElement("p");heading.className="note";heading.textContent="部位別シルエット調整（試作）。170cm・50kg（BMI約17.3）の細身バランスを目標にした形状プリセットです。実寸・モデル全高は未校正です。";root.append(heading);
  for(const spec of LOCAL_SHAPES){const wrap=document.createElement("div");wrap.className="control";const label=document.createElement("label"),title=document.createElement("span"),out=document.createElement("output");title.textContent=spec.label;out.textContent="0.00";label.append(title,out);const input=document.createElement("input");input.type="range";input.min="-1";input.max="1";input.step=".01";input.value="0";input.addEventListener("input",()=>{localShapeValues[spec.id]=Number(input.value);out.textContent=Number(input.value).toFixed(2);applyLocalBodyShapes()});wrap.append(label,input);root.append(wrap);bodyControls.push({spec,input,out,local:true});}
 }
 const FACE_LABELS={nose_width:"鼻幅",nose_length:"鼻の長さ",nose_height:"鼻の高さ",jaw_width:"顎幅",chin:"顎先",cheekbones:"頬骨",eye_size:"目の大きさ",eye_spacing:"目の間隔",eye_tilt:"目尻の角度",lips:"唇の厚み",mouth_width:"口幅",ear_size:"耳の大きさ",forehead:"額の高さ"};
@@ -159,7 +167,7 @@ function listMorphs(){
  }
  // Female base preset: the model's gender macro is neutral at zero; select the female shape target.
  setMorph("gender_female",1);setMorph("gender_male",0);
- buildBodyControls();for(const spec of BODY_SLIDERS)applyBodyMorph(spec.id,bodyValues[spec.id]);bodyValues.weight=-.35;const leanControl=bodyControls.find(x=>x.spec.id==="weight");if(leanControl){leanControl.input.value="-.35";leanControl.out.textContent="−0.35";}applyBodyMorph("weight",-.35);applyLocalBodyShapes();
+ buildBodyControls();applyTargetPreset();
 }
 async function loadHair(style){if(hairRoot){scene.remove(hairRoot);hairRoot=null;hairMeshes=[]}const data=await getAsset(style,ASSETS[style]);const gltf=await parseGLB(data);hairRoot=gltf.scene;hairMeshes=collectMeshes(hairRoot);scene.add(hairRoot);recolor(hairMeshes,"hair",document.querySelector("#hairColor").value)}
 async function load(){const button=document.querySelector("#load");button.disabled=true;try{if(!bodyRoot){const data=await getAsset("body",ASSETS.body);const gltf=await parseGLB(data);bodyRoot=gltf.scene;bodyMeshes=collectMeshes(bodyRoot);scene.add(bodyRoot);listMorphs();buildAccessories();}await loadHair(document.querySelector("#hair").value);recolor(bodyMeshes,"eye",document.querySelector("#eyeColor").value);status.textContent="読み込み完了。メッシュ "+bodyMeshes.length+"個 / 顔変形 "+morphControls.length+"項目。次回は端末内キャッシュから起動できます。"}catch(e){status.textContent="読み込みエラー: "+e.message+"\n通信状態を確認して再試行してください。"}finally{button.disabled=false}}
