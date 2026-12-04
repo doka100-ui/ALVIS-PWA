@@ -126,7 +126,7 @@ HTML/scriptを実行せず、外部ページ本文は非信頼データとして
 - KV `RESULTS` に30日TTLで最大20件の最新結果キーを保持。`GET /results` と `/health` のみ公開し、POST/任意URL取得は拒否。CORSはdevelopment origin限定。成果は `privacyClass:"public"` / `reviewStatus:"pending"` とし、長期記憶へ自動登録しない。
 - Workers FreeのWorkers AI無料割当は10,000 Neurons/日。超過時に有料化せず、無料枠内で失敗停止する設計。モデル料金と実使用量はCloudflare側で監視する。
 - `tests/alvis-public-learning.test.mjs` と専用GitHub Actions run 47265714962 はsuccess。モデル廃止対応/redirect拒否run 47266307850・47266235316 success。最新の `store:false` / `max_completion_tokens` 回帰テストrun 47266659422は確認待ち。
-- 手動デプロイ: `.github/workflows/deploy-alvis-public-learning.yml` は `workflow_dispatch` のみ、checkout refはdevelopment固定。API token/account IDはGitHub Actions secrets、KV namespace IDはRepository variableで受け取り、KV IDを一時Wrangler configへ反映してdeploy後に削除する。設定手順は `docs/PUBLIC_LEARNING_DEPLOY.md`。push時の自動deployはしない。
+- 配置workflow `.github/workflows/deploy-alvis-public-learning.yml` はpush時のみ、development branchかつ `workers/**` の変更時だけ実行。workflow_dispatch/pull_requestでは実行しない。checkout refはdevelopment固定、persist-credentials:false、permissions:contents:read。API token/account IDはGitHub Actions secrets、KV namespace IDはRepository variableで受け取り、`workers/prepare-wrangler.mjs` が検証して一時Wrangler configを生成し、deploy後に削除。Wrangler CLIはv4.170.0固定。設定手順は `docs/PUBLIC_LEARNING_DEPLOY.md`。
 - 未実施: Cloudflare KV namespace作成、既存Worker作成、GitHub secrets/variable設定、Workers AI bindingを含む初回deploy、Cron有効化、実CPU/Neurons計測、Worker URLを使ったALVIS結果取り込み実通信、Driveへの学習成果保存。Cloudflare認証情報はチャット/GitHubソースへ貼らない。
 - OAuth refresh tokenを使う直接Drive保存は別途明示同意後にのみ検討。初期WorkerはDriveへアクセスしない。
 
@@ -139,10 +139,10 @@ HTML/scriptを実行せず、外部ページ本文は非信頼データとして
 
 ## 今回の実装範囲・未実施
 
-- 今回は設計文書、Drive APIアダプター/単体テスト、OAuth接続UI、手動暗号化バックアップDrive保存、公開学習Worker/テスト、公開学習結果の検証クライアント/ALVIS取込UI、development固定のCloudflare Workers Builds用のBuild config生成とテストを追加した。
+- 今回は設計文書、Drive APIアダプター/単体テスト、OAuth接続UI、手動暗号化バックアップDrive保存、公開学習Worker/テスト、公開学習結果の検証クライアント/ALVIS取込UI、development限定のWorker deploy workflowと一時Wrangler config生成/テストを追加した。
 - アプリ本体v359、Service Worker cache v359。既存同期Worker、AES-GCM保管庫、記憶/履歴データ形式は変更していない。
 - Driveアダプター単体テスト run 47264602372 success。v358 offline-first regression run 47265689173 success。development preview browser smoke run 47265256914 success（統合ダッシュボードとAvatar Studio）。旧モデルでの公開学習Worker tests run 47265714962 success。redirect拒否テスト run 47266235316 success。現行Gemma 4モデル切替テスト run 47266307850 success。
 - 未実施: Google Cloudプロジェクト/Drive API/OAuth Client ID/実アカウント認証、Driveへの実バックアップ保存、Driveからの一覧/復元UI、Cloudflare KV namespace作成/ID設定、Workerデプロイ/Cron有効化、実Neurons/CPU計測、Cloudflare実Worker URLでの実データ取り込み検証、iPad/iPhone実機検証。
-- 配置方式はCloudflare Workers Builds Git連携。GitHub Actions workflow_dispatchはworkflowファイルがdefault branch mainに必要でmain変更は禁止のため使わない。試作したdeploy workflowは削除済み。`workers/prepare-wrangler.mjs` がBuild variable `ALVIS_PUBLIC_LEARNING_KV_ID` を検証して一時Wrangler configを生成。手順は `docs/PUBLIC_LEARNING_DEPLOY.md`。Cloudflare GitHub App/Worker/Buildsの実設定は未実施。
+- 初回配置はCloudflare Worker/KV作成とGitHub Actions Secrets/Repository variable設定後、`workers/**` に安全な小変更をpushして起動する。GitHub Actionsのworkflow_dispatchは使わない。Cloudflare側のWorker/KV作成、Secrets/variable設定、初回deploy、Cron有効化は未実施。
 - Cloudflare Workers FreeのWorkers AI無料割当10,000 Neurons/日。Gemma 4 26B A4Bの単価は入力9,091/百万token・出力27,273/百万tokenで、実行量はCloudflare Dashboardで確認する。Cron CPU 10ms/起動を前提にする。無料枠超過時に有料化しない。Workerは公開資料だけを扱い、Google Driveや個人データへアクセスしない。
 - OAuth refresh tokenによるアプリ終了中のDrive直接保存は未承認・未実装。継続権限の保存先/範囲/失効手順を説明したうえで別途明示同意が必要。
