@@ -494,6 +494,9 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="googleDriveTest" class="secondary" type="button" disabled>接続テスト</button>
 <button id="googleDriveDisconnect" class="secondary" type="button" disabled>この端末で切断</button>
 </div>
+<div class="row">
+<button id="googleDriveBackup" class="secondary" type="button" disabled>暗号化バックアップをDriveへ保存</button>
+</div>
 <div id="googleDriveStatus" class="status" role="status" aria-live="polite">未接続。Client ID設定後、ユーザー操作で接続できます。</div>
 <p class="small">この接続は画面を開いている間の短命アクセストークンだけを使います。トークンは保存しません。バックアップの自動アップロードや、アプリ終了中の学習保存はまだ有効ではありません。</p>
 <p class="small"><a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">Googleアカウント側でALVISのアクセス権を確認・取り消す</a></p>
@@ -5172,8 +5175,9 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   const connectButton = $("googleDriveConnect");
   const testButton = $("googleDriveTest");
   const disconnectButton = $("googleDriveDisconnect");
+  const backupButton = $("googleDriveBackup");
   const status = $("googleDriveStatus");
-  if (!clientIdInput || !prepareButton || !connectButton || !testButton || !disconnectButton || !status) return;
+  if (!clientIdInput || !prepareButton || !connectButton || !testButton || !disconnectButton || !backupButton || !status) return;
 
   const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
   const FOLDER_KEY = "ALVIS_GOOGLE_DRIVE_FOLDER_ID_V1";
@@ -5203,6 +5207,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     if (authTimeout) { clearTimeout(authTimeout); authTimeout = null; }
     testButton.disabled = true;
     disconnectButton.disabled = true;
+    backupButton.disabled = true;
     setStatus(message);
   }
 
@@ -5292,7 +5297,8 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
             if (!folderId) throw new Error("ALVISフォルダIDを取得できませんでした");
             testButton.disabled = false;
             disconnectButton.disabled = false;
-            setStatus("接続済み。ALVISフォルダを確認しました。自動同期・自動バックアップはまだ行いません。");
+            backupButton.disabled = false;
+            setStatus("接続済み。ALVISフォルダを確認しました。自動同期・自動バックアップは行いません。バックアップ保存はボタン操作時のみです。");
           } catch (error) {
             clearSession(error.message || "Drive接続に失敗しました");
             connectButton.disabled = false;
@@ -5354,6 +5360,58 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
         try { await client.deleteFile(temporaryFileId); } catch (_) {}
       }
       if (version === sessionVersion && drive) testButton.disabled = false;
+    }
+  });
+
+  backupButton.addEventListener("click", async () => {
+    if (!drive || !accessToken || Date.now() >= tokenExpiresAt - 30000) {
+      clearSession("アクセストークンの有効期限が近いか切れています。再接続してください。");
+      connectButton.disabled = !gisReady;
+      return;
+    }
+    if (!appPanel || appPanel.classList.contains("hidden")) {
+      setStatus("先にALVISの保管庫へログインしてください。");
+      return;
+    }
+    backupButton.disabled = true;
+    const version = sessionVersion;
+    const client = drive;
+    try {
+      if (typeof window.persistVoiceSettings === "function") {
+        await window.persistVoiceSettings();
+      }
+      if (version !== sessionVersion) return;
+      const storedRecord = localStorage.getItem("ALVIS_ENCRYPTED_V1");
+      if (!storedRecord) throw new Error("端末内にバックアップ対象がありません。");
+      const encryptedRecord = JSON.parse(storedRecord);
+      if (encryptedRecord?.version !== 1 ||
+          !Array.isArray(encryptedRecord.salt) ||
+          !Array.isArray(encryptedRecord.iv) ||
+          !Array.isArray(encryptedRecord.encrypted) ||
+          encryptedRecord.iv.length !== 12) {
+        throw new Error("端末内の暗号化データ形式を確認できません。");
+      }
+      const backup = {
+        app: "ALVIS",
+        backupVersion: 1,
+        createdAt: new Date().toISOString(),
+        encryptedRecord
+      };
+      const fileName = "ALVIS_BACKUP_" + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
+      const uploaded = await client.uploadText({
+        folderId: readFolderId(),
+        name: fileName,
+        content: JSON.stringify(backup, null, 2),
+        mimeType: "application/json"
+      });
+      if (version !== sessionVersion) return;
+      setStatus(uploaded?.id
+        ? "暗号化バックアップをDriveへ保存しました。復号せず、端末内の暗号化データをそのまま新規ファイルとして保存しました。"
+        : "Driveから保存完了のIDを確認できませんでした。");
+    } catch (error) {
+      if (version === sessionVersion) setStatus(error.message || "Driveへのバックアップ保存に失敗しました。端末内データは変更していません。");
+    } finally {
+      if (version === sessionVersion && drive) backupButton.disabled = false;
     }
   });
 
