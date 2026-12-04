@@ -180,20 +180,58 @@ function applyBodyMorph(id,value){
  // Skeleton sidecar offsets intentionally disabled until the base mesh is visually validated.
 }
 // Prefer the source character's authored anatomical morph targets over raw vertex scaling.
-const localShapeValues={shoulders:0,bust:0,waist:0,hips:0,thighs:0,calves:0,arms:0};
-function applyLocalBodyShapes(){/* intentionally disabled: raw bind-pose scaling distorts skinned anatomy */}
+const LOCAL_SHAPE_SPECS=[
+ {id:"shoulders",label:"肩幅",default:-.12,center:.84,width:.075},
+ {id:"bust",label:"胸まわり",default:0,center:.72,width:.065},
+ {id:"waist",label:"ウエスト",default:-.28,center:.60,width:.055},
+ {id:"hips",label:"骨盤・ヒップ",default:-.08,center:.50,width:.075},
+ {id:"thighs",label:"太もも",default:-.12,center:.37,width:.085},
+ {id:"calves",label:"ふくらはぎ",default:-.08,center:.17,width:.065}
+];
+const localShapeValues=Object.fromEntries(LOCAL_SHAPE_SPECS.map(x=>[x.id,0]));
+let localShapeMesh=null,localShapeBase=null,localShapeBounds=null;
+function prepareLocalShapeMesh(){
+ const candidates=bodyMeshes.filter(m=>m.isSkinnedMesh&&m.geometry?.attributes?.position);
+ candidates.sort((a,b)=>b.geometry.attributes.position.count-a.geometry.attributes.position.count);
+ localShapeMesh=candidates[0]||null;
+ if(!localShapeMesh)return;
+ // Work on a private bind-pose geometry copy; never mutate shared source geometry.
+ localShapeMesh.geometry=localShapeMesh.geometry.clone();
+ localShapeMesh.geometry.computeBoundingBox();
+ localShapeBounds=localShapeMesh.geometry.boundingBox.clone();
+ localShapeBase=localShapeMesh.geometry.attributes.position.array.slice();
+}
+function regionWeight(y,center,width){const d=(y-center)/width;return Math.exp(-.5*d*d)}
+function applyLocalBodyShapes(){
+ if(!localShapeMesh||!localShapeBase||!localShapeBounds)return;
+ const attr=localShapeMesh.geometry.attributes.position,base=localShapeBase,b=localShapeBounds;
+ const height=Math.max(1e-5,b.max.y-b.min.y),cx=(b.min.x+b.max.x)*.5,cz=(b.min.z+b.max.z)*.5;
+ for(let i=0;i<attr.count;i++){
+  const k=i*3,x=base[k],y=base[k+1],z=base[k+2],yn=(y-b.min.y)/height;
+  const shoulder=regionWeight(yn,.84,.075),bust=regionWeight(yn,.72,.065),waist=regionWeight(yn,.60,.055),hips=regionWeight(yn,.50,.075),thigh=regionWeight(yn,.37,.085),calf=regionWeight(yn,.17,.065);
+  const widthDelta=shoulder*localShapeValues.shoulders*.20+bust*localShapeValues.bust*.16+waist*localShapeValues.waist*.30+hips*localShapeValues.hips*.22+thigh*localShapeValues.thighs*.18+calf*localShapeValues.calves*.16;
+  const side=Math.abs(x-cx)/Math.max(1e-5,(b.max.x-b.min.x)*.5);
+  const sideWeight=.35+.65*Math.min(1,side*1.8);
+  attr.setXYZ(i,cx+(x-cx)*(1+widthDelta*sideWeight),y,z+(bust*localShapeValues.bust*.045)*(1-side*.25)+(waist*localShapeValues.waist*.012));
+ }
+ attr.needsUpdate=true;
+ localShapeMesh.geometry.computeVertexNormals();
+ localShapeMesh.geometry.computeBoundingSphere();
+}
+function applyLocalShapeValue(id,value){if(!(id in localShapeValues))return;localShapeValues[id]=value;applyLocalBodyShapes();}
 function applyTargetPreset(){
  const target={weight:-.20,muscle:-.08,height:.35,proportions:.25,breastSize:0,breastFirmness:0,breastHeight:0,breastSpacing:0,breastProjection:0};
  for(const [id,value] of Object.entries(target)){applyBodyMorph(id,value);const c=bodyControls.find(x=>x.spec.id===id);if(c){c.input.value=String(value);c.out.textContent=value.toFixed(2)}}
- const local={};
- for(const [id,value] of Object.entries(local)){localShapeValues[id]=value;const c=bodyControls.find(x=>x.spec.id===id);if(c){c.input.value=String(value);c.out.textContent=value.toFixed(2)}}
+ for(const spec of LOCAL_SHAPE_SPECS){localShapeValues[spec.id]=spec.default;const c=bodyControls.find(x=>x.spec.id===spec.id);if(c){c.input.value=String(spec.default);c.out.textContent=spec.default.toFixed(2)}}
  applyLocalBodyShapes();
 }
 function buildBodyControls(){
  const root=document.querySelector("#bodyMorphs");root.innerHTML="";bodyControls=[];
  const preset=document.createElement("button");preset.type="button";preset.className="primary";preset.textContent="細身モデル体型の目標を適用";preset.addEventListener("click",applyTargetPreset);root.append(preset);
  for(const spec of BODY_SLIDERS){const wrap=document.createElement("div");wrap.className="control";const label=document.createElement("label"),title=document.createElement("span"),out=document.createElement("output");title.textContent=spec.label;out.textContent="0.00";label.append(title,out);const input=document.createElement("input");input.type="range";input.min="-1";input.max="1";input.step=".01";input.value="0";input.addEventListener("input",()=>{const value=Number(input.value);applyBodyMorph(spec.id,value);out.textContent=value.toFixed(2)});wrap.append(label,input);root.append(wrap);bodyControls.push({spec,input,out});}
- const heading=document.createElement("p");heading.className="note";heading.textContent="胸はモデル標準の胸部モーフと組み合わせ補正で調整します。独自の球体追加や局所頂点変形は行いません。実寸・モデル全高は未校正です。胸部変形と骨格補正は基準形状の確認中のため初期値を0にしています。";root.append(heading);
+ const localTitle=document.createElement("p");localTitle.className="note";localTitle.textContent="部位別シルエット（人体メッシュの基準形状から直接調整）";root.append(localTitle);
+ for(const spec of LOCAL_SHAPE_SPECS){const wrap=document.createElement("div");wrap.className="control";const label=document.createElement("label"),title=document.createElement("span"),out=document.createElement("output");title.textContent=spec.label;out.textContent="0.00";label.append(title,out);const input=document.createElement("input");input.type="range";input.min="-1";input.max="1";input.step=".01";input.value="0";input.addEventListener("input",()=>{const value=Number(input.value);applyLocalShapeValue(spec.id,value);out.textContent=value.toFixed(2)});wrap.append(label,input);root.append(wrap);bodyControls.push({spec:{id:spec.id},input,out});}
+ const heading=document.createElement("p");heading.className="note";heading.textContent="部位別調整はSkinnedMeshの基準頂点を保持し、毎回元形状から再計算します。実寸170cm/50kgへの校正は未完了です。";root.append(heading);
 
 }
 const FACE_LABELS={nose_width:"鼻幅",nose_length:"鼻の長さ",nose_height:"鼻の高さ",jaw_width:"顎幅",chin:"顎先",cheekbones:"頬骨",eye_size:"目の大きさ",eye_spacing:"目の間隔",eye_tilt:"目尻の角度",lips:"唇の厚み",mouth_width:"口幅",ear_size:"耳の大きさ",forehead:"額の高さ"};
@@ -238,15 +276,15 @@ function listMorphs(){
 async function loadHair(style){if(hairRoot){scene.remove(hairRoot);hairRoot=null;hairMeshes=[]}const data=await getAsset(style,ASSETS[style]);const gltf=await parseGLB(data);hairRoot=gltf.scene;hairMeshes=collectMeshes(hairRoot);scene.add(hairRoot);recolor(hairMeshes,"hair",document.querySelector("#hairColor").value)}
 async function loadOutfit(style){if(outfitRoot){scene.remove(outfitRoot);outfitRoot=null;outfitMeshes=[]}if(style==="none")return;const data=await getAsset(style,ASSETS[style]);const gltf=await parseGLB(data);outfitRoot=gltf.scene;outfitMeshes=collectMeshes(outfitRoot);scene.add(outfitRoot);recolor(outfitMeshes,"shirt","#f4f2ed")}
 function frameFullBody(){if(!bodyRoot)return;bodyRoot.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(bodyRoot),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());const vertical=Math.max(size.y,1.7),horizontal=Math.max(size.x,0.6);const vfov=THREE.MathUtils.degToRad(camera.fov),hfov=2*Math.atan(Math.tan(vfov/2)*Math.max(camera.aspect,.65));const distance=Math.max(vertical/(2*Math.tan(vfov/2)),horizontal/(2*Math.tan(hfov/2)))*1.32;controls.target.copy(center);camera.position.set(center.x,center.y,center.z+distance);camera.near=.01;camera.far=100;camera.updateProjectionMatrix();controls.minDistance=Math.max(1.1,distance*.48);controls.maxDistance=Math.max(8,distance*3);controls.update()}
-window.__ALVIS_AVATAR_DEBUG__={getReport:()=>({...sharedRigReport,lastMorphResetCount:window.__ALVIS_AVATAR_DEBUG__.lastMorphResetCount??0,meshNames:bodyMeshes.map(m=>m.name),skinnedMeshes:bodyMeshes.filter(m=>m.isSkinnedMesh).map(m=>({name:m.name,bones:m.skeleton?.bones?.length||0,morphs:Object.keys(m.morphTargetDictionary||{}).length})),bodyValues:{...bodyValues},morphWeights:Object.fromEntries(["gender_female","gender_male","weight_min","weight_max","muscle_min","muscle_max","height_tall","proportions_ideal","breast_cup_min","breast_cup_max","breast_firm_min","breast_firm_max"].map(name=>[name,bodyMeshes.find(m=>m.morphTargetDictionary?.[name]!==undefined)?.morphTargetInfluences?.[bodyMeshes.find(m=>m.morphTargetDictionary?.[name]!==undefined)?.morphTargetDictionary?.[name]]??null]))})};
-async function load(){const button=document.querySelector("#load");button.disabled=true;try{if(!bodyRoot){const data=await getAsset("body",ASSETS.body);const gltf=await parseGLB(data);bodyRoot=gltf.scene;bodyMeshes=collectMeshes(bodyRoot);scene.add(bodyRoot);sharedRigReport={bound:0,unbound:0,reason:"joint offsets and skeleton rebinding disabled for clean baseline",bones:0};listMorphs();buildAccessories();}await loadHair(document.querySelector("#hair").value);await loadOutfit(document.querySelector("#outfit").value);recolor(bodyMeshes,"eye",document.querySelector("#eyeColor").value);frameFullBody();status.textContent="読み込み完了。人体メッシュ "+bodyMeshes.length+"個 / 服装 "+(outfitMeshes.length?"適用":"なし")+" / 骨格補正:停止中（基準形状の検証） / 顔変形 "+morphControls.length+"項目。全身が画面内に収まるよう自動調整しました。"+(sharedRigReport.reason?"\n骨格診断: "+sharedRigReport.reason:"")+" 次回は端末内キャッシュから起動できます。"}catch(e){status.textContent="読み込みエラー: "+e.message+"\n通信状態を確認して再試行してください。"}finally{button.disabled=false}}
+window.__ALVIS_AVATAR_DEBUG__={getReport:()=>({...sharedRigReport,lastMorphResetCount:window.__ALVIS_AVATAR_DEBUG__.lastMorphResetCount??0,meshNames:bodyMeshes.map(m=>m.name),skinnedMeshes:bodyMeshes.filter(m=>m.isSkinnedMesh).map(m=>({name:m.name,bones:m.skeleton?.bones?.length||0,morphs:Object.keys(m.morphTargetDictionary||{}).length})),bodyValues:{...bodyValues},localShapeValues:{...localShapeValues},localShapeMesh:localShapeMesh?.name||null,localShapeVertexCount:localShapeMesh?.geometry?.attributes?.position?.count||0,morphWeights:Object.fromEntries(["gender_female","gender_male","weight_min","weight_max","muscle_min","muscle_max","height_tall","proportions_ideal","breast_cup_min","breast_cup_max","breast_firm_min","breast_firm_max"].map(name=>[name,bodyMeshes.find(m=>m.morphTargetDictionary?.[name]!==undefined)?.morphTargetInfluences?.[bodyMeshes.find(m=>m.morphTargetDictionary?.[name]!==undefined)?.morphTargetDictionary?.[name]]??null]))})};
+async function load(){const button=document.querySelector("#load");button.disabled=true;try{if(!bodyRoot){const data=await getAsset("body",ASSETS.body);const gltf=await parseGLB(data);bodyRoot=gltf.scene;bodyMeshes=collectMeshes(bodyRoot);scene.add(bodyRoot);prepareLocalShapeMesh();sharedRigReport={bound:0,unbound:0,reason:"joint offsets and skeleton rebinding disabled for clean baseline",bones:0};listMorphs();buildAccessories();}await loadHair(document.querySelector("#hair").value);await loadOutfit(document.querySelector("#outfit").value);recolor(bodyMeshes,"eye",document.querySelector("#eyeColor").value);frameFullBody();status.textContent="読み込み完了。人体メッシュ "+bodyMeshes.length+"個 / 服装 "+(outfitMeshes.length?"適用":"なし")+" / 骨格補正:停止中（基準形状の検証） / 顔変形 "+morphControls.length+"項目。全身が画面内に収まるよう自動調整しました。"+(sharedRigReport.reason?"\n骨格診断: "+sharedRigReport.reason:"")+" 次回は端末内キャッシュから起動できます。"}catch(e){status.textContent="読み込みエラー: "+e.message+"\n通信状態を確認して再試行してください。"}finally{button.disabled=false}}
 document.querySelector("#load").addEventListener("click",load);
 document.querySelector("#hair").addEventListener("change",()=>{if(bodyRoot)loadHair(document.querySelector("#hair").value).catch(e=>status.textContent=e.message)});
 document.querySelector("#outfit").addEventListener("change",()=>{if(bodyRoot)loadOutfit(document.querySelector("#outfit").value).catch(e=>status.textContent="服装読み込みエラー: "+e.message)});
 document.querySelector("#hairColor").addEventListener("input",e=>recolor(hairMeshes,"hair",e.target.value));
 document.querySelector("#eyeColor").addEventListener("input",e=>recolor(bodyMeshes,"eye",e.target.value));
 document.querySelector("#accessories").addEventListener("change",e=>{if(accessoryRoot)accessoryRoot.visible=e.target.checked});
-document.querySelector("#reset").addEventListener("click",()=>{frameFullBody();for(const m of morphControls){m.input.value="0";m.input.dispatchEvent(new Event("input"))}setMorph("gender_female",1);setMorph("gender_male",0);for(const c of bodyControls){c.input.value="0";c.out.textContent="0.00";applyBodyMorph(c.spec.id,0)}applyLocalBodyShapes()});
+document.querySelector("#reset").addEventListener("click",()=>{frameFullBody();for(const m of morphControls){m.input.value="0";m.input.dispatchEvent(new Event("input"))}setMorph("gender_female",1);setMorph("gender_male",0);for(const c of bodyControls){c.input.value="0";c.out.textContent="0.00";if(BODY_SLIDERS.some(x=>x.id===c.spec.id))applyBodyMorph(c.spec.id,0);else applyLocalShapeValue(c.spec.id,0)}applyLocalBodyShapes()});
 document.querySelector("#faceView").addEventListener("click",()=>{camera.position.set(0,1.66,1.45);controls.target.set(0,1.66,0);controls.update()});
 document.querySelector("#bodyView").addEventListener("click",()=>{camera.position.set(0,1.48,3.25);controls.target.set(0,1.38,0);controls.update()});
 function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
