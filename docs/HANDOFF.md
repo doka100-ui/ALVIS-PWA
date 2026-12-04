@@ -1,3 +1,11 @@
+## 2026-12-04 — v3 顔立ち調整を強化
+- MakeHuman生成GLBの顔変形ターゲット仕様を上流の `blender/build_base.py` で確認。顔13カテゴリ（鼻幅/長さ/高さ、顎幅/顎先、頬骨、目サイズ/間隔/目尻角度、唇、口幅、耳、額）は `face_<stem>_decr/incr` の左右対称な対向モーフであることを確認。
+- v3 UIを個別の生モーフスライダーから、-1〜+1の双方向スライダーへ変更。負側でdecr、正側でincrのみを有効にする。UI表示は日本語化。
+- 初期体型で `gender_female=1` / `gender_male=0` を設定。顔アップ/上半身フレーミングを追加。既存の顔/表情モーフ以外の全身マクロは誤操作を避けて非表示のまま。
+- 参照18号にある金髪ボブ/青い瞳の色調整は既存維持。金ピアス/首バーコード/ネックレスは次工程。顔の数値プリセットは実際の見た目を参照画像と比較してから設定し、推測値を固定しない。
+- テストに双方向モーフとカメラ切替の回帰チェックを追加。静的CIのみで、GLB実描画/モーフ実機反映/18号との一致は未検証。
+- v2とv3は独立。統合アプリv377、既存アバター、記憶/履歴/Driveデータは変更なし。developmentのみ。
+
 ## 2026-12-04 — Avatar Studio v3 人間メッシュ試作
 - CI: Avatar Studio prototype tests run `47301797161` completed successfully (v2 + v3 static regression checks). This does not test actual GLB network download, browser rendering, offline relaunch, or iPad/iPhone GPU performance.
 
