@@ -33,10 +33,10 @@ try{
  assert.ok(report.morphWeights.proportions_ideal>0,"proportion preset must activate proportions_ideal");
  assert.equal(report.morphWeights.breast_cup_min,0,"breast shape must start from neutral baseline");
  const weightSlider=page.locator("#bodyMorphs input[type=range]").nth(0);
- await weightSlider.fill("-0.55");
+ await weightSlider.evaluate(el=>{el.value="-0.55";el.dispatchEvent(new Event("input",{bubbles:true}))});
  const changed=await page.evaluate(()=>window.__ALVIS_AVATAR_DEBUG__.getReport());
  assert.ok(changed.morphWeights.weight_min>report.morphWeights.weight_min,"body slider must update the actual GLB morph influence");
- await weightSlider.fill("-0.20");
+ await weightSlider.evaluate(el=>{el.value="-0.20";el.dispatchEvent(new Event("input",{bubbles:true}))});
  const canvas=page.locator("#stage canvas");
  const gl=await canvas.evaluate(c=>c.getContext("webgl2")||c.getContext("webgl"));
  assert.ok(gl,"WebGL context must remain active");
