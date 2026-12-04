@@ -3,6 +3,7 @@
 - Google Drive連携画面に「承認済み公開学習メモをDriveへ保存」ボタンを追加。Drive接続中・ALVISログイン中にユーザーが押した場合だけ新規JSONを保存。
 - エクスポートはWorker由来の `external_research` / `ALVIS公開学習Worker` / `approved` レコードのみ。元の検証済み `sourceWorkerRecord` から最大50件を再検証し、編集可能な学習メモ本文・会話・長期記憶を含めない。
 - v359以前のWorker学習メモは次回取得時に元レコードを補完。承認状態やユーザー編集テキストは変更しない。
+- Drive clientに `clearAccessToken()` を追加。ALVISロック/pagehide時にtoken参照を破棄し、進行中fetchもAbortControllerで中断。Drive adapter testsで確認。
 - Service Worker cache/build IDをv360へ更新。Drive実アカウント接続と実ファイル保存は未検証。developmentのみ。
 
 ## 2026-12-04 — 公開学習Workerのdevelopment限定デプロイ整備
