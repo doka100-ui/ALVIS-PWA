@@ -3,6 +3,13 @@
 更新: 2026-12-04
 対象: `doka100-ui/ALVIS-PWA` の `development` ブランチのみ
 
+## 現行アプリURL（2026-12-04確認）
+
+- ALVIS統合版（ALVISモード / アバターモード）: https://development.alvis-pwa.pages.dev/index-integrated.html
+- 旧本番URL https://alvis-pwa.pages.dev/ は現行開発版ではなく、通常案内に使用しない。
+- URLの正本は README.md と docs/HANDOFF.md 冒頭。案内前に両方を照合し、不一致・未確認なら推測で案内しない。
+- URL変更時はREADMEとHANDOFFを同一コミットで更新し、旧URLは履歴として区別して残す。
+
 ## 目的
 
 ユーザーがALVISを操作していない間も、ALVISが安全に自己診断・研究・計画・検証を進め、次回起動時に成果と未解決事項を提示できるようにする。ローカルAI・長期記憶・音声・バックアップ/復元は端末内を正本とし、外部実行環境は任意の開発補助に限定する。
