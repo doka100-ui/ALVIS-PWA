@@ -1,3 +1,36 @@
+# ALVIS 現行情報・最優先引き継ぎ (2026-12-04)
+
+> この節は履歴より優先する。開発再開時・URL案内時は、まずここを確認すること。
+
+## 現行URLの正本
+
+- **ALVIS統合版（ALVISモード / アバターモード）:** https://development.alvis-pwa.pages.dev/index-integrated.html
+- 18号 Avatar Studio: https://development.alvis-pwa.pages.dev/tools/avatar-studio.html
+- 共通更新確認ページ: https://development.alvis-pwa.pages.dev/refresh.html
+- **旧本番URL https://alvis-pwa.pages.dev/ は現行開発版ではない。通常の案内に使用しない。**
+- URLの正本はREADME.mdの「現在の開発版を開く」とこの節。過去の会話・古い引き継ぎ・コミット履歴に現れるURLを現行URLとして採用しない。
+- URLを案内する前に、developmentのREADMEとこの節を照合する。確認できない場合は推測でURLを送らず、確認できないと伝える。
+- 新しい現行URLへ切り替える場合は、README.mdとこの節を同じコミットで更新し、旧URLは「旧URL」と明示して履歴に残す。旧URLを無差別に削除しない。
+
+## 現在の開発状態
+
+- リポジトリ: doka100-ui/ALVIS-PWA
+- 作業ブランチ: development のみ。既定ブランチは main。main/productionは変更禁止。
+- 2026-12-04確認時のdevelopment HEAD: f0fcb0b7ae9b171f282d61cbe0a19799c50637be
+- アプリ本体ビルド: v356（直近のアプリ本体コミット 982c4774bbcb0a95465bf00bc48dc763a781a33b。HEADはその後の設計記録更新コミット）
+- 自律成長システムはPhase 1部分実装。安全な自動コード修正ランナー、CI必須ゲート、rollback自動化、外部スケジューラー接続は未実装。
+- 実機iPad/iPhone Safari検証・公開環境での最新デプロイ確認は、確認済みと記録されない限り未実施扱いにする。
+
+## 開発再開時の優先順
+
+1. この節とREADME.mdで現行URL・ブランチ・HEADを確認する。
+2. docs/ALVIS_SPEC.md、docs/ARCHITECTURE.md、docs/DEVELOPMENT.md と該当する機能設計書を読む。
+3. 最新development HEADのコードを取得してから変更する。古いローカル断片を前提に編集しない。
+4. 変更はdevelopmentのみ。既存データ、Qwen/Kokoro、暗号化バックアップ、オフライン起動を保護する。
+5. 検証できた範囲と未検証範囲を分けて報告する。実機・公開配信・CIを推測で成功扱いしない。
+
+---
+
 ## 3D依存CDNのオフライン再利用テストとブラウザSmoke完了 (2026-11-28)
 - 現在のdevelopment HEAD: `5c8d7350c4894448e67fb2aa21814f544903c68c`。アプリ本体ビルドはv348。main/本番は未変更。
 - GitHub Actions run `46131281205` (Dashboard preview browser smoke): completed/success。job `preview-browser-smoke` success。
