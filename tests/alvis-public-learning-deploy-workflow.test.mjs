@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const workflow = await readFile(new URL("../.github/workflows/deploy-alvis-public-learning.yml", import.meta.url), "utf8");
+const wranglerConfig = await readFile(new URL("../workers/wrangler.toml", import.meta.url), "utf8");
 
 test("Worker deployment runs only for workers/** changes on development", () => {
   assert.match(workflow, /on:\s*\n\s+push:/);
@@ -29,7 +30,7 @@ test("KV ID is validated and the temporary Wrangler config is removed", () => {
 });
 
 test("deployment targets only the isolated public learning Worker", () => {
-  assert.match(workflow, /name = "alvis-public-learning"/);
+  assert.match(wranglerConfig, /name = "alvis-public-learning"/);
   assert.match(workflow, /npx --yes wrangler@4\.170\.0 deploy/);
   assert.doesNotMatch(workflow, /--env\s+production/);
 });
