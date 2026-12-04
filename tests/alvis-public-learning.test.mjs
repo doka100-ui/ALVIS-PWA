@@ -33,8 +33,10 @@ test("scheduled research reads only a fixed public source and stores a pending p
   let requestedUrl = "";
   let requestOptions = null;
   let prompt = "";
+  let aiOptions = null;
   env.AI.run = async (model, input) => {
     assert.equal(model, "@cf/google/gemma-4-26b-a4b-it");
+    aiOptions = input;
     prompt = input.messages.map(message => message.content).join("\n");
     return { response: JSON.stringify({
       summary: "日本語の公開資料要約",
@@ -52,6 +54,8 @@ test("scheduled research reads only a fixed public source and stores a pending p
       return sourceResponse("# Cloudflare Workers limits\nPublic documentation text.");
     }
   });
+  assert.equal(aiOptions.max_completion_tokens, 320);
+  assert.equal(aiOptions.max_tokens, undefined);
   assert.match(requestedUrl, /^https:\/\/developers\.cloudflare\.com\//);
   assert.equal(requestOptions.redirect, "error");
   assert.match(prompt, /未信頼データ/);
