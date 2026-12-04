@@ -8,6 +8,7 @@ Personal offline-first AI memory system
 - [システム構成](docs/ARCHITECTURE.md)
 - [開発・運用ガイド](docs/DEVELOPMENT.md)
 - [変更履歴](docs/CHANGELOG.md)
+- [Google Drive OAuth設定手順](docs/GOOGLE_DRIVE_OAUTH_SETUP.md)
 
 通常の開発対象ブランチは `development` です。`main` は本番用のため、明示的な許可なしに変更しないでください。
 
