@@ -481,6 +481,24 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 
 <section id="syncPage" class="hidden">
 <div class="panel">
+<h2>Google Drive連携</h2>
+<p class="small">ALVIS専用フォルダへの接続を準備します。権限は drive.file（ALVISが作成したファイルに限定）です。会話・長期記憶・復号鍵は送信しません。</p>
+<label for="googleDriveClientId">Google OAuth Client ID</label>
+<input id="googleDriveClientId" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="xxxxx.apps.googleusercontent.com">
+<p class="small">Client IDは公開識別子です。Client Secretやrefresh tokenは入力しないでください。設定手順は開発資料に記録します。</p>
+<div class="row">
+<button id="googleDrivePrepare" class="secondary" type="button">Google認証を準備</button>
+<button id="googleDriveConnect" type="button" disabled>Google Driveに接続</button>
+</div>
+<div class="row">
+<button id="googleDriveTest" class="secondary" type="button" disabled>接続テスト</button>
+<button id="googleDriveDisconnect" class="secondary" type="button" disabled>この端末で切断</button>
+</div>
+<div id="googleDriveStatus" class="status" role="status" aria-live="polite">未接続。Client ID設定後、ユーザー操作で接続できます。</div>
+<p class="small">この接続は画面を開いている間の短命アクセストークンだけを使います。トークンは保存しません。バックアップの自動アップロードや、アプリ終了中の学習保存はまだ有効ではありません。</p>
+<p class="small"><a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">Googleアカウント側でALVISのアクセス権を確認・取り消す</a></p>
+</div>
+<div class="panel">
 <h2>☁️ クラウド同期</h2>
 <p class="small">端末内で暗号化してから送信します。初回のみ同期トークンを入力してください。</p>
 <label for="syncToken">同期トークン</label>
@@ -5143,6 +5161,191 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   proposalToggle.setAttribute("aria-pressed",String(proposalEnabled));
   proposalToggle.textContent=proposalEnabled?"自律目標の自動提案を停止":"自律目標の自動提案を許可";
   if(enabled)start();else{refresh();updateProposal();}
+})();
+</script>
+<script type="module">
+/* Google Drive is opt-in and isolated from the existing encrypted sync. */
+(() => {
+  const $ = id => document.getElementById(id);
+  const clientIdInput = $("googleDriveClientId");
+  const prepareButton = $("googleDrivePrepare");
+  const connectButton = $("googleDriveConnect");
+  const testButton = $("googleDriveTest");
+  const disconnectButton = $("googleDriveDisconnect");
+  const status = $("googleDriveStatus");
+  if (!clientIdInput || !prepareButton || !connectButton || !testButton || !disconnectButton || !status) return;
+
+  const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+  const FOLDER_KEY = "ALVIS_GOOGLE_DRIVE_FOLDER_ID_V1";
+  let gisReady = false;
+  let gisLoading = null;
+  let tokenClient = null;
+  let drive = null;
+  let accessToken = null;
+  let tokenExpiresAt = 0;
+  let sessionVersion = 0;
+
+  function setStatus(message) { status.textContent = message; }
+  function readFolderId() {
+    try { return localStorage.getItem(FOLDER_KEY) || ""; } catch (_) { return ""; }
+  }
+  function saveFolderId(value) {
+    try { localStorage.setItem(FOLDER_KEY, value); } catch (_) {}
+  }
+  function clearSession(message = "切断しました。アクセストークンはメモリから破棄しました。") {
+    sessionVersion += 1;
+    accessToken = null;
+    tokenExpiresAt = 0;
+    drive = null;
+    tokenClient = null;
+    testButton.disabled = true;
+    disconnectButton.disabled = true;
+    setStatus(message);
+  }
+
+  function loadGoogleIdentityServices() {
+    if (window.google?.accounts?.oauth2) return Promise.resolve();
+    if (gisLoading) return gisLoading;
+    gisLoading = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.defer = true;
+      script.onload = () => {
+        if (window.google?.accounts?.oauth2) resolve();
+        else reject(new Error("Google認証ライブラリを初期化できませんでした"));
+      };
+      script.onerror = () => reject(new Error("Google認証ライブラリを読み込めません。通信状態を確認してください"));
+      document.head.appendChild(script);
+    }).catch(error => {
+      gisLoading = null;
+      throw error;
+    });
+    return gisLoading;
+  }
+
+  prepareButton.addEventListener("click", async () => {
+    prepareButton.disabled = true;
+    setStatus("Google認証ライブラリを読み込んでいます…");
+    try {
+      await loadGoogleIdentityServices();
+      gisReady = true;
+      connectButton.disabled = false;
+      setStatus("準備完了。次に「Google Driveに接続」を押してください。");
+    } catch (error) {
+      setStatus(error.message || "Google認証の準備に失敗しました");
+    } finally {
+      prepareButton.disabled = false;
+    }
+  });
+
+  connectButton.addEventListener("click", () => {
+    const clientId = clientIdInput.value.trim();
+    if (!gisReady || !window.google?.accounts?.oauth2) {
+      setStatus("先に「Google認証を準備」を押してください");
+      return;
+    }
+    if (!/^[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test(clientId)) {
+      setStatus("Google OAuth Client IDの形式を確認してください");
+      return;
+    }
+    connectButton.disabled = true;
+    const requestVersion = sessionVersion;
+    try {
+      tokenClient = window.google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: DRIVE_SCOPE,
+        callback: async response => {
+          if (requestVersion !== sessionVersion) return;
+          if (response?.error || !response?.access_token) {
+            connectButton.disabled = false;
+            setStatus(response?.error_description || response?.error || "Google認証が完了しませんでした");
+            return;
+          }
+          const scopeGranted = window.google.accounts.oauth2.hasGrantedAllScopes
+            ? window.google.accounts.oauth2.hasGrantedAllScopes(response, DRIVE_SCOPE)
+            : String(response.scope || "").split(" ").includes(DRIVE_SCOPE);
+          if (!scopeGranted) {
+            connectButton.disabled = false;
+            setStatus("必要なDrive権限が許可されていません。接続を中止しました。");
+            return;
+          }
+          try {
+            const { createAlvisDriveClient } = await import("./assets/alvis-drive-client.mjs");
+            if (requestVersion !== sessionVersion) return;
+            accessToken = response.access_token;
+            tokenExpiresAt = Date.now() + Math.max(60, Number(response.expires_in) || 3600) * 1000;
+            drive = createAlvisDriveClient({ accessToken });
+            let folderId = readFolderId();
+            if (!folderId) {
+              const folder = await drive.createFolder("ALVIS");
+              folderId = folder.id;
+              if (folderId) saveFolderId(folderId);
+            }
+            if (requestVersion !== sessionVersion) return;
+            if (!folderId) throw new Error("ALVISフォルダIDを取得できませんでした");
+            testButton.disabled = false;
+            disconnectButton.disabled = false;
+            setStatus("接続済み。ALVISフォルダを確認しました。自動同期・自動バックアップはまだ行いません。");
+          } catch (error) {
+            clearSession(error.message || "Drive接続に失敗しました");
+            connectButton.disabled = false;
+          }
+        }
+      });
+      // Called directly from the user's click to preserve Google's popup gesture.
+      tokenClient.requestAccessToken();
+      setStatus("Googleアカウントの選択と権限確認を待っています…");
+    } catch (error) {
+      connectButton.disabled = false;
+      setStatus(error.message || "Google認証を開始できませんでした");
+    }
+  });
+
+  testButton.addEventListener("click", async () => {
+    if (!drive || !accessToken || Date.now() >= tokenExpiresAt - 30000) {
+      clearSession("アクセストークンの有効期限が近いか切れています。再接続してください。");
+      connectButton.disabled = !gisReady;
+      return;
+    }
+    testButton.disabled = true;
+    const version = sessionVersion;
+    const content = "ALVIS Google Drive connection test";
+    try {
+      const file = await drive.uploadText({
+        folderId: readFolderId(),
+        name: "ALVIS-connection-test.txt",
+        content,
+        mimeType: "text/plain"
+      });
+      const downloaded = await drive.downloadText(file.id);
+      await drive.deleteFile(file.id);
+      if (version !== sessionVersion) return;
+      setStatus(downloaded === content
+        ? "接続テスト成功。テストファイルは読み取り後に削除しました。"
+        : "ファイルの内容が一致しません。接続を確認してください。");
+    } catch (error) {
+      setStatus(error.message || "Drive接続テストに失敗しました");
+    } finally {
+      if (version === sessionVersion && drive) testButton.disabled = false;
+    }
+  });
+
+  disconnectButton.addEventListener("click", () => {
+    clearSession();
+    connectButton.disabled = !gisReady;
+  });
+
+  const appPanel = $("appPanel");
+  if (appPanel && typeof MutationObserver !== "undefined") {
+    new MutationObserver(() => {
+      if (appPanel.classList.contains("hidden")) {
+        clearSession("ALVISをロックしました。Googleアクセストークンを破棄しました。");
+        connectButton.disabled = true;
+      }
+    }).observe(appPanel, { attributes: true, attributeFilter: ["class"] });
+  }
+  window.addEventListener("pagehide", () => clearSession("ページを閉じたため、Googleアクセストークンを破棄しました。"));
 })();
 </script>
 </body>
