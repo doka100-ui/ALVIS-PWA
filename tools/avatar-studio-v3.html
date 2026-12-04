@@ -73,28 +73,47 @@ const BODY_SLIDERS=[
  {id:"weight",label:"体格（細身 ↔ ふっくら）",neg:"weight_min",pos:"weight_max"},
  {id:"muscle",label:"筋肉（柔らかめ ↔ 引き締め）",neg:"muscle_min",pos:"muscle_max"},
  {id:"height",label:"身長（低め ↔ 高め）",neg:"height_short",pos:"height_tall",scale:{pos:.45}},
- {id:"proportions",label:"全身比率（個性的 ↔ 標準）",neg:"proportions_uncommon",pos:"proportions_ideal"}
+ {id:"proportions",label:"全身比率（個性的 ↔ 標準）",neg:"proportions_uncommon",pos:"proportions_ideal"},
+ {id:"breastSize",label:"胸の自然なボリューム",neg:"breast_cup_min",pos:"breast_cup_max",group:"breast"},
+ {id:"breastFirmness",label:"胸の柔らかさ（柔らかめ ↔ 張り）",neg:"breast_firm_min",pos:"breast_firm_max",group:"breast"},
+ {id:"breastHeight",label:"胸の位置（低め ↔ 高め）",neg:"bdet_breast_height_decr",pos:"bdet_breast_height_incr",group:"breast"},
+ {id:"breastSpacing",label:"胸の間隔（狭め ↔ 広め）",neg:"bdet_breast_dist_decr",pos:"bdet_breast_dist_incr",group:"breast"},
+ {id:"breastProjection",label:"胸の丸み（控えめ ↔ 前方向）",neg:"bdet_breast_point_decr",pos:"bdet_breast_point_incr",group:"breast"}
 ];
 function applyBodyMorph(id,value){
  const spec=BODY_SLIDERS.find(x=>x.id===id);if(!spec)return;
- bodyValues[id]=value;setMorph(spec.neg,Math.max(0,-value));setMorph(spec.pos,Math.max(0,value)*(spec.scale?.pos??1));
- // Restore the correctives needed when the female macro is combined with weight or muscle.
+ bodyValues[id]=value;
+ const female=1; // Avatar Studio v3 is locked to the female reference character.
+ const breastGate=spec.group==="breast"?female:1;
+ setMorph(spec.neg,Math.max(0,-value)*breastGate);
+ setMorph(spec.pos,Math.max(0,value)*(spec.scale?.pos??1)*breastGate);
  const wNeg=Math.max(0,-bodyValues.weight),wPos=Math.max(0,bodyValues.weight);
  const mNeg=Math.max(0,-bodyValues.muscle),mPos=Math.max(0,bodyValues.muscle);
- for(const [name,amount] of [
+ const sizeNeg=Math.max(0,-bodyValues.breastSize),sizePos=Math.max(0,bodyValues.breastSize);
+ const firmNeg=Math.max(0,-bodyValues.breastFirmness),firmPos=Math.max(0,bodyValues.breastFirmness);
+ const pairs=[
   ["corr_gender_female__weight_min",wNeg],["corr_gender_female__weight_max",wPos],
   ["corr_gender_female__muscle_min",mNeg],["corr_gender_female__muscle_max",mPos],
   ["corr_weight_min__muscle_min",wNeg*mNeg],["corr_weight_min__muscle_max",wNeg*mPos],
-  ["corr_weight_max__muscle_min",wPos*mNeg],["corr_weight_max__muscle_max",wPos*mPos]
- ])setMorph(name,amount);
+  ["corr_weight_max__muscle_min",wPos*mNeg],["corr_weight_max__muscle_max",wPos*mPos],
+  ["corr_breast_cup_min__breast_firm_min",sizeNeg*firmNeg],
+  ["corr_breast_cup_min__breast_firm_max",sizeNeg*firmPos],
+  ["corr_breast_cup_max__breast_firm_min",sizePos*firmNeg],
+  ["corr_breast_cup_max__breast_firm_max",sizePos*firmPos],
+  ["corr_breast_cup_min__muscle_min",sizeNeg*mNeg],
+  ["corr_breast_cup_min__muscle_max",sizeNeg*mPos],
+  ["corr_breast_cup_max__muscle_min",sizePos*mNeg],
+  ["corr_breast_cup_max__muscle_max",sizePos*mPos]
+ ];
+ for(const [name,amount] of pairs)setMorph(name,amount);
 }
 // Prefer the source character's authored anatomical morph targets over raw vertex scaling.
 const localShapeValues={shoulders:0,bust:0,waist:0,hips:0,thighs:0,calves:0,arms:0};
 function applyLocalBodyShapes(){/* intentionally disabled: raw bind-pose scaling distorts skinned anatomy */}
 function applyTargetPreset(){
- const target={weight:-.20,muscle:-.08,height:.35,proportions:.25};
+ const target={weight:-.08,muscle:-.02,height:.30,proportions:.20,breastSize:.35,breastFirmness:.45,breastHeight:0,breastSpacing:0,breastProjection:0};
  for(const [id,value] of Object.entries(target)){applyBodyMorph(id,value);const c=bodyControls.find(x=>x.spec.id===id);if(c){c.input.value=String(value);c.out.textContent=value.toFixed(2)}}
- const local={shoulders:0,bust:0,waist:0,hips:0,thighs:0,calves:0,arms:0};
+ const local={};
  for(const [id,value] of Object.entries(local)){localShapeValues[id]=value;const c=bodyControls.find(x=>x.spec.id===id);if(c){c.input.value=String(value);c.out.textContent=value.toFixed(2)}}
  applyLocalBodyShapes();
 }
@@ -102,7 +121,7 @@ function buildBodyControls(){
  const root=document.querySelector("#bodyMorphs");root.innerHTML="";bodyControls=[];
  const preset=document.createElement("button");preset.type="button";preset.className="primary";preset.textContent="170cm・50kg 目標体型を適用";preset.addEventListener("click",applyTargetPreset);root.append(preset);
  for(const spec of BODY_SLIDERS){const wrap=document.createElement("div");wrap.className="control";const label=document.createElement("label"),title=document.createElement("span"),out=document.createElement("output");title.textContent=spec.label;out.textContent="0.00";label.append(title,out);const input=document.createElement("input");input.type="range";input.min="-1";input.max="1";input.step=".01";input.value="0";input.addEventListener("input",()=>{const value=Number(input.value);applyBodyMorph(spec.id,value);out.textContent=value.toFixed(2)});wrap.append(label,input);root.append(wrap);bodyControls.push({spec,input,out});}
- const heading=document.createElement("p");heading.className="note";heading.textContent="170cm・50kgを目標に、モデル標準の人体モーフで脚長と全身比率を調整します。実寸・モデル全高は未校正です。骨格を壊しやすい独自の頂点スケーリングは使用しません。";root.append(heading);
+ const heading=document.createElement("p");heading.className="note";heading.textContent="胸はモデル標準の胸部モーフと組み合わせ補正で調整します。独自の球体追加や局所頂点変形は行いません。実寸・モデル全高は未校正です。";root.append(heading);
 
 }
 const FACE_LABELS={nose_width:"鼻幅",nose_length:"鼻の長さ",nose_height:"鼻の高さ",jaw_width:"顎幅",chin:"顎先",cheekbones:"頬骨",eye_size:"目の大きさ",eye_spacing:"目の間隔",eye_tilt:"目尻の角度",lips:"唇の厚み",mouth_width:"口幅",ear_size:"耳の大きさ",forehead:"額の高さ"};
