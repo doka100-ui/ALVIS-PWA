@@ -112,11 +112,12 @@ HTML/scriptを実行せず、外部ページ本文は非信頼データとして
 - 設定手順: `docs/GOOGLE_DRIVE_OAUTH_SETUP.md`。Authorized JavaScript originはdevelopment originのみ。GIS Token modelのpopup flowなのでredirect URIは使わない。
 - OAuth Client IDとGoogle Cloud設定は未投入。実Googleアカウントでの認証・Drive通信・Safari popup挙動は未検証。refresh tokenによるバックグラウンド継続アクセスはこの段階に含めない。
 
-### Phase C — 暗号化バックアップのDrive保存（ユーザー操作によるアップロードを実装・実通信未確認）
+### Phase C — 暗号化バックアップ/承認済み公開学習メモのDrive保存（ユーザー操作によるアップロードを実装・実通信未確認）
 - 統合版のDrive連携画面に「暗号化バックアップをDriveへ保存」ボタンを追加。ALVISログイン中かつDrive接続中に、ユーザーが押したときだけ動作する。
 - 既存の `ALVIS_ENCRYPTED_V1` を読み、salt/IV/ciphertextの形式を軽く検証し、復号せず既存暗号化レコードをJSON wrapperに入れてDriveへ新規ファイルとしてアップロードする。
 - ファイル名はUTC timestampを含む世代別名。既存ファイルを検索/上書き/削除しない。自動バックアップやバックグラウンドアップロードは行わない。
 - Driveからの一覧/ダウンロード/復元UIは未実装。将来追加する場合もファイル選択と内容検証、既存の復元確認を通し、自動復元しない。
+- v360で「承認済み公開学習メモをDriveへ保存」ボタンを追加。`sourceType=external_research` / `sourceProvider=ALVIS公開学習Worker` / `status=approved` のみを対象に、検証済み `sourceWorkerRecord` を再検証して最大50件を新規JSONへ保存。編集可能な `learning.text`、会話、長期記憶は出力しない。v359以前の候補は次回取得時に元レコードを補完し、承認状態と本文は変更しない。
 - 実GoogleアカウントでのDrive通信・実機検証はOAuth Client ID設定後に確認する。
 
 ### Phase D — 公開学習Worker（コード・テスト scaffold 完了、Cloudflare未配置）
