@@ -34,7 +34,7 @@
 - 学習Workerの対象は公開テーマ・公開情報・公開仕様だけ。結果は出典付きのpending成果としてDriveへ保存し、次回ログイン後に検証して学習候補へ取り込む。長期記憶登録は別途ユーザー承認。
 - Google OAuthはdrive.file最小権限を基本とし、ブラウザへrefresh token/Client Secretを保存しない。完全終了中にWorkerがDriveへ直接書く場合は、継続OAuth権限とバックエンドSecret Storeが必要なため、scope/保存/失効方法を説明したうえで別途明示同意を得る。
 - 実装順は Phase A（設計）→ B（Drive接続UI・テスト用ファイル）→ C（暗号化バックアップ保存）→ D（公開学習Worker/Cron）→ E（起動時取り込み）。
-- 現在はPhase Aのみ。Google Cloud設定、OAuth認証、refresh token取得、Cloudflare Worker/Cron/Secret登録、Drive API通信、アプリコード変更はいずれも未実施。
+- Phase A設計とPhase B1の独立Drive APIアダプター/単体テスト/専用テストWorkflowをdevelopmentへ追加済み。OAuth UIから未接続で、Google Cloud設定、OAuth認証、refresh token取得、Cloudflare Worker/Cron/Secret登録、Drive API実通信、アプリ本体UI統合は未実施。専用Workflowの初回結果待ち。
 - 無料枠・料金・Cron制限は実装時に再確認し、有料化/カード登録が必要な構成は採用しない。
 
 ## 二層アーキテクチャ
