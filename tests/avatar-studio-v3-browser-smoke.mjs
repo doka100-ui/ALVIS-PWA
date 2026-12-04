@@ -26,6 +26,17 @@ try{
  assert.equal(report.bound,0,"experimental shared-skeleton rebinding must remain disabled");
  assert.equal(report.unbound,0,"no attempted rebind should be reported during baseline isolation");
  assert.match(report.reason,/disabled for clean baseline/,"diagnostics must identify the clean-mesh isolation mode");
+ assert.ok(report.morphWeights.gender_female>0,"female base morph must be active");
+ assert.equal(report.morphWeights.gender_male,0,"male base morph must be inactive");
+ assert.ok(report.morphWeights.weight_min>0,"slim body preset must activate weight_min");
+ assert.ok(report.morphWeights.height_tall>0,"height preset must activate height_tall");
+ assert.ok(report.morphWeights.proportions_ideal>0,"proportion preset must activate proportions_ideal");
+ assert.equal(report.morphWeights.breast_cup_min,0,"breast shape must start from neutral baseline");
+ const weightSlider=page.locator("#bodyMorphs input[type=range]").nth(0);
+ await weightSlider.fill("-0.55");
+ const changed=await page.evaluate(()=>window.__ALVIS_AVATAR_DEBUG__.getReport());
+ assert.ok(changed.morphWeights.weight_min>report.morphWeights.weight_min,"body slider must update the actual GLB morph influence");
+ await weightSlider.fill("-0.20");
  const canvas=page.locator("#stage canvas");
  const gl=await canvas.evaluate(c=>c.getContext("webgl2")||c.getContext("webgl"));
  assert.ok(gl,"WebGL context must remain active");
@@ -33,5 +44,5 @@ try{
  await mkdir("artifacts",{recursive:true});
  await writeFile("artifacts/avatar-studio-v3-human-mesh.png",await canvas.screenshot());
  assert.deepEqual(errors,[],"Avatar Studio v3 must not throw runtime errors");
- console.log("PASS Avatar Studio v3 clean mesh baseline: "+JSON.stringify(report));
+ console.log("PASS Avatar Studio v3 mesh baseline + live morph influence: "+JSON.stringify({report,afterSlider:changed.morphWeights}));
 }finally{await browser.close();}
