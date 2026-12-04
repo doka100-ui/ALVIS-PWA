@@ -1,3 +1,11 @@
+## 2026-12-04 — Google Drive接続UI・OAuth準備（Phase B2）
+
+- 統合版のクラウド同期ページにGoogle Drive接続UIを追加。Google Identity Servicesは明示的な準備操作後に読み込み、drive.file scopeの短命access tokenだけをメモリ内で扱う。
+- ALVISフォルダ作成と、接続テスト用ファイルの作成/読取/削除を追加。ALVISロック/pagehide時にtokenを破棄。Client ID以外の秘密情報やrefresh tokenは保存しない。
+- Google Cloud設定手順を `docs/GOOGLE_DRIVE_OAUTH_SETUP.md` に追加。OAuth Client ID、Drive API有効化、実Googleアカウント接続は未設定/未確認。
+- app build v357、Service Worker cache v357。offline-first regressionの中間runは旧v348期待値/スクリプト数assertionの不一致で失敗。修正後の最終run結果は確認待ち。
+- 既存同期Worker、暗号化バックアップ、Qwen/Kokoro、記憶/履歴データは変更なし。developmentのみ。実機テスト未実施。
+
 ## 2026-12-04 — Google Drive APIアダプター基盤（Phase B1）
 
 - `assets/alvis-drive-client.mjs` を追加。短命access tokenを呼び出し時だけ利用し、トークン永続化/refresh token/Client Secretを扱わず、drive.file scopeでフォルダ作成・一覧・新規テキストアップロード・取得・明示ID指定削除を行う独立APIアダプター。
