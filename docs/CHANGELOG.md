@@ -1,3 +1,11 @@
+## 2026-12-04 — Google Driveへの暗号化バックアップ保存（v358）
+
+- Google Drive連携欄に「暗号化バックアップをDriveへ保存」ボタンを追加。ALVISログイン中かつDrive接続中にユーザーが押した場合だけ、既存の暗号化レコード ALVIS_ENCRYPTED_V1 を復号せず新しいtimestamp付きJSONファイルとしてDriveへアップロードする。
+- 自動アップロード、既存ファイルの上書き/削除、Driveからの自動復元は行わない。OAuth access tokenはメモリ内のみ。既存同期Worker/記憶/履歴/ローカル暗号化形式は維持。
+- multipart uploadの区切り文字を正しいCRLFに修正し、回帰テストを追加。
+- OAuth chooserの応答なし/閉じた場合の接続ボタン復帰、ロック時のtimeout解除、遅延callback無効化を実装。
+- app build v358、Service Worker cache v358。v358のoffline-first/dashboard CI run 47265116773は確認待ち。実Google接続・実機検証は未実施。
+
 ## 2026-12-04 — Google Drive接続UI・OAuth準備（Phase B2）
 
 - 統合版のクラウド同期ページにGoogle Drive接続UIを追加。Google Identity Servicesは明示的な準備操作後に読み込み、drive.file scopeの短命access tokenだけをメモリ内で扱う。
