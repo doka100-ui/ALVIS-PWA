@@ -1,0 +1,113 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  fetchPendingPublicLearning,
+  normalizePublicLearningWorkerUrl
+} from "../assets/alvis-public-learning-client.mjs";
+
+const workerUrl = "https://alvis-public-learning.example.workers.dev";
+const sourceUrl = "https://developers.cloudflare.com/workers/platform/limits/index.md";
+
+function record(overrides = {}) {
+  return {
+    schemaVersion: 1,
+    id: "workers-limits-2026-12-04",
+    topic: "Cloudflare Workersの実行制約",
+    completedAt: "2026-12-04T00:00:00.000Z",
+    sources: [{ url: sourceUrl, title: "Workers limits", fetchedAt: "2026-12-04T00:00:00.000Z" }],
+    summary: "公開資料の要約です。",
+    findings: [{ claim: "CPU時間には上限があります。", evidenceUrl: sourceUrl, confidence: "medium" }],
+    nextExperiments: ["小さなCronを実測する。"],
+    caveats: "条件は更新される可能性があります。",
+    confidence: "medium",
+    privacyClass: "public",
+    reviewStatus: "pending",
+    ...overrides
+  };
+}
+
+function response(payload, status = 200) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { "content-type": "application/json" }
+  });
+}
+
+test("accepts only an HTTPS workers.dev base URL", () => {
+  assert.equal(normalizePublicLearningWorkerUrl(workerUrl), workerUrl);
+  for (const value of [
+    "http://alvis-public-learning.example.workers.dev",
+    "https://example.com",
+    "https://alvis-public-learning.example.workers.dev/private",
+    "https://user:pass@alvis-public-learning.example.workers.dev",
+    "https://alvis-public-learning.example.workers.dev/?token=secret"
+  ]) {
+    assert.throws(() => normalizePublicLearningWorkerUrl(value));
+  }
+});
+
+test("fetches pending public results without credentials and returns sanitized records", async () => {
+  let request;
+  const results = await fetchPendingPublicLearning({
+    workerUrl,
+    fetchImpl: async (url, options) => {
+      request = { url, options };
+      return response({
+        schemaVersion: 1,
+        privacyClass: "public",
+        reviewStatus: "pending",
+        results: [record()]
+      });
+    }
+  });
+  assert.equal(request.url, workerUrl + "/results?limit=10");
+  assert.equal(request.options.method, "GET");
+  assert.equal(request.options.credentials, "omit");
+  assert.equal(request.options.redirect, "error");
+  assert.equal(results.length, 1);
+  assert.equal(results[0].id, "workers-limits-2026-12-04");
+  assert.equal(results[0].findings[0].claim, "CPU時間には上限があります。");
+  assert.equal("privacyClass" in results[0], false);
+});
+
+test("rejects non-public or already-reviewed result envelopes", async () => {
+  for (const payload of [
+    { schemaVersion: 1, privacyClass: "private", reviewStatus: "pending", results: [] },
+    { schemaVersion: 1, privacyClass: "public", reviewStatus: "approved", results: [] },
+    { schemaVersion: 1, privacyClass: "public", reviewStatus: "pending", results: new Array(11).fill(record()) }
+  ]) {
+    await assert.rejects(fetchPendingPublicLearning({
+      workerUrl,
+      fetchImpl: async () => response(payload)
+    }));
+  }
+});
+
+test("rejects untrusted source hosts and invalid timestamps", async () => {
+  for (const item of [
+    record({ sources: [{ url: "https://example.com/evil.md" }] }),
+    record({ completedAt: "not-a-date" })
+  ]) {
+    await assert.rejects(fetchPendingPublicLearning({
+      workerUrl,
+      fetchImpl: async () => response({
+        schemaVersion: 1, privacyClass: "public", reviewStatus: "pending", results: [item]
+      })
+    }));
+  }
+});
+
+test("rejects oversized, malformed, and failed responses", async () => {
+  await assert.rejects(fetchPendingPublicLearning({
+    workerUrl,
+    fetchImpl: async () => new Response("x".repeat(257 * 1024))
+  }), /size limit/);
+  await assert.rejects(fetchPendingPublicLearning({
+    workerUrl,
+    fetchImpl: async () => new Response("not json")
+  }), /JSON/);
+  await assert.rejects(fetchPendingPublicLearning({
+    workerUrl,
+    fetchImpl: async () => response({}, 503)
+  }), /HTTP 503/);
+});
