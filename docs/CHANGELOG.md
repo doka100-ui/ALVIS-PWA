@@ -1,3 +1,10 @@
+## 2026-12-04 — 公開学習Workerの手動デプロイworkflowを追加
+
+- `.github/workflows/deploy-alvis-public-learning.yml` を追加。workflow_dispatch限定、checkoutはdevelopment固定、pushでは自動デプロイしない。
+- Cloudflare API token/Account IDはGitHub Actions secrets、KV namespace IDはRepository variableから読み込み、一時Wrangler configにだけ注入してデプロイ後に削除する。
+- 設定手順 `docs/PUBLIC_LEARNING_DEPLOY.md` を追加。Cloudflare KV作成、最小権限API token、GitHub secrets/variable、手動実行、デプロイ後確認を記録。
+- workflowは未実行。Cloudflareアカウント接続・Worker配置・Cron有効化はまだ行っていない。
+
 ## 2026-12-04 — 公開学習AIモデルの廃止予定検出・切り替え
 
 - Cloudflare公式Changelogで旧モデル `@cf/meta/llama-3.2-1b-instruct` が2026-11-20に廃止され、以後410を返すことを確認。公開学習WorkerのモデルをFree利用可能と案内される `@cf/google/gemma-4-26b-a4b-it` に切り替え、モデルIDの回帰テストを追加。
