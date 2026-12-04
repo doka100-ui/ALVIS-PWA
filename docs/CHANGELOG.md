@@ -5,6 +5,7 @@
 - ロック/セッション変更中の復元を中止し、既存saveLocalのセッション世代チェックを利用。Driveトークンは引き続きメモリ内だけで保持し、ロック/pagehideで消去・通信中断。
 - Drive連携UIは独立moduleのため、承認済み公開学習エクスポートはmain moduleの狭いwindow bridge経由に変更。別moduleからALVISの非公開data変数を直接参照しない。
 - Service Worker shell cache / build IDをv361へ更新。既存の暗号化形式、Qwen/Kokoro、既存同期Worker、ローカル保存形式は変更しない。Google実アカウント・実機Safariでの復元検証は未実施。
+- 検証: offline-first regression run 47271301062 completed/success（全4検証job成功）、development preview browser smoke run 47271064067 completed/success。Drive実アカウントでの一覧/復元操作は未検証。
 
 ## 2026-12-04 — 承認済み公開学習メモのDrive保存（v360）
 
