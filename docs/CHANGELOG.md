@@ -1,5 +1,11 @@
 # 変更履歴
 
+## 2026-12-04 - v371
+- Avatar Studioの横顔で唇が顔面から浮いて見える問題を修正。口パーツ群を0.08単位後退させ、母音用口腔メッシュの位置も補正。
+- アプリbuild IDとService Worker cacheをv371へ更新。既存の記憶・履歴・モデル・暗号化バックアップは変更しない。
+- Avatar Studio回帰テストに口元の位置関係チェックを追加。
+
+
 ## 2026-12-04 - v370 検証結果追記
 - development preview browser smoke run 47290122396 completed/success。Cloudflare Pages preview上で統合ダッシュボード、Avatar Studio WebGL描画、GLB morph export、スクリーンショット取得を確認。
 - CI上の確認であり、iPad Pro M1 / iPhone 17 Pro Max実機SafariやDrive実ファイル操作の検証とは区別する。

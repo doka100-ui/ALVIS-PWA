@@ -1,14 +1,20 @@
-# ALVIS 現行情報・最優先引き継ぎ (2026-12-04 v370)
+# ALVIS 現行情報・最優先引き継ぎ (2026-12-04 v371)
 
 ## 最新確認
 ## 最新確認（2026-12-04 追記）
+## v371（2026-12-04）
+- Avatar Studioの横顔スクリーンショットで唇が顔面から離れて見える問題に対し、口パーツ群をZ方向へ0.08後退。母音用口腔メッシュは口腔内に残るよう位置を補正。
+- 統合アプリbuild ID / Service Worker cacheをv371へ更新。既存のIndexedDB・localStorage・記憶・履歴・Qwen/Kokoro・Driveデータは変更しない。
+- v370 preview smoke run 47290122396 completed/success。v371はAvatar Studio回帰、offline-first、preview browser smokeで再検証する。
+- Google Drive OAuth接続はユーザー実機で成功。Driveバックアップ実保存・一覧・復元は未検証。
+
 - v370のdevelopment preview browser smoke run `47290122396` は completed/success。Cloudflare Pages deployment待機、統合ダッシュボード、Avatar Studio WebGL描画、GLB morph export、スクリーンショット取得の全stepが成功。直前のrun `47289979868` は同一commitのPages deployment待機で失敗したが、後続runで成功を確認。
 - Google Cloud ConsoleでユーザーがGoogle Drive APIを有効化し、ALVISのGoogle OAuth接続画面に「接続済み。暗号化バックアップの保存・一覧・手動復元と、承認済み公開学習メモの保存ができます。」と表示されたことをユーザー報告で確認。OAuth接続は成功。Driveへの実バックアップ保存・一覧・復元・公開学習メモ保存の実操作はまだ未検証。
 - 次はALVISログイン中に暗号化バックアップを新規保存し、Drive一覧に現れることを確認する。復元操作は、別途ユーザーが明示的に希望するまで実施しない。Drive上の既存ファイルを削除/上書きしない。
 - 更新直前のdevelopment HEAD: `9c29931c4ad0236be04b4cda4a5e7ab5ca440414`。HANDOFF自身の更新でHEADは進むため、以後の開発開始・コミット前は必ずbranch先端を再取得する。
 
 - development HEAD: c716b2ac57711aa7d57eff0b2003ea86a94b83d9。作業ブランチはdevelopmentのみ。main/productionは変更禁止。
-- アプリ統合版ビルドID: v370。現行URLはREADME.mdと以下の正本を使用。
+- アプリ統合版ビルドID: v371。現行URLはREADME.mdと以下の正本を使用。
 - v369でGoogle Drive OAuthの403 / access_denied時に、OAuth Client IDとテストユーザーが同一Google Cloudプロジェクトに属するか案内する診断表示を追加。Google実アカウント接続の成功は未確認。
 - v369 Offline-first regression run 47288886459: completed/success。v369 Dashboard preview browser smoke run 47288886716: completed/success（統合ダッシュボード、Avatar Studio WebGL描画、GLB/VRM morph exportを含む）。
 - v370 Avatar Studioの眼球・虹彩・まぶた一式をz方向へ0.10単位後退し、横顔での眼球突出を抑える修正を追加。これはCI取得済みv369スクリーンショットで確認した眼球突出に対する局所修正で、顔全体の完成を意味しない。
