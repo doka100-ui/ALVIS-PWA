@@ -1,3 +1,7 @@
+## 2026-12-04 — v3 顔立ち調整を強化
+- 顔13カテゴリをMakeHumanの対向モーフ仕様に合わせ、-1〜+1の日本語スライダーへ変更。女性体型の初期モーフ、顔アップ/上半身カメラを追加。
+- 双方向モーフとカメラ切替の回帰テストを追加。実機描画・顔の参照一致は未検証。v377本体と既存データは変更なし。
+
 ## 2026-12-04 — Avatar Studio v3 人間メッシュ試作
 - CI: Avatar Studio prototype tests run `47301797161` completed successfully (v2 + v3 static regression checks). This does not test actual GLB network download, browser rendering, offline relaunch, or iPad/iPhone GPU performance.
 - MakeHuman CC0生成GLBを読み込む独立Avatar Studio v3を追加。v2は比較用として維持。
