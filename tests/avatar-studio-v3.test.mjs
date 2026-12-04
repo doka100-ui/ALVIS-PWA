@@ -85,19 +85,21 @@ test("v3 resets body-shape sliders without clearing stored ALVIS data", () => {
   assert.match(html, /alvis-avatar-assets-v1/);
 });
 
-test("v3 avoids raw bind-pose vertex scaling that can distort skinned anatomy", () => {
-  assert.ok(html.includes("Prefer the source character's authored anatomical morph targets"));
-  assert.ok(html.includes("raw bind-pose scaling distorts skinned anatomy"));
-  assert.doesNotMatch(html, /baseGeometryPositions/);
+test("v3 applies reversible regional silhouette deformation to a private skinned-mesh geometry", () => {
+  assert.ok(html.includes("function prepareLocalShapeMesh()"));
+  assert.ok(html.includes("localShapeMesh.geometry=localShapeMesh.geometry.clone()"));
+  assert.ok(html.includes("function applyLocalBodyShapes()"));
+  assert.ok(html.includes("attr.setXYZ(i,cx+(x-cx)*(1+widthDelta*sideWeight)"));
+  assert.ok(html.includes("localShapeBase"));
+  assert.ok(html.includes("computeVertexNormals()"));
   assert.ok(html.includes("weight:-.20"));
 });
-
 
 test("v3 provides a 170cm/50kg slim silhouette target preset with clear calibration limits", () => {
   assert.ok(html.includes("細身モデル体型の目標を適用"));
   assert.ok(html.includes("function applyTargetPreset()"));
   assert.ok(html.includes("weight:-.20,muscle:-.08,height:.35,proportions:.25,breastSize:0,breastFirmness:0,breastHeight:0,breastSpacing:0,breastProjection:0"));
-  assert.ok(html.includes("実寸・モデル全高は未校正"));
+  assert.ok(html.includes("実寸170cm/50kgへの校正は未完了"));
   assert.ok(html.includes("buildBodyControls();applyTargetPreset()"));
 });
 
@@ -108,9 +110,17 @@ test("v3 target preset uses the model's authored height and proportion morphs", 
   assert.ok(html.includes("setMorph(spec.pos"));
   assert.ok(html.includes("corr_gender_female__weight_min"));
   for (const morph of ["breast_cup_min","breast_cup_max","breast_firm_min","breast_firm_max","bdet_breast_height_incr","bdet_breast_dist_incr","bdet_breast_point_incr","corr_breast_cup_max__breast_firm_max"]) assert.ok(html.includes(morph));
-  assert.ok(html.includes("胸はモデル標準の胸部モーフと組み合わせ補正で調整します"));
+  assert.ok(html.includes("部位別シルエット（人体メッシュの基準形状から直接調整）"));
 });
 
+
+test("v3 exposes independent shoulder, bust, waist, hip, thigh and calf silhouette controls", () => {
+  for (const id of ["shoulders","bust","waist","hips","thighs","calves"]) assert.ok(html.includes('id:"'+id+'"'));
+  assert.ok(html.includes("applyLocalShapeValue(spec.id,value)"));
+  assert.ok(html.includes("shoulders:-.12"));
+  assert.ok(html.includes("waist:-.28"));
+  assert.ok(html.includes("localShapeValues:{...localShapeValues}"));
+});
 
 test("v3 disables experimental skeleton rebinding during clean-mesh repair", () => {
   assert.ok(html.includes("joint offsets and skeleton rebinding disabled for clean baseline"));
@@ -122,7 +132,7 @@ test("v3 disables experimental skeleton rebinding during clean-mesh repair", () 
 
 test("v3 keeps the authored body morph baseline conservative while repairing chest mesh", () => {
   assert.ok(html.includes("weight:-.20,muscle:-.08,height:.35,proportions:.25,breastSize:0,breastFirmness:0,breastHeight:0,breastSpacing:0,breastProjection:0"));
-  assert.ok(html.includes("実寸・モデル全高は未校正"));
+  assert.ok(html.includes("実寸170cm/50kgへの校正は未完了"));
   assert.ok(html.includes("window.__ALVIS_AVATAR_DEBUG__"));
 });
 
