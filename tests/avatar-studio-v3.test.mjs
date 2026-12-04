@@ -133,7 +133,7 @@ test("v3 disables experimental skeleton rebinding during clean-mesh repair", () 
 });
 
 test("v3 keeps the authored body morph baseline conservative while repairing chest mesh", () => {
-  assert.ok(html.includes("weight:-.20,muscle:-.08,height:.35,proportions:.25,breastSize:0,breastFirmness:0,breastHeight:0,breastSpacing:0,breastProjection:0"));
+  assert.ok(html.includes("weight:-.35,muscle:-.08,height:.35,proportions:.25,breastSize:0,breastFirmness:0,breastHeight:0,breastSpacing:0,breastProjection:0"));
   assert.ok(html.includes("実寸170cm/50kgへの校正は未完了"));
   assert.ok(html.includes("window.__ALVIS_AVATAR_DEBUG__"));
 });
