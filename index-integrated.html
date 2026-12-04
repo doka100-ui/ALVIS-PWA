@@ -5355,19 +5355,18 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     const requestVersion = sessionVersion;
     let callbackReceived = false;
     try {
-      const accountEmail = accountEmailInput.value.trim();
-      if (accountEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(accountEmail)) {
-        connectButton.disabled = false;
-        setStatus("Googleアカウントのメールアドレスを確認してください。");
-        return;
-      }
-      if (accountEmail) {
-        try { localStorage.setItem(ACCOUNT_EMAIL_KEY, accountEmail); } catch (_) {}
+      const accountEmail = accountEmailInput?.value.trim() || "";
+      // The email is only an optional Google login_hint. Never block OAuth
+      // authorization on client-side email validation; Google can let the
+      // user choose an account directly when the hint is absent or invalid.
+      const loginHint = accountEmail && accountEmailInput.validity.valid ? accountEmail : "";
+      if (loginHint) {
+        try { localStorage.setItem(ACCOUNT_EMAIL_KEY, loginHint); } catch (_) {}
       }
       tokenClient = window.google.accounts.oauth2.initTokenClient({
         client_id: clientId,
         scope: DRIVE_SCOPE,
-        ...(accountEmail ? { login_hint: accountEmail } : {}),
+        ...(loginHint ? { login_hint: loginHint } : {}),
         callback: async response => {
           callbackReceived = true;
           if (authTimeout) { clearTimeout(authTimeout); authTimeout = null; }
