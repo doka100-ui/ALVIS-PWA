@@ -1,16 +1,22 @@
 # ALVIS 現行情報・最優先引き継ぎ (2026-12-04 v370)
 
 ## 最新確認
+## 最新確認（2026-12-04 追記）
+- v370のdevelopment preview browser smoke run `47290122396` は completed/success。Cloudflare Pages deployment待機、統合ダッシュボード、Avatar Studio WebGL描画、GLB morph export、スクリーンショット取得の全stepが成功。直前のrun `47289979868` は同一commitのPages deployment待機で失敗したが、後続runで成功を確認。
+- Google Cloud ConsoleでユーザーがGoogle Drive APIを有効化し、ALVISのGoogle OAuth接続画面に「接続済み。暗号化バックアップの保存・一覧・手動復元と、承認済み公開学習メモの保存ができます。」と表示されたことをユーザー報告で確認。OAuth接続は成功。Driveへの実バックアップ保存・一覧・復元・公開学習メモ保存の実操作はまだ未検証。
+- 次はALVISログイン中に暗号化バックアップを新規保存し、Drive一覧に現れることを確認する。復元操作は、別途ユーザーが明示的に希望するまで実施しない。Drive上の既存ファイルを削除/上書きしない。
+- 更新直前のdevelopment HEAD: `9c29931c4ad0236be04b4cda4a5e7ab5ca440414`。HANDOFF自身の更新でHEADは進むため、以後の開発開始・コミット前は必ずbranch先端を再取得する。
+
 - development HEAD: c716b2ac57711aa7d57eff0b2003ea86a94b83d9。作業ブランチはdevelopmentのみ。main/productionは変更禁止。
 - アプリ統合版ビルドID: v370。現行URLはREADME.mdと以下の正本を使用。
 - v369でGoogle Drive OAuthの403 / access_denied時に、OAuth Client IDとテストユーザーが同一Google Cloudプロジェクトに属するか案内する診断表示を追加。Google実アカウント接続の成功は未確認。
 - v369 Offline-first regression run 47288886459: completed/success。v369 Dashboard preview browser smoke run 47288886716: completed/success（統合ダッシュボード、Avatar Studio WebGL描画、GLB/VRM morph exportを含む）。
 - v370 Avatar Studioの眼球・虹彩・まぶた一式をz方向へ0.10単位後退し、横顔での眼球突出を抑える修正を追加。これはCI取得済みv369スクリーンショットで確認した眼球突出に対する局所修正で、顔全体の完成を意味しない。
 - v370 Avatar Studio regression run 47289889197: completed/success。Offline-first run 47289979783: completed/success（offline-first、dashboard-image両job成功）。
-- v370 development preview browser smoke run 47289979868: 確認中。完了後にWebGL表示とVRM/GLB morph exportの結果を更新する。
+- v370 development preview browser smoke run 47290122396: completed/success。Cloudflare Pages deployment待機、統合ダッシュボード、Avatar Studio WebGL描画、GLB morph export、スクリーンショット取得の全stepが成功。
 - CIはPlaywright/CI環境での検証。iPad Pro M1 / iPhone 17 Pro Max実機SafariのGPU・メモリ・長時間動作は未確認。
-- Google OAuth 403の根本原因は未確定。ALVISコードだけではGoogle Cloud Consoleのプロジェクト/テスター設定を修正できない。Client SecretやGoogleパスワードをALVISへ入力しない。
-- Cloudflare公開学習WorkerはCloudflare credentials/KV namespace未設定のため未配置。Drive実アカウント接続/実バックアップ保存・復元も未検証。
+- Google OAuthはユーザー操作で接続成功を確認。Google Drive APIも有効化済み。実バックアップ保存・一覧・復元・公開学習メモ保存は未検証。Client SecretやGoogleパスワードをALVISへ入力しない。
+- Cloudflare公開学習WorkerはCloudflare credentials/KV namespace未設定のため未配置。Drive OAuth接続は成功したが、実バックアップ保存・一覧・復元は未検証。
 
 ## 現行URLの正本
 - **ALVIS統合版（ALVISモード / アバターモード）:** https://development.alvis-pwa.pages.dev/index-integrated.html
@@ -20,11 +26,12 @@
 - URLの正本はREADME.mdの「現在の開発版を開く」とこの節。過去の会話・古い引き継ぎ・コミット履歴に現れるURLを現行URLとして採用しない。
 
 ## 次工程の優先順
-1. v370 preview smoke完了を確認し、修正後の正面/横顔スクリーンショットを比較する。
-2. 18号Avatar Studioは手続き生成モデル。顔の参照一致は未達であり、CIでVRM出力できたことを完成扱いしない。正面/斜め/横顔の形状・髪の自然さを改善し、ユーザー参照画像との比較を優先。
-3. Avatar Studioと本体VRM runtimeの統合テスト、オフライン動作、メモリ/フレーム時間の実機評価を続ける。既存のIndexedDBモデル/記憶/履歴を上書きしない。
-4. Google Drive OAuthの403をGoogle Cloudプロジェクト/テストユーザー設定の観点から切り分ける。ユーザーに既に行ったメール入力・Client ID入力・接続ボタン操作を繰り返させない。
-5. Cloudflare公開学習Workerは、ユーザー所有Cloudflare/GitHubのSecrets/KV設定が必要な箇所だけを明確に残し、可能なテストとコード監査は先に行う。
+1. Driveへ暗号化バックアップを新規保存し、Drive一覧表示を確認する（復元は行わない）。
+2. v370 preview smokeは成功済み。取得画像を確認し、修正後の正面/横顔スクリーンショットを比較する。
+3. 18号Avatar Studioは手続き生成モデル。顔の参照一致は未達であり、CIでVRM出力できたことを完成扱いしない。正面/斜め/横顔の形状・髪の自然さを改善し、ユーザー参照画像との比較を優先。
+4. Avatar Studioと本体VRM runtimeの統合テスト、オフライン動作、メモリ/フレーム時間の実機評価を続ける。既存のIndexedDBモデル/記憶/履歴を上書きしない。
+5. Google Driveの実保存/一覧を検証し、接続後の安全性を確認する。ユーザーにメール入力・Client ID入力・接続操作を繰り返させない。
+6. Cloudflare公開学習Workerは、ユーザー所有Cloudflare/GitHubのSecrets/KV設定が必要な箇所だけを明確に残し、可能なテストとコード監査は先に行う。
 
 > この節は下記の古い履歴より優先する。開発再開時・URL案内時は必ずここを確認する。
 
