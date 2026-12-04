@@ -62,6 +62,22 @@ Token/Account IDをChatGPT、Issue、ソースコード、チャットへ貼ら�
 
 CronはUTCの6時間ごとに公開資料を1件調査する。ALVISアプリを完全に閉じていてもCloudflare上で実行される。
 
+## 無料枠・想定使用量（2026-12-04時点）
+
+この構成は有料プランを前提にしない。現在の設定はUTC 6時間ごとに公開資料を1件だけ処理するため、最大4回/日。
+
+- Workers Free: 100,000 requests/日、Cron Trigger CPU 10ms/回、Cron Trigger最大5件/アカウント。ALVISはCronを1件だけ使用。
+- Workers AI Free: 10,000 Neurons/日。Gemma 4 26B A4BはFree枠で利用可能。Worker側は入力資料を最大4,200文字、出力を最大320 tokensに制限。
+- 料金表の単価（入力9,091 Neurons/100万tokens、出力27,273 Neurons/100万tokens）から、最大4回/日の推定は概ね100〜200 Neurons/日程度。トークン化・推論量により変動するため、Cloudflare Dashboardの実測を優先し、10,000/日を超える利用はしない。
+- Workers KV Free: 100,000 reads/日、1,000 writes/日、1GB保存。CronのKV書き込みは1回あたり3件、最大12件/日。結果は最大20件・30日TTL。
+- 無料枠の上限に達した場合はCloudflare側で処理が失敗する。Workers Paidへの切替、支払方法登録、従量課金の有効化は自動で行わない。上限を超える必要が出た場合は停止してユーザーへ確認する。
+
+参照:
+- https://developers.cloudflare.com/workers/platform/limits/
+- https://developers.cloudflare.com/workers-ai/platform/pricing/
+- https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/
+- https://developers.cloudflare.com/kv/platform/limits/
+
 ## 安全条件
 
 - Workerは固定されたCloudflare公式公開資料だけを取得する。任意URLやユーザー入力URLを巡回しない。

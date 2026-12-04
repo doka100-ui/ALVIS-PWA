@@ -51,12 +51,21 @@ Google Driveはユーザーが確認・管理できる永続保管庫とする�
 - refresh tokenを用意できない場合、バックグラウンド実行役はDriveへ直接アクセスせず、公開学習成果を別の一時保管先へ出力し、ALVIS起動時にユーザー認証を経てDriveへ転送する方式に限定する。
 - トークン/秘密情報をログ、エラーメッセージ、GitHub Actions artifact、学習結果へ含めない。接続解除時はバックエンド秘密情報を削除し、Googleアカウント側の権限失効手順を案内する。
 
-### 無料Worker枠の現行制約（2026-12-04確認）
+### 無料Worker枠の現行制約・使用量見積もり（2026-12-04確認）
 
-Cloudflare公式Workers Limitsでは、FreeプランのCron TriggerはCPU時間10ms/起動、壁時計時間は最大15分、Cron Trigger数はアカウントあたり5件。ネットワーク待機時間はCPU時間に含まれないが、HTML解析・本文整形・暗号処理などのCPU負荷は10ms制限に含まれる。したがってFree枠で大きなページを一度に解析したり、重いLLM推論をWorker内で行う設計にはしない。小さな取得・キュー更新・状態遷移を中心にし、処理を分割する。無料枠を超える場合は自動で有料化せず、停止してユーザーへ通知する。
+Cloudflare Workers Freeは100,000 requests/日、Cron Trigger CPU時間10ms/起動、壁時計時間最大15分、Cron Trigger数はアカウントあたり5件。ネットワーク待機時間はCPU時間に含まれないが、本文取得後の解析・整形などは10ms制限に含まれる。ALVISはCron Triggerを1件だけ登録し、UTC 6時間ごとに1件、最大4件/日だけ処理する。
+
+Workers AI Freeは10,000 Neurons/日。採用モデルGemma 4 26B A4BはFree枠で利用可能。入力は最大4,200文字、出力は320 tokensまで。公式単価（入力9,091 Neurons/100万tokens、出力27,273 Neurons/100万tokens）から、最大4回/日の使用量は概算100〜200 Neurons/日程度で、無料枠の2%程度以下を想定する。実際のtoken数/NeuronはCloudflare Dashboardの実測を優先する。
+
+Workers KV Freeは100,000 reads/日、1,000 writes/日、1GB保存。Cron 1回のKV書き込みは3件で、4回/日なら最大12件/日。結果は最大20件、30日TTLに制限する。
+
+無料枠を超えた場合は処理失敗として扱い、Workers Paidへの切替・支払方法登録・従量課金の有効化は自動で行わない。追加利用が必要なら停止してユーザーへ確認する。
 
 参照:
 - Cloudflare Workers Limits: https://developers.cloudflare.com/workers/platform/limits/
+- Cloudflare Workers AI Pricing: https://developers.cloudflare.com/workers-ai/platform/pricing/
+- Gemma 4 model page: https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/
+- Workers KV Limits: https://developers.cloudflare.com/kv/platform/limits/
 - Cloudflare Cron Triggers: https://developers.cloudflare.com/workers/configuration/cron-triggers/
 
 ## 学習データ形式（初期案）

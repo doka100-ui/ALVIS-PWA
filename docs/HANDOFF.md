@@ -9,9 +9,11 @@
 - Google Drive APIはGoogle Cloud Consoleで有効化済み。ユーザー実機でOAuth接続成功を確認し、ALVISに「接続済み」と表示。Client Secret/Googleパスワードは扱わない。
 - v372でDriveアカウント保存容量（Googleアカウント全体/Drive使用量）表示を追加。about.getは既存の最小権限 `drive.file` で呼び出す。Drive adapter unit tests run 47295996660 success。実アカウントでの容量取得は未確認。
 - Driveの暗号化バックアップ保存・一覧・手動復元・承認済み公開学習メモ保存はUI実装済みだが、実Google Drive上でのファイル保存/一覧/復元操作は未検証。次はユーザーが暗号化バックアップを新規保存し、一覧に表示されることだけ確認する。復元・削除は行わない。
-- v374では口元の高さ・奥行きを再調整。Avatar Studio regression run 47296870226 success、offline-first run 47296869886 success。v374 preview browser smoke run 47296469749 success。画像の形状評価は継続。
-- v375のDrive容量/ページネーション更新で、build IDの不一致と古い一覧テスト条件がCIで検出された。v375内でbuild IDを統一し、ページネーション検査を更新済み。v376でロック解除後の再接続も修正。
+- v377 Avatar Studio regression run 47298387140 success、offline-first run 47298386315 success、preview browser smoke run 47298386259 success。正面/横顔画像で口元の基準高さ修正を確認。髪・顔全体の自然さは未完成。
+- v376でGoogle Drive連携中のロック解除後に接続ボタンを再有効化。v375で追加した容量表示・保存後の更新・最大500件の一覧を維持。
+- Cloudflare公開学習Workerはコード/CI/無料枠見積もりまで準備済みだが、Cloudflare API Token・Account ID・KV namespace IDが未設定のため未配置。
 - CIはPlaywright環境の検証であり、iPad Pro M1 / iPhone 17 Pro Maxの実機Safari、GPUメモリ、長時間動作は未確認。
+- 公開学習Workerの現行見積もり: UTC 6時間ごとに1件（最大4件/日）。Workers AI Free 10,000 Neurons/日に対し、Gemma 4 26B A4B・入力4,200文字・出力320 tokens上限で概算100〜200 Neurons/日。KV書き込み最大12件/日。無料枠超過時に有料化せず停止する設計。実使用量はデプロイ後のCloudflare Dashboardで確認する。
 - Cloudflare公開学習WorkerはCloudflare credentials/KV namespace未設定のため未配置。アプリ終了中の自律学習/Drive自動保存はまだ稼働していない。
 - 既存IndexedDB/localStorage、Qwen/Kokoro、記憶、履歴、既存モデル、暗号化バックアップ、同期設定を破壊・初期化しない。Drive上の既存ファイルを無断削除/上書きしない。
 

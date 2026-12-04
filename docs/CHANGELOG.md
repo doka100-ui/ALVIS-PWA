@@ -7,6 +7,12 @@
 
 # 変更履歴
 
+## 2026-12-04 - 公開学習Workerの無料枠監査
+- Cloudflare Workers Free / Workers AI Free / Workers KV Freeの現行上限とGemma 4の公式単価を照合。
+- Cron最大4件/日、AI概算100〜200 Neurons/日、KV書き込み最大12件/日として見積もりを記録。無料枠超過時に有料化せず停止する方針を明文化。
+- Cloudflareの実アカウント料金プランや実使用量は未確認。WorkerはSecrets/KV設定が完了するまで未配置。
+
+
 ## 2026-12-04 - v377
 - Avatar Studioの口元が顎下へ落ちて見える原因を修正。表情更新処理が基準高さを0へ戻していたため、0.10の基準高さを保持しながら笑顔/悲しみの差分だけを加算。
 - 口パーツ群を顔面側のZ位置0.02へ戻し、母音viseme morphは維持。
