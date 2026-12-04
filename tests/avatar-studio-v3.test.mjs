@@ -122,6 +122,7 @@ test("v3 loads the CC0 joints sidecar and keeps the skeleton aligned with body m
 
 test("v3 shared rig binding validates bone names and every skin index before remapping", () => {
   assert.ok(html.includes("indexByName.set(sanitize(bone.name),i)"));
+  assert.ok(html.includes("replace(/\\s/g,\"_\")"), "bone-name whitespace normalization must use a whitespace regex");
   assert.ok(html.includes("if(!Number.isInteger(old)||old<0||old>=remap.length"));
   assert.ok(html.includes("Validate the whole attribute before changing any index"));
   assert.ok(html.includes("window.__ALVIS_AVATAR_DEBUG__"));
