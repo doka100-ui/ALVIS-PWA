@@ -51,6 +51,14 @@ Google Driveはユーザーが確認・管理できる永続保管庫とする�
 - refresh tokenを用意できない場合、バックグラウンド実行役はDriveへ直接アクセスせず、公開学習成果を別の一時保管先へ出力し、ALVIS起動時にユーザー認証を経てDriveへ転送する方式に限定する。
 - トークン/秘密情報をログ、エラーメッセージ、GitHub Actions artifact、学習結果へ含めない。接続解除時はバックエンド秘密情報を削除し、Googleアカウント側の権限失効手順を案内する。
 
+### 無料Worker枠の現行制約（2026-12-04確認）
+
+Cloudflare公式Workers Limitsでは、FreeプランのCron TriggerはCPU時間10ms/起動、壁時計時間は最大15分、Cron Trigger数はアカウントあたり5件。ネットワーク待機時間はCPU時間に含まれないが、HTML解析・本文整形・暗号処理などのCPU負荷は10ms制限に含まれる。したがってFree枠で大きなページを一度に解析したり、重いLLM推論をWorker内で行う設計にはしない。小さな取得・キュー更新・状態遷移を中心にし、処理を分割する。無料枠を超える場合は自動で有料化せず、停止してユーザーへ通知する。
+
+参照:
+- Cloudflare Workers Limits: https://developers.cloudflare.com/workers/platform/limits/
+- Cloudflare Cron Triggers: https://developers.cloudflare.com/workers/configuration/cron-triggers/
+
 ## 学習データ形式（初期案）
 
 各学習成果に以下を持たせる。
