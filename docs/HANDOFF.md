@@ -17,7 +17,7 @@
 - リポジトリ: doka100-ui/ALVIS-PWA
 - 作業ブランチ: development のみ。既定ブランチは main。main/productionは変更禁止。
 - development HEADは固定値を正本にしない。開発再開・コミット前にGitHubのdevelopmentブランチ先端を必ず再取得し、古いSHAを現行と誤認しない。
-- アプリ本体ビルド: v357（直近のアプリ本体コミット de6ac87f730c98b8d6f68d727fcb06dae8018445。Drive OAuth UIを追加。Service Worker cacheもv357へ更新）
+- アプリ本体ビルド: v357（直近のアプリ本体コミット 6d9967f2a8a7754c3ade7da7489aceeb48b32ef5。Drive OAuth UIを追加。Service Worker cacheもv357へ更新）
 - 自律成長システムはPhase 1部分実装。安全な自動コード修正ランナー、CI必須ゲート、rollback自動化、外部スケジューラー接続は未実装。
 - 実機iPad/iPhone Safari検証・公開環境での最新デプロイ確認は、確認済みと記録されない限り未実施扱いにする。
 
