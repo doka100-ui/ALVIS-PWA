@@ -623,7 +623,7 @@ let data = {memories:[],candidates:[],history:[],improvements:[],autonomyTasks:[
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v367";
+const ALVIS_APP_BUILD_ID="v368";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -5425,7 +5425,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
         }
       }, 120000);
       // Called directly from the user's click to preserve Google's popup gesture.
-      tokenClient.requestAccessToken(accountEmail ? { login_hint: accountEmail } : undefined);
+      tokenClient.requestAccessToken(loginHint ? { login_hint: loginHint } : undefined);
       setStatus("Googleアカウントの選択と権限確認を待っています…");
     } catch (error) {
       if (authTimeout) { clearTimeout(authTimeout); authTimeout = null; }
