@@ -156,3 +156,41 @@ export async function fetchPendingPublicLearning({ workerUrl, fetchImpl } = {}) 
   }
   return payload.results.map(normalizeRecord);
 }
+
+
+export async function fetchPublicLearningHealth({ workerUrl, fetchImpl } = {}) {
+  const baseUrl = normalizePublicLearningWorkerUrl(workerUrl);
+  const requestFetch = fetchImpl || globalThis.fetch;
+  if (typeof requestFetch !== "function") throw new Error("Fetch API is unavailable");
+  const response = await requestFetch(baseUrl + "/health", {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    credentials: "omit",
+    cache: "no-store",
+    redirect: "error"
+  });
+  if (!response?.ok) throw new Error("公開学習Workerの状態を取得できませんでした (HTTP " + (response?.status || 0) + ")");
+  const raw = await readBoundedResponseText(response);
+  let payload;
+  try { payload = JSON.parse(raw); }
+  catch (_) { throw new Error("公開学習Workerの状態をJSONとして読み取れません"); }
+  if (!payload || payload.ok !== true || payload.service !== "alvis-public-learning" ||
+      payload.dataClass !== "public-only") {
+    throw new Error("公開学習Workerの状態形式が不正です");
+  }
+  const candidate = payload.lastRun;
+  let lastRun = null;
+  if (candidate && (candidate.status === "success" || candidate.status === "error") &&
+      typeof candidate.startedAt === "string" && Number.isFinite(Date.parse(candidate.startedAt)) &&
+      typeof candidate.completedAt === "string" && Number.isFinite(Date.parse(candidate.completedAt))) {
+    lastRun = {
+      status: candidate.status,
+      startedAt: candidate.startedAt,
+      completedAt: candidate.completedAt,
+      topicId: typeof candidate.topicId === "string" && /^[a-z0-9-]{1,64}$/u.test(candidate.topicId)
+        ? candidate.topicId
+        : null
+    };
+  }
+  return { lastRun };
+}
