@@ -1,4 +1,7 @@
 ## 2026-12-04
+- Avatar Studio v3: deployed browser smoke run `47320036219` passed on Chromium and WebKit, including iPhone WebKit dashboard, 3D mesh rendering, morph deformation, shared skeleton and GLB checks. Inspected the full-body screenshot; silhouette deformation is active, but exact 170cm/50kg calibration, natural facial/hair presentation and shirt fitting remain unfinished. Keep no-outfit as diagnostic default until clothing follows body morphs. ALVIS core v377 and user data unchanged; development only.
+
+## 2026-12-04
 - Avatar Studio v3: inspect deployed screenshot and identify white T-shirt mesh not conforming to body morphs; make no-outfit the default for accurate silhouette review while retaining shirt as an experimental option. Strengthen slim target preset and add direct vertex-displacement assertions to browser smoke tests. Actual visual quality remains under review; no changes to ALVIS core v377 or user data.
 
 ## 2026-12-04
