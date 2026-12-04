@@ -43,6 +43,15 @@ test("v3 uses paired negative and positive morphs for human face shaping", () =>
   assert.match(html, /setMorph\("gender_female",1\)/);
 });
 
+test("v3 fits the full human mesh to the viewport and offers a white top", () => {
+  assert.match(html, /function frameFullBody\(\)/);
+  assert.match(html, /new THREE\.Box3\(\)\.setFromObject\(bodyRoot\)/);
+  assert.match(html, /id="outfit"/);
+  assert.match(html, /clothing_tshirt\.glb/);
+  assert.match(html, /async function loadOutfit\(style\)/);
+  assert.match(html, /frameFullBody\(\)/);
+});
+
 test("v3 offers close-up and upper-body framing for face work", () => {
   assert.match(html, /id="faceView"/);
   assert.match(html, /id="bodyView"/);
