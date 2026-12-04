@@ -32,8 +32,8 @@
 - 既存同期は独自Workerの `/sync/vault-load` / `/sync/vault-save` を利用。Google Drive連携を別系統で実装し、既存同期先を流用しない。
 - Google Driveはユーザーが確認できるALVIS専用フォルダを使用。OAuthはdrive.file最小権限を基本とする。アプリ終了中のWorkerがDriveへ直接保存するにはrefresh tokenの継続利用とバックエンドSecret Storeが必要なため、実装前に別途明示同意を得る。
 - Workerへ送るのは公開学習テーマのみ。個人会話/長期記憶/復号鍵/端末情報/暗号化バックアップは送らない。成果はpendingで保存し、次回起動時に検証してユーザー承認後に取り込む。
-- 未実施: Google Cloud Console設定、Drive API有効化、OAuth Client ID、OAuth consent、refresh token、Cloudflare Worker/Cron/Secrets、Drive API実通信、アプリUI統合、実機検証。Drive API実通信は未実施。
-- 次工程: Google CloudのOAuth Client IDと承認済みorigin/redirect URIが整った後、Phase B2として短命access tokenのみを扱うOAuth接続UI・接続テストを実装。秘密情報やrefresh tokenをチャット/Gitへ貼り付けない。Google認証・継続アクセス権限は画面で説明してユーザー操作で承認する。
+- 未実施: Google Cloud Console設定、Drive API有効化、OAuth Client ID/OAuth consent、実Googleアカウントでの認証・Drive API通信、refresh token、Cloudflare Worker/Cron/Secrets、アプリ終了中のDrive保存、iPad/iPhone実機検証。
+- 次工程: `docs/GOOGLE_DRIVE_OAUTH_SETUP.md` に従い、Google CloudでDrive APIとWeb OAuth Client IDを設定する。developmentのAuthorized JavaScript originは `https://development.alvis-pwa.pages.dev`。GIS Token modelのpopup flowなのでredirect URIは不要。Client IDだけをALVIS画面へ入力して接続テストを行う。Client Secret/refresh tokenは入力しない。
 - developmentのみ。main/productionは変更禁止。現行ALVIS URLはこのファイル冒頭の正本を使用。
 
 ## 開発再開時の優先順
