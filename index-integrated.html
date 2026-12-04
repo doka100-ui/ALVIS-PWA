@@ -491,9 +491,12 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <div class="panel">
 <h2>Google Drive連携</h2>
 <p class="small">ALVIS専用フォルダへの接続を準備します。権限は drive.file（ALVISが作成したファイルに限定）です。会話・長期記憶・復号鍵は送信しません。</p>
-<label for="googleDriveClientId">Google OAuth Client ID</label>
+<label for="googleDriveAccountEmail">Googleアカウント（ログインID・メールアドレス）</label>
+<input id="googleDriveAccountEmail" type="email" inputmode="email" autocomplete="username" spellcheck="false" placeholder="example@gmail.com">
+<p class="small">メールアドレスはこの端末に保存し、Googleログイン画面のアカウント候補に使います。Googleのパスワードはここへ入力せず、Google公式画面で入力してください。</p>
+<label for="googleDriveClientId">Google OAuth Client ID（初回設定）</label>
 <input id="googleDriveClientId" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="xxxxx.apps.googleusercontent.com">
-<p class="small">Client IDは公開識別子です。Client Secretやrefresh tokenは入力しないでください。<a href="./docs/GOOGLE_DRIVE_OAUTH_SETUP.md" target="_blank" rel="noopener noreferrer">Google Cloud設定手順</a></p>
+<p class="small">Client IDは公開識別子です。Client Secretやrefresh tokenは入力しないでください。<a href="./docs/GOOGLE_DRIVE_OAUTH_SETUP.md" target="_blank" rel="noopener noreferrer">初回のGoogle Cloud設定手順</a></p>
 <div class="row">
 <button id="googleDrivePrepare" class="secondary" type="button">Google認証を準備</button>
 <button id="googleDriveConnect" type="button" disabled>Google Driveに接続</button>
@@ -620,7 +623,7 @@ let data = {memories:[],candidates:[],history:[],improvements:[],autonomyTasks:[
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v362";
+const ALVIS_APP_BUILD_ID="v363";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -5228,6 +5231,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
 (() => {
   const $ = id => document.getElementById(id);
   const clientIdInput = $("googleDriveClientId");
+  const accountEmailInput = $("googleDriveAccountEmail");
   const prepareButton = $("googleDrivePrepare");
   const connectButton = $("googleDriveConnect");
   const testButton = $("googleDriveTest");
@@ -5244,6 +5248,15 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
 
   const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
   const FOLDER_KEY = "ALVIS_GOOGLE_DRIVE_FOLDER_ID_V1";
+  const ACCOUNT_EMAIL_KEY = "ALVIS_GOOGLE_DRIVE_ACCOUNT_EMAIL_V1";
+  try { accountEmailInput.value = localStorage.getItem(ACCOUNT_EMAIL_KEY) || ""; } catch (_) {}
+  accountEmailInput.addEventListener("change", () => {
+    const email = accountEmailInput.value.trim();
+    try {
+      if (email) localStorage.setItem(ACCOUNT_EMAIL_KEY, email);
+      else localStorage.removeItem(ACCOUNT_EMAIL_KEY);
+    } catch (_) {}
+  });
   let gisReady = false;
   let gisLoading = null;
   let tokenClient = null;
@@ -5333,9 +5346,19 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     const requestVersion = sessionVersion;
     let callbackReceived = false;
     try {
+      const accountEmail = accountEmailInput.value.trim();
+      if (accountEmail && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(accountEmail)) {
+        connectButton.disabled = false;
+        setStatus("Googleアカウントのメールアドレスを確認してください。");
+        return;
+      }
+      if (accountEmail) {
+        try { localStorage.setItem(ACCOUNT_EMAIL_KEY, accountEmail); } catch (_) {}
+      }
       tokenClient = window.google.accounts.oauth2.initTokenClient({
         client_id: clientId,
         scope: DRIVE_SCOPE,
+        ...(accountEmail ? { login_hint: accountEmail } : {}),
         callback: async response => {
           callbackReceived = true;
           if (authTimeout) { clearTimeout(authTimeout); authTimeout = null; }
@@ -5393,7 +5416,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
         }
       }, 120000);
       // Called directly from the user's click to preserve Google's popup gesture.
-      tokenClient.requestAccessToken();
+      tokenClient.requestAccessToken(accountEmail ? { login_hint: accountEmail } : undefined);
       setStatus("Googleアカウントの選択と権限確認を待っています…");
     } catch (error) {
       if (authTimeout) { clearTimeout(authTimeout); authTimeout = null; }
