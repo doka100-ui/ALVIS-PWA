@@ -1,4 +1,5 @@
 ## 2026-12-04 — Avatar Studio v3 人間メッシュ試作
+- CI: Avatar Studio prototype tests run `47301797161` completed successfully (v2 + v3 static regression checks). This does not test actual GLB network download, browser rendering, offline relaunch, or iPad/iPhone GPU performance.
 
 - v2の数式頭部から切り替えるため、独立ページ `tools/avatar-studio-v3.html` をdevelopmentへ追加。v2は比較用として保持。
 - MakeHuman system assets由来のCC0 GLBを読み込む方式。公開元CharacterCreatorの生成アセットについて、ベースボディGLB・髪GLB・肌/目/歯/舌・形状ターゲットはCC0-1.0とLICENSE-NOTES.mdで明記されていることを確認。GPL-3.0-or-laterのCharacterCreatorビルド/ランタイムコードは取り込まず、GLBデータだけを利用する。Three.js r180のGLTFLoaderとBufferGeometryUtilsはMITコードとしてvendorし、既存THREE-LICENSE.txtのMIT通知を維持。
