@@ -54,4 +54,4 @@ jobs:
         run: |
           set -euo pipefail
           trap 'rm -f workers/wrangler.deploy.toml' EXIT
-          npx --yes wrangler@4 deploy --config workers/wrangler.deploy.toml
+          npx --yes wrangler@4.170.0 deploy --config workers/wrangler.deploy.toml
