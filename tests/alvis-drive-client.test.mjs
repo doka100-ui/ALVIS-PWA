@@ -100,3 +100,34 @@ test("rejects invalid IDs and does not expose provider error bodies", async () =
     return true;
   });
 });
+
+test("clearing the Drive client drops its token and rejects subsequent requests", async () => {
+  let calls = 0;
+  const client = createAlvisDriveClient({
+    accessToken: "ephemeral-token",
+    fetchImpl: async () => {
+      calls += 1;
+      return jsonResponse({ files: [] });
+    }
+  });
+  await client.listFiles({ folderId: "folder_12345" });
+  client.clearAccessToken();
+  await assert.rejects(client.listFiles({ folderId: "folder_12345" }), /session has been cleared/);
+  assert.equal(calls, 1);
+});
+
+test("clearing the Drive client aborts an in-flight request", async () => {
+  let signal;
+  const client = createAlvisDriveClient({
+    accessToken: "ephemeral-token",
+    fetchImpl: async (_url, options) => new Promise((_resolve, reject) => {
+      signal = options.signal;
+      signal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+    })
+  });
+  const pending = client.listFiles({ folderId: "folder_12345" });
+  assert.equal(signal.aborted, false);
+  client.clearAccessToken();
+  assert.equal(signal.aborted, true);
+  await assert.rejects(pending, /Aborted/);
+});
