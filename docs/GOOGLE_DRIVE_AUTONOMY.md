@@ -130,5 +130,5 @@ HTML/scriptを実行せず、外部ページ本文は非信頼データとして
 - 今回は設計文書と独立APIアダプター/単体テストを追加した。OAuth UIからの接続・アプリ本体への統合は未実施。
 - Google Cloudプロジェクト作成、OAuth Client ID発行、Drive API有効化、ユーザー認証、refresh token取得、Cloudflare Worker/Cron作成、Secret Store登録、デプロイは未実施。
 - アプリ画面、既存同期Worker、既存暗号化バックアップ、ユーザーデータは変更しない。
-- 単体テストの実行、実機検証、公開環境へのデプロイは未実施。
+- Driveアダプター単体テストはGitHub Actionsでsuccess。Drive API実通信、実機検証は未実施。
 - 実装開始前にGoogle OAuthの同意画面とCloudflare側の継続認証情報保管について、ユーザーの明示確認が必要。
