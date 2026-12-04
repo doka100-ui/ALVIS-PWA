@@ -1,0 +1,98 @@
+const MAX_RESPONSE_BYTES = 256 * 1024;
+const SOURCE_HOST = "developers.cloudflare.com";
+
+function boundedText(value, max, label) {
+  if (typeof value !== "string" || !value.trim() || value.length > max) {
+    throw new TypeError("Invalid public learning " + label);
+  }
+  return value.trim();
+}
+
+function validSourceUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.hostname === SOURCE_HOST && !url.username && !url.password;
+  } catch (_) {
+    return false;
+  }
+}
+
+export function normalizePublicLearningWorkerUrl(value) {
+  if (typeof value !== "string" || !value.trim()) {
+    throw new TypeError("公開学習WorkerのURLを入力してください");
+  }
+  const url = new URL(value.trim());
+  if (url.protocol !== "https:" || !url.hostname.endsWith(".workers.dev") ||
+      url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
+    throw new TypeError("HTTPSのCloudflare workers.dev URLを入力してください");
+  }
+  return url.origin;
+}
+
+function normalizeRecord(record) {
+  if (!record || typeof record !== "object" || Array.isArray(record) ||
+      record.schemaVersion !== 1 || record.privacyClass !== "public" ||
+      record.reviewStatus !== "pending") {
+    throw new TypeError("公開学習データの形式または公開区分が不正です");
+  }
+  const id = boundedText(record.id, 200, "ID");
+  const topic = boundedText(record.topic, 200, "topic");
+  const summary = boundedText(record.summary, 1200, "summary");
+  const confidence = ["high", "medium", "low"].includes(record.confidence) ? record.confidence : "low";
+  const completedAt = boundedText(record.completedAt || record.createdAt, 40, "timestamp");
+  if (!Number.isFinite(Date.parse(completedAt))) throw new TypeError("公開学習日時が不正です");
+  if (!Array.isArray(record.sources) || record.sources.length < 1 || record.sources.length > 3) {
+    throw new TypeError("公開学習の出典数が不正です");
+  }
+  const sources = record.sources.map(source => {
+    const url = boundedText(source?.url, 500, "source URL");
+    if (!validSourceUrl(url)) throw new TypeError("許可されていない公開学習の出典です");
+    return {
+      url,
+      title: typeof source.title === "string" ? source.title.slice(0, 200) : topic,
+      fetchedAt: typeof source.fetchedAt === "string" ? source.fetchedAt.slice(0, 40) : completedAt
+    };
+  });
+  const findings = Array.isArray(record.findings)
+    ? record.findings.slice(0, 5).map(item => {
+        const claim = boundedText(item?.claim, 400, "finding");
+        const evidenceUrl = boundedText(item?.evidenceUrl, 500, "evidence URL");
+        if (!validSourceUrl(evidenceUrl)) throw new TypeError("許可されていない根拠URLです");
+        return { claim, evidenceUrl };
+      })
+    : [];
+  const nextExperiments = Array.isArray(record.nextExperiments)
+    ? record.nextExperiments.slice(0, 3).map(item => boundedText(item, 300, "next experiment"))
+    : [];
+  return {
+    id, topic, summary, confidence, completedAt, sources, findings,
+    nextExperiments,
+    caveats: typeof record.caveats === "string" ? record.caveats.slice(0, 600) : ""
+  };
+}
+
+export async function fetchPendingPublicLearning({ workerUrl, fetchImpl } = {}) {
+  const baseUrl = normalizePublicLearningWorkerUrl(workerUrl);
+  const requestFetch = fetchImpl || globalThis.fetch;
+  if (typeof requestFetch !== "function") throw new Error("Fetch API is unavailable");
+  const response = await requestFetch(baseUrl + "/results?limit=10", {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    credentials: "omit",
+    cache: "no-store",
+    redirect: "error"
+  });
+  if (!response?.ok) throw new Error("公開学習結果を取得できませんでした (HTTP " + (response?.status || 0) + ")");
+  const raw = await response.text();
+  if (new TextEncoder().encode(raw).byteLength > MAX_RESPONSE_BYTES) {
+    throw new Error("公開学習結果がサイズ上限を超えています");
+  }
+  let payload;
+  try { payload = JSON.parse(raw); }
+  catch (_) { throw new Error("公開学習結果をJSONとして読み取れません"); }
+  if (!payload || payload.schemaVersion !== 1 || payload.privacyClass !== "public" ||
+      payload.reviewStatus !== "pending" || !Array.isArray(payload.results) || payload.results.length > 10) {
+    throw new Error("公開学習結果の形式または公開区分が不正です");
+  }
+  return payload.results.map(normalizeRecord);
+}
