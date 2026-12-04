@@ -112,10 +112,12 @@ HTML/scriptを実行せず、外部ページ本文は非信頼データとして
 - 設定手順: `docs/GOOGLE_DRIVE_OAUTH_SETUP.md`。Authorized JavaScript originはdevelopment originのみ。GIS Token modelのpopup flowなのでredirect URIは使わない。
 - OAuth Client IDとGoogle Cloud設定は未投入。実Googleアカウントでの認証・Drive通信・Safari popup挙動は未検証。refresh tokenによるバックグラウンド継続アクセスはこの段階に含めない。
 
-### Phase C — 暗号化バックアップのDrive保存
-- 既存バックアップ生成関数の出力ファイルをそのままDriveへ保存。
-- 復元はファイル選択・内容検証・既存の復元フローを使い、無断で自動復元しない。
-- 同名ファイルの上書きではなく世代別ファイルを作成する。
+### Phase C — 暗号化バックアップのDrive保存（ユーザー操作によるアップロードを実装・実通信未確認）
+- 統合版のDrive連携画面に「暗号化バックアップをDriveへ保存」ボタンを追加。ALVISログイン中かつDrive接続中に、ユーザーが押したときだけ動作する。
+- 既存の `ALVIS_ENCRYPTED_V1` を読み、salt/IV/ciphertextの形式を軽く検証し、復号せず既存暗号化レコードをJSON wrapperに入れてDriveへ新規ファイルとしてアップロードする。
+- ファイル名はUTC timestampを含む世代別名。既存ファイルを検索/上書き/削除しない。自動バックアップやバックグラウンドアップロードは行わない。
+- Driveからの一覧/ダウンロード/復元UIは未実装。将来追加する場合もファイル選択と内容検証、既存の復元確認を通し、自動復元しない。
+- 実GoogleアカウントでのDrive通信・実機検証はOAuth Client ID設定後に確認する。
 
 ### Phase D — 公開学習キューとWorker
 - Worker/Cronは公開テーマだけを処理。
@@ -130,7 +132,7 @@ HTML/scriptを実行せず、外部ページ本文は非信頼データとして
 ## 今回の実装範囲・未実施
 
 - 今回は設計文書、独立APIアダプター/単体テスト、専用テストWorkflow、OAuth接続UI、設定手順書を追加した。
-- Google Cloudプロジェクト作成、OAuth Client ID発行、Drive API有効化、実ユーザー認証、Drive API実通信、refresh token取得、Cloudflare Worker/Cron作成、Secret Store登録、デプロイは未実施。
+- Google Cloudプロジェクト作成、OAuth Client ID発行、Drive API有効化、実ユーザー認証、Drive API実通信、Driveバックアップの実アカウント検証、Driveからの復元UI、refresh token取得、Cloudflare Worker/Cron作成、Secret Store登録、デプロイは未実施。
 - 既存同期Worker、既存暗号化バックアップ形式、記憶/履歴データは変更しない。アプリ本体はv357、Service Worker cacheもv357へ更新。
-- Driveアダプター単体テストはGitHub Actionsでsuccess。OAuth UIを含むブラウザー/実機検証は未実施。
+- Driveアダプター単体テストはGitHub Actions run 47264602372 success。offline-first regressionとdashboard-imageもrun 47264858106 success。v358のバックアップ保存UI/CRLF回帰を含む最新CI run 47265116773は確認待ち。OAuth UIの実Google接続・実機検証は未実施。
 - 実装開始前にGoogle OAuthの同意画面とCloudflare側の継続認証情報保管について、ユーザーの明示確認が必要。
