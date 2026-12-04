@@ -34,7 +34,7 @@
 - v358のoffline-first regression run 47265256908 success。development preview browser smoke run 47265256914 success（統合ダッシュボードとAvatar Studio）。v359公開学習結果UIはコード追加済み。実機iPad/iPhone検証は未実施。
 - Cloudflare Workers FreeのWorkers AI無料割当は10,000 Neurons/日。Gemma 4 26B A4Bは入力9,091/百万token・出力27,273/百万token。Worker Cron CPUは10ms/起動。無料枠を超える場合は有料化せず停止する設計。
 - 未実施: Google Cloud OAuth Client ID/Drive API/実アカウント接続、Driveへの実バックアップ保存、Driveからの復元UI、Cloudflare KV namespace作成/ID設定、Workerデプロイ、Cron有効化、実Neurons/CPU計測、ALVISからの学習結果取り込み、継続OAuth権限、実機検証。
-- 次工程: Cloudflare側でKV namespaceを作成し、`workers/wrangler.toml` のnamespace IDを設定して無料枠内でWorkerを配置・Cronを確認。その後ALVISへ公開学習結果の取得/承認UIを接続し、承認した結果だけDriveへ保存する。Google OAuth Client IDと実アカウント接続は別途確認。
+- 次工程: Cloudflare側でKV namespaceを作成し、`workers/wrangler.toml` のnamespace IDを設定してWorkerを配置・Cronを確認。発行されたworkers.dev URLをALVIS自律成長画面へ入力し、公開学習結果の取得・承認フローを実通信で確認する。Google OAuth Client IDと実アカウント接続は別途確認。承認済み学習成果をDriveへ保存する機能はその後に追加する。
 - developmentのみ。main/productionは変更禁止。現行ALVIS URLはこのファイル冒頭の正本を使用。
 
 ## 開発再開時の優先順
