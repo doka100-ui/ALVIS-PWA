@@ -1,3 +1,9 @@
+## 2026-12-04 追加: Google Drive設定のログインID入力（v363）
+- クラウド同期ページのGoogle Drive欄にGoogleアカウントメールアドレス入力欄を追加。入力値は端末localStorageの `ALVIS_GOOGLE_DRIVE_ACCOUNT_EMAIL_V1` に保存し、Google Identity Services TokenClientConfig / requestAccessTokenの `login_hint` に渡す。
+- Googleパスワード欄は設けない。Googleパスワード・Client Secret・refresh tokenはALVISへ入力/保存せず、パスワード認証と2段階認証はGoogle公式画面で行う。
+- 既存drive.file scope、短命access tokenメモリ保持、暗号化バックアップ、Drive clientは変更しない。Google Cloud OAuth Client IDの初回設定は依然必要。実アカウント認証・Drive実通信は未検証。
+- app build v363、Service Worker cache v363。developmentのみ。
+
 # ALVIS 現行情報・最優先引き継ぎ (2026-12-04)
 
 ## 2026-12-04 追加確認: v362 preview smoke 完了
