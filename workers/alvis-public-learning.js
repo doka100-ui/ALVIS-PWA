@@ -128,7 +128,7 @@ export async function runOneResearchJob(env, options = {}) {
   const source = SOURCES[cursor % SOURCES.length];
   const response = await fetchImpl(source.url, {
     method: "GET",
-    redirect: "follow",
+    redirect: "error",
     headers: { "accept": "text/markdown, text/plain;q=0.9", "user-agent": "ALVIS-Public-Learning/1.0" }
   });
   if (!response.ok) throw new Error("Public source fetch failed (HTTP " + response.status + ")");
