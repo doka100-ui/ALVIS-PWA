@@ -33,17 +33,18 @@
 3. 「Google認証を準備」を押します。Google Identity Servicesはこの操作後にだけ読み込まれます。
 4. 「Google Driveに接続」を押し、利用するGoogleアカウントを選択して drive.file の権限を確認します。
 5. 接続後に「接続テスト」を押すと、ALVIS専用フォルダ内に一時ファイルを作成・読取・削除します。
-6. 「暗号化バックアップをDriveへ保存」は、ALVISログイン中にユーザーが押した場合だけ、端末内の暗号化レコードを復号せず新しい日時付きファイルとして保存します。自動アップロードや既存ファイルの上書きは行いません。
+6. 「暗号化バックアップをDriveへ保存」は、ALVISログイン中にユーザーが押した場合だけ、端末内の暗号化レコードを復号せず新しい日時付きファイルとして保存します。
+7. 「承認済み公開学習メモをDriveへ保存」は、ユーザーが承認したCloudflare公開研究だけを新しいJSONファイルとして保存します。編集可能な学習メモ本文、会話、長期記憶は含めません。どちらも自動アップロードや既存ファイルの上書きは行いません。
 
 ## 接続解除・権限の取り消し
 
-- 「この端末で切断」は、ALVISのメモリ上のaccess tokenを破棄します。Drive上のALVISフォルダやファイルは削除しません。
+- 「この端末で切断」は、ALVISとDrive client内部のaccess token参照を破棄し、進行中のDrive fetchを中断します。Drive上のALVISフォルダやファイルは削除しません。
 - Googleアカウントから権限自体を取り消す場合は、[Googleアカウントのサードパーティ接続](https://myaccount.google.com/permissions)を開き、ALVISのアクセスを削除してください。
-- ALVISをロックするかページを閉じると、access tokenをメモリから破棄します。Client IDとALVISフォルダID以外のOAuth tokenは保存しません。
+- ALVISをロックするかページを閉じると、access token参照をメモリから破棄し、進行中のDrive fetchをAbortControllerで中断します。Client IDとALVISフォルダID以外のOAuth tokenは保存しません。
 
 ## 現時点の制限
 
-- Driveへの接続・テスト用ファイル操作と、ユーザー操作による既存暗号化バックアップの新規ファイル保存に対応しています。Driveからの一覧/ダウンロード/復元、学習成果の自動保存、既存同期Workerとの統合はまだ行いません。
+- Driveへの接続・テスト用ファイル操作、ユーザー操作による暗号化バックアップ保存、承認済み公開学習メモの手動保存に対応しています。Driveからの一覧/ダウンロード/復元、学習成果の自動保存、既存同期Workerとの統合はまだ行いません。
 - アプリを完全終了した後の定期実行には使えません。GoogleのToken modelは短命access token方式で、バックエンドrefresh tokenを発行・保持しません。アプリ終了中のDrive保存は、継続OAuth権限とバックエンドSecret Storeについて別途説明・明示同意を得てから設計します。
 - ALVISの既存 /sync/vault-load /sync/vault-save、AES-GCM保管庫、バックアップ/復元形式とは独立しています。
 
