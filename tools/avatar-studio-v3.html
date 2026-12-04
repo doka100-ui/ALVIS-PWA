@@ -89,6 +89,7 @@ function bodyMorphInfluences(){
  const pairs=[["corr_gender_female__weight_min",wN],["corr_gender_female__weight_max",wP],["corr_gender_female__muscle_min",mN],["corr_gender_female__muscle_max",mP],["corr_weight_min__muscle_min",wN*mN],["corr_weight_min__muscle_max",wN*mP],["corr_weight_max__muscle_min",wP*mN],["corr_weight_max__muscle_max",wP*mP],["corr_breast_cup_min__breast_firm_min",sN*fN],["corr_breast_cup_min__breast_firm_max",sN*fP],["corr_breast_cup_max__breast_firm_min",sP*fN],["corr_breast_cup_max__breast_firm_max",sP*fP],["corr_breast_cup_min__muscle_min",sN*mN],["corr_breast_cup_min__muscle_max",sN*mP],["corr_breast_cup_max__muscle_min",sP*mN],["corr_breast_cup_max__muscle_max",sP*mP]];
  for(const [name,value] of pairs)out[name]=value;return out;
 }
+// Keep the rig's rest pose and inverse bind matrices synchronized with native body morph targets.
 function applySkeletonOffsets(){
  if(!skeletonRest||!jointsData?.morphs)return;
  const st=skeletonRest,sk=st.mesh.skeleton,delta=st.bones.map(()=>new THREE.Vector3());
