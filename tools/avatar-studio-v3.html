@@ -25,16 +25,16 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--cyan);font-size:13px}
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/"}}</script>
 </head>
 <body>
-<header><h1>ALVIS Avatar Studio v3 — Human Mesh</h1><p>CC0人間頭部・人体メッシュを使う独立試作。最初の一度だけモデルを取得し、端末内に保存して次回以降はオフラインでも読み込みます。</p></header>
+<header><h1>ALVIS Avatar Studio v3 — Human Mesh</h1><p>CC0人間メッシュを使う独立試作。女性体型を初期設定し、顔の左右対称な形状調整を行えます。</p></header>
 <main>
 <section id="stage" aria-label="人間メッシュの3Dアバター"><div class="hint">ドラッグ：回転 ／ ピンチ：拡大縮小</div></section>
 <aside class="panel">
 <h2>人間メッシュモデル</h2>
-<div class="actions"><button id="load" class="primary">モデルを読み込む</button><button id="reset">表示をリセット</button></div>
+<div class="actions"><button id="load" class="primary">モデルを読み込む</button><button id="reset">表示をリセット</button></div><div class="actions"><button id="faceView">顔を拡大</button><button id="bodyView">上半身</button></div>
 <div class="control"><label for="hair">髪型</label><select id="hair"><option value="bob02">ボブ（標準）</option><option value="bob01">長めボブ</option><option value="short02">ショート</option><option value="long01">ロング</option></select></div>
 <div class="control"><label for="hairColor">髪色</label><input id="hairColor" type="color" value="#dec18f"></div>
 <div class="control"><label for="eyeColor">瞳色</label><input id="eyeColor" type="color" value="#7898b8"></div>
-<div id="morphs"><p>モデル読み込み後に顔の形状調整が表示されます。</p></div>
+<div id="morphs"><p>モデル読み込み後にモデル内の顔変形データを読み込みます。</p></div>
 <details><summary>モデル情報・ライセンス</summary><p class="note">MakeHuman system assets由来のベースメッシュ・肌・目・歯・髪はCC0 1.0として公開された生成GLBを使用。CharacterCreatorのGPLコードは取り込まず、GLBデータのみを読み込みます。モデル配布元: github.com/kblood/CharacterCreator / LICENSE-NOTES.md</p></details>
 <div class="status" id="status" role="status">未読み込み。読み込みボタンを押してください。</div>
 <div class="note">このページは独立試作です。既存Avatar Studio、ALVIS本体、記憶・履歴・Driveデータは変更しません。モデル初回取得には通信が必要です。取得済みデータは専用IndexedDBに保存します。</div>
@@ -69,18 +69,29 @@ async function getAsset(key,url){let data=await cachedGet(key);if(data){status.t
 function parseGLB(data){return new Promise((resolve,reject)=>loader.parse(data,"",resolve,reject))}
 function collectMeshes(root){const out=[];root.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.frustumCulled=false;out.push(o)}});return out}
 function recolor(meshes,kind,color){for(const mesh of meshes){const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];for(const mat of mats){if(!mat?.color)continue;const n=(mat.name+" "+mesh.name).toLowerCase();if(kind==="hair")mat.color.set(color);if(kind==="eye"&&(/iris|eye|cornea/.test(n)))mat.color.set(color)}}}
-function listMorphs(){const root=document.querySelector("#morphs");root.innerHTML="";morphControls=[];const all=new Map();for(const mesh of bodyMeshes){const dict=mesh.morphTargetDictionary||{};for(const name of Object.keys(dict)){if(/^(face_|blink_|look_)/.test(name))all.set(name,{mesh,index:dict[name]})}}
-const groups=[["鼻・口",/nose|lips|mouth/],["目・眉",/eye|brow|forehead/],["頬・顎・顔",/cheek|chin|jaw|ear|head/],["表情",/blink|look|expression/]];
-for(const [label,pattern] of groups){const names=[...all.keys()].filter(n=>pattern.test(n));if(!names.length)continue;const section=document.createElement("details");section.open=label!=="表情";const summary=document.createElement("summary");summary.textContent=label+" ("+names.length+")";section.append(summary);
-for(const name of names){const first=all.get(name);const wrap=document.createElement("div");wrap.className="control";const l=document.createElement("label");const title=document.createElement("span");title.textContent=name;const out=document.createElement("output");out.textContent="0.00";l.append(title,out);const input=document.createElement("input");input.type="range";input.min="0";input.max="1";input.step=".01";input.value="0";input.addEventListener("input",()=>{for(const mesh of bodyMeshes){const idx=mesh.morphTargetDictionary?.[name];if(idx!==undefined)mesh.morphTargetInfluences[idx]=Number(input.value)}out.textContent=Number(input.value).toFixed(2)});wrap.append(l,input);section.append(wrap);morphControls.push({name,input})}
-root.append(section)}}
+const FACE_LABELS={nose_width:"鼻幅",nose_length:"鼻の長さ",nose_height:"鼻の高さ",jaw_width:"顎幅",chin:"顎先",cheekbones:"頬骨",eye_size:"目の大きさ",eye_spacing:"目の間隔",eye_tilt:"目尻の角度",lips:"唇の厚み",mouth_width:"口幅",ear_size:"耳の大きさ",forehead:"額の高さ"};
+function setMorph(name,value){for(const mesh of bodyMeshes){const idx=mesh.morphTargetDictionary?.[name];if(idx!==undefined&&mesh.morphTargetInfluences)mesh.morphTargetInfluences[idx]=value}}
+function listMorphs(){
+ const root=document.querySelector("#morphs");root.innerHTML="";morphControls=[];
+ const names=new Set();for(const mesh of bodyMeshes)for(const name of Object.keys(mesh.morphTargetDictionary||{}))names.add(name);
+ const facePairs=new Map();for(const name of names){const match=name.match(/^face_(.+)_(decr|incr)$/);if(match){if(!facePairs.has(match[1]))facePairs.set(match[1],{});facePairs.get(match[1])[match[2]]=name}}
+ const groups=[["顔立ち",Object.keys(FACE_LABELS).filter(k=>facePairs.has(k))],["目・表情",["blink_left","blink_right","look_left","look_right","look_up","look_down"].filter(k=>names.has(k))]];
+ for(const [label,keys] of groups){if(!keys.length)continue;const section=document.createElement("details");section.open=true;const summary=document.createElement("summary");summary.textContent=label+" ("+keys.length+")";section.append(summary);
+  for(const key of keys){const wrap=document.createElement("div");wrap.className="control";const l=document.createElement("label");const title=document.createElement("span");title.textContent=FACE_LABELS[key]||({blink_left:"左まぶた",blink_right:"右まぶた",look_left:"視線：左",look_right:"視線：右",look_up:"視線：上",look_down:"視線：下"}[key]);const out=document.createElement("output");out.textContent="0.00";l.append(title,out);
+   const input=document.createElement("input");input.type="range";input.min=key.startsWith("face_")||FACE_LABELS[key]?"-1":"0";input.max="1";input.step=".01";input.value="0";
+   input.addEventListener("input",()=>{const value=Number(input.value);if(FACE_LABELS[key]){const pair=facePairs.get(key);if(pair?.decr)setMorph(pair.decr,Math.max(0,-value));if(pair?.incr)setMorph(pair.incr,Math.max(0,value));}else setMorph(key,value);out.textContent=value.toFixed(2)});wrap.append(l,input);section.append(wrap);morphControls.push({key,input});
+  }root.append(section);
+ }
+ // Female base preset: the model's gender macro is neutral at zero; select the female shape target.
+ setMorph("gender_female",1);setMorph("gender_male",0);
+}
 async function loadHair(style){if(hairRoot){scene.remove(hairRoot);hairRoot=null;hairMeshes=[]}const data=await getAsset(style,ASSETS[style]);const gltf=await parseGLB(data);hairRoot=gltf.scene;hairMeshes=collectMeshes(hairRoot);scene.add(hairRoot);recolor(hairMeshes,"hair",document.querySelector("#hairColor").value)}
 async function load(){const button=document.querySelector("#load");button.disabled=true;try{if(!bodyRoot){const data=await getAsset("body",ASSETS.body);const gltf=await parseGLB(data);bodyRoot=gltf.scene;bodyMeshes=collectMeshes(bodyRoot);scene.add(bodyRoot);listMorphs();}await loadHair(document.querySelector("#hair").value);recolor(bodyMeshes,"eye",document.querySelector("#eyeColor").value);status.textContent="読み込み完了。メッシュ "+bodyMeshes.length+"個 / 顔変形 "+morphControls.length+"項目。次回は端末内キャッシュから起動できます。"}catch(e){status.textContent="読み込みエラー: "+e.message+"\n通信状態を確認して再試行してください。"}finally{button.disabled=false}}
 document.querySelector("#load").addEventListener("click",load);
 document.querySelector("#hair").addEventListener("change",()=>{if(bodyRoot)loadHair(document.querySelector("#hair").value).catch(e=>status.textContent=e.message)});
 document.querySelector("#hairColor").addEventListener("input",e=>recolor(hairMeshes,"hair",e.target.value));
 document.querySelector("#eyeColor").addEventListener("input",e=>recolor(bodyMeshes,"eye",e.target.value));
-document.querySelector("#reset").addEventListener("click",()=>{camera.position.set(0,1.56,3.65);controls.target.set(0,1.52,0);controls.update();for(const m of morphControls){m.input.value="0";m.input.dispatchEvent(new Event("input"))}});
+document.querySelector("#reset").addEventListener("click",()=>{camera.position.set(0,1.56,3.65);controls.target.set(0,1.52,0);controls.update();for(const m of morphControls){m.input.value="0";m.input.dispatchEvent(new Event("input"))}setMorph("gender_female",1);setMorph("gender_male",0)});\ndocument.querySelector("#faceView").addEventListener("click",()=>{camera.position.set(0,1.66,1.45);controls.target.set(0,1.66,0);controls.update()});\ndocument.querySelector("#bodyView").addEventListener("click",()=>{camera.position.set(0,1.48,3.25);controls.target.set(0,1.38,0);controls.update()});
 function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
 new ResizeObserver(resize).observe(host);resize();
 renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera)});
