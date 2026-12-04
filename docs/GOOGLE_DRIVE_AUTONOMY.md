@@ -126,7 +126,8 @@ HTML/scriptを実行せず、外部ページ本文は非信頼データとして
 - KV `RESULTS` に30日TTLで最大20件の最新結果キーを保持。`GET /results` と `/health` のみ公開し、POST/任意URL取得は拒否。CORSはdevelopment origin限定。成果は `privacyClass:"public"` / `reviewStatus:"pending"` とし、長期記憶へ自動登録しない。
 - Workers FreeのWorkers AI無料割当は10,000 Neurons/日。超過時に有料化せず、無料枠内で失敗停止する設計。モデル料金と実使用量はCloudflare側で監視する。
 - `tests/alvis-public-learning.test.mjs` と専用GitHub Actions run 47265714962 はsuccess。モデル廃止対応/redirect拒否run 47266307850・47266235316 success。最新の `store:false` / `max_completion_tokens` 回帰テストrun 47266659422は確認待ち。
-- 未実施: Cloudflare KV namespace作成、Wranglerのnamespace ID設定、Workers AI binding確認、Cloudflareへデプロイ、Cron有効化、実CPU/Neurons計測、ALVISからの結果取り込み、Driveへの学習成果保存。Cloudflareアカウント認証情報はチャット/GitHubへ貼らない。
+- 手動デプロイ: `.github/workflows/deploy-alvis-public-learning.yml` は `workflow_dispatch` のみ、checkout refはdevelopment固定。API token/account IDはGitHub Actions secrets、KV namespace IDはRepository variableで受け取り、KV IDを一時Wrangler configへ反映してdeploy後に削除する。設定手順は `docs/PUBLIC_LEARNING_DEPLOY.md`。push時の自動deployはしない。
+- 未実施: Cloudflare KV namespace作成、既存Worker作成、GitHub secrets/variable設定、Workers AI bindingを含む初回deploy、Cron有効化、実CPU/Neurons計測、Worker URLを使ったALVIS結果取り込み実通信、Driveへの学習成果保存。Cloudflare認証情報はチャット/GitHubソースへ貼らない。
 - OAuth refresh tokenを使う直接Drive保存は別途明示同意後にのみ検討。初期WorkerはDriveへアクセスしない。
 
 ### Phase E — 公開学習結果のALVIS取り込み（初期UI実装済み・Worker URL未設定）
