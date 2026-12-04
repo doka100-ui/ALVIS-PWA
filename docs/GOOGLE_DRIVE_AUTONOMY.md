@@ -139,5 +139,5 @@ HTML/scriptを実行せず、外部ページ本文は非信頼データとして
 - 今回は設計文書、独立APIアダプター/単体テスト、専用テストWorkflow、OAuth接続UI、設定手順書を追加した。
 - Google Cloudプロジェクト作成、OAuth Client ID発行、Drive API有効化、実ユーザー認証、Drive API実通信、Driveバックアップの実アカウント検証、Driveからの復元UI、refresh token取得、Cloudflare KV作成、Worker/Cronデプロイ、ALVISからの結果取り込みは未実施。
 - 既存同期Worker、既存暗号化バックアップ形式、記憶/履歴データは変更しない。アプリ本体はv358、Service Worker cacheもv358へ更新。
-- Driveアダプター単体テストはGitHub Actions run 47263677333 success。v358のoffline-firstはrun 47265116773 success、dashboard-imageはテストファイルの構文不備で失敗。構文を簡潔なassertionへ修正し、重複したtimeout cleanupも整理したため、最新修正後のCI結果を確認する。OAuth UIの実Google接続・実機検証は未実施。
+- Driveアダプター単体テストはGitHub Actions run 47263677333 success。最新v358のOffline-first regression run 47265689173 はsuccessで、offline-first、Drive adapter、avatar studio、dashboard-imageがすべて成功。別のDashboard preview browser smoke run 47265689107 はCloudflare Pages preview deployment待ちで、実ブラウザ検証結果は未確定。OAuth UIの実Google接続・実機検証は未実施。
 - 実装開始前にGoogle OAuthの同意画面とCloudflare側の継続認証情報保管について、ユーザーの明示確認が必要。
