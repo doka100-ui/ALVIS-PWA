@@ -1,3 +1,10 @@
+## 2026-12-04 — Google Drive接続画面を簡素化（v364）
+
+- Google Drive欄の通常表示をGoogleアカウントのメールアドレス＋接続ボタンに整理。Google OAuth Client IDは「初回設定」に折りたたみ、端末内へ保存して次回入力を省略。
+- 接続ボタンがGoogle Identity Servicesの準備も行う。初回は準備完了後に同じボタンをもう一度押してGoogle公式ログインへ進む（popupのユーザー操作要件を維持）。
+- GoogleパスワードをALVIS側で受け取る入力欄は追加しない。Google公式ログイン画面でのみ入力する。GmailアドレスをOAuth Client ID欄に入れる誤操作を説明で防止。
+- app build / Service Worker cacheをv364へ更新。既存Drive scope、短命token、暗号化バックアップ/復元、ローカル保管庫は変更なし。Google実アカウント接続とiPad/iPhone実機確認は未実施。
+
 ## 2026-12-04 — Google Drive設定にアカウントID入力欄を追加（v363）
 
 - クラウド同期のGoogle Drive欄にGoogleアカウントのメールアドレス入力欄を追加。メールアドレスは端末内に保存し、Google Identity Servicesのlogin_hintへ渡してログイン候補を事前指定する。
