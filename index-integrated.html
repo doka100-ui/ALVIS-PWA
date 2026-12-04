@@ -5537,9 +5537,18 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       if (!Array.isArray(data.learnings)) data.learnings = [];
       const knownIds = new Set(data.learnings.map(item => item?.sourceWorkerId).filter(Boolean));
       let added = 0;
+      let upgraded = 0;
       let skipped = 0;
       for (const record of records) {
-        if (knownIds.has(record.id)) { skipped += 1; continue; }
+        if (knownIds.has(record.id)) {
+          const existing = data.learnings.find(item => item?.sourceWorkerId === record.id);
+          if (existing && !existing.sourceWorkerRecord) {
+            existing.sourceWorkerRecord = record;
+            upgraded += 1;
+          }
+          skipped += 1;
+          continue;
+        }
         if (data.learnings.length >= 100) break;
         const sourceLines = record.sources.map(source => "出典: " + source.url);
         const findingLines = record.findings.map(item => "・" + item.claim + "（根拠: " + item.evidenceUrl + "）");
@@ -5570,13 +5579,14 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
           sourceUrl: record.sources[0]?.url || "",
           sourceQuestion: record.topic,
           sourceWorkerId: record.id,
+          sourceWorkerRecord: record,
           confidence: record.confidence,
           createdAt: record.completedAt
         });
         knownIds.add(record.id);
         added += 1;
       }
-      if (added) {
+      if (added || upgraded) {
         if (requestVersion !== sessionVersion || appPanel.classList.contains("hidden")) {
           status.textContent = "ALVISがロックされたため、取得結果は保存しませんでした。";
           return;
@@ -5584,7 +5594,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
         await saveLocal();
         renderAll();
       }
-      status.textContent = "取得完了。新規候補 " + added + "件、重複 " + skipped + "件。学習メモで内容と出典を確認し、承認するまで会話には反映されません。";
+      status.textContent = "取得完了。新規候補 " + added + "件、保存用の出典データを補完 " + upgraded + "件、重複 " + skipped + "件。学習メモで内容と出典を確認し、承認するまで会話には反映されません。";
     } catch (error) {
       status.textContent = error?.message || "公開学習結果の取得に失敗しました。";
     } finally {
