@@ -94,14 +94,21 @@ HTML/scriptを実行せず、外部ページ本文は非信頼データとして
 
 ## 段階的な実装
 
-### Phase A — 仕様と脅威境界（今回）
+### Phase A — 仕様と脅威境界（完了）
 - 既存同期/暗号化バックアップを変更しない境界を定義。
 - Google OAuth最小権限、Driveフォルダ、バックグラウンド実行役、データ形式、承認フローを定義。
 
-### Phase B — Drive接続UI（次段階）
-- Google接続/解除、接続状態、対象フォルダ、同期対象、最終同期日時を表示。
-- OAuth設定値は環境設定として注入し、リポジトリへ秘密情報を含めない。
-- 最初はユーザー操作による接続テストと、テスト用ファイルの作成/読取/削除確認のみ。既存バックアップの自動移行はしない。
+### Phase B1 — Drive APIクライアント基盤（コード追加・未接続）
+- `assets/alvis-drive-client.mjs` に独立したDrive APIアダプターを追加。フォルダ作成、フォルダ内一覧、テキスト新規アップロード、テキスト取得、明示ID指定の削除を提供する。
+- OAuth UIから渡される短命access tokenを関数内で利用するだけで、localStorage/IndexedDB/Cookieへ保存せず、refresh tokenも扱わない。
+- API scopeはdrive.file前提。Drive全体検索、既存ファイルの上書き、既存ALVIS同期Workerへの接続は実装しない。
+- `tests/alvis-drive-client.test.mjs` にmock fetchによる単体テストを追加。テスト実行結果は未確認。
+- まだアプリ画面からimportせず、OAuth Client ID・Google Cloud設定がない状態で偽の接続ボタンを表示しない。
+
+### Phase B2 — OAuth・UI接続（未実施）
+- Google Cloud ConsoleでOAuth Client ID、承認済みorigin/redirect URI、Drive APIを設定した後に実装する。
+- 接続/解除、権限説明、接続状態、対象フォルダ、接続テスト用ファイルを追加。
+- ブラウザ内で扱うのは短命access tokenのみ。refresh tokenによるバックグラウンド継続アクセスはこの段階に含めない。
 
 ### Phase C — 暗号化バックアップのDrive保存
 - 既存バックアップ生成関数の出力ファイルをそのままDriveへ保存。
@@ -120,7 +127,8 @@ HTML/scriptを実行せず、外部ページ本文は非信頼データとして
 
 ## 今回の実装範囲・未実施
 
-- 今回は設計文書のみを追加/更新する。
+- 今回は設計文書と独立APIアダプター/単体テストを追加した。OAuth UIからの接続・アプリ本体への統合は未実施。
 - Google Cloudプロジェクト作成、OAuth Client ID発行、Drive API有効化、ユーザー認証、refresh token取得、Cloudflare Worker/Cron作成、Secret Store登録、デプロイは未実施。
-- アプリコード、既存同期Worker、既存暗号化バックアップ、ユーザーデータは変更しない。
+- アプリ画面、既存同期Worker、既存暗号化バックアップ、ユーザーデータは変更しない。
+- 単体テストの実行、実機検証、公開環境へのデプロイは未実施。
 - 実装開始前にGoogle OAuthの同意画面とCloudflare側の継続認証情報保管について、ユーザーの明示確認が必要。
