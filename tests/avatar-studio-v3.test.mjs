@@ -103,6 +103,14 @@ test("v3 target preset uses the model's authored height and proportion morphs", 
 });
 
 
+test("v3 binds skinned character parts to one shared body skeleton before applying joint offsets", () => {
+  assert.ok(html.includes("function bindMeshesToBodySkeleton()"));
+  assert.ok(html.includes("const shared=base.skeleton"));
+  assert.ok(html.includes("mesh.bind(shared,mesh.bindMatrix.clone())"));
+  assert.ok(html.includes("sharedRigReport=bindMeshesToBodySkeleton();await loadJoints();initSkeletonRest()"));
+  assert.ok(html.includes("共通骨格へ接続"));
+});
+
 test("v3 loads the CC0 joints sidecar and keeps the skeleton aligned with body morphs", () => {
   assert.ok(html.includes("base_body.joints.json"));
   assert.ok(html.includes("function initSkeletonRest()"));
