@@ -49,7 +49,7 @@ const status=document.querySelector("#status"),host=document.querySelector("#sta
 const BASE="https://raw.githubusercontent.com/kblood/CharacterCreator/master/output/";
 const ASSETS={body:BASE+"base_body.glb",bob02:BASE+"hair_bob02.glb",bob01:BASE+"hair_bob01.glb",short02:BASE+"hair_short02.glb",long01:BASE+"hair_long01.glb"};
 const DB="alvis-avatar-assets-v1",STORE="glb";
-let dbPromise,bodyRoot=null,hairRoot=null,bodyMeshes=[],hairMeshes=[],morphControls=[],bodyControls=[],bodyValues={weight:0,muscle:0,height:0,proportions:0,breastSize:0,breastFirmness:0,breastHeight:0,breastSpacing:0,breastProjection:0},accessoryRoot=null,jointsData=null,skeletonRest=null;
+let dbPromise,bodyRoot=null,hairRoot=null,bodyMeshes=[],hairMeshes=[],morphControls=[],bodyControls=[],bodyValues={weight:0,muscle:0,height:0,proportions:0,breastSize:0,breastFirmness:0,breastHeight:0,breastSpacing:0,breastProjection:0},accessoryRoot=null,jointsData=null,skeletonRest=null,sharedRigReport={bound:0,unbound:0};
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1220);
 const camera=new THREE.PerspectiveCamera(32,1,.1,100);camera.position.set(0,1.56,3.65);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"low-power"});
@@ -69,6 +69,36 @@ async function getAsset(key,url){let data=await cachedGet(key);if(data){status.t
 function parseGLB(data){return new Promise((resolve,reject)=>loader.parse(data,"",resolve,reject))}
 async function loadJoints(){const data=await getAsset("joints",BASE+"base_body.joints.json");jointsData=JSON.parse(new TextDecoder().decode(data));}
 function collectMeshes(root){const out=[];root.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.frustumCulled=false;out.push(o)}});return out}
+// GLTFLoader creates a separate Skeleton instance for each skinned mesh. Re-map each
+// mesh's skin indices by bone name and bind it to the body's single shared skeleton.
+// This keeps face, torso and limb parts aligned when the joints sidecar moves bones.
+function bindMeshesToBodySkeleton(){
+ const base=bodyMeshes.find(m=>m.isSkinnedMesh&&m.name==="Body"&&m.skeleton);
+ if(!base)return {bound:0,unbound:bodyMeshes.filter(m=>m.isSkinnedMesh).length,reason:"Body skeleton not found"};
+ const shared=base.skeleton;
+ const indexByName=new Map(shared.bones.map((bone,i)=>[bone.name,i]));
+ let bound=0,unbound=0;
+ for(const mesh of bodyMeshes){
+  if(!mesh.isSkinnedMesh||mesh===base)continue;
+  const own=mesh.skeleton;if(!own){unbound++;continue;}
+  const remap=own.bones.map(b=>indexByName.get(b.name));
+  if(remap.some(i=>i===undefined)){unbound++;continue;}
+  const attr=mesh.geometry?.attributes?.skinIndex;
+  if(!attr){unbound++;continue;}
+  for(let i=0;i<attr.count;i++){
+   for(let c=0;c<4;c++){
+    const old=attr.getComponent(i,c),next=remap[old];
+    if(next===undefined){unbound++;break;}
+    attr.setComponent(i,c,next);
+   }
+  }
+  attr.needsUpdate=true;
+  mesh.bind(shared,mesh.bindMatrix.clone());
+  bound++;
+ }
+ shared.update();
+ return {bound,unbound,reason:unbound?"Some meshes have unmatched bones":""};
+}
 function initSkeletonRest(){
  const mesh=bodyMeshes.find(m=>m.isSkinnedMesh&&m.name==="Body");
  if(!mesh?.skeleton)return;
@@ -195,7 +225,7 @@ function listMorphs(){
  buildBodyControls();applyTargetPreset();
 }
 async function loadHair(style){if(hairRoot){scene.remove(hairRoot);hairRoot=null;hairMeshes=[]}const data=await getAsset(style,ASSETS[style]);const gltf=await parseGLB(data);hairRoot=gltf.scene;hairMeshes=collectMeshes(hairRoot);scene.add(hairRoot);recolor(hairMeshes,"hair",document.querySelector("#hairColor").value)}
-async function load(){const button=document.querySelector("#load");button.disabled=true;try{if(!bodyRoot){const data=await getAsset("body",ASSETS.body);const gltf=await parseGLB(data);bodyRoot=gltf.scene;bodyMeshes=collectMeshes(bodyRoot);scene.add(bodyRoot);await loadJoints();initSkeletonRest();listMorphs();buildAccessories();}await loadHair(document.querySelector("#hair").value);recolor(bodyMeshes,"eye",document.querySelector("#eyeColor").value);status.textContent="読み込み完了。メッシュ "+bodyMeshes.length+"個 / 顔変形 "+morphControls.length+"項目。次回は端末内キャッシュから起動できます。"}catch(e){status.textContent="読み込みエラー: "+e.message+"\n通信状態を確認して再試行してください。"}finally{button.disabled=false}}
+async function load(){const button=document.querySelector("#load");button.disabled=true;try{if(!bodyRoot){const data=await getAsset("body",ASSETS.body);const gltf=await parseGLB(data);bodyRoot=gltf.scene;bodyMeshes=collectMeshes(bodyRoot);scene.add(bodyRoot);sharedRigReport=bindMeshesToBodySkeleton();await loadJoints();initSkeletonRest();listMorphs();buildAccessories();}await loadHair(document.querySelector("#hair").value);recolor(bodyMeshes,"eye",document.querySelector("#eyeColor").value);status.textContent="読み込み完了。メッシュ "+bodyMeshes.length+"個 / 共通骨格へ接続 "+sharedRigReport.bound+"個 / 未接続 "+sharedRigReport.unbound+"個 / 顔変形 "+morphControls.length+"項目。次回は端末内キャッシュから起動できます。"}catch(e){status.textContent="読み込みエラー: "+e.message+"\n通信状態を確認して再試行してください。"}finally{button.disabled=false}}
 document.querySelector("#load").addEventListener("click",load);
 document.querySelector("#hair").addEventListener("change",()=>{if(bodyRoot)loadHair(document.querySelector("#hair").value).catch(e=>status.textContent=e.message)});
 document.querySelector("#hairColor").addEventListener("input",e=>recolor(hairMeshes,"hair",e.target.value));
