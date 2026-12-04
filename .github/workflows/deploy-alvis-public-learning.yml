@@ -1,0 +1,57 @@
+name: Deploy ALVIS public learning Worker
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alvis-public-learning-worker-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy development Worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out development only
+        uses: actions/checkout@v4
+        with:
+          ref: development
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate deployment inputs
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ALVIS_PUBLIC_LEARNING_KV_ID: ${{ vars.ALVIS_PUBLIC_LEARNING_KV_ID }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "Missing CLOUDFLARE_API_TOKEN secret"; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "Missing CLOUDFLARE_ACCOUNT_ID secret"; exit 1; }
+          test -n "$ALVIS_PUBLIC_LEARNING_KV_ID" || { echo "Missing ALVIS_PUBLIC_LEARNING_KV_ID variable"; exit 1; }
+          [[ "$ALVIS_PUBLIC_LEARNING_KV_ID" =~ ^[A-Za-z0-9_-]{16,64}$ ]] || { echo "Invalid KV namespace ID format"; exit 1; }
+
+      - name: Prepare temporary Wrangler config
+        env:
+          ALVIS_PUBLIC_LEARNING_KV_ID: ${{ vars.ALVIS_PUBLIC_LEARNING_KV_ID }}
+        run: |
+          set -euo pipefail
+          node workers/prepare-wrangler.mjs
+          test -s workers/wrangler.deploy.toml
+
+      - name: Deploy Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          trap 'rm -f workers/wrangler.deploy.toml' EXIT
+          npx --yes wrangler@4 deploy --config workers/wrangler.deploy.toml
