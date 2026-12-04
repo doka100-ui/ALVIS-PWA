@@ -29,6 +29,42 @@ export function normalizePublicLearningWorkerUrl(value) {
   return url.origin;
 }
 
+async function readBoundedResponseText(response) {
+  const declaredLength = Number(response.headers?.get?.("content-length") || 0);
+  if (declaredLength > MAX_RESPONSE_BYTES) throw new Error("公開学習結果がサイズ上限を超えています");
+  if (!response.body?.getReader) {
+    const raw = await response.text();
+    if (new TextEncoder().encode(raw).byteLength > MAX_RESPONSE_BYTES) {
+      throw new Error("公開学習結果がサイズ上限を超えています");
+    }
+    return raw;
+  }
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_RESPONSE_BYTES) {
+        await reader.cancel();
+        throw new Error("公開学習結果がサイズ上限を超えています");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    try { reader.releaseLock(); } catch (_) {}
+  }
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(merged);
+}
+
 function normalizeRecord(record) {
   if (!record || typeof record !== "object" || Array.isArray(record) ||
       record.schemaVersion !== 1 || record.privacyClass !== "public" ||
@@ -83,10 +119,7 @@ export async function fetchPendingPublicLearning({ workerUrl, fetchImpl } = {}) 
     redirect: "error"
   });
   if (!response?.ok) throw new Error("公開学習結果を取得できませんでした (HTTP " + (response?.status || 0) + ")");
-  const raw = await response.text();
-  if (new TextEncoder().encode(raw).byteLength > MAX_RESPONSE_BYTES) {
-    throw new Error("公開学習結果がサイズ上限を超えています");
-  }
+  const raw = await readBoundedResponseText(response);
   let payload;
   try { payload = JSON.parse(raw); }
   catch (_) { throw new Error("公開学習結果をJSONとして読み取れません"); }
