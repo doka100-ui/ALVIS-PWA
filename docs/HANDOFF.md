@@ -1,5 +1,15 @@
 # ALVIS 現行情報・最優先引き継ぎ (2026-12-04 v377)
 
+## 2026-12-04 — ALVIS Avatar Studio v2 ハイブリッドメッシュ試作
+- 既存Avatar Studio / 既存アバターを変更せず、独立ページ `tools/avatar-studio-v2.html` をdevelopmentへ追加。
+- 顔は連続したBufferGeometryの一体型メッシュ。目・まぶた・唇・髪束・首・肩は独立メッシュとし、表情/まばたき/顔幅/顔長/目サイズを調整可能。
+- 軽量/標準/高精細の3段階メッシュ密度切替、正面/横顔カメラ、GLB試作書き出しを追加。ポリゴン数を画面に表示。
+- `tests/avatar-studio-v2.test.mjs` と専用GitHub Actions workflowを追加。テスト実行結果はworkflow完了後に記録する。
+- 現段階は形状・負荷の方向性を確認する試作。VRM Humanoid骨格、正式なVRM表情規格、実機iPad/iPhone性能、顔の参照一致は未検証。GLB出力はVRM完成版ではない。
+- 既存Avatar Studio、ALVIS本体、Service Worker/app build v377、IndexedDB/localStorage、記憶・履歴・同期・バックアップは変更なし。
+- 試作URL: https://development.alvis-pwa.pages.dev/tools/avatar-studio-v2.html
+
+
 ## 最新状態（2026-12-04）
 - リポジトリ: `doka100-ui/ALVIS-PWA`。作業ブランチは `development` のみ。main/productionは変更禁止。
 - development HEADは固定値で記録しない。作業開始・コミット直前にGitHubのdevelopment先端を必ず再取得する。
