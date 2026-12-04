@@ -17,7 +17,7 @@
 - リポジトリ: doka100-ui/ALVIS-PWA
 - 作業ブランチ: development のみ。既定ブランチは main。main/productionは変更禁止。
 - development HEADは固定値を正本にしない。開発再開・コミット前にGitHubのdevelopmentブランチ先端を必ず再取得し、古いSHAを現行と誤認しない。
-- アプリ本体ビルド: v356（直近のアプリ本体コミット 982c4774bbcb0a95465bf00bc48dc763a781a33b。HEADはその後の設計記録更新コミット）
+- アプリ本体ビルド: v357（直近のアプリ本体コミット de6ac87f730c98b8d6f68d727fcb06dae8018445。Drive OAuth UIを追加。Service Worker cacheもv357へ更新）
 - 自律成長システムはPhase 1部分実装。安全な自動コード修正ランナー、CI必須ゲート、rollback自動化、外部スケジューラー接続は未実装。
 - 実機iPad/iPhone Safari検証・公開環境での最新デプロイ確認は、確認済みと記録されない限り未実施扱いにする。
 
@@ -25,10 +25,10 @@
 
 - ユーザーがアプリ完全終了中の学習を希望し、無料枠優先のクラウド実行環境利用を承認。Google DriveとALVISの連携も希望。
 - 詳細仕様: `docs/GOOGLE_DRIVE_AUTONOMY.md`。自律成長仕様との接続: `docs/ALVIS_AUTONOMOUS_GROWTH.md`。
-- Phase A設計完了。Phase B1として `assets/alvis-drive-client.mjs` の独立Drive APIアダプター、`tests/alvis-drive-client.test.mjs` のmock fetch単体テスト、`.github/workflows/alvis-drive-client-tests.yml` の専用Node.js 22テストWorkflowを追加。どちらもdevelopmentのみ。
+- Phase A設計完了。Phase B1として `assets/alvis-drive-client.mjs` の独立Drive APIアダプター、`tests/alvis-drive-client.test.mjs` のmock fetch単体テスト、`.github/workflows/alvis-drive-client-tests.yml` の専用Node.js 22テストWorkflowを追加。run 47263677333 success。
 - Driveアダプターは短命access tokenを呼び出し時に受け取るだけで、トークンを永続保存せず、refresh token/Client Secretを扱わない。drive.file scope前提。フォルダ作成、フォルダ内一覧、新規テキストアップロード、テキスト取得、明示ID指定削除を実装。
 - 専用テストWorkflowはdevelopmentへの対象ファイルpush/PR時にmockテストだけを実行し、contents:read以外の権限を要求しない。初回実行 run 47263677333 はsuccess（Node.js 22）。
-- まだアプリ画面からimport/接続していない。OAuth Client ID/Google Cloud設定がないため、接続UI・接続ボタンは未実装。
+- Phase B2として統合版のクラウド同期ページへGoogle Drive接続UIを追加。Google Identity Servicesは「Google認証を準備」を押した時だけ読み込み、ユーザー操作でdrive.fileの短命access tokenを取得。ALVISフォルダ作成、接続テスト用ファイルの作成/読取/削除を実装。ロック/ページ終了時にメモリ上のtokenを破棄。OAuth Client ID/Google Cloud設定が未準備のため、実接続は未確認。設定手順: `docs/GOOGLE_DRIVE_OAUTH_SETUP.md`。
 - 既存同期は独自Workerの `/sync/vault-load` / `/sync/vault-save` を利用。Google Drive連携を別系統で実装し、既存同期先を流用しない。
 - Google Driveはユーザーが確認できるALVIS専用フォルダを使用。OAuthはdrive.file最小権限を基本とする。アプリ終了中のWorkerがDriveへ直接保存するにはrefresh tokenの継続利用とバックエンドSecret Storeが必要なため、実装前に別途明示同意を得る。
 - Workerへ送るのは公開学習テーマのみ。個人会話/長期記憶/復号鍵/端末情報/暗号化バックアップは送らない。成果はpendingで保存し、次回起動時に検証してユーザー承認後に取り込む。
