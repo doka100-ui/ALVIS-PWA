@@ -28,32 +28,47 @@ function escapeDriveQuery(value) {
   return value.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 }
 
-export function createAlvisDriveClient({ accessToken, fetchImpl } = {}) {
-  if (typeof accessToken !== "string" || !accessToken.trim()) {
+export function createAlvisDriveClient({ accessToken: initialAccessToken, fetchImpl } = {}) {
+  if (typeof initialAccessToken !== "string" || !initialAccessToken.trim()) {
     throw new TypeError("A short-lived Google access token is required");
   }
+  let accessToken = initialAccessToken;
+  const activeControllers = new Set();
   const requestFetch = fetchImpl || globalThis.fetch;
   if (typeof requestFetch !== "function") {
     throw new TypeError("Fetch is not available");
   }
 
   async function request(url, options = {}) {
-    const response = await requestFetch(url, {
-      ...options,
-      headers: {
-        Accept: "application/json",
-        ...(options.headers || {}),
-        Authorization: `Bearer ${accessToken}`
+    if (!accessToken) throw new Error("Google Drive session has been cleared");
+    const controller = new AbortController();
+    activeControllers.add(controller);
+    try {
+      const response = await requestFetch(url, {
+        ...options,
+        signal: controller.signal,
+        headers: {
+          Accept: "application/json",
+          ...(options.headers || {}),
+          Authorization: `Bearer ${accessToken}`
+        }
+      });
+      if (!response.ok) {
+        // Do not include response bodies: providers may echo sensitive details.
+        throw new Error(`Google Drive request failed (HTTP ${response.status})`);
       }
-    });
-    if (!response.ok) {
-      // Do not include response bodies: providers may echo sensitive details.
-      throw new Error(`Google Drive request failed (HTTP ${response.status})`);
+      return response;
+    } finally {
+      activeControllers.delete(controller);
     }
-    return response;
   }
 
   return Object.freeze({
+    clearAccessToken() {
+      accessToken = null;
+      for (const controller of activeControllers) controller.abort();
+      activeControllers.clear();
+    },
     async createFolder(name, parentId) {
       const metadata = {
         name: requireText(name, "Folder name").trim(),
