@@ -32,7 +32,7 @@
 - 既存の独自同期Worker（`/sync/vault-load` / `/sync/vault-save`）、Bearerトークン、revision競合制御、AES-GCM保管庫、バックアップ形式は変更しない。Google Driveは独立した接続先として追加する。
 - 端末側で生成した暗号化バックアップのみをDriveへ保存し、クラウド学習Workerは個人の会話・記憶・復号鍵・暗号化バックアップへアクセスしない。
 - 学習Workerの対象は公開テーマ・公開情報・公開仕様だけ。結果は出典付きのpending成果としてDriveへ保存し、次回ログイン後に検証して学習候補へ取り込む。長期記憶登録は別途ユーザー承認。
-- Google OAuthはdrive.file最小権限を基本とし、ブラウザへrefresh token/Client Secretを保存しない。完全終了中にWorkerがDriveへ直接書く場合は、継続OAuth権限とバックエンドSecret Storeが必要なため、scope/保存/失効方法を説明したうえで別途明示同意を得る。
+- Google Driveのユーザー操作接続はGIS Token modelとdrive.file最小権限を使い、ブラウザへrefresh token/Client Secretを保存しない。アプリ終了中のWorker接続は別のサーバー側Authorization Code with PKCE設計と明示同意を要する。完全終了中にWorkerがDriveへ直接書く場合は、継続OAuth権限とバックエンドSecret Storeが必要なため、scope/保存/失効方法を説明したうえで別途明示同意を得る。
 - 実装順は Phase A（設計）→ B（Drive接続UI・テスト用ファイル）→ C（暗号化バックアップ保存）→ D（公開学習Worker/Cron）→ E（起動時取り込み）。
 - Phase A設計、Phase B1の独立Drive APIアダプター/単体テスト/専用テストWorkflow、Phase B2のGoogle Drive接続UI/設定手順書をdevelopmentへ追加済み。Driveアダプター単体テストWorkflowはsuccess。OAuth Client ID/Google Cloud設定、実Google認証・Drive API通信、refresh token取得、Cloudflare Worker/Cron/Secret登録、アプリ終了中のDrive保存は未実施。
 - 無料枠・料金・Cron制限は実装時に再確認し、有料化/カード登録が必要な構成は採用しない。
