@@ -623,7 +623,7 @@ let data = {memories:[],candidates:[],history:[],improvements:[],autonomyTasks:[
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v368";
+const ALVIS_APP_BUILD_ID="v369";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -5374,7 +5374,10 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
           if (requestVersion !== sessionVersion) return;
           if (response?.error || !response?.access_token) {
             connectButton.disabled = false;
-            setStatus(response?.error_description || response?.error || "Google認証が完了しませんでした");
+            const authError = response?.error === "access_denied"
+              ? "Google側でアクセスが拒否されました。OAuth Client IDと、ログインするGoogleアカウントを登録した「テストユーザー」が、同じGoogle Cloudプロジェクトに設定されているか確認してください。"
+              : (response?.error_description || response?.error || "Google認証が完了しませんでした");
+            setStatus(authError);
             return;
           }
           const scopeGranted = window.google.accounts.oauth2.hasGrantedAllScopes
@@ -5421,7 +5424,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
           sessionVersion += 1;
           tokenClient = null;
           connectButton.disabled = false;
-          setStatus("Google認証が完了しませんでした。キャンセルした場合は、もう一度接続を押してください。");
+          setStatus("Googleから認証応答がありません。403 / access_denied が表示された場合は、OAuth Client IDとテストユーザー設定が同じGoogle Cloudプロジェクトにあるか確認してください。キャンセルした場合は、再接続できます。");
         }
       }, 120000);
       // Called directly from the user's click to preserve Google's popup gesture.
