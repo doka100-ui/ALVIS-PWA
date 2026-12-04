@@ -7,7 +7,7 @@
 ## 事前に知っておくこと
 
 - ALVISが要求する権限は 'https://www.googleapis.com/auth/drive.file' のみです。ALVISが作成したファイルにアクセスするための範囲で、Google Drive全体を読み取る権限は要求しません。
-- Google OAuth Client IDは公開識別子です。ALVIS画面に入力して構いません。Googleアカウントのメールアドレスは端末内に保存できますが、GoogleパスワードはALVISに入力・保存しません。
+- Google OAuth Client IDは公開識別子です。ALVIS画面に入力して構いません。Googleアカウントのメールアドレスと公開OAuth Client IDは端末内に保存できますが、GoogleパスワードはALVISに入力・保存しません。
 - Client Secret、refresh token、サービスアカウント秘密鍵はALVISにもGitHubにも入力・保存しません。チャットにも貼り付けないでください。
 - この方式はGoogle Identity ServicesのToken modelを使用します。ユーザーが接続ボタンを押してGoogleの同意を行い、短命access tokenをメモリ内だけで使います。期限切れ後は再接続が必要です。
 - 現在登録するoriginはdevelopmentのみ。本番originは追加しません。
@@ -29,10 +29,10 @@
 ## ALVISで接続する
 
 1. development版ALVISを開き、保管庫へログインします。
-2. 「クラウド同期」ページの「Google Drive連携」欄にGoogleアカウントのメールアドレスを入力します（この端末に保存され、次回はログイン候補として使われます）。
-3. 初回だけGoogle Cloudで発行したOAuth Client IDを入力します。
-4. 「Google認証を準備」を押します。Google Identity Servicesはこの操作後にだけ読み込まれます。
-5. 「Google Driveに接続」を押すと、入力したメールアドレスがGoogleのログイン候補に渡されます。Googleの公式画面でパスワード入力・2段階認証・権限確認を行います。パスワードはALVISへ入力・保存されません。
+2. 「クラウド同期」ページで普段使っているGoogleアカウントのメールアドレスを入力します。
+3. 初回だけ「初回設定」を開き、Google Cloudで発行したOAuth Client IDを入力します。これはGmailアドレスではありません。Client IDはこの端末に保存され、次回から入力不要です。
+4. 「Google Driveに接続」を押します。初回は認証ライブラリの準備が完了した後、同じボタンをもう一度押すとGoogle公式ログイン画面が開きます。
+5. Googleの公式画面でパスワード入力・2段階認証・権限確認を行います。パスワードはALVISへ入力・保存されません。メールアドレスはログイン候補としてGoogleへ渡されます。
 6. 接続後に「接続テスト」を押すと、ALVIS専用フォルダ内に一時ファイルを作成・読取・削除します。
 6. 「暗号化バックアップをDriveへ保存」は、ALVISログイン中にユーザーが押した場合だけ、端末内の暗号化レコードを復号せず新しい日時付きファイルとして保存します。
 7. 「承認済み公開学習メモをDriveへ保存」は、ユーザーが承認したCloudflare公開研究だけを新しいJSONファイルとして保存します。編集可能な学習メモ本文、会話、長期記憶は含めません。自動アップロードや既存ファイルの上書きは行いません。
