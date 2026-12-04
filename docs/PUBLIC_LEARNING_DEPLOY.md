@@ -1,60 +1,75 @@
 # ALVIS 公開学習WorkerのCloudflare配置手順
 
-この手順は **developmentブランチのWorkerを手動デプロイする場合だけ** 使用する。GitHub Actions workflow_dispatchを押すまでは何も配置しない。main/productionには触れない。
+このWorkerはALVIS本体とは別の独立サービス。Cloudflare Workers Buildsを使い、**developmentブランチだけ**から配置する。main/productionブランチやALVIS Pages本体のデプロイ設定は変更しない。
 
 ## 1. CloudflareでKV namespaceを作成
 
 1. Cloudflare Dashboardを開く。
-2. Workers & Pages → Create application → Create Workerで、名前を `alvis-public-learning` にして空のWorkerを先に作成する。これは後続のAPI TokenをそのWorkerだけに絞るため。デプロイworkflow実行前に作成する。
-3. Storage & Databases → KVへ進む。
-4. namespace名 `ALVIS_PUBLIC_LEARNING_RESULTS` を作成する。
-5. 作成したnamespace IDを控える。namespace IDは秘密鍵ではない。
+2. Storage & Databases → KVへ進む。
+3. namespace名 `ALVIS_PUBLIC_LEARNING_RESULTS` を作成する。
+4. namespace IDを控える。これは秘密鍵ではない。
 
-## 2. Workerを先に作成
+## 2. Workerを作成
 
-1. Cloudflare DashboardのWorkers & PagesからWorkerを1つ作成する。
-2. Worker名は `alvis-public-learning` にする。
-3. Hello World等の初期コードで一度Deployし、Workerが存在する状態にする。ここではALVISの学習処理はまだ動かない。
-4. workers.devサブドメインが有効であることを確認する。
+1. Workers & Pages → Create application → Create Worker。
+2. Worker名を正確に `alvis-public-learning` として作成する。
+3. 空のWorkerを作成したら、Workerの Settings → Builds へ進む。
+4. ConnectからGitHubを選び、Cloudflare Workers & Pages GitHub Appを承認する。GitHub側では可能ならこのリポジトリ `doka100-ui/ALVIS-PWA` だけにアクセスを限定する。
 
-先にWorkerを作成しておくことで、CI用API Tokenにアカウント全体のWorker作成権限を与えずに済む。
+Worker名は `workers/wrangler.toml` の `name` と一致させる。
 
-## 3. Cloudflare API Tokenを作成
+## 3. Workers Buildsの設定
 
-専用API Tokenには、作成済みの `alvis-public-learning` Workerだけを対象にした **Workers Editor** を付与する。アカウント全体ではなく、可能な限り個別Worker scopeを選ぶ。KV namespace bindingのデプロイには、Worker自体のEditor権限があればよく、KVデータを直接操作する権限は付けない。
+既存Workerの Settings → Builds で次を設定する。
 
-Zone/DNS権限、アカウント全体のAdmin、他Workerへの権限は付与しない。作成したTokenはChatGPT、Issue、ソースコードへ貼らない。
+| 項目 | 設定 |
+|---|---|
+| Git repository | `doka100-ui/ALVIS-PWA` |
+| Production branch | `development` |
+| Root directory | `workers` |
+| Build command | `node prepare-wrangler.mjs` |
+| Deploy command | `npx wrangler@4 deploy --config wrangler.deploy.toml` |
+| Preview builds | OFF |
+| Build watch paths | `workers/**`（設定欄がある場合） |
 
-## 4. GitHubに設定
+**Build variables**に次を追加する。
 
-GitHub repository `doka100-ui/ALVIS-PWA` の Settings → Secrets and variables → Actions で設定する。
+- Name: `ALVIS_PUBLIC_LEARNING_KV_ID`
+- Value: 手順1で作成したKV namespace ID
 
-**Repository secrets**
-- `CLOUDFLARE_API_TOKEN`: 直前に作成した専用API Token
-- `CLOUDFLARE_ACCOUNT_ID`: Cloudflare Account ID
+このIDは秘密情報ではないためBuild variableでよい。Workerの実行時環境には含めない。Build commandが `wrangler.deploy.toml` を一時生成し、Deploy commandがその設定で配置する。生成ファイルは `workers/.gitignore` で除外される。
 
-**Repository variable**
-- `ALVIS_PUBLIC_LEARNING_KV_ID`: 手順1で作成したKV namespace ID
+### Build用API Token
 
-TokenとAccount IDはチャットへ送らない。
+Cloudflare Workers BuildsのAPI Token設定では、可能なら既存Worker `alvis-public-learning` だけに限定したEditor権限のユーザーTokenを指定する。Workerが先に作成済みなら、新規Worker作成用のAdmin権限は不要。KV bindingを配置するだけなら、KV namespaceへの別個の編集権限は不要。
 
-## 5. 手動デプロイ
+Cloudflareが自動生成するTokenを使う場合は、Dashboardに表示される権限範囲を確認し、不要なZone/DNS/R2/Account Admin権限を追加しない。TokenをChatGPT、GitHubのソースコード、Issue、チャットへ貼り付けない。Cloudflare側のBuild設定内だけで管理する。
 
-Actions → **Deploy ALVIS public learning Worker** → Run workflow を選び、branchが `development` であることを確認して実行する。
+## 4. ブランチと自動配置の確認
 
-このworkflowは手動実行のみ。pushではデプロイしない。wranglerは一時設定ファイルを生成し、実行後に削除する。GitへKV IDやTokenを書き込まない。
+- Production branchは必ず `development`。
+- Preview buildsはOFF。
+- Build watch pathsを指定できる場合は `workers/**` のみ。
+- この設定はALVISの別Workerにだけ適用され、ALVIS Pagesの本番サイトやmainブランチを変更しない。
+- developmentの `workers/` に変更をpushするとWorkerが自動配置される。これは独立した公開学習Workerのみで、ALVIS本体の変更とは分離されている。
 
-## 6. デプロイ後の確認
+Workers BuildsのFree枠は月3,000 build minutes。Workers AIはFree割当10,000 Neurons/日。Worker Cron CPUはFreeで10ms/起動。無料枠を超えそうな場合は有料プランへ切り替えず、Workerを停止して調査する。
 
-1. Actionsログに表示されたWorker URL（`https://<worker-name>.<account-subdomain>.workers.dev`）を控える。
-2. ALVISを開き、ログインして自律成長画面の「アプリ終了中の公開学習」にWorker URLを入力する。
-3. 「クラウド学習結果を取得」を押す。Cron初回実行前は結果が0件でも正常。
-4. Cloudflare DashboardでWorkers AIの使用量がFree割当内であること、Cronが実行されることを確認する。
+## 5. 配置後の確認
+
+1. Workers Buildsの成功履歴とWorkerのDeploymentsを確認する。
+2. Worker URL `https://alvis-public-learning.<account-subdomain>.workers.dev` を控える。
+3. ALVIS統合版を開き、ログイン後、自律成長画面の「アプリ終了中の公開学習」にWorker URLを入力する。
+4. 「クラウド学習結果を取得」を押す。Cron初回実行前は結果0件でも正常。
+5. Cloudflare DashboardでCron実行とWorkers AI Neurons使用量を確認する。
+
+CronはUTCの6時間ごとに1件の公開資料を調査する。ALVISアプリを閉じていてもWorkerはCloudflare上で実行される。
 
 ## 安全条件
 
 - Workerは固定されたCloudflare公式公開資料だけを取得する。任意URLやユーザー入力URLを巡回しない。
-- 会話、記憶、復号鍵、バックアップ、端末データ、Google Drive tokenはWorkerへ送らない。
+- 会話、長期記憶、復号鍵、暗号化バックアップ、端末情報、Google Drive tokenはWorkerへ送らない。
 - 結果はpublic/pendingとして保存し、ALVIS側でユーザーが承認するまで会話に使わない。
-- Workers AI Freeの10,000 Neurons/日を超える場合は有料化せず停止する。Workers Paidへの切り替えや課金承認は行わない。
-- Workerの削除/停止はCloudflare Dashboardからユーザーが実行できる。CronはWorkerを停止/削除すれば実行されない。
+- Google Driveへの直接アクセス権限はWorkerに付与しない。
+- Workers AI Freeの10,000 Neurons/日を超える場合は有料化せず停止する。
+- Workerを停止する場合はCloudflare DashboardのWorker Settings/Buildsから切断・停止する。Workerを停止すればCronも実行されない。
