@@ -27,12 +27,12 @@
 - 詳細仕様: `docs/GOOGLE_DRIVE_AUTONOMY.md`。自律成長仕様との接続: `docs/ALVIS_AUTONOMOUS_GROWTH.md`。
 - Phase A設計完了。Phase B1として `assets/alvis-drive-client.mjs` の独立Drive APIアダプター、`tests/alvis-drive-client.test.mjs` のmock fetch単体テスト、`.github/workflows/alvis-drive-client-tests.yml` の専用Node.js 22テストWorkflowを追加。どちらもdevelopmentのみ。
 - Driveアダプターは短命access tokenを呼び出し時に受け取るだけで、トークンを永続保存せず、refresh token/Client Secretを扱わない。drive.file scope前提。フォルダ作成、フォルダ内一覧、新規テキストアップロード、テキスト取得、明示ID指定削除を実装。
-- 専用テストWorkflowはdevelopmentへの対象ファイルpush/PR時にmockテストだけを実行し、contents:read以外の権限を要求しない。最初の実行は確認待ち。
+- 専用テストWorkflowはdevelopmentへの対象ファイルpush/PR時にmockテストだけを実行し、contents:read以外の権限を要求しない。初回実行 run 47263677333 はsuccess（Node.js 22）。
 - まだアプリ画面からimport/接続していない。OAuth Client ID/Google Cloud設定がないため、接続UI・接続ボタンは未実装。
 - 既存同期は独自Workerの `/sync/vault-load` / `/sync/vault-save` を利用。Google Drive連携を別系統で実装し、既存同期先を流用しない。
 - Google Driveはユーザーが確認できるALVIS専用フォルダを使用。OAuthはdrive.file最小権限を基本とする。アプリ終了中のWorkerがDriveへ直接保存するにはrefresh tokenの継続利用とバックエンドSecret Storeが必要なため、実装前に別途明示同意を得る。
 - Workerへ送るのは公開学習テーマのみ。個人会話/長期記憶/復号鍵/端末情報/暗号化バックアップは送らない。成果はpendingで保存し、次回起動時に検証してユーザー承認後に取り込む。
-- 未実施: Google Cloud Console設定、Drive API有効化、OAuth Client ID、OAuth consent、refresh token、Cloudflare Worker/Cron/Secrets、Drive API実通信、アプリUI統合、専用単体テストWorkflowの結果確認、実機検証。
+- 未実施: Google Cloud Console設定、Drive API有効化、OAuth Client ID、OAuth consent、refresh token、Cloudflare Worker/Cron/Secrets、Drive API実通信、アプリUI統合、実機検証。Drive API実通信は未実施。
 - 次工程: Google CloudのOAuth Client IDと承認済みorigin/redirect URIが整った後、Phase B2として短命access tokenのみを扱うOAuth接続UI・接続テストを実装。秘密情報やrefresh tokenをチャット/Gitへ貼り付けない。Google認証・継続アクセス権限は画面で説明してユーザー操作で承認する。
 - developmentのみ。main/productionは変更禁止。現行ALVIS URLはこのファイル冒頭の正本を使用。
 
