@@ -1,5 +1,10 @@
 # 変更履歴
 
+## 2026-12-04 - v370 検証結果追記
+- development preview browser smoke run 47290122396 completed/success。Cloudflare Pages preview上で統合ダッシュボード、Avatar Studio WebGL描画、GLB morph export、スクリーンショット取得を確認。
+- CI上の確認であり、iPad Pro M1 / iPhone 17 Pro Max実機SafariやDrive実ファイル操作の検証とは区別する。
+
+
 ## 2026-12-04 - v370
 - 18号 Avatar Studioの眼球・虹彩・まぶた一式を顔面の眼窩へ0.10単位後退。正面だけでなく横顔での眼球突出を抑える。
 - Avatar Studio回帰テストを新しい眼球配置に更新。既存の表情/視線/まばたき/VRM morph exportを維持。
