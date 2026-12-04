@@ -75,3 +75,11 @@ test("v3 resets body-shape sliders without clearing stored ALVIS data", () => {
   assert.match(html, /applyBodyMorph\(c\.spec\.id,0\)/);
   assert.match(html, /alvis-avatar-assets-v1/);
 });
+
+test("v3 provides localized silhouette controls for a slim physique target", () => {
+  assert.match(html, /LOCAL_SHAPES/);
+  for (const region of ["shoulders","bust","waist","hips","thighs","calves","arms"]) assert.match(html, new RegExp('id:"'+region+'"'));
+  assert.match(html, /applyLocalBodyShapes/);
+  assert.match(html, /baseGeometryPositions/);
+  assert.match(html, /bodyValues\.weight=-\.35/);
+});
