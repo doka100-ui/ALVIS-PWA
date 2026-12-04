@@ -1,4 +1,4 @@
-const MODEL_ID = "@cf/meta/llama-3.2-1b-instruct";
+const MODEL_ID = "@cf/google/gemma-4-26b-a4b-it";
 const ALLOWED_ORIGIN = "https://development.alvis-pwa.pages.dev";
 const CURSOR_KEY = "state:source-cursor";
 const LATEST_KEY = "state:latest-results";
