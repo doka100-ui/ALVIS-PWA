@@ -1,3 +1,9 @@
+## 2026-12-04 — Google Drive設定にアカウントID入力欄を追加（v363）
+
+- クラウド同期のGoogle Drive欄にGoogleアカウントのメールアドレス入力欄を追加。メールアドレスは端末内に保存し、Google Identity Servicesのlogin_hintへ渡してログイン候補を事前指定する。
+- GoogleパスワードはALVISで受け取らず、Google公式認証画面でのみ入力する。パスワード/Client Secret/refresh tokenは保存しない。
+- 既存のdrive.file最小権限、短命access tokenのメモリ保持、暗号化バックアップ形式、Driveフォルダ/ファイルには変更なし。OAuth Client IDとGoogle Cloud初回設定は引き続き必要。
+
 ## 2026-12-04 — 公開学習Workerの最終実行状態をALVIS画面へ表示（v362）
 
 - 自律成長画面の「クラウド学習結果を取得」操作で、Workerの `/health` も資格情報なしで確認。最終Cron実行の成功/失敗、完了日時、公開テーマIDを表示する。
