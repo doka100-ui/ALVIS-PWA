@@ -136,8 +136,9 @@ HTML/scriptを実行せず、外部ページ本文は非信頼データとして
 
 ## 今回の実装範囲・未実施
 
-- 今回は設計文書、独立APIアダプター/単体テスト、専用テストWorkflow、OAuth接続UI、設定手順書を追加した。
-- Google Cloudプロジェクト作成、OAuth Client ID発行、Drive API有効化、実ユーザー認証、Drive API実通信、Driveバックアップの実アカウント検証、Driveからの復元UI、refresh token取得、Cloudflare KV作成、Worker/Cronデプロイ、ALVISからの結果取り込みは未実施。
-- 既存同期Worker、既存暗号化バックアップ形式、記憶/履歴データは変更しない。アプリ本体はv358、Service Worker cacheもv358へ更新。
-- Driveアダプター単体テストはGitHub Actions run 47263677333 success。最新v358のOffline-first regression run 47265689173 はsuccessで、offline-first、Drive adapter、avatar studio、dashboard-imageがすべて成功。別のDashboard preview browser smoke run 47265689107 はCloudflare Pages preview deployment待ちで、実ブラウザ検証結果は未確定。OAuth UIの実Google接続・実機検証は未実施。
-- 実装開始前にGoogle OAuthの同意画面とCloudflare側の継続認証情報保管について、ユーザーの明示確認が必要。
+- 今回は設計文書、Drive APIアダプター/単体テスト、OAuth接続UI、手動暗号化バックアップDrive保存、公開学習Worker scaffold/テストを追加した。
+- アプリ本体v358、Service Worker cache v358。既存同期Worker、AES-GCM保管庫、記憶/履歴データ形式は変更していない。
+- Driveアダプター単体テスト run 47264602372 success。v358 offline-first regression run 47265689173 success。development preview browser smoke run 47265256914 success（統合ダッシュボードとAvatar Studio）。公開学習Worker tests run 47265714962 success。
+- 未実施: Google Cloudプロジェクト/Drive API/OAuth Client ID/実アカウント認証、Driveへの実バックアップ保存、Driveからの一覧/復元UI、Cloudflare KV namespace作成/ID設定、Workerデプロイ/Cron有効化、実Neurons/CPU計測、ALVISからの学習結果取り込み、iPad/iPhone実機検証。
+- Cloudflare Workers FreeのWorkers AI無料割当10,000 Neurons/日とCron CPU 10ms/起動を前提にする。無料枠超過時に有料化しない。Workerは公開資料だけを扱い、Google Driveや個人データへアクセスしない。
+- OAuth refresh tokenによるアプリ終了中のDrive直接保存は未承認・未実装。継続権限の保存先/範囲/失効手順を説明したうえで別途明示同意が必要。
