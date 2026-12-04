@@ -5204,7 +5204,6 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     tokenExpiresAt = 0;
     drive = null;
     tokenClient = null;
-    if (authTimeout) { clearTimeout(authTimeout); authTimeout = null; }
     testButton.disabled = true;
     disconnectButton.disabled = true;
     backupButton.disabled = true;
