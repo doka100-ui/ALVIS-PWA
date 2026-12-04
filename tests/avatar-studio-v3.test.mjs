@@ -87,17 +87,27 @@ test("v3 avoids raw bind-pose vertex scaling that can distort skinned anatomy", 
 test("v3 provides a 170cm/50kg slim silhouette target preset with clear calibration limits", () => {
   assert.ok(html.includes("170cm・50kg 目標体型を適用"));
   assert.ok(html.includes("function applyTargetPreset()"));
-  assert.ok(html.includes("weight:-.08,muscle:-.02,height:.30,proportions:.20,breastSize:.35,breastFirmness:.45,breastHeight:0,breastSpacing:0,breastProjection:0"));
+  assert.ok(html.includes("weight:-.48,muscle:-.10,height:.11,proportions:.32,breastSize:.12,breastFirmness:.08,breastHeight:0,breastSpacing:0,breastProjection:0"));
   assert.ok(html.includes("実寸・モデル全高は未校正"));
   assert.ok(html.includes("buildBodyControls();applyTargetPreset()"));
 });
 
 
 test("v3 target preset uses the model's authored height and proportion morphs", () => {
-  assert.ok(html.includes("height:.30,proportions:.20,breastSize:.35,breastFirmness:.45,breastHeight:0,breastSpacing:0,breastProjection:0"));
+  assert.ok(html.includes("height:.11,proportions:.32,breastSize:.12,breastFirmness:.08,breastHeight:0,breastSpacing:0,breastProjection:0"));
   assert.ok(html.includes("setMorph(spec.neg"));
   assert.ok(html.includes("setMorph(spec.pos"));
   assert.ok(html.includes("corr_gender_female__weight_min"));
   for (const morph of ["breast_cup_min","breast_cup_max","breast_firm_min","breast_firm_max","bdet_breast_height_incr","bdet_breast_dist_incr","bdet_breast_point_incr","corr_breast_cup_max__breast_firm_max"]) assert.ok(html.includes(morph));
   assert.ok(html.includes("胸はモデル標準の胸部モーフと組み合わせ補正で調整します"));
+});
+
+
+test("v3 loads the CC0 joints sidecar and keeps the skeleton aligned with body morphs", () => {
+  assert.match(html, /base_body\\.joints\\.json/);
+  assert.match(html, /function initSkeletonRest\\(/);
+  assert.match(html, /function applySkeletonOffsets\\(/);
+  assert.match(html, /sk\\.boneInverses\\[i\\]\\.copy\\(m\\)/);
+  assert.match(html, /applySkeletonOffsets\\(\\);/);
+  assert.match(html, /await loadJoints\\(\\);initSkeletonRest\\(\\)/);
 });
