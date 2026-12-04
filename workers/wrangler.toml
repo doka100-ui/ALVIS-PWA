@@ -1,0 +1,14 @@
+name = "alvis-public-learning"
+main = "./alvis-public-learning.js"
+compatibility_date = "2026-12-04"
+workers_dev = true
+
+[ai]
+binding = "AI"
+
+[[kv_namespaces]]
+binding = "RESULTS"
+id = "REPLACE_AFTER_CREATING_KV_NAMESPACE"
+
+[triggers]
+crons = ["0 */6 * * *"]
