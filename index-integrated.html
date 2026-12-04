@@ -485,7 +485,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <p class="small">ALVIS専用フォルダへの接続を準備します。権限は drive.file（ALVISが作成したファイルに限定）です。会話・長期記憶・復号鍵は送信しません。</p>
 <label for="googleDriveClientId">Google OAuth Client ID</label>
 <input id="googleDriveClientId" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="xxxxx.apps.googleusercontent.com">
-<p class="small">Client IDは公開識別子です。Client Secretやrefresh tokenは入力しないでください。設定手順は開発資料に記録します。</p>
+<p class="small">Client IDは公開識別子です。Client Secretやrefresh tokenは入力しないでください。<a href="./docs/GOOGLE_DRIVE_OAUTH_SETUP.md" target="_blank" rel="noopener noreferrer">Google Cloud設定手順</a></p>
 <div class="row">
 <button id="googleDrivePrepare" class="secondary" type="button">Google認証を準備</button>
 <button id="googleDriveConnect" type="button" disabled>Google Driveに接続</button>
@@ -5310,23 +5310,31 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     }
     testButton.disabled = true;
     const version = sessionVersion;
+    const client = drive;
     const content = "ALVIS Google Drive connection test";
+    let temporaryFileId = "";
     try {
-      const file = await drive.uploadText({
+      const file = await client.uploadText({
         folderId: readFolderId(),
         name: "ALVIS-connection-test.txt",
         content,
         mimeType: "text/plain"
       });
-      const downloaded = await drive.downloadText(file.id);
-      await drive.deleteFile(file.id);
+      temporaryFileId = file.id || "";
       if (version !== sessionVersion) return;
+      const downloaded = await client.downloadText(temporaryFileId);
+      if (version !== sessionVersion) return;
+      await client.deleteFile(temporaryFileId);
+      temporaryFileId = "";
       setStatus(downloaded === content
         ? "接続テスト成功。テストファイルは読み取り後に削除しました。"
         : "ファイルの内容が一致しません。接続を確認してください。");
     } catch (error) {
       setStatus(error.message || "Drive接続テストに失敗しました");
     } finally {
+      if (temporaryFileId) {
+        try { await client.deleteFile(temporaryFileId); } catch (_) {}
+      }
       if (version === sessionVersion && drive) testButton.disabled = false;
     }
   });
