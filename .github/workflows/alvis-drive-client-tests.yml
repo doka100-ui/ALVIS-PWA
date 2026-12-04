@@ -1,0 +1,34 @@
+name: ALVIS Drive adapter unit tests
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - "assets/alvis-drive-client.mjs"
+      - "tests/alvis-drive-client.test.mjs"
+      - ".github/workflows/alvis-drive-client-tests.yml"
+  pull_request:
+    branches:
+      - development
+    paths:
+      - "assets/alvis-drive-client.mjs"
+      - "tests/alvis-drive-client.test.mjs"
+      - ".github/workflows/alvis-drive-client-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  drive-adapter-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run isolated Drive adapter tests
+        run: node --test tests/alvis-drive-client.test.mjs
