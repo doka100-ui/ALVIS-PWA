@@ -105,10 +105,12 @@ HTML/scriptを実行せず、外部ページ本文は非信頼データとして
 - `tests/alvis-drive-client.test.mjs` にmock fetchによる単体テストを追加。テスト実行結果は未確認。
 - まだアプリ画面からimportせず、OAuth Client ID・Google Cloud設定がない状態で偽の接続ボタンを表示しない。
 
-### Phase B2 — OAuth・UI接続（未実施）
-- Google Cloud ConsoleでOAuth Client ID、承認済みorigin/redirect URI、Drive APIを設定した後に実装する。
-- 接続/解除、権限説明、接続状態、対象フォルダ、接続テスト用ファイルを追加。
-- ブラウザ内で扱うのは短命access tokenのみ。refresh tokenによるバックグラウンド継続アクセスはこの段階に含めない。
+### Phase B2 — OAuth・UI接続（UI実装済み・OAuth未設定）
+- `index-integrated.html` のクラウド同期ページへ接続UIを追加。Google Identity Servicesはユーザーが「Google認証を準備」を押した後だけ遅延ロードする。
+- Token modelの `initTokenClient()` / `requestAccessToken()` を使い、drive.file scopeの短命access tokenをユーザー操作で取得。popupの開始は接続ボタンのクリック中に行う。
+- ALVISフォルダ作成、テストファイルの新規作成/読取/削除、端末側切断を実装。access tokenはメモリのみで保持し、ALVISロック/pagehide時に破棄。フォルダIDだけをlocalStorageへ保存する。
+- 設定手順: `docs/GOOGLE_DRIVE_OAUTH_SETUP.md`。Authorized JavaScript originはdevelopment originのみ。GIS Token modelのpopup flowなのでredirect URIは使わない。
+- OAuth Client IDとGoogle Cloud設定は未投入。実Googleアカウントでの認証・Drive通信・Safari popup挙動は未検証。refresh tokenによるバックグラウンド継続アクセスはこの段階に含めない。
 
 ### Phase C — 暗号化バックアップのDrive保存
 - 既存バックアップ生成関数の出力ファイルをそのままDriveへ保存。
@@ -127,8 +129,8 @@ HTML/scriptを実行せず、外部ページ本文は非信頼データとして
 
 ## 今回の実装範囲・未実施
 
-- 今回は設計文書と独立APIアダプター/単体テストを追加した。OAuth UIからの接続・アプリ本体への統合は未実施。
-- Google Cloudプロジェクト作成、OAuth Client ID発行、Drive API有効化、ユーザー認証、refresh token取得、Cloudflare Worker/Cron作成、Secret Store登録、デプロイは未実施。
-- アプリ画面、既存同期Worker、既存暗号化バックアップ、ユーザーデータは変更しない。
-- Driveアダプター単体テストはGitHub Actionsでsuccess。Drive API実通信、実機検証は未実施。
+- 今回は設計文書、独立APIアダプター/単体テスト、専用テストWorkflow、OAuth接続UI、設定手順書を追加した。
+- Google Cloudプロジェクト作成、OAuth Client ID発行、Drive API有効化、実ユーザー認証、Drive API実通信、refresh token取得、Cloudflare Worker/Cron作成、Secret Store登録、デプロイは未実施。
+- 既存同期Worker、既存暗号化バックアップ形式、記憶/履歴データは変更しない。アプリ本体はv357、Service Worker cacheもv357へ更新。
+- Driveアダプター単体テストはGitHub Actionsでsuccess。OAuth UIを含むブラウザー/実機検証は未実施。
 - 実装開始前にGoogle OAuthの同意画面とCloudflare側の継続認証情報保管について、ユーザーの明示確認が必要。
