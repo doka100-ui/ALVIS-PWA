@@ -118,7 +118,7 @@ HTML/scriptを実行せず、外部ページ本文は非信頼データとして
 - ファイル名はUTC timestampを含む世代別名。既存ファイルを検索/上書き/削除しない。自動バックアップやバックグラウンドアップロードは行わない。
 - Driveからの一覧/ダウンロード/復元UIは未実装。将来追加する場合もファイル選択と内容検証、既存の復元確認を通し、自動復元しない。
 - v360で「承認済み公開学習メモをDriveへ保存」ボタンを追加。`sourceType=external_research` / `sourceProvider=ALVIS公開学習Worker` / `status=approved` のみを対象に、検証済み `sourceWorkerRecord` を再検証して最大50件を新規JSONへ保存。編集可能な `learning.text`、会話、長期記憶は出力しない。v359以前の候補は次回取得時に元レコードを補完し、承認状態と本文は変更しない。
-- 実GoogleアカウントでのDrive通信・実機検証はOAuth Client ID設定後に確認する。
+- v360のDrive exportはユーザー承認済み公開Worker研究だけを新規JSONで保存する。実GoogleアカウントでのDrive通信・実機検証はOAuth Client ID設定後に確認する。
 
 ### Phase D — 公開学習Worker（コード・テスト scaffold 完了、Cloudflare未配置）
 - `workers/alvis-public-learning.js` と `workers/wrangler.toml` を追加。CronはUTC 6時間ごとに1件だけ実行する設定（`0 */6 * * *`）。
@@ -126,7 +126,7 @@ HTML/scriptを実行せず、外部ページ本文は非信頼データとして
 - Workers AI bindingで `@cf/google/gemma-4-26b-a4b-it` を使用。旧 `@cf/meta/llama-3.2-1b-instruct` は2026-11-20に廃止されたため使わない。Gemma 4 26B A4BはCloudflare公式モデルカタログ掲載、Zero Data Retention対応。`max_completion_tokens:320` と `store:false` を指定。公開ページ本文は48KB上限で取得し、最大4200文字を日本語要約へ渡す。出典URL・取得日時・要約・根拠・信頼度・留保・次の検証案を保存。
 - KV `RESULTS` に30日TTLで最大20件の最新結果キーを保持。`GET /results` と `/health` のみ公開し、POST/任意URL取得は拒否。CORSはdevelopment origin限定。成果は `privacyClass:"public"` / `reviewStatus:"pending"` とし、長期記憶へ自動登録しない。
 - Workers FreeのWorkers AI無料割当は10,000 Neurons/日。超過時に有料化せず、無料枠内で失敗停止する設計。モデル料金と実使用量はCloudflare側で監視する。
-- `tests/alvis-public-learning.test.mjs` と専用GitHub Actions run 47265714962 はsuccess。モデル廃止対応/redirect拒否run 47266307850・47266235316 success。最新の `store:false` / `max_completion_tokens` 回帰テストrun 47266659422は確認待ち。
+- `tests/alvis-public-learning.test.mjs` と専用GitHub Actions run 47265714962 はsuccess。モデル廃止対応/redirect拒否run 47266307850・47266235316 success。`store:false` / `max_completion_tokens` 回帰テストはrun 47268082465 successで確認。
 - 配置workflow `.github/workflows/deploy-alvis-public-learning.yml` はpush時のみ、development branchかつ `workers/**` の変更時だけ実行。workflow_dispatch/pull_requestでは実行しない。checkout refはdevelopment固定、persist-credentials:false、permissions:contents:read。API token/account IDはGitHub Actions secrets、KV namespace IDはRepository variableで受け取り、`workers/prepare-wrangler.mjs` が検証して一時Wrangler configを生成し、deploy後に削除。Wrangler CLIはv4.170.0固定。設定手順は `docs/PUBLIC_LEARNING_DEPLOY.md`。
 - 未実施: Cloudflare KV namespace作成、既存Worker作成、GitHub secrets/variable設定、Workers AI bindingを含む初回deploy、Cron有効化、実CPU/Neurons計測、Worker URLを使ったALVIS結果取り込み実通信、Driveへの学習成果保存。Cloudflare認証情報はチャット/GitHubソースへ貼らない。
 - OAuth refresh tokenを使う直接Drive保存は別途明示同意後にのみ検討。初期WorkerはDriveへアクセスしない。
@@ -142,7 +142,7 @@ HTML/scriptを実行せず、外部ページ本文は非信頼データとして
 
 - 今回は設計文書、Drive APIアダプター/単体テスト、OAuth接続UI、手動暗号化バックアップ/承認済み公開学習メモDrive保存、公開学習Worker/テスト、公開学習結果の検証クライアント/ALVIS取込UI、development限定のWorker deploy workflowと一時Wrangler config生成/テストを追加した。
 - アプリ本体v360、Service Worker cache v360。既存同期Worker、AES-GCM保管庫、記憶/履歴データ形式は変更していない。
-- Driveアダプター単体テスト run 47264602372 success。v358 offline-first regression run 47265689173 success。development preview browser smoke run 47265256914 success（統合ダッシュボードとAvatar Studio）。旧モデルでの公開学習Worker tests run 47265714962 success。redirect拒否テスト run 47266235316 success。現行Gemma 4モデル切替テスト run 47266307850 success。
+- Driveアダプター単体テスト run 47264602372 success。v358 offline-first regression run 47265689173 success。development preview browser smoke run 47265256914 success（統合ダッシュボードとAvatar Studio）。旧モデルでの公開学習Worker tests run 47265714962 success。redirect拒否テスト run 47266235316 success。現行Gemma 4モデル切替テスト run 47266307850 success。v360 public learning/export helper tests run 47268082465 success。
 - 未実施: Google Cloudプロジェクト/Drive API/OAuth Client ID/実アカウント認証、Driveへの実バックアップ保存、Driveからの一覧/復元UI、Cloudflare KV namespace作成/ID設定、Workerデプロイ/Cron有効化、実Neurons/CPU計測、Cloudflare実Worker URLでの実データ取り込み検証、iPad/iPhone実機検証。
 - 初回配置はCloudflare Worker/KV作成とGitHub Actions Secrets/Repository variable設定後、`workers/**` に安全な小変更をpushして起動する。GitHub Actionsのworkflow_dispatchは使わない。Cloudflare側のWorker/KV作成、Secrets/variable設定、初回deploy、Cron有効化は未実施。
 - Cloudflare Workers FreeのWorkers AI無料割当10,000 Neurons/日。Gemma 4 26B A4Bの単価は入力9,091/百万token・出力27,273/百万tokenで、実行量はCloudflare Dashboardで確認する。Cron CPU 10ms/起動を前提にする。無料枠超過時に有料化しない。Workerは公開資料だけを扱い、Google Driveや個人データへアクセスしない。
