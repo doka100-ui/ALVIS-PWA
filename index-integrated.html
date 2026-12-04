@@ -415,6 +415,12 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <div id="autonomyIssueList"></div>
 <button id="autonomyCycleButton" class="secondary">自分で次の目標を立てる</button>
 <div id="autonomyCycleStatus" class="small" style="margin:10px 0">会話・発見した課題・実行履歴・承認済み学習をもとに、ALVIS自身が次の目標を提案します。</div>
+<div class="panel" id="autonomyRuntimePanel">
+<h2>自律成長エンジン</h2>
+<p class="small">端末内の待機状態を監視する準備機能です。初期設定はOFFです。ONにしても、現段階では自動推論・タスク実行・コード変更・外部通信は行いません。Qwen3-4Bも自動起動しません。</p>
+<button id="autonomyRuntimeToggle" class="secondary" type="button" aria-pressed="false">自律監視を有効化</button>
+<div id="autonomyRuntimeStatus" class="small" style="margin:10px 0" role="status" aria-live="polite">OFF — 自律監視は停止中です。</div>
+</div>
 </div>
 <div class="panel">
 <h2>目標と自律タスク</h2>
@@ -573,7 +579,7 @@ let data = {memories:[],candidates:[],history:[],improvements:[],autonomyTasks:[
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v348";
+const ALVIS_APP_BUILD_ID="v349";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -4964,6 +4970,50 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   });
   observer.observe(chatPage,{attributes:true,attributeFilter:["class","data-display-mode"]});
   window.ALVISSetAvatarStatus=setStatus;
+})();
+</script>
+
+<script>
+/* v349: opt-in, local-only autonomy readiness monitor. It never starts inference or changes user data. */
+(()=>{
+  const toggle=document.getElementById("autonomyRuntimeToggle");
+  const status=document.getElementById("autonomyRuntimeStatus");
+  const app=document.getElementById("appPanel");
+  if(!toggle||!status||!app)return;
+  const KEY="ALVIS_AUTONOMY_MONITOR_ENABLED";
+  let enabled=false;
+  let monitorTimer=null;
+  const isUnlocked=()=>!app.classList.contains("hidden")&&typeof unlocked!=="undefined"&&unlocked===true;
+  const refresh=()=>{
+    if(!enabled){status.textContent="OFF — 自律監視は停止中です。";return;}
+    if(!isUnlocked()){status.textContent="待機中 — ロック解除後に端末内の状態を確認します。";return;}
+    if(document.visibilityState!=="visible"){status.textContent="一時停止 — ALVISが画面に表示されていません。";return;}
+    if(typeof aiLoading!=="undefined"&&aiLoading){status.textContent="待機中 — ローカルAIの読み込み中です。";return;}
+    if(typeof alvisResponseInProgress!=="undefined"&&alvisResponseInProgress){status.textContent="一時待機 — チャットを優先しています。";return;}
+    if(typeof aiEngine==="undefined"||!aiEngine){status.textContent="待機中 — Qwen3-4Bは未起動です。自動起動はしません。";return;}
+    if("speechSynthesis" in window&&window.speechSynthesis.speaking){status.textContent="一時待機 — 音声会話を優先しています。";return;}
+    if(typeof syncBusy!=="undefined"&&syncBusy){status.textContent="一時待機 — 同期処理を優先しています。";return;}
+    status.textContent="監視中 — 端末は待機可能です。自動推論・自動実行はまだ無効です。";
+  };
+  const stop=()=>{if(monitorTimer!==null){window.clearInterval(monitorTimer);monitorTimer=null;}};
+  const start=()=>{stop();if(enabled){refresh();monitorTimer=window.setInterval(refresh,12000);}};
+  const setEnabled=value=>{
+    enabled=!!value;
+    try{if(enabled)localStorage.setItem(KEY,"true");else localStorage.removeItem(KEY);}catch(error){}
+    toggle.setAttribute("aria-pressed",String(enabled));
+    toggle.textContent=enabled?"自律監視を停止":"自律監視を有効化";
+    if(enabled)start();else{stop();refresh();}
+  };
+  toggle.addEventListener("click",()=>setEnabled(!enabled));
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refresh();else refresh();});
+  window.addEventListener("pageshow",()=>{if(enabled)start();});
+  window.addEventListener("pagehide",stop);
+  const observer=new MutationObserver(refresh);
+  observer.observe(app,{attributes:true,attributeFilter:["class"]});
+  try{enabled=localStorage.getItem(KEY)==="true";}catch(error){enabled=false;}
+  toggle.setAttribute("aria-pressed",String(enabled));
+  toggle.textContent=enabled?"自律監視を停止":"自律監視を有効化";
+  if(enabled)start();else refresh();
 })();
 </script>
 </body>
