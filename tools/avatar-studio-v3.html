@@ -94,7 +94,7 @@ function applySkeletonOffsets(){
  const st=skeletonRest,sk=st.mesh.skeleton,delta=st.bones.map(()=>new THREE.Vector3());
  for(const [morph,w] of Object.entries(bodyMorphInfluences())){if(!w)continue;const offsets=jointsData.morphs[morph];if(!offsets)continue;for(const [name,d] of Object.entries(offsets)){const i=st.byName.get(name);if(i!==undefined)delta[i].addScaledVector(new THREE.Vector3(d[0],d[1],d[2]),w);}}
  const boneIndex=new Map(st.bones.map((b,i)=>[b,i])),tmp=new THREE.Vector3();
- st.bones.forEach((bone,i)=>{const pi=boneIndex.get(bone.parent);tmp.copy(delta[i]);if(pi!==undefined)tmp.sub(delta[pi]);tmp.transformDirection(st.toParent[i]);bone.position.copy(st.pos[i]).add(tmp);});
+ st.bones.forEach((bone,i)=>{const pi=boneIndex.get(bone.parent);tmp.copy(delta[i]);if(pi!==undefined)tmp.sub(delta[pi]);tmp.applyMatrix4(st.toParent[i]);bone.position.copy(st.pos[i]).add(tmp);});
  st.root.updateMatrixWorld(true);
  const tr=new THREE.Matrix4(),m=new THREE.Matrix4();
  st.bones.forEach((bone,i)=>{const d=delta[i];tr.makeTranslation(-d.x,-d.y,-d.z);m.copy(st.worldInv[i]).multiply(tr).multiply(st.world[i]).multiply(st.inv[i]);sk.boneInverses[i].copy(m);});
