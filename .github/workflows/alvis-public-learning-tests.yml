@@ -15,9 +15,11 @@ on:
     branches:
       - development
     paths:
+      - "assets/alvis-public-learning-client.mjs"
       - "workers/alvis-public-learning.js"
       - "workers/wrangler.toml"
       - "tests/alvis-public-learning.test.mjs"
+      - "tests/alvis-public-learning-client.test.mjs"
       - ".github/workflows/alvis-public-learning-tests.yml"
 
 permissions:
