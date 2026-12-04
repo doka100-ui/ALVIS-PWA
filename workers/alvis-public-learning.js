@@ -2,6 +2,7 @@ const MODEL_ID = "@cf/google/gemma-4-26b-a4b-it";
 const ALLOWED_ORIGIN = "https://development.alvis-pwa.pages.dev";
 const CURSOR_KEY = "state:source-cursor";
 const LATEST_KEY = "state:latest-results";
+const LAST_RUN_KEY = "state:last-run";
 const RESULT_PREFIX = "result:";
 const RESULT_TTL_SECONDS = 60 * 60 * 24 * 30;
 const MAX_SOURCE_BYTES = 48 * 1024;
@@ -194,7 +195,26 @@ export default {
     if (request.method === "OPTIONS") return corsPreflight();
     if (request.method !== "GET") return jsonResponse({ error: "Method not allowed" }, 405);
     if (url.pathname === "/health") {
-      return jsonResponse({ ok: true, service: "alvis-public-learning", dataClass: "public-only" });
+      let storedRun = null;
+      try {
+        storedRun = await env.RESULTS.get(LAST_RUN_KEY, "json");
+      } catch (_) {}
+      const lastRun = storedRun && (storedRun.status === "success" || storedRun.status === "error")
+        ? {
+            status: storedRun.status,
+            startedAt: typeof storedRun.startedAt === "string" ? storedRun.startedAt : null,
+            completedAt: typeof storedRun.completedAt === "string" ? storedRun.completedAt : null,
+            topicId: typeof storedRun.topicId === "string" && /^[a-z0-9-]{1,64}$/u.test(storedRun.topicId)
+              ? storedRun.topicId
+              : null
+          }
+        : null;
+      return jsonResponse({
+        ok: true,
+        service: "alvis-public-learning",
+        dataClass: "public-only",
+        lastRun
+      });
     }
     if (url.pathname === "/results") {
       try {
@@ -209,6 +229,25 @@ export default {
   },
 
   async scheduled(controller, env) {
-    await runOneResearchJob(env);
+    const startedAt = new Date().toISOString();
+    try {
+      const record = await runOneResearchJob(env);
+      await env.RESULTS.put(LAST_RUN_KEY, JSON.stringify({
+        status: "success",
+        startedAt,
+        completedAt: new Date().toISOString(),
+        topicId: record.topicId
+      }));
+    } catch (error) {
+      try {
+        await env.RESULTS.put(LAST_RUN_KEY, JSON.stringify({
+          status: "error",
+          startedAt,
+          completedAt: new Date().toISOString(),
+          topicId: null
+        }));
+      } catch (_) {}
+      throw error;
+    }
   }
 };
