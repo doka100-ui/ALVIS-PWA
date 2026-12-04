@@ -28,5 +28,5 @@ test("KV ID is validated and the temporary Wrangler config is removed", () => {
 test("deployment cannot run automatically or target the ALVIS production branch", () => {
   assert.doesNotMatch(workflow, /wrangler deploy[^\n]*--env\s+production/);
   assert.doesNotMatch(workflow, /workflow_run:/);
-  assert.match(workflow, /npx --yes wrangler@4 deploy/);
+  assert.match(workflow, /npx --yes wrangler@4.170.0 deploy/);
 });
