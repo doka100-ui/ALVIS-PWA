@@ -5356,7 +5356,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     let callbackReceived = false;
     try {
       const accountEmail = accountEmailInput.value.trim();
-      if (accountEmail && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(accountEmail)) {
+      if (accountEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(accountEmail)) {
         connectButton.disabled = false;
         setStatus("Googleアカウントのメールアドレスを確認してください。");
         return;
