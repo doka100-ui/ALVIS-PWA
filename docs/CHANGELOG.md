@@ -2,7 +2,7 @@
 
 - `.github/workflows/deploy-alvis-public-learning.yml` を追加。workflow_dispatch専用、checkoutはdevelopment固定、pushでは自動デプロイしない。
 - Cloudflare API token/account IDはGitHub Actions secrets、KV namespace IDはRepository variableで受け取る。KV IDを一時Wrangler configへ注入し、deploy後に削除する。
-- 既存Worker個別scopeのWorkers Editorでデプロイする構成。KV binding自体への別権限は不要というCloudflare公式権限表に合わせた。
+- 既存Worker個別scopeのWorkers Editorでデプロイする構成。KV binding自体への別権限は不要というCloudflare公式権限表に合わせた。Wrangler CLIは確認済みのv4.170.0へ固定。
 - `tests/alvis-public-learning-deploy-workflow.test.mjs` を追加し、手動実行・ブランチ固定・secret/variable利用・一時設定削除を検証。
 - `docs/PUBLIC_LEARNING_DEPLOY.md` とHANDOFF/仕様書を手動デプロイ方式に統一。Cloudflare側の作成・Secrets設定・workflow実行・Cron有効化は未実施。
 - GitHub Actions test run 47267299611は確認待ち。main/production変更なし。
