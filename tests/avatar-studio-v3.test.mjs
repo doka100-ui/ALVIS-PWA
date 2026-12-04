@@ -48,6 +48,8 @@ test("v3 fits the full human mesh to the viewport and offers a white top", () =>
   assert.match(html, /new THREE\.Box3\(\)\.setFromObject\(bodyRoot\)/);
   assert.match(html, /id="outfit"/);
   assert.match(html, /clothing_tshirt\.glb/);
+  assert.match(html, /<option value="none" selected>服なし（体型確認用）<\/option>/);
+  assert.match(html, /白いトップスは別メッシュの試着用/);
   assert.match(html, /async function loadOutfit\(style\)/);
   assert.match(html, /frameFullBody\(\)/);
 });
@@ -92,13 +94,13 @@ test("v3 applies reversible regional silhouette deformation to a private skinned
   assert.ok(html.includes("attr.setXYZ(i,cx+(x-cx)*(1+widthDelta*sideWeight)"));
   assert.ok(html.includes("localShapeBase"));
   assert.ok(html.includes("computeVertexNormals()"));
-  assert.ok(html.includes("weight:-.20"));
+  assert.ok(html.includes("weight:-.35"));
 });
 
 test("v3 provides a 170cm/50kg slim silhouette target preset with clear calibration limits", () => {
   assert.ok(html.includes("細身モデル体型の目標を適用"));
   assert.ok(html.includes("function applyTargetPreset()"));
-  assert.ok(html.includes("weight:-.20,muscle:-.08,height:.35,proportions:.25,breastSize:0,breastFirmness:0,breastHeight:0,breastSpacing:0,breastProjection:0"));
+  assert.ok(html.includes("weight:-.35,muscle:-.08,height:.35,proportions:.25,breastSize:0,breastFirmness:0,breastHeight:0,breastSpacing:0,breastProjection:0"));
   assert.ok(html.includes("実寸170cm/50kgへの校正は未完了"));
   assert.ok(html.includes("buildBodyControls();applyTargetPreset()"));
 });
@@ -118,7 +120,7 @@ test("v3 exposes independent shoulder, bust, waist, hip, thigh and calf silhouet
   for (const id of ["shoulders","bust","waist","hips","thighs","calves"]) assert.ok(html.includes('id:"'+id+'"'));
   assert.ok(html.includes("applyLocalShapeValue(spec.id,value)"));
   assert.ok(html.includes('id:"shoulders",label:"肩幅",default:-.12'));
-  assert.ok(html.includes('id:"waist",label:"ウエスト",default:-.28'));
+  assert.ok(html.includes('id:"waist",label:"ウエスト",default:-.48'));
   assert.ok(html.includes("localShapeValues:{...localShapeValues}"));
 });
 
