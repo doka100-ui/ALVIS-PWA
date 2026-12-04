@@ -1,5 +1,11 @@
 # 変更履歴
 
+## 2026-12-04 - v370
+- 18号 Avatar Studioの眼球・虹彩・まぶた一式を顔面の眼窩へ0.10単位後退。正面だけでなく横顔での眼球突出を抑える。
+- Avatar Studio回帰テストを新しい眼球配置に更新。既存の表情/視線/まばたき/VRM morph exportを維持。
+- アプリbuild IDとService Worker cacheをv370へ更新。記憶・履歴・既存モデル保存領域は変更しない。
+
+
 ## 2026-12-04 - v369
 - Google Drive OAuthが `access_denied` を返した場合、OAuth Client IDとテストユーザー設定が同じGoogle Cloudプロジェクトにあるかを確認する案内を表示。
 - Googleの認証ポップアップから応答が戻らない場合も、403 / access_deniedの切り分け先を表示。認証方式・権限・ローカルデータの保存形式は変更しない。
