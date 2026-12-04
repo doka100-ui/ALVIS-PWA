@@ -10,6 +10,7 @@ on:
       - "workers/wrangler.toml"
       - "tests/alvis-public-learning.test.mjs"
       - "tests/alvis-public-learning-client.test.mjs"
+      - "tests/alvis-public-learning-deploy-workflow.test.mjs"
       - ".github/workflows/alvis-public-learning-tests.yml"
   pull_request:
     branches:
@@ -37,4 +38,4 @@ jobs:
         with:
           node-version: 22
       - name: Run public learning Worker tests
-        run: node --test tests/alvis-public-learning.test.mjs tests/alvis-public-learning-client.test.mjs
+        run: node --test tests/alvis-public-learning.test.mjs tests/alvis-public-learning-client.test.mjs tests/alvis-public-learning-deploy-workflow.test.mjs
