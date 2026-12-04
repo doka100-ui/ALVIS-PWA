@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  buildApprovedPublicLearningExport,
   fetchPendingPublicLearning,
   normalizePublicLearningWorkerUrl
 } from "../assets/alvis-public-learning-client.mjs";
@@ -110,4 +111,41 @@ test("rejects oversized, malformed, and failed responses", async () => {
     workerUrl,
     fetchImpl: async () => response({}, 503)
   }), /HTTP 503/);
+});
+
+test("exports only approved public Worker records and excludes edited or private content", () => {
+  const workerRecord = record();
+  const approved = {
+    status: "approved",
+    sourceType: "external_research",
+    sourceProvider: "ALVIS公開学習Worker",
+    sourceWorkerId: workerRecord.id,
+    sourceWorkerRecord: {
+      id: workerRecord.id,
+      topic: workerRecord.topic,
+      completedAt: workerRecord.completedAt,
+      sources: workerRecord.sources,
+      summary: workerRecord.summary,
+      findings: workerRecord.findings,
+      nextExperiments: workerRecord.nextExperiments,
+      caveats: workerRecord.caveats,
+      confidence: workerRecord.confidence
+    },
+    text: "This editable local note must never be exported."
+  };
+  const result = buildApprovedPublicLearningExport([
+    approved,
+    { ...approved, status: "pending", sourceWorkerId: "pending" },
+    { ...approved, sourceProvider: "other-provider", sourceWorkerId: "other" },
+    { ...approved, sourceWorkerId: "mismatch" },
+    {
+      ...approved,
+      sourceWorkerId: "unsafe",
+      sourceWorkerRecord: { ...approved.sourceWorkerRecord, sources: [{ url: "https://example.com/private" }] }
+    }
+  ]);
+  assert.equal(result.length, 1);
+  assert.equal(result[0].id, workerRecord.id);
+  assert.equal(result[0].approvalStatus, "approved");
+  assert.equal("text" in result[0], false);
 });
