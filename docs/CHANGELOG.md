@@ -1,5 +1,11 @@
 # 変更履歴
 
+## 2026-12-04 - v374
+- Avatar Studioの正面/横顔画像で口元が顎の下に見える位置ずれを確認し、口パーツ群を0.10単位上げ、Z方向へ0.08後退。口腔内メッシュの相対位置を維持。
+- アプリbuild IDとService Worker cacheをv374へ更新。v372のGoogle Drive容量表示を維持。
+- Avatar Studio回帰テストとdashboard/offline-firstの固定バージョン検査をv374へ更新。
+
+
 ## 2026-12-04 - v373
 - Avatar Studioの横顔で口元が顔面輪郭とずれて見える問題に対し、口パーツ群のZ位置と口腔内メッシュの相対位置を再調整。
 - v372で追加したGoogle Drive保存容量表示を維持したまま、アプリbuild IDとService Worker cacheをv373へ更新。

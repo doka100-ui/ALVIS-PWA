@@ -1,9 +1,9 @@
-# ALVIS 現行情報・最優先引き継ぎ (2026-12-04 v373)
+# ALVIS 現行情報・最優先引き継ぎ (2026-12-04 v374)
 
 ## 最新状態（2026-12-04）
 - リポジトリ: `doka100-ui/ALVIS-PWA`。作業ブランチは `development` のみ。main/productionは変更禁止。
 - development HEADは固定値で記録しない。作業開始・コミット直前にGitHubのdevelopment先端を必ず再取得する。
-- 統合アプリbuild ID / Service Worker cache: v373。
+- 統合アプリbuild ID / Service Worker cache: v374。
 - Google Drive APIはGoogle Cloud Consoleで有効化済み。ユーザー実機でOAuth接続成功を確認し、ALVISに「接続済み」と表示。Client Secret/Googleパスワードは扱わない。
 - v372でDriveアカウント保存容量（Googleアカウント全体/Drive使用量）表示を追加。about.getは既存の最小権限 `drive.file` で呼び出す。Drive adapter unit tests run 47295996660 success。実アカウントでの容量取得は未確認。
 - Driveの暗号化バックアップ保存・一覧・手動復元・承認済み公開学習メモ保存はUI実装済みだが、実Google Drive上でのファイル保存/一覧/復元操作は未検証。次はユーザーが暗号化バックアップを新規保存し、一覧に表示されることだけ確認する。復元・削除は行わない。
@@ -12,6 +12,11 @@
 - CIはPlaywright環境の検証であり、iPad Pro M1 / iPhone 17 Pro Maxの実機Safari、GPUメモリ、長時間動作は未確認。
 - Cloudflare公開学習WorkerはCloudflare credentials/KV namespace未設定のため未配置。アプリ終了中の自律学習/Drive自動保存はまだ稼働していない。
 - 既存IndexedDB/localStorage、Qwen/Kokoro、記憶、履歴、既存モデル、暗号化バックアップ、同期設定を破壊・初期化しない。Drive上の既存ファイルを無断削除/上書きしない。
+
+## v374（2026-12-04）
+- v373の正面/横顔スクリーンショット確認で、口元が顎の下に見える位置ずれが残ったため、口パーツ群をY方向へ0.10上げ、Z方向へ0.08後退。口腔内メッシュの相対位置を維持する。
+- v373 Avatar Studio regression run 47296347935 success、offline-first run 47296347941 success、preview browser smoke run 47296347856 completed/success。CI画像では口元の高さ・奥行きが未達と判断し、v374で再調整。
+- v372 preview browser smoke run 47296123333 completed/success。Google Drive容量表示はUI/adapter testsまで成功、実アカウントでの容量取得は未確認。
 
 ## 開発再開時の優先順
 1. v373 preview browser smokeの完了と正面/横顔画像を確認する。口元の位置・髪の自然さを評価し、未達なら局所修正する。
