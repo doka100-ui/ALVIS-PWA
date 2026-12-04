@@ -38,7 +38,7 @@ assert.match(app,/const BACKUP_LIST_PAGE_SIZE = 100/);
 assert.match(app,/const MAX_BACKUP_LIST_PAGES = 5/);
 assert.match(app,/nextPageToken/);
 assert.match(app,/上限なし/);
-assert.match(app,/void refreshDriveQuota\\(client, version\\)/);
+assert.ok(app.includes("void refreshDriveQuota(client, version)"));
 assert.match(app,/alvisModelLoadTrace/);
 assert.ok(app.includes("let avatarLoadInProgress=false"));
 assert.ok(app.includes("if(avatarLoadInProgress)"));
