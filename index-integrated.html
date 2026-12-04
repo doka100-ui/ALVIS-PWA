@@ -5005,10 +5005,10 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     if(enabled)start();else{stop();refresh();}
   };
   toggle.addEventListener("click",()=>setEnabled(!enabled));
-  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refresh();else refresh();});
-  window.addEventListener("pageshow",()=>{if(enabled)start();});
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){if(enabled&&isUnlocked())start();else refresh();}else{stop();refresh();}});
+  window.addEventListener("pageshow",()=>{if(enabled&&isUnlocked()&&document.visibilityState==="visible")start();});
   window.addEventListener("pagehide",stop);
-  const observer=new MutationObserver(refresh);
+  const observer=new MutationObserver(()=>{refresh();if(!isUnlocked()||document.visibilityState!=="visible")stop();else if(enabled)start();});
   observer.observe(app,{attributes:true,attributeFilter:["class"]});
   try{enabled=localStorage.getItem(KEY)==="true";}catch(error){enabled=false;}
   toggle.setAttribute("aria-pressed",String(enabled));
