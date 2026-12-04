@@ -21,8 +21,11 @@ on:
       - "assets/alvis-public-learning-client.mjs"
       - "workers/alvis-public-learning.js"
       - "workers/wrangler.toml"
+      - "workers/prepare-wrangler.mjs"
+      - "workers/.gitignore"
       - "tests/alvis-public-learning.test.mjs"
       - "tests/alvis-public-learning-client.test.mjs"
+      - "tests/alvis-public-learning-deploy-config.test.mjs"
       - ".github/workflows/alvis-public-learning-tests.yml"
 
 permissions:
