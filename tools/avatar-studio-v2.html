@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080d18">
+<title>ALVIS Avatar Studio v2 — Hybrid Mesh Prototype</title>
+<style>
+:root{color-scheme:dark;--bg:#080d18;--panel:#111a2b;--line:#263650;--cyan:#79d9ec;--muted:#9aabc2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#edf5ff;font:15px system-ui,-apple-system,sans-serif}
+header{padding:15px 18px;border-bottom:1px solid var(--line)}h1{font-size:19px;margin:0 0 5px}p{margin:0;color:var(--muted);line-height:1.5}
+main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;padding:14px;max-width:1200px;margin:auto}
+#stage{height:min(72vh,720px);min-height:390px;background:radial-gradient(ellipse at 50% 38%,#23344e,#0b1220 68%);border:1px solid var(--line);border-radius:16px;overflow:hidden;position:relative;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%}.hint{position:absolute;left:12px;bottom:10px;color:#b8c9dc;font-size:12px;pointer-events:none}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;align-self:start}.panel h2{font-size:15px;margin:0 0 12px}
+.control{margin:0 0 14px}.control label{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:6px}.control output{color:var(--cyan);font-variant-numeric:tabular-nums}
+input[type=range],select{width:100%;accent-color:var(--cyan);min-height:28px}select{background:#1b2b43;color:white;border:1px solid #38506d;border-radius:8px;padding:8px}
+button{border:1px solid #38506d;background:#1b2b43;color:#f1f7ff;border-radius:10px;padding:11px 9px;font-weight:600;min-height:44px;width:100%}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+button.primary{background:#174b61;border-color:#39849a}.status{font-size:12px;color:#b7cadc;margin-top:12px;min-height:38px;white-space:pre-wrap}
+.note{font-size:12px;color:#9aabc2;border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+@media(max-width:760px){main{grid-template-columns:1fr;padding:10px}#stage{height:54vh;min-height:330px}.panel{width:100%}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/"}}</script>
+</head>
+<body>
+<header><h1>ALVIS Avatar Studio v2 — Hybrid Mesh</h1><p>既存モデルを変更しない独立試作。顔の連続ポリゴン＋独立した目・唇・髪メッシュ。</p></header>
+<main>
+<section id="stage" aria-label="ハイブリッドメッシュの3Dアバター"><div class="hint">ドラッグ：回転 ／ ピンチ・ホイール：拡大縮小</div></section>
+<aside class="panel">
+<h2>v2モデル調整</h2>
+<div class="control"><label for="quality">メッシュ品質</label><select id="quality"><option value="light">軽量</option><option value="standard" selected>標準</option><option value="detail">高精細</option></select></div>
+<div class="control"><label for="faceWidth">顔幅 <output id="faceWidthValue">1.00</output></label><input id="faceWidth" type="range" min=".88" max="1.12" step=".01" value="1"></div>
+<div class="control"><label for="faceLength">顔の縦長さ <output id="faceLengthValue">1.00</output></label><input id="faceLength" type="range" min=".9" max="1.12" step=".01" value="1"></div>
+<div class="control"><label for="eyeSize">目の大きさ <output id="eyeSizeValue">1.00</output></label><input id="eyeSize" type="range" min=".85" max="1.15" step=".01" value="1"></div>
+<div class="control"><label for="smile">微笑み <output id="smileValue">0.00</output></label><input id="smile" type="range" min="0" max="1" step=".01" value="0"></div>
+<div class="control"><label for="blink">まばたき <output id="blinkValue">0.00</output></label><input id="blink" type="range" min="0" max="1" step=".01" value="0"></div>
+<div class="actions"><button id="front">正面</button><button id="profile">右横顔</button><button id="reset">初期値</button><button id="export" class="primary">GLBを書き出す</button></div>
+<div class="status" id="status" role="status">v2試作を準備しています。</div>
+<div class="note">試作段階：顔は一体型メッシュ、目・唇・髪は独立メッシュです。品質切替でポリゴン数を調整します。既存VRM・記憶・履歴・同期データには触れません。</div>
+</aside>
+</main>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
+
+const host=document.querySelector("#stage"),status=document.querySelector("#status");
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1220);
+const camera=new THREE.PerspectiveCamera(32,1,.1,100);camera.position.set(0,.15,6.8);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"low-power"});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;host.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,.05,0);controls.minDistance=4.2;controls.maxDistance=9;
+scene.add(new THREE.HemisphereLight(0xdceaff,0x594b45,2));
+const key=new THREE.DirectionalLight(0xffe8d5,3);key.position.set(-3,4,5);scene.add(key);
+const fill=new THREE.DirectionalLight(0xfff0e8,1.25);fill.position.set(0,1,6);scene.add(fill);
+const rim=new THREE.DirectionalLight(0x8acbff,2);rim.position.set(3,2,-4);scene.add(rim);
+const root=new THREE.Group();scene.add(root);
+const skin=new THREE.MeshPhysicalMaterial({color:0xf0cdbd,roughness:.78,metalness:0,clearcoat:.05,clearcoatRoughness:.8});
+const hairMat=new THREE.MeshPhysicalMaterial({color:0xdec18f,roughness:.48,sheen:.28,sheenColor:new THREE.Color(0xffe5bd),clearcoat:.12});
+const hairHi=new THREE.MeshStandardMaterial({color:0xf0d7a9,roughness:.52});
+const sclera=new THREE.MeshPhysicalMaterial({color:0xfaf8f4,roughness:.3,clearcoat:.3});
+const iris=new THREE.MeshPhysicalMaterial({color:0x7898b8,roughness:.24,clearcoat:.7});
+const pupil=new THREE.MeshStandardMaterial({color:0x202b39,roughness:.2});
+const lipMat=new THREE.MeshStandardMaterial({color:0xb96f75,roughness:.55});
+const dark=new THREE.MeshStandardMaterial({color:0x55433d,roughness:.8});
+let head,faceMesh,eyeParts=[],mouthParts=[],hairParts=[],params={faceWidth:1,faceLength:1,eyeSize:1,smile:0,blink:0};
+let resolution={light:[32,24],standard:[64,48],detail:[96,72]};
+
+function headPoint(theta,phi){
+ const y=Math.cos(phi),ring=Math.sin(phi),front=Math.max(0,Math.cos(theta));
+ const cheek=Math.exp(-Math.pow((y+.12)/.27,2));
+ const jaw=Math.exp(-Math.pow((y+.62)/.25,2));
+ const forehead=Math.exp(-Math.pow((y-.55)/.32,2));
+ const width=(.73+.12*cheek-.08*jaw+.035*forehead)*params.faceWidth;
+ let z=Math.cos(theta)*(.57*ring);
+ // Soft continuous relief is sculpted into the same surface, not attached primitives.
+ const nose=Math.exp(-Math.pow(theta/.25,2))*Math.exp(-Math.pow((y+.02)/.22,2));
+ const brow=Math.exp(-Math.pow((Math.abs(theta)-.34)/.19,2))*Math.exp(-Math.pow((y-.28)/.12,2));
+ const cheekFront=Math.exp(-Math.pow((Math.abs(theta)-.48)/.25,2))*cheek;
+ z+=front*(.17*nose+.025*brow+.035*cheekFront);
+ return new THREE.Vector3(Math.sin(theta)*width*ring,y*.94*params.faceLength,z);
+}
+function buildHead(){
+ const [segments,rows]=resolution[document.querySelector("#quality").value],positions=[],uvs=[],indices=[];
+ for(let r=0;r<=rows;r++){const phi=.001+(Math.PI-.002)*r/rows;for(let s=0;s<=segments;s++){const theta=-Math.PI+2*Math.PI*s/segments,p=headPoint(theta,phi);positions.push(p.x,p.y,p.z);uvs.push(s/segments,r/rows);}}
+ for(let r=0;r<rows;r++)for(let s=0;s<segments;s++){const a=r*(segments+1)+s,b=a+segments+1;indices.push(a,b,a+1,a+1,b,b+1);}
+ const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));g.setIndex(indices);g.computeVertexNormals();
+ const m=new THREE.Mesh(g,skin);m.name="v2-continuous-face-mesh";m.castShadow=true;m.receiveShadow=true;return m;
+}
+function sphere(parent,name,material,pos,scale,segments=32){const m=new THREE.Mesh(new THREE.SphereGeometry(1,segments,Math.max(16,segments>>1)),material);m.name=name;m.position.set(...pos);m.scale.set(...scale);parent.add(m);return m;}
+function tube(parent,name,points,radius,material){const path=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p)));const m=new THREE.Mesh(new THREE.TubeGeometry(path,32,radius,8,false),material);m.name=name;parent.add(m);return m;}
+function ribbon(parent,name,points,width,material){
+ const path=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p))),rows=40,positions=[],uvs=[],indices=[];
+ for(let i=0;i<=rows;i++){const t=i/rows,c=path.getPointAt(t),tan=path.getTangentAt(t).normalize(),side=new THREE.Vector3(-tan.y,tan.x,0).normalize(),w=width*Math.pow(Math.max(.001,Math.sin(Math.PI*t)),.55);for(const sign of [1,-1]){const v=c.clone().addScaledVector(side,w*sign);v.z+=.018;positions.push(v.x,v.y,v.z);uvs.push(sign===1?0:1,t);}}
+ for(let i=0;i<rows;i++){const a=i*2;indices.push(a,a+2,a+1,a+1,a+2,a+3);}
+ const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));g.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));g.setIndex(indices);g.computeVertexNormals();const mat=material.clone();mat.side=THREE.DoubleSide;const m=new THREE.Mesh(g,mat);m.name=name;parent.add(m);return m;
+}
+function disposeGroup(group){while(group.children.length){const child=group.children.pop();child.traverse?.(o=>{o.geometry?.dispose();});}}
+function makeModel(){
+ disposeGroup(root);eyeParts=[];mouthParts=[];hairParts=[];
+ head=new THREE.Group();head.name="ALVIS-Avatar-v2";root.add(head);
+ faceMesh=buildHead();head.add(faceMesh);
+ // Eyes are deliberately separate low-cost meshes so gaze and blink remain controllable.
+ for(const side of [-1,1]){
+  const x=side*.255,y=.17,z=.505;
+  const eye=sphere(head,side<0?"eye-left":"eye-right",sclera,[x,y,z],[.145*params.eyeSize,.088,.055],32);eyeParts.push(eye);
+  sphere(head,"iris",iris,[x-side*.005,y-.002,z+.047],[.057*params.eyeSize,.06,.018],24);
+  sphere(head,"pupil",pupil,[x-side*.005,y-.002,z+.062],[.027,.036,.01],20);
+  sphere(head,"eye-glint",new THREE.MeshBasicMaterial({color:0xffffff}),[x-.018,y+.023,z+.074],[.014,.014,.008],12);
+  tube(head,"upper-eyelid",[[x-.14,y+.015,z+.015],[x-.075,y+.075,z+.035],[x,y+.09,z+.04],[x+.075,y+.075,z+.035],[x+.14,y+.015,z+.015]],.012,dark);
+  tube(head,"eyebrow",[[x-.13,y+.15,z-.01],[x-.06,y+.18,z+.005],[x+.04,y+.18,z+.005],[x+.13,y+.145,z-.01]],.018,hairMat);
+ }
+ // Nose bridge and tip are subtle overlays on the sculpted continuous face surface.
+ const noseBridge=sphere(head,"nose-bridge",skin,[0,-.015,.60],[.075,.205,.095],24);noseBridge.rotation.x=-.12;
+ sphere(head,"nose-tip",skin,[0,-.19,.65],[.105,.075,.075],24);
+ for(const side of [-1,1])sphere(head,"nostril-shadow",dark,[side*.055,-.225,.68],[.018,.009,.008],12);
+ // Lips: upper/lower curves are separate meshes for expression shaping.
+ const upper=tube(head,"upper-lip",[[-.16,-.36,.57],[-.08,-.345,.60],[0,-.36,.615],[.08,-.345,.60],[.16,-.36,.57]],.022,lipMat);
+ const lower=tube(head,"lower-lip",[[-.15,-.37,.57],[0,-.415,.605],[.15,-.37,.57]],.026,lipMat);mouthParts=[upper,lower];
+ // Hair cap plus flowing tapered ribbons. Separate meshes permit later strand refinement.
+ sphere(head,"hair-cap",hairMat,[0,.66,-.015],[.79,.43,.66],48);
+ for(let i=0;i<13;i++){const x=-.62+i*.103;const startY=.98-Math.abs(x)*.15,endX=x*.72;const strand=ribbon(head,"hair-strand-"+i,[[x*.48,startY,.40],[x*.62,.72,.57],[endX,.35,.62],[endX*1.08,-.05,.48]],.035+(i%3)*.006,i%3===0?hairHi:hairMat);hairParts.push(strand);}
+ // Side/back hair masses frame the jaw without adding dozens of spheres.
+ for(const side of [-1,1]){const lock=sphere(head,"side-hair",hairMat,[side*.67,.05,-.02],[.16,.76,.39],24);lock.rotation.z=side*-.12;hairParts.push(lock);}
+ // Neck and simple shoulder silhouette.
+ const neck=sphere(head,"neck",skin,[0,-.93,-.02],[.22,.48,.22],24);
+ const shoulders=sphere(head,"shoulder-bust",new THREE.MeshStandardMaterial({color:0x24384d,roughness:.85}),[0,-1.42,-.08],[.78,.34,.34],32);
+}
+function updateGeometry(){
+ if(!faceMesh)return;const position=faceMesh.geometry.attributes.position,[segments,rows]=resolution[document.querySelector("#quality").value];let index=0;
+ for(let r=0;r<=rows;r++){const phi=.001+(Math.PI-.002)*r/rows;for(let s=0;s<=segments;s++){const theta=-Math.PI+2*Math.PI*s/segments,p=headPoint(theta,phi);position.setXYZ(index++,p.x,p.y,p.z);}}
+ position.needsUpdate=true;faceMesh.geometry.computeVertexNormals();faceMesh.geometry.computeBoundingSphere();
+ eyeParts.forEach((eye,i)=>{eye.scale.x=.145*params.eyeSize;eye.scale.y=.088*(1-params.blink*.92);eye.visible=params.blink<.98;});
+ mouthParts.forEach((mesh,i)=>{mesh.position.y=params.smile*.035*(i===0?1:-1);mesh.scale.x=1+params.smile*.12;});
+}
+function refresh(){updateGeometry();for(const id of ["faceWidth","faceLength","eyeSize","smile","blink"]){const el=document.getElementById(id);params[id]=Number(el.value);document.getElementById(id+"Value").textContent=params[id].toFixed(2);}updateGeometry();status.textContent="メッシュ更新済み。品質: "+document.querySelector("#quality").selectedOptions[0].text;}
+function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
+document.querySelector("#quality").addEventListener("change",()=>{makeModel();refresh();});
+for(const id of ["faceWidth","faceLength","eyeSize","smile","blink"])document.getElementById(id).addEventListener("input",refresh);
+document.querySelector("#front").onclick=()=>{camera.position.set(0,.15,6.8);controls.target.set(0,.05,0);};
+document.querySelector("#profile").onclick=()=>{camera.position.set(6.8,.15,0);controls.target.set(0,.05,0);};
+document.querySelector("#reset").onclick=()=>{for(const [id,value] of Object.entries({faceWidth:1,faceLength:1,eyeSize:1,smile:0,blink:0}))document.getElementById(id).value=value;refresh();};
+document.querySelector("#export").onclick=async()=>{try{const exporter=new GLTFExporter();const data=await exporter.parseAsync(root,{binary:true,onlyVisible:true});const url=URL.createObjectURL(new Blob([data],{type:"model/gltf-binary"}));const a=document.createElement("a");a.href=url;a.download="alvis-avatar-v2-prototype.glb";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);status.textContent="GLBを書き出しました。試作モデルのため、VRM骨格・表情規格はまだ未実装です。";}catch(error){status.textContent="GLB書き出し失敗: "+error.message;}};
+makeModel();refresh();resize();new ResizeObserver(resize).observe(host);
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}animate();
+const triangleCount=()=>{let total=0;root.traverse(o=>{if(o.isMesh&&o.geometry.index)total+=o.geometry.index.count/3;});return total;};
+status.textContent="v2 ready · "+triangleCount().toLocaleString()+" triangles · existing avatar untouched";
+</script>
+</body>
+</html>
