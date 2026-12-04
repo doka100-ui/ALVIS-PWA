@@ -1,3 +1,9 @@
+## Google Drive quota and backup listing safety (v375)
+- Drive quota display treats an omitted `storageQuota.limit` as an account without a fixed quota; missing usage fields remain unknown rather than being coerced to zero. A malformed quota envelope is reported as unavailable without disabling backup/list actions.
+- Refresh account quota after a successful encrypted backup or approved-public-learning upload. OAuth remains `drive.file` with short-lived in-memory access tokens.
+- Backup listing follows `nextPageToken` with a hard cap of five pages (500 items) and repeated-token detection. Every page is checked against the current session generation and unlocked state before use.
+- No Drive file is updated/deleted by this listing path; no local user data or backup format is changed.
+
 ## VRM cropped-avatar camera framing (v347)
 - After parsing the VRM scene, update world matrices and calculate a THREE.Box3 from the visible scene. Prefer normalized head-to-chest humanoid anchors for an upper-body crop; fall back to mesh bounds for head-only rigs or missing anchors. Keep safe defaults if bounds are empty.
 - Derive camera distance from vertical and horizontal FOV using the host aspect ratio, with bounded min/max distance. Re-run the fit during ResizeObserver callbacks.

@@ -5282,11 +5282,13 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   let authTimeout = null;
   let sessionVersion = 0;
   let backupFiles = [];
+  const BACKUP_LIST_PAGE_SIZE = 100;
+  const MAX_BACKUP_LIST_PAGES = 5;
 
   function setStatus(message) { status.textContent = message; }
   function formatDriveBytes(value) {
     const bytes = Number(value);
-    if (!Number.isFinite(bytes) || bytes < 0) return "不明";
+    if (value == null || value === "" || !Number.isFinite(bytes) || bytes < 0) return "不明";
     const units = ["B", "KB", "MB", "GB", "TB"];
     let amount = bytes, unit = 0;
     while (amount >= 1000 && unit < units.length - 1) { amount /= 1000; unit += 1; }
@@ -5299,14 +5301,18 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     try {
       const result = await client.getStorageQuota();
       if (version !== sessionVersion || client !== drive) return;
-      const quota = result?.storageQuota || {};
+      const quota = result?.storageQuota;
+      if (!quota || typeof quota !== "object") throw new Error("Google Drive quota response is incomplete");
       const used = quota.usage;
       const limit = quota.limit;
       const driveUsed = quota.usageInDrive;
       const usedText = formatDriveBytes(used);
-      const limitText = formatDriveBytes(limit);
-      const percent = Number.isFinite(Number(used)) && Number(limit) > 0
-        ? "（" + (Number(used) / Number(limit) * 100).toFixed(1) + "%）"
+      // Google omits storageQuota.limit when the account has no fixed quota.
+      const limitText = limit == null || limit === "" ? "上限なし" : formatDriveBytes(limit);
+      const usedNumber = used == null || used === "" ? NaN : Number(used);
+      const limitNumber = limit == null || limit === "" ? NaN : Number(limit);
+      const percent = Number.isFinite(usedNumber) && Number.isFinite(limitNumber) && limitNumber > 0
+        ? "（" + (usedNumber / limitNumber * 100).toFixed(1) + "%）"
         : "";
       quotaInfo.textContent = "Googleアカウント全体: " + usedText + " / " + limitText + percent +
         " ・ Drive使用量: " + formatDriveBytes(driveUsed) +
@@ -5562,9 +5568,12 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
         mimeType: "application/json"
       });
       if (version !== sessionVersion) return;
-      setStatus(uploaded?.id
-        ? "暗号化バックアップをDriveへ保存しました。復号せず、端末内の暗号化データをそのまま新規ファイルとして保存しました。"
-        : "Driveから保存完了のIDを確認できませんでした。");
+      if (uploaded?.id) {
+        setStatus("暗号化バックアップをDriveへ保存しました。復号せず、端末内の暗号化データをそのまま新規ファイルとして保存しました。");
+        void refreshDriveQuota(client, version);
+      } else {
+        setStatus("Driveから保存完了のIDを確認できませんでした。");
+      }
     } catch (error) {
       if (version === sessionVersion) setStatus(error.message || "Driveへのバックアップ保存に失敗しました。端末内データは変更していません。");
     } finally {
@@ -5589,14 +5598,31 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     const version = sessionVersion;
     const client = drive;
     try {
-      const result = await client.listFiles({ folderId: readFolderId(), pageSize: 100 });
-      if (version !== sessionVersion || client !== drive || appPanel.classList.contains("hidden")) return;
-      backupFiles = (Array.isArray(result?.files) ? result.files : [])
+      const allFiles = [];
+      const seenPageTokens = new Set();
+      let pageToken = "";
+      let truncated = false;
+      for (let page = 0; page < MAX_BACKUP_LIST_PAGES; page += 1) {
+        const options = { folderId: readFolderId(), pageSize: BACKUP_LIST_PAGE_SIZE };
+        if (pageToken) options.pageToken = pageToken;
+        const result = await client.listFiles(options);
+        if (version !== sessionVersion || client !== drive || appPanel.classList.contains("hidden")) return;
+        if (Array.isArray(result?.files)) allFiles.push(...result.files);
+        const nextPageToken = typeof result?.nextPageToken === "string" ? result.nextPageToken : "";
+        if (!nextPageToken || seenPageTokens.has(nextPageToken)) break;
+        seenPageTokens.add(nextPageToken);
+        if (page === MAX_BACKUP_LIST_PAGES - 1) {
+          truncated = true;
+          break;
+        }
+        pageToken = nextPageToken;
+      }
+      backupFiles = allFiles
         .filter(file => file && typeof file.id === "string" &&
           typeof file.name === "string" &&
           /^ALVIS_BACKUP_[A-Za-z0-9_-]+\.json$/i.test(file.name) &&
           file.mimeType === "application/json")
-        .slice(0, 100);
+        .slice(0, BACKUP_LIST_PAGE_SIZE * MAX_BACKUP_LIST_PAGES);
       const placeholder = document.createElement("option");
       placeholder.value = "";
       placeholder.textContent = backupFiles.length
@@ -5612,7 +5638,8 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       }
       backupSelect.disabled = backupFiles.length === 0;
       setStatus(backupFiles.length
-        ? "Drive内のALVISバックアップ " + backupFiles.length + "件を表示しました。最新100件まで確認できます。"
+        ? "Drive内のALVISバックアップ " + backupFiles.length + "件を表示しました。" +
+          (truncated ? " 最新500件まで表示しています。" : "")
         : "Drive内に復元可能なALVIS_BACKUP JSONファイルはありません。");
     } catch (error) {
       if (version === sessionVersion) setStatus(error.message || "Drive内バックアップの一覧取得に失敗しました。");
@@ -5718,9 +5745,12 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
         mimeType: "application/json"
       });
       if (version !== sessionVersion) return;
-      setStatus(uploaded?.id
-        ? "承認済みの公開学習メモ " + records.length + "件をDriveへ新規保存しました。個人の会話・長期記憶・編集後の自由記述は含めていません。"
-        : "Driveから保存完了のIDを確認できませんでした。");
+      if (uploaded?.id) {
+        setStatus("承認済みの公開学習メモ " + records.length + "件をDriveへ新規保存しました。個人の会話・長期記憶・編集後の自由記述は含めていません。");
+        void refreshDriveQuota(client, version);
+      } else {
+        setStatus("Driveから保存完了のIDを確認できませんでした。");
+      }
     } catch (error) {
       if (version === sessionVersion) setStatus(error.message || "公開学習メモのDrive保存に失敗しました。端末内データは変更していません。");
     } finally {
