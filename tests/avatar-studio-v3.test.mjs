@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const html = await readFile(new URL("../tools/avatar-studio-v3.html", import.meta.url), "utf8");
+const loader = await readFile(new URL("../tools/vendor/loaders/GLTFLoader.js", import.meta.url), "utf8");
+const utils = await readFile(new URL("../tools/vendor/utils/BufferGeometryUtils.js", import.meta.url), "utf8");
+
+test("v3 loads a CC0 human mesh and caches downloaded GLBs locally", () => {
+  assert.match(html, /ALVIS Avatar Studio v3 — Human Mesh/);
+  assert.match(html, /base_body\.glb/);
+  assert.match(html, /hair_bob02\.glb/);
+  assert.match(html, /indexedDB\.open\(DB,1\)/);
+  assert.match(html, /alvis-avatar-assets-v1/);
+  assert.match(html, /await cachedPut\(key,data\)/);
+});
+
+test("v3 exposes human face morphs and separate hair and eye color controls", () => {
+  assert.match(html, /morphTargetDictionary/);
+  assert.match(html, /morphTargetInfluences/);
+  assert.match(html, /nose|lips|mouth/);
+  assert.match(html, /hairColor/);
+  assert.match(html, /eyeColor/);
+  assert.match(html, /blink|look/);
+});
+
+test("v3 does not modify ALVIS persistent memory, history, or caches", () => {
+  assert.doesNotMatch(html, /localStorage|caches\.delete|navigator\.serviceWorker\.getRegistrations/);
+  assert.match(html, /既存Avatar Studio、ALVIS本体、記憶・履歴・Driveデータは変更しません/);
+});
+
+test("vendored GLTFLoader matches the local Three.js module paths", () => {
+  assert.match(loader, /from '\.\.\/three\.module\.js'/);
+  assert.match(loader, /from '\.\.\/utils\/BufferGeometryUtils\.js'/);
+  assert.match(utils, /from '\.\.\/three\.module\.js'/);
+});
