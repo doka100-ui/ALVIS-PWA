@@ -4992,6 +4992,8 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   const IDLE_MS=60*1000;
   let enabled=false,proposalEnabled=false,monitorTimer=null,proposalTimer=null,idleSince=0,attemptInProgress=false;
   const isUnlocked=()=>!app.classList.contains("hidden")&&typeof unlocked!=="undefined"&&unlocked===true;
+  const resetIdle=()=>{idleSince=0;};
+  ["pointerdown","keydown","touchstart","wheel","scroll"].forEach(eventName=>document.addEventListener(eventName,resetIdle,{passive:true}));
   const isBusy=()=>{
     if(document.visibilityState!=="visible"||!isUnlocked())return true;
     if(typeof aiLoading!=="undefined"&&aiLoading)return true;
