@@ -1,7 +1,7 @@
 ## 2026-12-04 — Google Drive APIアダプター基盤（Phase B1）
 
 - `assets/alvis-drive-client.mjs` を追加。短命access tokenを呼び出し時だけ利用し、トークン永続化/refresh token/Client Secretを扱わず、drive.file scopeでフォルダ作成・一覧・新規テキストアップロード・取得・明示ID指定削除を行う独立APIアダプター。
-- `tests/alvis-drive-client.test.mjs` にmock fetch単体テストを追加し、`.github/workflows/alvis-drive-client-tests.yml` でNode.js 22の専用テストを実行する構成を追加。Workflow初回実行結果は確認待ち。
+- `tests/alvis-drive-client.test.mjs` にmock fetch単体テストを追加し、`.github/workflows/alvis-drive-client-tests.yml` でNode.js 22の専用テストを実行する構成を追加。専用Workflow run 47263677333（Node.js 22）はsuccess。
 - アプリ本体からは未接続。OAuth Client ID/Google Cloud設定が未準備のため、OAuth UI・Drive実通信・バックグラウンドWorkerは未実装。
 - 既存同期Worker、暗号化バックアップ、Qwen/Kokoro、ユーザーデータ、main/productionは変更なし。実機テスト/デプロイ未実施。
 
