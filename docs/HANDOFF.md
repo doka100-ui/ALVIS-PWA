@@ -1,3 +1,10 @@
+## 2026-12-04 — v3 体型変形が無効だった原因と修正
+- ユーザー指摘どおり体型が変化していなかった。コード監査で `applyLocalBodyShapes()` が意図的に無効化され、プリセット側の局所形状値も空オブジェクトだったことを確認。従来はmacro morphのスライダー表示だけで、肩/胸/ウエスト/ヒップ/太もも/ふくらはぎの直接変形は実行されていなかった。
+- 修正: 最大頂点数のSkinnedMeshを選び、元geometryをcloneして専用基準頂点を保持。Y位置に沿うGaussian region weightで肩・胸まわり・ウエスト・ヒップ・太もも・ふくらはぎの幅を再計算し、頂点法線/BoundingSphereを更新。変形は毎回元頂点から再計算するため操作を繰り返しても累積しない。基準geometry/ユーザーデータは破壊しない。
+- 6部位の独立スライダーを追加し、初期プリセットは肩-0.12、ウエスト-0.28、ヒップ-0.08、太もも-0.12、ふくらはぎ-0.08、胸まわり0。170cm/50kgの実寸校正は未完了。骨格サイドカーoffset/共有skeleton rebindingは引き続き停止。
+- HTML commit `e61a76974c3074bac4731d959cbc388d2d118228`、テストcommit `8ed82f481d2e2de20477d8311faf1020bd5313e8`。Avatar Studio prototype tests run `47318531399` completed/success。Browser smoke run `47318531761` は同commitのPages deployment待ち/実ブラウザ確認中。
+- まだ視覚的な体型改善を完成扱いにしない。ブラウザスクリーンショットとdebug reportで変形対象mesh名/頂点数/表示状態を確認する。ALVIS本体v377、既存アバター、記憶/履歴/Drive/バックアップは変更なし。developmentのみ。
+
 ## 2026-12-04 — v3 全身フレーミング/衣装の回帰テスト修正
 - Avatar Studio prototype testsで、状態表示から `骨格補正:停止中` の明示文字列が欠けたため既存診断テストが1件失敗。ステータス文へ診断状態を復元し、専用テストで全18件成功。
 - 追加テストで全身BoundingBoxベースのカメラ調整、白トップスGLB、服装切替を検査。run `47317794886` completed/success。
