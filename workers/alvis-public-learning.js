@@ -152,7 +152,8 @@ export async function runOneResearchJob(env, options = {}) {
       { role: "user", content: prompt }
     ],
     max_completion_tokens: 320,
-    temperature: 0.2
+    temperature: 0.2,
+    store: false
   });
   const modelText = aiResult?.response ?? aiResult?.result?.response ?? "";
   const parsed = parseModelOutput(modelText);
