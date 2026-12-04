@@ -17,7 +17,7 @@
 - リポジトリ: doka100-ui/ALVIS-PWA
 - 作業ブランチ: development のみ。既定ブランチは main。main/productionは変更禁止。
 - development HEADは固定値を正本にしない。開発再開・コミット前にGitHubのdevelopmentブランチ先端を必ず再取得し、古いSHAを現行と誤認しない。
-- アプリ本体ビルド: v358（Drive OAuth UI・暗号化バックアップのDrive保存を追加。Service Worker cacheもv358へ更新）
+- アプリ本体ビルド: v359（公開学習Worker結果の取得UI・安全なpending学習メモ取り込みを追加。Service Worker cache v359）
 - 自律成長システムはPhase 1部分実装。安全な自動コード修正ランナー、CI必須ゲート、rollback自動化、外部スケジューラー接続は未実装。
 - 実機iPad/iPhone Safari検証・公開環境での最新デプロイ確認は、確認済みと記録されない限り未実施扱いにする。
 
@@ -30,7 +30,8 @@
 - Phase B2: 統合版クラウド同期ページにGoogle OAuth接続UIを追加。GISは明示操作で読み込み、短命access tokenだけをメモリ内利用。Client Secret/refresh tokenは扱わない。ロック/pagehide時にtoken破棄し、OAuth chooserのtimeout/遅延callbackも処理。Google Cloud Client IDと実アカウント接続は未確認。
 - Phase C: Drive接続中かつALVISログイン中にユーザーが押した場合のみ、既存 `ALVIS_ENCRYPTED_V1` を復号せず日時付き新規JSONファイルとしてDriveへ保存。自動アップロード/上書き/自動復元なし。Driveからの一覧/ダウンロード/復元UIは未実装。
 - Phase D: `workers/alvis-public-learning.js` / `workers/wrangler.toml` / `tests/alvis-public-learning.test.mjs` を追加。UTC 6時間ごとにCloudflare公式4ソースのうち1件だけ取得し、Workers AI `@cf/meta/llama-3.2-1b-instruct` で日本語要約。KVへ30日TTL・最大20件。GET /resultsのみ、固定公開URLのみ、CORSはdevelopment origin限定。成果は `privacyClass:"public"` / `reviewStatus:"pending"`。個人会話/長期記憶/復号鍵/端末データ/Google tokenは送らない。Worker専用CI run 47265714962 success。
-- v358のoffline-first regression run 47265256908 success。development preview browser smoke run 47265256914 success（統合ダッシュボードとAvatar Studio）。実機iPad/iPhone検証は未実施。
+- v359: `assets/alvis-public-learning-client.mjs` と統合版自律成長画面のWorker URL入力・結果取得UIを追加。HTTPS workers.dev URLのみ許可し、資格情報なしのGETで公開/pending結果だけ取得。出典URLはdevelopers.cloudflare.comのみ許可し、ALVISロック/pagehide後は取り込みを中止。重複IDを除外し、既存 `data.learnings` に未承認の `external_research` メモとして保存。ユーザー承認までは会話コンテキストに入らない。
+- v358のoffline-first regression run 47265256908 success。development preview browser smoke run 47265256914 success（統合ダッシュボードとAvatar Studio）。v359公開学習結果UIはコード追加済み。実機iPad/iPhone検証は未実施。
 - Cloudflare Workers FreeのWorkers AI無料割当は10,000 Neurons/日。Worker Cron CPUは10ms/起動。無料枠を超える場合は有料化せず停止する設計。
 - 未実施: Google Cloud OAuth Client ID/Drive API/実アカウント接続、Driveへの実バックアップ保存、Driveからの復元UI、Cloudflare KV namespace作成/ID設定、Workerデプロイ、Cron有効化、実Neurons/CPU計測、ALVISからの学習結果取り込み、継続OAuth権限、実機検証。
 - 次工程: Cloudflare側でKV namespaceを作成し、`workers/wrangler.toml` のnamespace IDを設定して無料枠内でWorkerを配置・Cronを確認。その後ALVISへ公開学習結果の取得/承認UIを接続し、承認した結果だけDriveへ保存する。Google OAuth Client IDと実アカウント接続は別途確認。
