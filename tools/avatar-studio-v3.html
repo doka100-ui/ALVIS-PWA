@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080d18">
+<title>ALVIS Avatar Studio v3 — Human Mesh</title>
+<style>
+:root{color-scheme:dark;--bg:#080d18;--panel:#111a2b;--line:#263650;--cyan:#79d9ec;--muted:#9aabc2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#edf5ff;font:15px system-ui,-apple-system,sans-serif}
+header{padding:15px 18px;border-bottom:1px solid var(--line)}h1{font-size:19px;margin:0 0 5px}p{margin:0;color:var(--muted);line-height:1.5}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;padding:14px;max-width:1280px;margin:auto}
+#stage{height:min(76vh,760px);min-height:390px;background:radial-gradient(ellipse at 50% 38%,#23344e,#0b1220 68%);border:1px solid var(--line);border-radius:16px;overflow:hidden;position:relative;touch-action:none}
+#stage canvas{display:block;width:100%;height:100%}.hint{position:absolute;left:12px;bottom:10px;color:#b8c9dc;font-size:12px;pointer-events:none}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;align-self:start;max-height:76vh;overflow:auto}.panel h2{font-size:15px;margin:0 0 12px}
+button,select{border:1px solid #38506d;background:#1b2b43;color:#f1f7ff;border-radius:10px;padding:10px 9px;font-weight:600;min-height:42px;width:100%}button.primary{background:#174b61;border-color:#39849a}
+.control{margin:0 0 13px}.control label{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:5px}.control output{color:var(--cyan);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--cyan);min-height:25px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.status{font-size:12px;color:#b7cadc;margin-top:10px;min-height:38px;white-space:pre-wrap}
+.note{font-size:12px;color:#9aabc2;border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+details{margin-top:10px}summary{cursor:pointer;color:var(--cyan);font-size:13px}
+@media(max-width:760px){main{grid-template-columns:1fr;padding:10px}#stage{height:54vh;min-height:330px}.panel{width:100%;max-height:none}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/"}}</script>
+</head>
+<body>
+<header><h1>ALVIS Avatar Studio v3 — Human Mesh</h1><p>CC0人間頭部・人体メッシュを使う独立試作。最初の一度だけモデルを取得し、端末内に保存して次回以降はオフラインでも読み込みます。</p></header>
+<main>
+<section id="stage" aria-label="人間メッシュの3Dアバター"><div class="hint">ドラッグ：回転 ／ ピンチ：拡大縮小</div></section>
+<aside class="panel">
+<h2>人間メッシュモデル</h2>
+<div class="actions"><button id="load" class="primary">モデルを読み込む</button><button id="reset">表示をリセット</button></div>
+<div class="control"><label for="hair">髪型</label><select id="hair"><option value="bob02">ボブ（標準）</option><option value="bob01">長めボブ</option><option value="short02">ショート</option><option value="long01">ロング</option></select></div>
+<div class="control"><label for="hairColor">髪色</label><input id="hairColor" type="color" value="#dec18f"></div>
+<div class="control"><label for="eyeColor">瞳色</label><input id="eyeColor" type="color" value="#7898b8"></div>
+<div id="morphs"><p>モデル読み込み後に顔の形状調整が表示されます。</p></div>
+<details><summary>モデル情報・ライセンス</summary><p class="note">MakeHuman system assets由来のベースメッシュ・肌・目・歯・髪はCC0 1.0として公開された生成GLBを使用。CharacterCreatorのGPLコードは取り込まず、GLBデータのみを読み込みます。モデル配布元: github.com/kblood/CharacterCreator / LICENSE-NOTES.md</p></details>
+<div class="status" id="status" role="status">未読み込み。読み込みボタンを押してください。</div>
+<div class="note">このページは独立試作です。既存Avatar Studio、ALVIS本体、記憶・履歴・Driveデータは変更しません。モデル初回取得には通信が必要です。取得済みデータは専用IndexedDBに保存します。</div>
+</aside>
+</main>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+const status=document.querySelector("#status"),host=document.querySelector("#stage");
+const BASE="https://raw.githubusercontent.com/kblood/CharacterCreator/master/output/";
+const ASSETS={body:BASE+"base_body.glb",bob02:BASE+"hair_bob02.glb",bob01:BASE+"hair_bob01.glb",short02:BASE+"hair_short02.glb",long01:BASE+"hair_long01.glb"};
+const DB="alvis-avatar-assets-v1",STORE="glb";
+let dbPromise,bodyRoot=null,hairRoot=null,bodyMeshes=[],hairMeshes=[],morphControls=[];
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1220);
+const camera=new THREE.PerspectiveCamera(32,1,.1,100);camera.position.set(0,1.56,3.65);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"low-power"});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;host.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,1.52,0);controls.minDistance=1.7;controls.maxDistance=8;
+scene.add(new THREE.HemisphereLight(0xdceaff,0x594b45,2));
+const key=new THREE.DirectionalLight(0xffe8d5,2.8);key.position.set(-3,4,5);scene.add(key);
+const fill=new THREE.DirectionalLight(0xfff0e8,1.1);fill.position.set(0,1,6);scene.add(fill);
+const rim=new THREE.DirectionalLight(0x8acbff,1.8);rim.position.set(3,2,-4);scene.add(rim);
+const loader=new GLTFLoader();
+
+function openDb(){if(dbPromise)return dbPromise;dbPromise=new Promise((resolve,reject)=>{const req=indexedDB.open(DB,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE)};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});return dbPromise}
+async function cachedGet(key){const db=await openDb();return new Promise((resolve,reject)=>{const r=db.transaction(STORE).objectStore(STORE).get(key);r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error)})}
+async function cachedPut(key,value){const db=await openDb();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).put(value,key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
+async function getAsset(key,url){let data=await cachedGet(key);if(data){status.textContent=key+"：端末内キャッシュを使用";return data}status.textContent=key+"：初回ダウンロード中…";const response=await fetch(url,{mode:"cors",cache:"no-cache"});if(!response.ok)throw new Error("モデル取得失敗: "+response.status);data=await response.arrayBuffer();await cachedPut(key,data);return data}
+function parseGLB(data){return new Promise((resolve,reject)=>loader.parse(data,"",resolve,reject))}
+function collectMeshes(root){const out=[];root.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.frustumCulled=false;out.push(o)}});return out}
+function recolor(meshes,kind,color){for(const mesh of meshes){const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];for(const mat of mats){if(!mat?.color)continue;const n=(mat.name+" "+mesh.name).toLowerCase();if(kind==="hair"&&(/hair|scalp|headwear/.test(n)||mesh===hairMeshes[0]))mat.color.set(color);if(kind==="eye"&&(/iris|eye|cornea/.test(n)))mat.color.set(color)}}}
+function listMorphs(){const root=document.querySelector("#morphs");root.innerHTML="";morphControls=[];const all=new Map();for(const mesh of bodyMeshes){const dict=mesh.morphTargetDictionary||{};for(const name of Object.keys(dict)){if(/^(face_|blink_|look_)/.test(name))all.set(name,{mesh,index:dict[name]})}}
+const groups=[["鼻・口",/nose|lips|mouth/],["目・眉",/eye|brow|forehead/],["頬・顎・顔",/cheek|chin|jaw|ear|head/],["表情",/blink|look|expression/]];
+for(const [label,pattern] of groups){const names=[...all.keys()].filter(n=>pattern.test(n));if(!names.length)continue;const section=document.createElement("details");section.open=label!=="表情";const summary=document.createElement("summary");summary.textContent=label+" ("+names.length+")";section.append(summary);
+for(const name of names){const first=all.get(name);const wrap=document.createElement("div");wrap.className="control";const l=document.createElement("label");const title=document.createElement("span");title.textContent=name;const out=document.createElement("output");out.textContent="0.00";l.append(title,out);const input=document.createElement("input");input.type="range";input.min="0";input.max="1";input.step=".01";input.value="0";input.addEventListener("input",()=>{for(const mesh of bodyMeshes){const idx=mesh.morphTargetDictionary?.[name];if(idx!==undefined)mesh.morphTargetInfluences[idx]=Number(input.value)}out.textContent=Number(input.value).toFixed(2)});wrap.append(l,input);section.append(wrap);morphControls.push({name,input})}
+root.append(section)}}
+async function loadHair(style){if(hairRoot){scene.remove(hairRoot);hairRoot=null;hairMeshes=[]}const data=await getAsset(style,ASSETS[style]);const gltf=await parseGLB(data);hairRoot=gltf.scene;hairMeshes=collectMeshes(hairRoot);scene.add(hairRoot);recolor(hairMeshes,"hair",document.querySelector("#hairColor").value)}
+async function load(){const button=document.querySelector("#load");button.disabled=true;try{if(!bodyRoot){const data=await getAsset("body",ASSETS.body);const gltf=await parseGLB(data);bodyRoot=gltf.scene;bodyMeshes=collectMeshes(bodyRoot);scene.add(bodyRoot);listMorphs();}await loadHair(document.querySelector("#hair").value);recolor(bodyMeshes,"eye",document.querySelector("#eyeColor").value);status.textContent="読み込み完了。メッシュ "+bodyMeshes.length+"個 / 顔変形 "+morphControls.length+"項目。次回は端末内キャッシュから起動できます。"}catch(e){status.textContent="読み込みエラー: "+e.message+"\n通信状態を確認して再試行してください。"}finally{button.disabled=false}}
+document.querySelector("#load").addEventListener("click",load);
+document.querySelector("#hair").addEventListener("change",()=>{if(bodyRoot)loadHair(document.querySelector("#hair").value).catch(e=>status.textContent=e.message)});
+document.querySelector("#hairColor").addEventListener("input",e=>recolor(hairMeshes,"hair",e.target.value));
+document.querySelector("#eyeColor").addEventListener("input",e=>recolor(bodyMeshes,"eye",e.target.value));
+document.querySelector("#reset").addEventListener("click",()=>{camera.position.set(0,1.56,3.65);controls.target.set(0,1.52,0);controls.update();for(const m of morphControls){m.input.value="0";m.input.dispatchEvent(new Event("input"))}});
+function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
+new ResizeObserver(resize).observe(host);resize();
+renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera)});
+</script>
+</body></html>
