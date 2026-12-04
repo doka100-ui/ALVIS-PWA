@@ -108,7 +108,7 @@ HTML/scriptを実行せず、外部ページ本文は非信頼データとして
 ### Phase B2 — OAuth・UI接続（UI実装済み・OAuth未設定）
 - `index-integrated.html` のクラウド同期ページへ接続UIを追加。Google Identity Servicesはユーザーが「Google認証を準備」を押した後だけ遅延ロードする。
 - Token modelの `initTokenClient()` / `requestAccessToken()` を使い、drive.file scopeの短命access tokenをユーザー操作で取得。popupの開始は接続ボタンのクリック中に行う。
-- ALVISフォルダ作成、テストファイルの新規作成/読取/削除、端末側切断を実装。access tokenはメモリのみで保持し、ALVISロック/pagehide時に破棄。フォルダIDだけをlocalStorageへ保存する。
+- ALVISフォルダ作成、テストファイルの新規作成/読取/削除、端末側切断を実装。access tokenはメモリのみで保持し、ALVISロック/pagehide時にDrive client内部tokenをnull化し、AbortControllerで進行中fetchも中断。フォルダIDだけをlocalStorageへ保存する。
 - 設定手順: `docs/GOOGLE_DRIVE_OAUTH_SETUP.md`。Authorized JavaScript originはdevelopment originのみ。GIS Token modelのpopup flowなのでredirect URIは使わない。
 - OAuth Client IDとGoogle Cloud設定は未投入。実Googleアカウントでの認証・Drive通信・Safari popup挙動は未検証。refresh tokenによるバックグラウンド継続アクセスはこの段階に含めない。
 
