@@ -434,7 +434,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <label for="autonomyTaskDraft">提案された次の行動（編集可）</label><textarea id="autonomyTaskDraft" placeholder="AIの提案がここに表示されます"></textarea>
 <button id="saveAutonomyTask">確認してタスクに登録</button>
 </div>
-<div class="panel"><h2>自律タスク</h2><div id="autonomyTaskList"></div></div>
+<div class="panel"><h2>自律タスク</h2><div id="autonomyFeedbackSummary" class="small" role="status" aria-live="polite">実行結果を記録すると、ここに成長状況が表示されます。</div><div id="autonomyTaskList"></div></div>
 <div class="panel"><h2>学習メモ</h2><p class="small">AIの振り返りから作った学びは、承認するまで会話の知識として使いません。</p><div id="learningList"></div></div>
 <div class="panel"><h2>改善計画・振り返り</h2><div id="growthList"></div></div>
 </section>
@@ -582,7 +582,7 @@ let data = {memories:[],candidates:[],history:[],improvements:[],autonomyTasks:[
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v350";
+const ALVIS_APP_BUILD_ID="v351";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -1766,6 +1766,18 @@ function renderAutonomy(){
   const taskBox=$("autonomyTaskList"),learningBox=$("learningList");if(!taskBox||!learningBox)return;
   taskBox.replaceChildren();learningBox.replaceChildren();
   const tasks=Array.isArray(data.autonomyTasks)?data.autonomyTasks:[];
+  const completed=tasks.filter(task=>task.status==="done");
+  const reviewed=completed.filter(task=>task.retrospective&&task.review);
+  const awaitingReview=completed.length-reviewed.length;
+  const pendingLearnings=(Array.isArray(data.learnings)?data.learnings:[]).filter(item=>item.status!=="approved"&&item.sourceType!=="external_ai"&&item.sourceType!=="external_research").length;
+  const summary=$("autonomyFeedbackSummary");
+  if(summary){
+    const outcomes={success:0,partial:0,blocked:0,unclear:0};
+    reviewed.forEach(task=>{const outcome=task.retrospective?.outcome;if(Object.prototype.hasOwnProperty.call(outcomes,outcome))outcomes[outcome]++;});
+    summary.textContent=tasks.length
+      ? "成長状況：タスク "+tasks.length+"件 ／ 完了 "+completed.length+"件 ／ 振り返り済み "+reviewed.length+"件 ／ 振り返り待ち "+awaitingReview+"件 ／ 学びの承認待ち "+pendingLearnings+"件\n評価内訳：成功 "+outcomes.success+"・一部達成 "+outcomes.partial+"・阻害 "+outcomes.blocked+"・判断不能 "+outcomes.unclear+(awaitingReview?"\n次の一歩：完了タスクの「AIで学習を振り返る」から結果を整理できます。":pendingLearnings?"\n次の一歩：学習メモを確認し、今後の会話に使う学びだけ承認してください。":"\n次の一歩：振り返り結果をもとに「自分で次の目標を立てる」で再計画できます。")
+      : "成長状況：まだタスクはありません。目標を作成すると、実行・振り返り・再計画の進捗をここで確認できます。";
+  }
   if(!tasks.length){const p=document.createElement("p");p.className="small";p.textContent="まだ自律タスクはありません。";taskBox.appendChild(p);}
   tasks.forEach((task,index)=>{
     const card=document.createElement("div");card.className="growth-item";
