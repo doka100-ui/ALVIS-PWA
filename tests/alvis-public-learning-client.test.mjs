@@ -148,4 +148,10 @@ test("exports only approved public Worker records and excludes edited or private
   assert.equal(result[0].id, workerRecord.id);
   assert.equal(result[0].approvalStatus, "approved");
   assert.equal("text" in result[0], false);
+  const many = Array.from({ length: 55 }, (_, index) => ({
+    ...approved,
+    sourceWorkerId: "record-" + index,
+    sourceWorkerRecord: { ...approved.sourceWorkerRecord, id: "record-" + index }
+  }));
+  assert.equal(buildApprovedPublicLearningExport(many).length, 50);
 });
