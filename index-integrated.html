@@ -5183,6 +5183,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   let drive = null;
   let accessToken = null;
   let tokenExpiresAt = 0;
+  let authTimeout = null;
   let sessionVersion = 0;
 
   function setStatus(message) { status.textContent = message; }
@@ -5198,6 +5199,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     tokenExpiresAt = 0;
     drive = null;
     tokenClient = null;
+    if (authTimeout) { clearTimeout(authTimeout); authTimeout = null; }
     testButton.disabled = true;
     disconnectButton.disabled = true;
     setStatus(message);
@@ -5251,11 +5253,14 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     }
     connectButton.disabled = true;
     const requestVersion = sessionVersion;
+    let callbackReceived = false;
     try {
       tokenClient = window.google.accounts.oauth2.initTokenClient({
         client_id: clientId,
         scope: DRIVE_SCOPE,
         callback: async response => {
+          callbackReceived = true;
+          if (authTimeout) { clearTimeout(authTimeout); authTimeout = null; }
           if (requestVersion !== sessionVersion) return;
           if (response?.error || !response?.access_token) {
             connectButton.disabled = false;
@@ -5293,10 +5298,19 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
           }
         }
       });
+      // Recover the button if the user closes Google's chooser without a callback.
+      authTimeout = window.setTimeout(() => {
+        if (!callbackReceived && requestVersion === sessionVersion) {
+          authTimeout = null;
+          connectButton.disabled = false;
+          setStatus("Google認証が完了しませんでした。キャンセルした場合は、もう一度接続を押してください。");
+        }
+      }, 120000);
       // Called directly from the user's click to preserve Google's popup gesture.
       tokenClient.requestAccessToken();
       setStatus("Googleアカウントの選択と権限確認を待っています…");
     } catch (error) {
+      if (authTimeout) { clearTimeout(authTimeout); authTimeout = null; }
       connectButton.disabled = false;
       setStatus(error.message || "Google認証を開始できませんでした");
     }
