@@ -33,7 +33,8 @@ test("scheduled research reads only a fixed public source and stores a pending p
   let requestedUrl = "";
   let requestOptions = null;
   let prompt = "";
-  env.AI.run = async (_model, input) => {
+  env.AI.run = async (model, input) => {
+    assert.equal(model, "@cf/google/gemma-4-26b-a4b-it");
     prompt = input.messages.map(message => message.content).join("\n");
     return { response: JSON.stringify({
       summary: "日本語の公開資料要約",
@@ -122,4 +123,17 @@ test("does not follow redirects from fixed public sources", async () => {
   }), /Redirect disallowed/);
   assert.equal(redirectPolicy, "error");
   assert.equal(await env.RESULTS.get("state:latest-results", "json"), null);
+});
+
+
+test("uses the active Gemma 4 model rather than the deprecated Llama 3.2 1B model", async () => {
+  const env = makeEnv();
+  let usedModel = "";
+  env.AI.run = async model => {
+    usedModel = model;
+    return { response: JSON.stringify({ summary: "確認済み", confidence: "low" }) };
+  };
+  await runOneResearchJob(env, { fetchImpl: async () => sourceResponse("# Public\nShort text.") });
+  assert.equal(usedModel, "@cf/google/gemma-4-26b-a4b-it");
+  assert.notEqual(usedModel, "@cf/meta/llama-3.2-1b-instruct");
 });
