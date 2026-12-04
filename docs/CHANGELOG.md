@@ -1,3 +1,11 @@
+## 2026-12-04 — Google Drive連携・アプリ終了中の公開学習を設計（Phase A）
+
+- ユーザー承認のもと、ALVIS完全終了中も公開テーマの学習を継続するためのクラウド実行役とGoogle Drive連携の設計文書 `docs/GOOGLE_DRIVE_AUTONOMY.md` を追加。
+- 既存の独自同期Worker、Bearerトークン、revision競合制御、AES-GCM保管庫、暗号化バックアップ形式は維持し、Drive連携を独立系統とする。
+- Google OAuthはdrive.file最小権限、継続OAuth tokenはバックエンドSecret Store限定。refresh tokenを使うバックグラウンドDrive保存は別途明示同意が必要と定義。
+- 学習Workerは公開テーマ/公開情報だけを扱い、個人会話・記憶・復号鍵・暗号化バックアップへアクセスしない。学習成果は出典付きpendingとして保存し、次回起動後に検証・承認して取り込む。
+- Phase A設計のみ。Google Cloud/OAuth/Drive API/Cloudflare Worker/Cron/Secrets/アプリコード/ユーザーデータ/本番は変更なし。実機・CI検証は未実施。
+
 ## 2026-11-24 — 18号の下まぶた水際ラインを追加
 - 左右の下まぶたに細い水際ラインを追加し、白目と皮膚の境界を自然に補強。既存の上まぶた・目頭/目尻と合わせて目元のディテールを追加。
 - unit testとChromium/WebKit VRM browser smokeで左右2ノードの保持を検証する。まばたき/ウインク用モーフは変更しない。
