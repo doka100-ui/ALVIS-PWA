@@ -11,7 +11,7 @@ Google Driveはユーザーが確認・管理できる永続保管庫とする�
 
 ## 現行実装との境界
 
-- アプリ本体はv357。既存の同期は独自Workerの `/sync/vault-load` と `/sync/vault-save`、Bearerトークン、revision/競合制御を利用する。
+- アプリ本体はv358。既存の同期は独自Workerの `/sync/vault-load` と `/sync/vault-save`、Bearerトークン、revision/競合制御を利用する。
 - 既存の同期Worker、同期トークン、AES-GCM暗号化保管庫、バックアップ/復元、LocalStorage/IndexedDBの保存形式は変更しない。
 - Google Drive連携は独立した新しい接続先として追加する。既存同期先のURLや認証情報をGoogle Drive用に流用しない。
 - 既存の暗号化バックアップは引き続き端末側で生成し、暗号化済みファイルだけをDriveへ保存する。
@@ -133,6 +133,6 @@ HTML/scriptを実行せず、外部ページ本文は非信頼データとして
 
 - 今回は設計文書、独立APIアダプター/単体テスト、専用テストWorkflow、OAuth接続UI、設定手順書を追加した。
 - Google Cloudプロジェクト作成、OAuth Client ID発行、Drive API有効化、実ユーザー認証、Drive API実通信、Driveバックアップの実アカウント検証、Driveからの復元UI、refresh token取得、Cloudflare Worker/Cron作成、Secret Store登録、デプロイは未実施。
-- 既存同期Worker、既存暗号化バックアップ形式、記憶/履歴データは変更しない。アプリ本体はv357、Service Worker cacheもv357へ更新。
-- Driveアダプター単体テストはGitHub Actions run 47264602372 success。offline-first regressionとdashboard-imageもrun 47264858106 success。v358のバックアップ保存UI/CRLF回帰を含む最新CI run 47265116773は確認待ち。OAuth UIの実Google接続・実機検証は未実施。
+- 既存同期Worker、既存暗号化バックアップ形式、記憶/履歴データは変更しない。アプリ本体はv358、Service Worker cacheもv358へ更新。
+- Driveアダプター単体テストはGitHub Actions run 47263677333 success。v358のoffline-firstはrun 47265116773 success、dashboard-imageはテストファイルの構文不備で失敗。構文を簡潔なassertionへ修正し、重複したtimeout cleanupも整理したため、最新修正後のCI結果を確認する。OAuth UIの実Google接続・実機検証は未実施。
 - 実装開始前にGoogle OAuthの同意画面とCloudflare側の継続認証情報保管について、ユーザーの明示確認が必要。
