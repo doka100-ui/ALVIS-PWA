@@ -98,12 +98,12 @@ HTML/scriptを実行せず、外部ページ本文は非信頼データとして
 - 既存同期/暗号化バックアップを変更しない境界を定義。
 - Google OAuth最小権限、Driveフォルダ、バックグラウンド実行役、データ形式、承認フローを定義。
 
-### Phase B1 — Drive APIクライアント基盤（コード追加・未接続）
+### Phase B1 — Drive APIクライアント基盤（実装・単体テスト成功）
 - `assets/alvis-drive-client.mjs` に独立したDrive APIアダプターを追加。フォルダ作成、フォルダ内一覧、テキスト新規アップロード、テキスト取得、明示ID指定の削除を提供する。
 - OAuth UIから渡される短命access tokenを関数内で利用するだけで、localStorage/IndexedDB/Cookieへ保存せず、refresh tokenも扱わない。
 - API scopeはdrive.file前提。Drive全体検索、既存ファイルの上書き、既存ALVIS同期Workerへの接続は実装しない。
-- `tests/alvis-drive-client.test.mjs` にmock fetchによる単体テストを追加。テスト実行結果は未確認。
-- まだアプリ画面からimportせず、OAuth Client ID・Google Cloud設定がない状態で偽の接続ボタンを表示しない。
+- `tests/alvis-drive-client.test.mjs` にmock fetchによる単体テストを追加。専用GitHub Actions run 47263677333（Node.js 22）はsuccess。
+- アプリ起動時には読み込まず、Google OAuth成功後にだけ `index-integrated.html` から動的importする。
 
 ### Phase B2 — OAuth・UI接続（UI実装済み・OAuth未設定）
 - `index-integrated.html` のクラウド同期ページへ接続UIを追加。Google Identity Servicesはユーザーが「Google認証を準備」を押した後だけ遅延ロードする。
