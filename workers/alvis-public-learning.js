@@ -12,7 +12,7 @@ const SOURCES = Object.freeze([
   { id: "workers-limits", topic: "Cloudflare Workers無料枠と実行制約", url: "https://developers.cloudflare.com/workers/platform/limits/index.md" },
   { id: "workers-cron", topic: "Cloudflare Cron Triggersとバックグラウンド実行", url: "https://developers.cloudflare.com/workers/configuration/cron-triggers/index.md" },
   { id: "workers-ai-pricing", topic: "Cloudflare Workers AIの無料利用枠とモデル料金", url: "https://developers.cloudflare.com/workers-ai/platform/pricing/index.md" },
-  { id: "workers-ai-models", topic: "Cloudflare Workers AIの利用可能モデルと日本語要約", url: "https://developers.cloudflare.com/workers-ai/models/index.md" }
+  { id: "workers-ai-models", topic: "Cloudflare Workers AIの利用可能モデルと日本語要約", url: "https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/index.md" }
 ]);
 
 function jsonResponse(value, status = 200, origin = ALLOWED_ORIGIN) {
