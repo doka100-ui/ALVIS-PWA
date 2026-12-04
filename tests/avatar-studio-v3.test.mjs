@@ -80,14 +80,14 @@ test("v3 avoids raw bind-pose vertex scaling that can distort skinned anatomy", 
   assert.ok(html.includes("Prefer the source character's authored anatomical morph targets"));
   assert.ok(html.includes("raw bind-pose scaling distorts skinned anatomy"));
   assert.doesNotMatch(html, /baseGeometryPositions/);
-  assert.ok(html.includes("weight:-.20"));
+  assert.ok(html.includes("weight:-.08"));
 });
 
 
 test("v3 provides a 170cm/50kg slim silhouette target preset with clear calibration limits", () => {
   assert.ok(html.includes("170cm・50kg 目標体型を適用"));
   assert.ok(html.includes("function applyTargetPreset()"));
-  assert.ok(html.includes("weight:-.20,muscle:-.08,height:.35,proportions:.25"));
+  assert.ok(html.includes("weight:-.08,muscle:-.02,height:.30,proportions:.20,breastSize:.35,breastFirmness:.45,breastHeight:0,breastSpacing:0,breastProjection:0"));
   assert.ok(html.includes("実寸・モデル全高は未校正"));
   assert.ok(html.includes("buildBodyControls();applyTargetPreset()"));
 });
