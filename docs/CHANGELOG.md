@@ -7,7 +7,7 @@
 - `docs/PUBLIC_LEARNING_DEPLOY.md` とHANDOFF/仕様書を手動デプロイ方式に統一。Cloudflare側の作成・Secrets設定・workflow実行・Cron有効化は未実施。
 - GitHub Actions test run 47267299611は確認待ち。main/production変更なし。
 
-## 2026-12-04 — 公開学習Workerの配置方式をWorkers Buildsへ変更
+## 2026-12-04 — 公開学習Workerのdevelopment限定デプロイ方式
 
 - GitHub Actions `workflow_dispatch` はworkflowファイルがdefault branchに存在する必要があるため、main変更禁止のALVIS開発方針と両立しないと判明。developmentだけに追加したdeploy workflowは削除した。
 - 代替としてCloudflare Workers Builds Git連携を採用。既存Worker `alvis-public-learning` をCloudflare Dashboardで作成し、GitHub repository `doka100-ui/ALVIS-PWA`、production branch `development`、root directory `workers`、preview builds OFFで接続する設計。
