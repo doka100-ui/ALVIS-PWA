@@ -77,7 +77,7 @@ function bindMeshesToBodySkeleton(){
  const skinned=bodyMeshes.filter(m=>m.isSkinnedMesh);
  if(!base)return {bound:0,unbound:skinned.length,reason:"Body skeleton not found",base:null};
  const shared=base.skeleton;
- const sanitize=name=>String(name).replace(/\\s/g,"_").replace(/[\\[\\]\\.:\\/]/g,"");
+ const sanitize=name=>String(name).replace(/\s/g,"_").replace(/[\[\]\.\:\/]/g,"");
  const indexByName=new Map();
  shared.bones.forEach((bone,i)=>{indexByName.set(bone.name,i);indexByName.set(sanitize(bone.name),i)});
  let bound=0,unbound=0;
