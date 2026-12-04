@@ -4,9 +4,12 @@ import { readFile } from "node:fs/promises";
 
 const workflow = await readFile(new URL("../.github/workflows/deploy-alvis-public-learning.yml", import.meta.url), "utf8");
 
-test("Worker deployment is manual only and always checks out development", () => {
-  assert.match(workflow, /on:\s*\n\s+workflow_dispatch:/);
-  assert.doesNotMatch(workflow, /^\s+(push|pull_request):/m);
+test("Worker deployment runs only for workers/** changes on development", () => {
+  assert.match(workflow, /on:\s*\n\s+push:/);
+  assert.match(workflow, /branches:\s*\n\s+- development/);
+  assert.match(workflow, /paths:\s*\n\s+- "workers\/\*\*"/);
+  assert.doesNotMatch(workflow, /workflow_dispatch:/);
+  assert.doesNotMatch(workflow, /pull_request:/);
   assert.match(workflow, /ref:\s*development/);
   assert.match(workflow, /permissions:\s*\n\s+contents: read/);
   assert.match(workflow, /persist-credentials: false/);
