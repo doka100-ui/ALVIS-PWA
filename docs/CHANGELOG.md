@@ -1,4 +1,7 @@
 ## 2026-12-04
+- Avatar Studio v3: inspect deployed screenshot and identify white T-shirt mesh not conforming to body morphs; make no-outfit the default for accurate silhouette review while retaining shirt as an experimental option. Strengthen slim target preset and add direct vertex-displacement assertions to browser smoke tests. Actual visual quality remains under review; no changes to ALVIS core v377 or user data.
+
+## 2026-12-04
 - Avatar Studio v3: enable real reversible region-based SkinnedMesh silhouette deformation for shoulders, bust, waist, hips, thighs and calves; add six body-region controls and a slim target preset. Prototype regression tests pass; browser visual verification pending. No changes to ALVIS core v377 or user data.
 
 ## 2026-12-04
