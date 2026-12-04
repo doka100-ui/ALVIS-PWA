@@ -138,8 +138,8 @@ HTML/scriptを実行せず、外部ページ本文は非信頼データとして
 
 ## 今回の実装範囲・未実施
 
-- 今回は設計文書、Drive APIアダプター/単体テスト、OAuth接続UI、手動暗号化バックアップDrive保存、公開学習Worker scaffold/テストを追加した。
-- アプリ本体v358、Service Worker cache v358。既存同期Worker、AES-GCM保管庫、記憶/履歴データ形式は変更していない。
+- 今回は設計文書、Drive APIアダプター/単体テスト、OAuth接続UI、手動暗号化バックアップDrive保存、公開学習Worker/テスト、公開学習結果の検証クライアント/ALVIS取込UIを追加した。
+- アプリ本体v359、Service Worker cache v359。既存同期Worker、AES-GCM保管庫、記憶/履歴データ形式は変更していない。
 - Driveアダプター単体テスト run 47264602372 success。v358 offline-first regression run 47265689173 success。development preview browser smoke run 47265256914 success（統合ダッシュボードとAvatar Studio）。公開学習Worker tests run 47265714962 success。
 - 未実施: Google Cloudプロジェクト/Drive API/OAuth Client ID/実アカウント認証、Driveへの実バックアップ保存、Driveからの一覧/復元UI、Cloudflare KV namespace作成/ID設定、Workerデプロイ/Cron有効化、実Neurons/CPU計測、ALVISからの学習結果取り込み、iPad/iPhone実機検証。
 - Cloudflare Workers FreeのWorkers AI無料割当10,000 Neurons/日。Gemma 4 26B A4Bの単価は入力9,091/百万token・出力27,273/百万tokenで、実行量はCloudflare Dashboardで確認するとCron CPU 10ms/起動を前提にする。無料枠超過時に有料化しない。Workerは公開資料だけを扱い、Google Driveや個人データへアクセスしない。
