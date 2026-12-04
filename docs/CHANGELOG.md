@@ -1,4 +1,7 @@
 ## 2026-12-04
+- Avatar Studio v3: restore skeleton diagnostic status label; extend regression coverage for full-body camera framing and optional white top. Prototype tests pass (18/18); deployed browser screenshot pending.
+
+## 2026-12-04
 - Avatar Studio v3: full-body camera auto-framing based on measured model bounds; add optional CC0 white T-shirt outfit and outfit toggle. No changes to ALVIS core v377 or user data.
 
 ## 2026-12-04 — Avatar Studio v3 実モーフ反映テスト追加
