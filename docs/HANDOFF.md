@@ -31,6 +31,7 @@
 - Phase B2として統合版のクラウド同期ページへGoogle Drive接続UIを追加。Google Identity Servicesは「Google認証を準備」を押した時だけ読み込み、ユーザー操作でdrive.fileの短命access tokenを取得。ALVISフォルダ作成、接続テスト用ファイルの作成/読取/削除を実装。ロック/ページ終了時にメモリ上のtokenを破棄。OAuth chooserが閉じられた場合の120秒復帰、遅延callbackの無効化も実装。OAuth Client ID/Google Cloud設定と実アカウント接続は未確認。設定手順: `docs/GOOGLE_DRIVE_OAUTH_SETUP.md`。
 - Phase Cの初期機能として「暗号化バックアップをDriveへ保存」ボタンを追加。ALVISログイン中・Drive接続中にユーザーが押した場合のみ、既存 `ALVIS_ENCRYPTED_V1` の暗号化レコードを復号せずJSONラッパーに入れ、新しいタイムスタンプ付きファイルとしてDriveへ保存する。自動アップロード/上書き/復号/自動復元はしない。Driveからの一覧・ダウンロード・復元UIは未実装。
 - 既存同期は独自Workerの `/sync/vault-load` / `/sync/vault-save` を利用。Google Drive連携を別系統で実装し、既存同期先を流用しない。
+- 最新CI: Offline-first regression run 47265689173 はsuccess。offline-first、Drive adapter単体テスト、avatar studio、dashboard-imageの各job/stepが成功。Dashboard preview browser smoke run 47265689107 はCloudflare Pages preview deployment待ちで、実ブラウザ検証結果は未確定。
 - Google Driveはユーザーが確認できるALVIS専用フォルダを使用。OAuthはdrive.file最小権限を基本とする。アプリ終了中のWorkerがDriveへ直接保存するにはrefresh tokenの継続利用とバックエンドSecret Storeが必要なため、実装前に別途明示同意を得る。
 - Workerへ送るのは公開学習テーマのみ。個人会話/長期記憶/復号鍵/端末情報/暗号化バックアップは送らない。成果はpendingで保存し、次回起動時に検証してユーザー承認後に取り込む。
 - 未実施: Google Cloud Console設定、Drive API有効化、OAuth Client ID/OAuth consent、実Googleアカウントでの認証・Drive API通信、Driveバックアップ実保存確認、Driveからの一覧/復元UI、refresh token、Cloudflare Worker/Cron/Secrets、アプリ終了中のDrive保存、iPad/iPhone実機検証。
