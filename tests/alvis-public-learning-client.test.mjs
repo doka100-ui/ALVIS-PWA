@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   buildApprovedPublicLearningExport,
   fetchPendingPublicLearning,
+  fetchPublicLearningHealth,
   normalizePublicLearningWorkerUrl
 } from "../assets/alvis-public-learning-client.mjs";
 
@@ -154,4 +155,45 @@ test("exports only approved public Worker records and excludes edited or private
     sourceWorkerRecord: { ...approved.sourceWorkerRecord, id: "record-" + index }
   }));
   assert.equal(buildApprovedPublicLearningExport(many).length, 50);
+});
+
+
+test("fetches safe public Worker health and sanitizes the last scheduled run", async () => {
+  let request;
+  const health = await fetchPublicLearningHealth({
+    workerUrl,
+    fetchImpl: async (url, options) => {
+      request = { url, options };
+      return response({
+        ok: true,
+        service: "alvis-public-learning",
+        dataClass: "public-only",
+        lastRun: {
+          status: "success",
+          startedAt: "2026-12-04T00:00:00.000Z",
+          completedAt: "2026-12-04T00:00:02.000Z",
+          topicId: "workers-limits",
+          error: "must not pass through"
+        }
+      });
+    }
+  });
+  assert.equal(request.url, workerUrl + "/health");
+  assert.equal(request.options.credentials, "omit");
+  assert.equal(request.options.redirect, "error");
+  assert.equal(health.lastRun.status, "success");
+  assert.equal(health.lastRun.topicId, "workers-limits");
+  assert.equal("error" in health.lastRun, false);
+});
+
+test("rejects invalid Worker health envelopes and safely handles an empty run state", async () => {
+  await assert.rejects(fetchPublicLearningHealth({
+    workerUrl,
+    fetchImpl: async () => response({ ok: false, service: "other", dataClass: "private" })
+  }));
+  const health = await fetchPublicLearningHealth({
+    workerUrl,
+    fetchImpl: async () => response({ ok: true, service: "alvis-public-learning", dataClass: "public-only", lastRun: null })
+  });
+  assert.equal(health.lastRun, null);
 });
