@@ -625,7 +625,7 @@ let data = {memories:[],candidates:[],history:[],improvements:[],autonomyTasks:[
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v375";
+const ALVIS_APP_BUILD_ID="v376";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -5769,7 +5769,11 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       if (appPanel.classList.contains("hidden")) {
         clearSession("ALVISをロックしました。Googleアクセストークンを破棄しました。");
         connectButton.disabled = true;
+        return;
       }
+      // Unlocking the vault must make the connection button usable again.
+      // GIS remains lazy-loaded by the next explicit user click.
+      connectButton.disabled = false;
     }).observe(appPanel, { attributes: true, attributeFilter: ["class"] });
   }
   window.addEventListener("pagehide", () => clearSession("ページを閉じたため、Googleアクセストークンを破棄しました。"));

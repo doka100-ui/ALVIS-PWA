@@ -1,19 +1,23 @@
-# ALVIS 現行情報・最優先引き継ぎ (2026-12-04 v375)
+# ALVIS 現行情報・最優先引き継ぎ (2026-12-04 v376)
 
 ## 最新状態（2026-12-04）
 - リポジトリ: `doka100-ui/ALVIS-PWA`。作業ブランチは `development` のみ。main/productionは変更禁止。
 - development HEADは固定値で記録しない。作業開始・コミット直前にGitHubのdevelopment先端を必ず再取得する。
-- 統合アプリbuild ID / Service Worker cache: v375。
+- 統合アプリbuild ID / Service Worker cache: v376。
 - v375でGoogle Drive容量の`limit`欠落時は「上限なし」と表示し、欠落値を0 B扱いしないよう修正。暗号化バックアップ/承認済み公開学習メモの保存成功後に容量を再取得。
 - Driveバックアップ一覧を`nextPageToken`対応にし、最大5ページ・500件まで取得。トークン循環/セッション切替/ロック後の古い応答を防止。既存Driveファイルの削除・上書き、OAuth権限拡大、ローカルデータ変更なし。
 - Google Drive APIはGoogle Cloud Consoleで有効化済み。ユーザー実機でOAuth接続成功を確認し、ALVISに「接続済み」と表示。Client Secret/Googleパスワードは扱わない。
 - v372でDriveアカウント保存容量（Googleアカウント全体/Drive使用量）表示を追加。about.getは既存の最小権限 `drive.file` で呼び出す。Drive adapter unit tests run 47295996660 success。実アカウントでの容量取得は未確認。
 - Driveの暗号化バックアップ保存・一覧・手動復元・承認済み公開学習メモ保存はUI実装済みだが、実Google Drive上でのファイル保存/一覧/復元操作は未検証。次はユーザーが暗号化バックアップを新規保存し、一覧に表示されることだけ確認する。復元・削除は行わない。
-- v371の横顔スクリーンショットでは口元の位置ずれが残った。v373で口パーツ群のZ位置と口腔内メッシュ相対位置を再調整。Avatar Studio regression run 47296347935 success、offline-first run 47296347941 success。v373 preview browser smoke run 47296347856は実行中で、画像確認後に見た目を評価する。
-- v372 offline-first run 47296123315 success。v372 preview browser smoke run 47296123333は確認中。
+- v374では口元の高さ・奥行きを再調整。Avatar Studio regression run 47296870226 success、offline-first run 47296869886 success。v374 preview browser smoke run 47296469749 success。画像の形状評価は継続。
+- v375のDrive容量/ページネーション更新で、build IDの不一致と古い一覧テスト条件がCIで検出された。v375内でbuild IDを統一し、ページネーション検査を更新済み。v376でロック解除後の再接続も修正。
 - CIはPlaywright環境の検証であり、iPad Pro M1 / iPhone 17 Pro Maxの実機Safari、GPUメモリ、長時間動作は未確認。
 - Cloudflare公開学習WorkerはCloudflare credentials/KV namespace未設定のため未配置。アプリ終了中の自律学習/Drive自動保存はまだ稼働していない。
 - 既存IndexedDB/localStorage、Qwen/Kokoro、記憶、履歴、既存モデル、暗号化バックアップ、同期設定を破壊・初期化しない。Drive上の既存ファイルを無断削除/上書きしない。
+
+## v376（2026-12-04）
+- v375のDrive容量表示・保存後再取得・最大500件ページネーションを維持し、ロック解除後にDrive接続ボタンを再有効化。
+- Driveセッション再開の回帰テストを追加。build IDとService Worker cacheをv376へ統一。
 
 ## v375（2026-12-04）
 - Google Drive容量表示の上限未設定/欠落値を安全に扱い、バックアップ/公開学習メモ保存後に容量を自動更新。
@@ -25,8 +29,14 @@
 - v373 Avatar Studio regression run 47296347935 success、offline-first run 47296347941 success、preview browser smoke run 47296347856 completed/success。CI画像では口元の高さ・奥行きが未達と判断し、v374で再調整。
 - v372 preview browser smoke run 47296123333 completed/success。Google Drive容量表示はUI/adapter testsまで成功、実アカウントでの容量取得は未確認。
 
+## v376（2026-12-04）
+- v375のDrive容量の安全表示、保存後の容量再取得、最大500件のページネーション一覧を維持。
+- Drive連携中にALVISをロックすると短命tokenを破棄し、ロック解除後は接続ボタンを再び使えるよう修正。認証は引き続き明示的なユーザー操作で開始。
+- Driveセッション再開の回帰テストを追加。build IDとService Worker cacheをv376へ統一。
+- 既存Driveファイルの削除/上書き、OAuth scope拡大、ローカル保管庫・記憶・履歴の変更なし。
+
 ## 開発再開時の優先順
-1. v375 preview browser smokeとDrive回帰テストを確認し、正面/横顔画像を比較する。口元の位置・髪の自然さを評価し、未達なら局所修正する。
+1. v376 preview browser smokeとDrive回帰テストを確認し、正面/横顔画像を比較する。口元の位置・髪の自然さを評価し、未達なら局所修正する。
 2. Google Driveへ暗号化バックアップを新規保存し、Drive一覧表示を実アカウントで確認する。復元は別途明示承認があるまで行わない。
 3. 18号Avatar Studioの顔の参照一致、輪郭、髪の自然さを改善。手続き生成モデルを完成モデルと扱わない。
 4. Avatar Studioと本体VRM runtimeの統合、オフライン動作、メモリ/フレーム時間の実機評価を続ける。
