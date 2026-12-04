@@ -1,0 +1,36 @@
+name: ALVIS public learning Worker tests
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - "workers/alvis-public-learning.js"
+      - "workers/wrangler.toml"
+      - "tests/alvis-public-learning.test.mjs"
+      - ".github/workflows/alvis-public-learning-tests.yml"
+  pull_request:
+    branches:
+      - development
+    paths:
+      - "workers/alvis-public-learning.js"
+      - "workers/wrangler.toml"
+      - "tests/alvis-public-learning.test.mjs"
+      - ".github/workflows/alvis-public-learning-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  public-learning-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run public learning Worker tests
+        run: node --test tests/alvis-public-learning.test.mjs
