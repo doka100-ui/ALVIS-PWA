@@ -76,12 +76,11 @@ test("v3 resets body-shape sliders without clearing stored ALVIS data", () => {
   assert.match(html, /alvis-avatar-assets-v1/);
 });
 
-test("v3 provides localized silhouette controls for a slim physique target", () => {
-  assert.match(html, /LOCAL_SHAPES/);
-  for (const region of ["shoulders","bust","waist","hips","thighs","calves","arms"]) assert.match(html, new RegExp('id:"'+region+'"'));
-  assert.match(html, /applyLocalBodyShapes/);
-  assert.match(html, /baseGeometryPositions/);
-  assert.match(html, /weight:-\.20/);
+test("v3 avoids raw bind-pose vertex scaling that can distort skinned anatomy", () => {
+  assert.match(html, /Prefer the source character's authored anatomical morph targets/);
+  assert.match(html, /raw bind-pose scaling distorts skinned anatomy/);
+  assert.doesNotMatch(html, /baseGeometryPositions/);
+  assert.match(html, /weight:-\\.20/);
 });
 
 
@@ -95,11 +94,9 @@ test("v3 provides a 170cm/50kg slim silhouette target preset with clear calibrat
 });
 
 
-test("v3 uses normalized smooth anatomical profiles instead of hard-coded world-height slices", () => {
-  assert.match(html, /function smoothProfile\(t,center,width\)/);
-  assert.match(html, /const height=maxY-minY/);
-  assert.match(html, /const t=\(p\.y-minY\)\/height/);
-  assert.match(html, /value\*\.035\*influence/);
-  assert.doesNotMatch(html, /min:1\.30,max:1\.57/);
-  assert.match(html, /shoulders:\.02,bust:\.08,waist:-\.18,hips:\.06,thighs:-\.06,calves:-\.03,arms:-\.06/);
+test("v3 target preset uses the model's authored height and proportion morphs", () => {
+  assert.match(html, /height:\\.35,proportions:\\.25/);
+  assert.match(html, /setMorph\(spec.neg/);
+  assert.match(html, /setMorph\(spec.pos/);
+  assert.match(html, /corr_gender_female__weight_min/);
 });
