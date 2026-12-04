@@ -1,3 +1,14 @@
+## 2026-12-04 — 18号リアル頭部メッシュ方針の再調査（v2の限界を確認）
+
+- ユーザー保管の確定参照画像 `18号_確定ビジュアル参照シート.jpeg` をFiles Libraryから再確認。再アップロード不要。基準は、金髪のあご丈ボブ（分け目・前髪の流れ・後頭部シルエット）、青い瞳、自然な人間比率の顔、金のフープピアス、首側面のバーコード、細い金ネックレス。白いトップス。正面・左右斜め・横顔・背面、通常/微笑み/会話/怒り/閉眼/驚き/悲しみ等の表情を同一人物として保つ。
+- v2の手続き生成頭部は数式で作った輪郭と球体パーツが主体であり、参照の顔比率・眼窩・鼻・唇・頬骨・顎・耳・髪束の再現に構造的な限界がある。局所的な座標調整を続けても完成モデルにしない。v2は比較用として残す。
+- 次の本命候補はMakeHuman/MPFBのCC0コアメッシュとターゲット/Face Units/Visemes。公式説明ではコアメッシュ・ターゲット・システム素材がCC0で、Face Units 01とVisemes 01/02もCC0。ベースメッシュは共通クアッドトポロジを持つ人間体型で、顔領域を抽出し、顔の形状ターゲットと表情用変形を使う方針。MakeHuman/MPFBのアプリ本体コードライセンス（AGPL/GPL）と、出力アセットのCC0は区別し、アプリ本体コードはALVISへ取り込まない。
+- 参照リンク: https://www.makehumancommunity.org/about/license.html / https://static.makehumancommunity.org/assets/assetpacks.html / https://www.makehumancommunity.org/mpfb/faq/build_other_chargen.html
+- 比較候補としてGrab3DのCC0女性ベースモデル（Light 152,851 triangles / GLB 4.6 MB / 1K PBR、Full 305,702 triangles / 13 MB / 4K PBR、別rigged GLB 12 MB）を確認。ただしAI生成ベースをBlenderで調整した汎用女性モデルで、18号の顔・髪・アクセサリーの一致や顔表情リグは未確認。直接採用はせず比較候補に留める。URL: https://grab3d.com/models/characters/woman-base-character/
+- 今回は外部モデルのバイナリ取得/ライセンスファイル同梱/実機描画確認まで完了していないため、アプリコード・既存アバター・本体build v377・ユーザーデータは変更しない。CI成功・実機確認・リアル頭部完成とは記録しない。
+- 次工程: CC0コアメッシュと必要な顔/肌/髪素材を絞り込み、GLBに変換してローカル同梱できる小容量の頭部アセットを作る。顔領域のUV/テクスチャ、眼球/まぶた/歯/口腔、髪、ピアス、バーコードを別管理し、口パク/まばたき/視線の変形を確認。目標は参照モデルシート記載の約120,000 triangles・4K textures・約150 bones・15表情以上だが、iPad/iPhoneでの実測前に性能達成を断言しない。
+- 作業ブランチdevelopmentのみ。既存Avatar Studio / ALVIS本体 / IndexedDB / localStorage / 記憶 / 履歴 / Drive / 同期 / バックアップは変更なし。
+
 # ALVIS 現行情報・最優先引き継ぎ (2026-12-04 v377)
 
 ## 2026-12-04 — ALVIS Avatar Studio v2 ハイブリッドメッシュ試作
