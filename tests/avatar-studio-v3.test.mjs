@@ -56,3 +56,22 @@ test("v3 adds the 18-go gold earrings, necklace and neck barcode as optional det
   assert.match(html, /barcode/);
   assert.match(html, /id="accessories"/);
 });
+
+test("v3 exposes full-body physique and proportion controls", () => {
+  assert.match(html, /体型調整/);
+  assert.match(html, /weight_min/);
+  assert.match(html, /weight_max/);
+  assert.match(html, /muscle_min/);
+  assert.match(html, /height_short/);
+  assert.match(html, /height_tall/);
+  assert.match(html, /proportions_uncommon/);
+  assert.match(html, /applyBodyMorph/);
+  assert.match(html, /corr_weight_min__muscle_max/);
+  assert.match(html, /scale:\{pos:\.45\}/);
+});
+
+test("v3 resets body-shape sliders without clearing stored ALVIS data", () => {
+  assert.match(html, /for\(const c of bodyControls\)/);
+  assert.match(html, /applyBodyMorph\(c\.spec\.id,0\)/);
+  assert.match(html, /alvis-avatar-assets-v1/);
+});
