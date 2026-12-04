@@ -1,3 +1,9 @@
+## 2026-12-04 — v3 全身フレーミング/衣装の回帰テスト修正
+- Avatar Studio prototype testsで、状態表示から `骨格補正:停止中` の明示文字列が欠けたため既存診断テストが1件失敗。ステータス文へ診断状態を復元し、専用テストで全18件成功。
+- 追加テストで全身BoundingBoxベースのカメラ調整、白トップスGLB、服装切替を検査。run `47317794886` completed/success。
+- Browser smoke run `47317795007` は対象commitのCloudflare Pages配信待ち。実ブラウザ画像の確認はまだ未完了。
+- 最新機能変更: `3def62831cc3ead65a84bc225c588cca6e74eb64`（HTML）、`6044b2131e9ef3b767af0809a9e5c5baadd82255`（テスト）。developmentのみ。本体v377とユーザーデータに変更なし。
+
 ## 2026-12-04 — Avatar Studio v3 全身表示と白トップス
 - CIで取得したv3人体メッシュ画像を確認。GLBの読み込み/WebGL描画は成功しているが、従来の固定カメラでは頭部〜胴体中心になり、全身が画面に収まらないことを確認。
 - bodyRootの実測BoundingBoxとカメラFOV/ステージaspectから距離・注視点を計算する全身自動フレーミングを追加。リセットも全身表示へ戻す。
