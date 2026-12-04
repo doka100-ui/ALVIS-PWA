@@ -139,8 +139,8 @@ HTML/scriptを実行せず、外部ページ本文は非信頼データとして
 
 ## 今回の実装範囲・未実施
 
-- 今回は設計文書、Drive APIアダプター/単体テスト、OAuth接続UI、手動暗号化バックアップDrive保存、公開学習Worker/テスト、公開学習結果の検証クライアント/ALVIS取込UI、development限定のWorker deploy workflowと一時Wrangler config生成/テストを追加した。
-- アプリ本体v359、Service Worker cache v359。既存同期Worker、AES-GCM保管庫、記憶/履歴データ形式は変更していない。
+- 今回は設計文書、Drive APIアダプター/単体テスト、OAuth接続UI、手動暗号化バックアップ/承認済み公開学習メモDrive保存、公開学習Worker/テスト、公開学習結果の検証クライアント/ALVIS取込UI、development限定のWorker deploy workflowと一時Wrangler config生成/テストを追加した。
+- アプリ本体v360、Service Worker cache v360。既存同期Worker、AES-GCM保管庫、記憶/履歴データ形式は変更していない。
 - Driveアダプター単体テスト run 47264602372 success。v358 offline-first regression run 47265689173 success。development preview browser smoke run 47265256914 success（統合ダッシュボードとAvatar Studio）。旧モデルでの公開学習Worker tests run 47265714962 success。redirect拒否テスト run 47266235316 success。現行Gemma 4モデル切替テスト run 47266307850 success。
 - 未実施: Google Cloudプロジェクト/Drive API/OAuth Client ID/実アカウント認証、Driveへの実バックアップ保存、Driveからの一覧/復元UI、Cloudflare KV namespace作成/ID設定、Workerデプロイ/Cron有効化、実Neurons/CPU計測、Cloudflare実Worker URLでの実データ取り込み検証、iPad/iPhone実機検証。
 - 初回配置はCloudflare Worker/KV作成とGitHub Actions Secrets/Repository variable設定後、`workers/**` に安全な小変更をpushして起動する。GitHub Actionsのworkflow_dispatchは使わない。Cloudflare側のWorker/KV作成、Secrets/variable設定、初回deploy、Cron有効化は未実施。
