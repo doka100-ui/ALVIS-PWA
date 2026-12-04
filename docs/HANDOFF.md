@@ -1,3 +1,8 @@
+## 2026-12-04 — Avatar Studio v3 診断コードの構文エラー修正
+- v3のブラウザCIで `Unexpected token '}'` が発生し、3D初期化前に停止することを確認。原因は `window.__ALVIS_AVATAR_DEBUG__` の `getReport` アロー関数で戻り値オブジェクトを閉じる括弧 `)` が欠けていたこと。括弧を修正し、developmentへ反映。
+- 直前のCIではALVIS本体のChromium/WebKit表示、オフライン再読み込み、既存Avatar StudioのVRM生成/読込は成功。v3の形状自体はまだ未検証。次は再デプロイ後にv3のGLBロード、WebGL描画、モーフ反映、スクリーンショットを確認する。
+- ALVIS本体v377、既存アバター、IndexedDBの記憶/履歴/Driveデータは変更なし。developmentのみ。
+
 ## 2026-12-04 — Avatar Studio v3 GLB初期モーフ値の初期化
 - ユーザー実機画像では骨格補正停止後も同じ胸/胴体の破綻が継続。GLTFLoaderがGLB内の初期morph weightsをmeshごとに適用するため、ロード直後に全meshのmorphTargetInfluencesを0へ初期化していなかった点を追加調査。listMorphs開始時に全メッシュの作者設定初期ウェイトをゼロ化し、その後gender_female=1/gender_male=0と細身プリセットを適用するよう修正。初期化数を診断レポートに記録。ブラウザ実機表示はCI再実行待ちで、修復成功は未確認。
 
