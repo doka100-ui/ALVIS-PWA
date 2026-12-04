@@ -17,7 +17,7 @@
 - リポジトリ: doka100-ui/ALVIS-PWA
 - 作業ブランチ: development のみ。既定ブランチは main。main/productionは変更禁止。
 - development HEADは固定値を正本にしない。開発再開・コミット前にGitHubのdevelopmentブランチ先端を必ず再取得し、古いSHAを現行と誤認しない。
-- アプリ本体ビルド: v357（直近のアプリ本体コミット 6d9967f2a8a7754c3ade7da7489aceeb48b32ef5。Drive OAuth UIを追加。Service Worker cacheもv357へ更新）
+- アプリ本体ビルド: v358（Drive OAuth UI・暗号化バックアップのDrive保存を追加。Service Worker cacheもv358へ更新）
 - 自律成長システムはPhase 1部分実装。安全な自動コード修正ランナー、CI必須ゲート、rollback自動化、外部スケジューラー接続は未実装。
 - 実機iPad/iPhone Safari検証・公開環境での最新デプロイ確認は、確認済みと記録されない限り未実施扱いにする。
 
@@ -29,11 +29,11 @@
 - Driveアダプターは短命access tokenを呼び出し時に受け取るだけで、トークンを永続保存せず、refresh token/Client Secretを扱わない。drive.file scope前提。フォルダ作成、フォルダ内一覧、新規テキストアップロード、テキスト取得、明示ID指定削除を実装。
 - 専用テストWorkflowはdevelopmentへの対象ファイルpush/PR時にmockテストだけを実行し、contents:read以外の権限を要求しない。初回実行 run 47263677333 はsuccess（Node.js 22）。
 - Phase B2として統合版のクラウド同期ページへGoogle Drive接続UIを追加。Google Identity Servicesは「Google認証を準備」を押した時だけ読み込み、ユーザー操作でdrive.fileの短命access tokenを取得。ALVISフォルダ作成、接続テスト用ファイルの作成/読取/削除を実装。ロック/ページ終了時にメモリ上のtokenを破棄。OAuth chooserが閉じられた場合の120秒復帰、遅延callbackの無効化も実装。OAuth Client ID/Google Cloud設定と実アカウント接続は未確認。設定手順: `docs/GOOGLE_DRIVE_OAUTH_SETUP.md`。
-- Phase Cの初期機能として「暗号化バックアップをDriveへ保存」ボタンを追加。ALVISログイン中・Drive接続中にユーザーが押した場合のみ、既存 `ALVIS_ENCRYPTED_V1` の暗号化レコードを復号せずJSONラッパーに入れ、新しいタイムスタンプ付きファイルとしてDriveへ保存する。自動アップロード/上書き/復号/自動復元はしない。
+- Phase Cの初期機能として「暗号化バックアップをDriveへ保存」ボタンを追加。ALVISログイン中・Drive接続中にユーザーが押した場合のみ、既存 `ALVIS_ENCRYPTED_V1` の暗号化レコードを復号せずJSONラッパーに入れ、新しいタイムスタンプ付きファイルとしてDriveへ保存する。自動アップロード/上書き/復号/自動復元はしない。Driveからの一覧・ダウンロード・復元UIは未実装。
 - 既存同期は独自Workerの `/sync/vault-load` / `/sync/vault-save` を利用。Google Drive連携を別系統で実装し、既存同期先を流用しない。
 - Google Driveはユーザーが確認できるALVIS専用フォルダを使用。OAuthはdrive.file最小権限を基本とする。アプリ終了中のWorkerがDriveへ直接保存するにはrefresh tokenの継続利用とバックエンドSecret Storeが必要なため、実装前に別途明示同意を得る。
 - Workerへ送るのは公開学習テーマのみ。個人会話/長期記憶/復号鍵/端末情報/暗号化バックアップは送らない。成果はpendingで保存し、次回起動時に検証してユーザー承認後に取り込む。
-- 未実施: Google Cloud Console設定、Drive API有効化、OAuth Client ID/OAuth consent、実Googleアカウントでの認証・Drive API通信、refresh token、Cloudflare Worker/Cron/Secrets、アプリ終了中のDrive保存、iPad/iPhone実機検証。
+- 未実施: Google Cloud Console設定、Drive API有効化、OAuth Client ID/OAuth consent、実Googleアカウントでの認証・Drive API通信、Driveバックアップ実保存確認、Driveからの一覧/復元UI、refresh token、Cloudflare Worker/Cron/Secrets、アプリ終了中のDrive保存、iPad/iPhone実機検証。
 - 次工程: `docs/GOOGLE_DRIVE_OAUTH_SETUP.md` に従い、Google CloudでDrive APIとWeb OAuth Client IDを設定する。developmentのAuthorized JavaScript originは `https://development.alvis-pwa.pages.dev`。GIS Token modelのpopup flowなのでredirect URIは不要。Client IDだけをALVIS画面へ入力して接続テストを行う。Client Secret/refresh tokenは入力しない。
 - developmentのみ。main/productionは変更禁止。現行ALVIS URLはこのファイル冒頭の正本を使用。
 
