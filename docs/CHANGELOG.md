@@ -1,5 +1,11 @@
 # 変更履歴
 
+## 2026-12-04 - v373
+- Avatar Studioの横顔で口元が顔面輪郭とずれて見える問題に対し、口パーツ群のZ位置と口腔内メッシュの相対位置を再調整。
+- v372で追加したGoogle Drive保存容量表示を維持したまま、アプリbuild IDとService Worker cacheをv373へ更新。
+- Avatar Studio回帰テストとdashboard/offline-firstの固定バージョン検査をv373へ更新。
+
+
 ## 2026-12-04 - v372
 - Google Drive連携にアカウント全体の保存容量・上限・Drive使用量の表示と手動更新を追加。Gmail/Googleフォト等との共有容量であることを明記。
 - Drive API about.getを既存のdrive.fileスコープで呼び出す。追加の広範なOAuth権限は要求しない。

@@ -91,7 +91,7 @@ check("almond eyes use a narrower natural aperture and the complete eye assembly
 check("eyes include iris rings, radial fibers, and individual lash strands", html.includes("iris-border-left") && html.includes("for(let ray=0;ray<12;ray++)") && html.includes("ray*Math.PI*2/12") && html.includes("for(let lash=0;lash<4;lash++)"));
 check("brows use the light taupe tone from the approved model sheet", html.includes("browMat=mat(0xa38a76"));
 check("nose and lips include fine anatomical contour details", html.includes("noseGroup") && html.includes("lipOutline") && html.includes("lipHighlight"));
-check("lips are recessed into the facial surface while the vowel interior remains visible", html.includes("mouthGroup.position.z=-.08") && html.includes("mouthInterior.position.set(0,-.465,.71)"));
+check("lips align with the facial silhouette while the vowel interior remains behind the lips", html.includes("mouthGroup.position.z=.02") && html.includes("mouthInterior.position.set(0,-.465,.64)"));
 check("bob includes independent fine hair strands on both sides", html.includes("for(let strand=0;strand<4;strand++)") && html.includes("hair-side-left") && html.includes("hair-side-right"));
 check("white top includes shoulder straps, neckline and rib details", html.includes("tank-strap-left") && html.includes("tank-neckline") && html.includes("ribIndex"));
 check("both single and independent left/right blink expressions are exported", html.includes('targetNames=["blink",side<0?"blinkLeft":"blinkRight"]') && html.includes('"blinkLeft","blinkRight"'));

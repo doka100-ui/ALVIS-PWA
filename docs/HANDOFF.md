@@ -1,4 +1,4 @@
-# ALVIS 現行情報・最優先引き継ぎ (2026-12-04 v372)
+# ALVIS 現行情報・最優先引き継ぎ (2026-12-04 v373)
 
 ## 最新確認
 ## Google Drive活用方針（2026-12-04）
@@ -10,6 +10,12 @@
 - v372でDrive API about.getによる容量表示を追加。ユーザーのOAuth接続後に実機で取得成功を確認すること。
 
 ## 最新確認（2026-12-04 追記）
+## v373（2026-12-04）
+- v371の横顔スクリーンショットで口元が顔面より前後にずれて見えたため、プロファイル方向を再確認して口パーツ群のZ位置を再調整。v372のGoogle Drive容量表示機能はそのまま維持。
+- 口腔内メッシュを唇の後ろへ配置し、正面・横顔の両方をCI画像で再確認する。v373の見た目は画像確認まで未確定。
+- 統合アプリbuild ID / Service Worker cacheをv373へ更新。既存IndexedDB/localStorage/記憶/履歴/Qwen/Kokoro/Driveデータは変更しない。
+- v372 Drive adapter unit tests run 47295996660 success、v372 offline-first run 47296123315 success。v372 preview browser smokeは確認中。
+
 ## v371（2026-12-04）
 - Avatar Studioの横顔スクリーンショットで唇が顔面から離れて見える問題に対し、口パーツ群をZ方向へ0.08後退。母音用口腔メッシュは口腔内に残るよう位置を補正。
 - 統合アプリbuild ID / Service Worker cacheをv371へ更新。既存のIndexedDB・localStorage・記憶・履歴・Qwen/Kokoro・Driveデータは変更しない。
@@ -22,7 +28,7 @@
 - 更新直前のdevelopment HEAD: `9c29931c4ad0236be04b4cda4a5e7ab5ca440414`。HANDOFF自身の更新でHEADは進むため、以後の開発開始・コミット前は必ずbranch先端を再取得する。
 
 - development HEAD: c716b2ac57711aa7d57eff0b2003ea86a94b83d9。作業ブランチはdevelopmentのみ。main/productionは変更禁止。
-- アプリ統合版ビルドID: v372。現行URLはREADME.mdと以下の正本を使用。
+- アプリ統合版ビルドID: v373。現行URLはREADME.mdと以下の正本を使用。
 - v369でGoogle Drive OAuthの403 / access_denied時に、OAuth Client IDとテストユーザーが同一Google Cloudプロジェクトに属するか案内する診断表示を追加。Google実アカウント接続の成功は未確認。
 - v369 Offline-first regression run 47288886459: completed/success。v369 Dashboard preview browser smoke run 47288886716: completed/success（統合ダッシュボード、Avatar Studio WebGL描画、GLB/VRM morph exportを含む）。
 - v370 Avatar Studioの眼球・虹彩・まぶた一式をz方向へ0.10単位後退し、横顔での眼球突出を抑える修正を追加。これはCI取得済みv369スクリーンショットで確認した眼球突出に対する局所修正で、顔全体の完成を意味しない。
