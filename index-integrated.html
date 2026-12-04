@@ -582,7 +582,7 @@ let data = {memories:[],candidates:[],history:[],improvements:[],autonomyTasks:[
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v352";
+const ALVIS_APP_BUILD_ID="v353";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -1755,16 +1755,29 @@ function renderAutonomyIssues(){
   box.replaceChildren();
   const issues=(Array.isArray(data.autonomyIssues)?data.autonomyIssues:[])
     .filter(item=>item.status!=="dismissed")
-    .sort((a,b)=>(Number.isFinite(b.score)?b.score:scoreAutonomyIssue(b).score)-(Number.isFinite(a.score)?a.score:scoreAutonomyIssue(a).score));
+    .sort((a,b)=>{
+      const aBase=Number.isFinite(a.score)?a.score:scoreAutonomyIssue(a).score;
+      const bBase=Number.isFinite(b.score)?b.score:scoreAutonomyIssue(b).score;
+      return (bBase+summarizeAutonomyIssueHistory(b,data.autonomyTasks).adjustment)-
+        (aBase+summarizeAutonomyIssueHistory(a,data.autonomyTasks).adjustment);
+    });
   if(!issues.length){const p=document.createElement("p");p.className="small";p.textContent="発見された課題はまだありません。上のボタンから分析できます。";box.appendChild(p);return;}
   issues.forEach(issue=>{
     const card=document.createElement("div");card.className="growth-item";
     const priority=document.createElement("span");priority.className="growth-status";priority.textContent="優先度："+({high:"高",medium:"中",low:"低"}[issue.priority]||"未設定");
-    const score=document.createElement("p");score.className="small";score.textContent="優先スコア："+(Number.isFinite(issue.score)?issue.score+" / 100":"未算出")+"（"+(issue.scoreLabel||"評価内訳なし")+"）";
+    const history=summarizeAutonomyIssueHistory(issue,data.autonomyTasks);
+    const baseScore=Number.isFinite(issue.score)?issue.score:scoreAutonomyIssue(issue).score;
+    const adjustedScore=Math.max(0,Math.min(100,baseScore+history.adjustment));
+    const score=document.createElement("p");score.className="small";score.textContent="優先スコア："+adjustedScore+" / 100（基礎 "+baseScore+"・過去結果 "+(history.adjustment>0?"+":"")+history.adjustment+" ／ "+(issue.scoreLabel||"評価内訳なし")+"）";
     const title=document.createElement("strong");title.textContent=issue.title||"改善課題";
     const reason=document.createElement("p");reason.className="growth-copy";reason.textContent=issue.reason||"";
     const next=document.createElement("p");next.className="small";next.textContent="推奨する最初の一歩："+(issue.nextAction||"");
     const progress=summarizeAutonomyIssueProgress(issue,data.autonomyTasks);
+    if(history.attempts){
+      const historyText=document.createElement("p");historyText.className="small";
+      historyText.textContent="過去の関連タスク："+history.attempts+"件 ／ 成功 "+history.outcomes.success+"・一部達成 "+history.outcomes.partial+"・阻害 "+history.outcomes.blocked+"・判断不能 "+history.outcomes.unclear+"・未評価 "+history.outcomes.unreviewed+(history.latestNextExperiment?" ／ 次の検証："+history.latestNextExperiment:"");
+      card.appendChild(historyText);
+    }
     const progressText=document.createElement("p");progressText.className="small";
     progressText.textContent=progress.total
       ?"関連タスク："+progress.total+"件（未着手 "+progress.proposed+"・実行中 "+progress.active+"・完了 "+progress.completed+"）"
