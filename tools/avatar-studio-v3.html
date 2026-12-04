@@ -88,54 +88,13 @@ function applyBodyMorph(id,value){
   ["corr_weight_max__muscle_min",wPos*mNeg],["corr_weight_max__muscle_max",wPos*mPos]
  ])setMorph(name,amount);
 }
-const LOCAL_SHAPES=[
-{id:"shoulders",label:"肩幅（狭め ↔ 広め）",center:.805,width:.075,axis:"torso"},
-{id:"bust",label:"胸まわり（控えめ ↔ 豊か）",center:.715,width:.065,axis:"torso"},
-{id:"waist",label:"ウエスト（細め ↔ 広め）",center:.605,width:.060,axis:"torso"},
-{id:"hips",label:"骨盤・ヒップ（狭め ↔ 広め）",center:.515,width:.070,axis:"torso"},
-{id:"thighs",label:"太もも（細め ↔ 太め）",center:.365,width:.095,axis:"legs"},
-{id:"calves",label:"ふくらはぎ（細め ↔ 太め）",center:.155,width:.075,axis:"legs"},
-{id:"arms",label:"腕（細め ↔ 太め）",center:.575,width:.205,axis:"arms"}
-];
+// Prefer the source character's authored anatomical morph targets over raw vertex scaling.
 const localShapeValues={shoulders:0,bust:0,waist:0,hips:0,thighs:0,calves:0,arms:0};
-const baseGeometryPositions=new Map();
-let bodyWorldBounds=null;
-function smoothProfile(t,center,width){const d=(t-center)/width;return Math.exp(-.5*d*d);}
-function applyLocalBodyShapes(){
- if(!bodyRoot)return;bodyRoot.updateMatrixWorld(true);
- // Measure one shared body-space envelope so every mesh uses the same anatomical height bands.
- let minY=Infinity,maxY=-Infinity,minX=Infinity,maxX=-Infinity;
- for(const mesh of bodyMeshes){if(!mesh.isSkinnedMesh)continue;const attr=mesh.geometry.attributes.position;if(!attr)continue;
-  let base=baseGeometryPositions.get(mesh);if(!base){base=new Float32Array(attr.array);baseGeometryPositions.set(mesh,base);}
-  const point=new THREE.Vector3();for(let i=0;i<base.length;i+=3){point.fromArray(base,i).applyMatrix4(mesh.matrixWorld);minY=Math.min(minY,point.y);maxY=Math.max(maxY,point.y);minX=Math.min(minX,point.x);maxX=Math.max(maxX,point.x);}
- }
- if(!Number.isFinite(minY)||maxY-minY<.1)return;
- const height=maxY-minY,centerX=(minX+maxX)/2,halfWidth=Math.max(.05,(maxX-minX)/2);
- for(const mesh of bodyMeshes){
-  if(!mesh.isSkinnedMesh)continue;const attr=mesh.geometry.attributes.position;if(!attr)continue;
-  const base=baseGeometryPositions.get(mesh),inverse=mesh.matrixWorld.clone().invert(),p=new THREE.Vector3();
-  for(let i=0;i<attr.count;i++){
-   p.fromArray(base,i*3).applyMatrix4(mesh.matrixWorld);
-   const t=(p.y-minY)/height,side=Math.abs(p.x-centerX)/halfWidth;
-   let sx=1,sz=1;
-   for(const spec of LOCAL_SHAPES){
-    const value=localShapeValues[spec.id];if(!value)continue;
-    let influence=smoothProfile(t,spec.center,spec.width);
-    if(spec.axis==="legs")influence*=Math.min(1,Math.max(0,(side-.10)/.32));
-    if(spec.axis==="arms")influence*=Math.min(1,Math.max(0,(side-.52)/.25));
-    const amount=value*.035*influence;
-    sx*=1+amount;sz*=1+amount*.72;
-   }
-   p.set(centerX+(p.x-centerX)*sx,p.y,p.z*sz).applyMatrix4(inverse);
-   p.toArray(attr.array,i*3);
-  }
-  attr.needsUpdate=true;mesh.geometry.computeVertexNormals();
- }
-}
+function applyLocalBodyShapes(){/* intentionally disabled: raw bind-pose scaling distorts skinned anatomy */}
 function applyTargetPreset(){
- const target={weight:-.20,muscle:-.08,height:0,proportions:0};
+ const target={weight:-.20,muscle:-.08,height:.35,proportions:.25};
  for(const [id,value] of Object.entries(target)){applyBodyMorph(id,value);const c=bodyControls.find(x=>x.spec.id===id);if(c){c.input.value=String(value);c.out.textContent=value.toFixed(2)}}
- const local={shoulders:.02,bust:.08,waist:-.18,hips:.06,thighs:-.06,calves:-.03,arms:-.06};
+ const local={shoulders:0,bust:0,waist:0,hips:0,thighs:0,calves:0,arms:0};
  for(const [id,value] of Object.entries(local)){localShapeValues[id]=value;const c=bodyControls.find(x=>x.spec.id===id);if(c){c.input.value=String(value);c.out.textContent=value.toFixed(2)}}
  applyLocalBodyShapes();
 }
@@ -143,8 +102,8 @@ function buildBodyControls(){
  const root=document.querySelector("#bodyMorphs");root.innerHTML="";bodyControls=[];
  const preset=document.createElement("button");preset.type="button";preset.className="primary";preset.textContent="170cm・50kg 目標体型を適用";preset.addEventListener("click",applyTargetPreset);root.append(preset);
  for(const spec of BODY_SLIDERS){const wrap=document.createElement("div");wrap.className="control";const label=document.createElement("label"),title=document.createElement("span"),out=document.createElement("output");title.textContent=spec.label;out.textContent="0.00";label.append(title,out);const input=document.createElement("input");input.type="range";input.min="-1";input.max="1";input.step=".01";input.value="0";input.addEventListener("input",()=>{const value=Number(input.value);applyBodyMorph(spec.id,value);out.textContent=value.toFixed(2)});wrap.append(label,input);root.append(wrap);bodyControls.push({spec,input,out});}
- const heading=document.createElement("p");heading.className="note";heading.textContent="部位別シルエット調整（試作）。170cm・50kg（BMI約17.3）の細身バランスを目標にした形状プリセットです。実寸・モデル全高は未校正です。局所補正は全身比率に合わせて滑らかに適用します。";root.append(heading);
- for(const spec of LOCAL_SHAPES){const wrap=document.createElement("div");wrap.className="control";const label=document.createElement("label"),title=document.createElement("span"),out=document.createElement("output");title.textContent=spec.label;out.textContent="0.00";label.append(title,out);const input=document.createElement("input");input.type="range";input.min="-1";input.max="1";input.step=".01";input.value="0";input.addEventListener("input",()=>{localShapeValues[spec.id]=Number(input.value);out.textContent=Number(input.value).toFixed(2);applyLocalBodyShapes()});wrap.append(label,input);root.append(wrap);bodyControls.push({spec,input,out,local:true});}
+ const heading=document.createElement("p");heading.className="note";heading.textContent="170cm・50kgを目標に、モデル標準の人体モーフで脚長と全身比率を調整します。実寸・モデル全高は未校正です。骨格を壊しやすい独自の頂点スケーリングは使用しません。";root.append(heading);
+
 }
 const FACE_LABELS={nose_width:"鼻幅",nose_length:"鼻の長さ",nose_height:"鼻の高さ",jaw_width:"顎幅",chin:"顎先",cheekbones:"頬骨",eye_size:"目の大きさ",eye_spacing:"目の間隔",eye_tilt:"目尻の角度",lips:"唇の厚み",mouth_width:"口幅",ear_size:"耳の大きさ",forehead:"額の高さ"};
 function setMorph(name,value){for(const mesh of bodyMeshes){const idx=mesh.morphTargetDictionary?.[name];if(idx!==undefined&&mesh.morphTargetInfluences)mesh.morphTargetInfluences[idx]=value}}
