@@ -11,7 +11,7 @@ Google Driveはユーザーが確認・管理できる永続保管庫とする�
 
 ## 現行実装との境界
 
-- アプリ本体はv356。既存の同期は独自Workerの `/sync/vault-load` と `/sync/vault-save`、Bearerトークン、revision/競合制御を利用する。
+- アプリ本体はv357。既存の同期は独自Workerの `/sync/vault-load` と `/sync/vault-save`、Bearerトークン、revision/競合制御を利用する。
 - 既存の同期Worker、同期トークン、AES-GCM暗号化保管庫、バックアップ/復元、LocalStorage/IndexedDBの保存形式は変更しない。
 - Google Drive連携は独立した新しい接続先として追加する。既存同期先のURLや認証情報をGoogle Drive用に流用しない。
 - 既存の暗号化バックアップは引き続き端末側で生成し、暗号化済みファイルだけをDriveへ保存する。
@@ -43,7 +43,7 @@ Google Driveはユーザーが確認・管理できる永続保管庫とする�
 
 ## Google OAuth・Drive APIの安全設計
 
-- OAuthはGoogle Identity Services / Authorization Code with PKCEを基本候補とし、Google Cloud Consoleで登録した正規のClient IDと許可済みredirect URIのみを使う。
+- ユーザー操作によるDrive接続はGoogle Identity ServicesのToken model（短命access token）を使い、developmentのAuthorized JavaScript originを登録する。popup flowではredirect URIを使わない。アプリ終了中のバックグラウンドDrive保存を別途承認する場合のみ、Authorization Code with PKCEと登録済みredirect URIを持つサーバー側フローを別設計する。
 - Drive API scopeは原則 `https://www.googleapis.com/auth/drive.file` を使い、アプリが作成/選択したファイルに権限を限定する。全Driveアクセスの `drive` scopeは採用しない。
 - ALVIS専用フォルダはユーザーが確認できる通常のDriveフォルダとする。`appDataFolder` はユーザーに見えないため、通常の学習成果/バックアップ置き場には使わない。
 - ブラウザ内にClient Secret、refresh token、サービスアカウント秘密鍵を保存しない。GitHubへも絶対にコミットしない。
