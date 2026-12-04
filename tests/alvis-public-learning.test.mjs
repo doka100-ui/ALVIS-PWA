@@ -1,0 +1,108 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker, { runOneResearchJob } from "../workers/alvis-public-learning.js";
+
+class MemoryKV {
+  constructor() { this.values = new Map(); }
+  async get(key, type) {
+    const value = this.values.get(key);
+    if (value === undefined) return null;
+    return type === "json" ? JSON.parse(value) : value;
+  }
+  async put(key, value) { this.values.set(key, String(value)); }
+}
+
+function makeEnv(aiOutput = {
+  response: JSON.stringify({
+    summary: "公開資料の要点です。",
+    findings: ["無料枠とCPU上限を確認する必要があります。"],
+    nextExperiments: ["小さなCronジョブで実測する。"],
+    caveats: "実アカウントでの再確認が必要です。",
+    confidence: "medium"
+  })
+}) {
+  return { RESULTS: new MemoryKV(), AI: { run: async () => aiOutput } };
+}
+
+function sourceResponse(body, status = 200) {
+  return new Response(body, { status, headers: { "content-type": "text/markdown; charset=utf-8" } });
+}
+
+test("scheduled research reads only a fixed public source and stores a pending public record", async () => {
+  const env = makeEnv();
+  let requestedUrl = "";
+  let prompt = "";
+  env.AI.run = async (_model, input) => {
+    prompt = input.messages.map(message => message.content).join("\n");
+    return { response: JSON.stringify({
+      summary: "日本語の公開資料要約",
+      findings: ["資料に記載された制約"],
+      nextExperiments: ["上限内で検証する"],
+      caveats: "利用条件は変わる可能性があります。",
+      confidence: "medium"
+    }) };
+  };
+  const record = await runOneResearchJob(env, {
+    now: () => Date.parse("2026-12-04T00:00:00.000Z"),
+    fetchImpl: async url => {
+      requestedUrl = String(url);
+      return sourceResponse("# Cloudflare Workers limits\nPublic documentation text.");
+    }
+  });
+  assert.match(requestedUrl, /^https:\/\/developers\.cloudflare\.com\//);
+  assert.match(prompt, /未信頼データ/);
+  assert.equal(record.privacyClass, "public");
+  assert.equal(record.reviewStatus, "pending");
+  assert.equal(record.findings[0].evidenceUrl, requestedUrl);
+  assert.equal(await env.RESULTS.get("state:source-cursor"), "1");
+  const latest = await env.RESULTS.get("state:latest-results", "json");
+  assert.equal(latest.length, 1);
+  assert.equal((await env.RESULTS.get(latest[0], "json")).id, record.id);
+});
+
+test("only the configured ALVIS development origin can read public results", async () => {
+  const env = makeEnv();
+  const request = new Request("https://worker.example/results", {
+    headers: { Origin: "https://development.alvis-pwa.pages.dev" }
+  });
+  const response = await worker.fetch(request, env);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("access-control-allow-origin"), "https://development.alvis-pwa.pages.dev");
+  assert.equal((await response.json()).privacyClass, "public");
+});
+
+test("rejects other origins, writes, and unknown routes", async () => {
+  const env = makeEnv();
+  const wrongOrigin = await worker.fetch(new Request("https://worker.example/results", {
+    headers: { Origin: "https://example.com" }
+  }), env);
+  assert.equal(wrongOrigin.status, 403);
+  const write = await worker.fetch(new Request("https://worker.example/results", {
+    method: "POST",
+    headers: { Origin: "https://development.alvis-pwa.pages.dev" }
+  }), env);
+  assert.equal(write.status, 405);
+  const unknown = await worker.fetch(new Request("https://worker.example/private", {
+    headers: { Origin: "https://development.alvis-pwa.pages.dev" }
+  }), env);
+  assert.equal(unknown.status, 404);
+});
+
+test("does not store oversized source documents", async () => {
+  const env = makeEnv();
+  await assert.rejects(
+    runOneResearchJob(env, { fetchImpl: async () => sourceResponse("x".repeat(49 * 1024)) }),
+    /size limit/
+  );
+  assert.equal(await env.RESULTS.get("state:latest-results", "json"), null);
+});
+
+test("invalid model JSON is retained only as low-confidence pending material", async () => {
+  const env = makeEnv({ response: "要確認の要約です。" });
+  const record = await runOneResearchJob(env, {
+    fetchImpl: async () => sourceResponse("# Public\nShort text.")
+  });
+  assert.equal(record.confidence, "low");
+  assert.equal(record.findings.length, 0);
+  assert.equal(record.reviewStatus, "pending");
+});
