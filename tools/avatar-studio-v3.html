@@ -32,7 +32,7 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--cyan);font-size:13px}
 <h2>人間メッシュモデル</h2>
 <div class="actions"><button id="load" class="primary">モデルを読み込む</button><button id="reset">表示をリセット</button></div><div class="actions"><button id="faceView">顔を拡大</button><button id="bodyView">上半身</button></div>
 <div class="control"><label for="hair">髪型</label><select id="hair"><option value="bob02">ボブ（標準）</option><option value="bob01">長めボブ</option><option value="short02">ショート</option><option value="long01">ロング</option></select></div>
-<div class="control"><label for="outfit">服装</label><select id="outfit"><option value="tshirt">白いトップス</option><option value="none">服なし（形状確認用）</option></select></div>
+<div class="control"><label for="outfit">服装</label><select id="outfit"><option value="none" selected>服なし（体型確認用）</option><option value="tshirt">白いトップス（試着）</option></select></div>
 <div class="control"><label for="hairColor">髪色</label><input id="hairColor" type="color" value="#dec18f"></div>
 <div class="control"><label for="eyeColor">瞳色</label><input id="eyeColor" type="color" value="#7898b8"></div><div class="control"><label><span>18号アクセサリー</span><input id="accessories" type="checkbox" checked></label></div>
 <details open><summary>体型調整</summary><div id="bodyMorphs"><p>モデル読み込み後に体型変形データを読み込みます。</p></div></details><div id="morphs"><p>モデル読み込み後にモデル内の顔変形データを読み込みます。</p></div>
@@ -183,9 +183,9 @@ function applyBodyMorph(id,value){
 const LOCAL_SHAPE_SPECS=[
  {id:"shoulders",label:"肩幅",default:-.12,center:.84,width:.075},
  {id:"bust",label:"胸まわり",default:0,center:.72,width:.065},
- {id:"waist",label:"ウエスト",default:-.28,center:.60,width:.055},
- {id:"hips",label:"骨盤・ヒップ",default:-.08,center:.50,width:.075},
- {id:"thighs",label:"太もも",default:-.12,center:.37,width:.085},
+ {id:"waist",label:"ウエスト",default:-.48,center:.60,width:.055},
+ {id:"hips",label:"骨盤・ヒップ",default:-.12,center:.50,width:.075},
+ {id:"thighs",label:"太もも",default:-.10,center:.37,width:.085},
  {id:"calves",label:"ふくらはぎ",default:-.08,center:.17,width:.065}
 ];
 const localShapeValues=Object.fromEntries(LOCAL_SHAPE_SPECS.map(x=>[x.id,0]));
@@ -216,11 +216,12 @@ function applyLocalBodyShapes(){
  }
  attr.needsUpdate=true;
  localShapeMesh.geometry.computeVertexNormals();
+ localShapeMesh.geometry.computeBoundingBox();
  localShapeMesh.geometry.computeBoundingSphere();
 }
 function applyLocalShapeValue(id,value){if(!(id in localShapeValues))return;localShapeValues[id]=value;applyLocalBodyShapes();}
 function applyTargetPreset(){
- const target={weight:-.20,muscle:-.08,height:.35,proportions:.25,breastSize:0,breastFirmness:0,breastHeight:0,breastSpacing:0,breastProjection:0};
+ const target={weight:-.35,muscle:-.08,height:.35,proportions:.25,breastSize:0,breastFirmness:0,breastHeight:0,breastSpacing:0,breastProjection:0};
  for(const [id,value] of Object.entries(target)){applyBodyMorph(id,value);const c=bodyControls.find(x=>x.spec.id===id);if(c){c.input.value=String(value);c.out.textContent=value.toFixed(2)}}
  for(const spec of LOCAL_SHAPE_SPECS){localShapeValues[spec.id]=spec.default;const c=bodyControls.find(x=>x.spec.id===spec.id);if(c){c.input.value=String(spec.default);c.out.textContent=spec.default.toFixed(2)}}
  applyLocalBodyShapes();
@@ -231,7 +232,7 @@ function buildBodyControls(){
  for(const spec of BODY_SLIDERS){const wrap=document.createElement("div");wrap.className="control";const label=document.createElement("label"),title=document.createElement("span"),out=document.createElement("output");title.textContent=spec.label;out.textContent="0.00";label.append(title,out);const input=document.createElement("input");input.type="range";input.min="-1";input.max="1";input.step=".01";input.value="0";input.addEventListener("input",()=>{const value=Number(input.value);applyBodyMorph(spec.id,value);out.textContent=value.toFixed(2)});wrap.append(label,input);root.append(wrap);bodyControls.push({spec,input,out});}
  const localTitle=document.createElement("p");localTitle.className="note";localTitle.textContent="部位別シルエット（人体メッシュの基準形状から直接調整）";root.append(localTitle);
  for(const spec of LOCAL_SHAPE_SPECS){const wrap=document.createElement("div");wrap.className="control";const label=document.createElement("label"),title=document.createElement("span"),out=document.createElement("output");title.textContent=spec.label;out.textContent="0.00";label.append(title,out);const input=document.createElement("input");input.type="range";input.min="-1";input.max="1";input.step=".01";input.value="0";input.addEventListener("input",()=>{const value=Number(input.value);applyLocalShapeValue(spec.id,value);out.textContent=value.toFixed(2)});wrap.append(label,input);root.append(wrap);bodyControls.push({spec:{id:spec.id},input,out});}
- const heading=document.createElement("p");heading.className="note";heading.textContent="部位別調整はSkinnedMeshの基準頂点を保持し、毎回元形状から再計算します。実寸170cm/50kgへの校正は未完了です。";root.append(heading);
+ const heading=document.createElement("p");heading.className="note";heading.textContent="体型の形状確認では服を外してください。白いトップスは別メッシュの試着用で、現時点では人体への完全フィット未調整です。実寸170cm/50kgへの校正は未完了です。";root.append(heading);
 
 }
 const FACE_LABELS={nose_width:"鼻幅",nose_length:"鼻の長さ",nose_height:"鼻の高さ",jaw_width:"顎幅",chin:"顎先",cheekbones:"頬骨",eye_size:"目の大きさ",eye_spacing:"目の間隔",eye_tilt:"目尻の角度",lips:"唇の厚み",mouth_width:"口幅",ear_size:"耳の大きさ",forehead:"額の高さ"};
@@ -276,7 +277,7 @@ function listMorphs(){
 async function loadHair(style){if(hairRoot){scene.remove(hairRoot);hairRoot=null;hairMeshes=[]}const data=await getAsset(style,ASSETS[style]);const gltf=await parseGLB(data);hairRoot=gltf.scene;hairMeshes=collectMeshes(hairRoot);scene.add(hairRoot);recolor(hairMeshes,"hair",document.querySelector("#hairColor").value)}
 async function loadOutfit(style){if(outfitRoot){scene.remove(outfitRoot);outfitRoot=null;outfitMeshes=[]}if(style==="none")return;const data=await getAsset(style,ASSETS[style]);const gltf=await parseGLB(data);outfitRoot=gltf.scene;outfitMeshes=collectMeshes(outfitRoot);scene.add(outfitRoot);recolor(outfitMeshes,"shirt","#f4f2ed")}
 function frameFullBody(){if(!bodyRoot)return;bodyRoot.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(bodyRoot),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());const vertical=Math.max(size.y,1.7),horizontal=Math.max(size.x,0.6);const vfov=THREE.MathUtils.degToRad(camera.fov),hfov=2*Math.atan(Math.tan(vfov/2)*Math.max(camera.aspect,.65));const distance=Math.max(vertical/(2*Math.tan(vfov/2)),horizontal/(2*Math.tan(hfov/2)))*1.32;controls.target.copy(center);camera.position.set(center.x,center.y,center.z+distance);camera.near=.01;camera.far=100;camera.updateProjectionMatrix();controls.minDistance=Math.max(1.1,distance*.48);controls.maxDistance=Math.max(8,distance*3);controls.update()}
-window.__ALVIS_AVATAR_DEBUG__={getReport:()=>({...sharedRigReport,lastMorphResetCount:window.__ALVIS_AVATAR_DEBUG__.lastMorphResetCount??0,meshNames:bodyMeshes.map(m=>m.name),skinnedMeshes:bodyMeshes.filter(m=>m.isSkinnedMesh).map(m=>({name:m.name,bones:m.skeleton?.bones?.length||0,morphs:Object.keys(m.morphTargetDictionary||{}).length})),bodyValues:{...bodyValues},localShapeValues:{...localShapeValues},localShapeMesh:localShapeMesh?.name||null,localShapeVertexCount:localShapeMesh?.geometry?.attributes?.position?.count||0,morphWeights:Object.fromEntries(["gender_female","gender_male","weight_min","weight_max","muscle_min","muscle_max","height_tall","proportions_ideal","breast_cup_min","breast_cup_max","breast_firm_min","breast_firm_max"].map(name=>[name,bodyMeshes.find(m=>m.morphTargetDictionary?.[name]!==undefined)?.morphTargetInfluences?.[bodyMeshes.find(m=>m.morphTargetDictionary?.[name]!==undefined)?.morphTargetDictionary?.[name]]??null]))})};
+window.__ALVIS_AVATAR_DEBUG__={getReport:()=>{let maxDelta=0;if(localShapeMesh&&localShapeBase){const a=localShapeMesh.geometry.attributes.position.array;for(let i=0;i<a.length;i++)maxDelta=Math.max(maxDelta,Math.abs(a[i]-localShapeBase[i]));}return {...sharedRigReport,lastMorphResetCount:window.__ALVIS_AVATAR_DEBUG__.lastMorphResetCount??0,meshNames:bodyMeshes.map(m=>m.name),skinnedMeshes:bodyMeshes.filter(m=>m.isSkinnedMesh).map(m=>({name:m.name,bones:m.skeleton?.bones?.length||0,morphs:Object.keys(m.morphTargetDictionary||{}).length})),bodyValues:{...bodyValues},localShapeValues:{...localShapeValues},localShapeMesh:localShapeMesh?.name||null,localShapeVertexCount:localShapeMesh?.geometry?.attributes?.position?.count||0,localShapeMaxVertexDelta:maxDelta,morphWeights:Object.fromEntries(["gender_female","gender_male","weight_min","weight_max","muscle_min","muscle_max","height_tall","proportions_ideal","breast_cup_min","breast_cup_max","breast_firm_min","breast_firm_max"].map(name=>[name,bodyMeshes.find(m=>m.morphTargetDictionary?.[name]!==undefined)?.morphTargetInfluences?.[bodyMeshes.find(m=>m.morphTargetDictionary?.[name]!==undefined)?.morphTargetDictionary?.[name]]??null]))}}};
 async function load(){const button=document.querySelector("#load");button.disabled=true;try{if(!bodyRoot){const data=await getAsset("body",ASSETS.body);const gltf=await parseGLB(data);bodyRoot=gltf.scene;bodyMeshes=collectMeshes(bodyRoot);scene.add(bodyRoot);prepareLocalShapeMesh();sharedRigReport={bound:0,unbound:0,reason:"joint offsets and skeleton rebinding disabled for clean baseline",bones:0};listMorphs();buildAccessories();}await loadHair(document.querySelector("#hair").value);await loadOutfit(document.querySelector("#outfit").value);recolor(bodyMeshes,"eye",document.querySelector("#eyeColor").value);frameFullBody();status.textContent="読み込み完了。人体メッシュ "+bodyMeshes.length+"個 / 服装 "+(outfitMeshes.length?"適用":"なし")+" / 骨格補正:停止中（基準形状の検証） / 顔変形 "+morphControls.length+"項目。全身が画面内に収まるよう自動調整しました。"+(sharedRigReport.reason?"\n骨格診断: "+sharedRigReport.reason:"")+" 次回は端末内キャッシュから起動できます。"}catch(e){status.textContent="読み込みエラー: "+e.message+"\n通信状態を確認して再試行してください。"}finally{button.disabled=false}}
 document.querySelector("#load").addEventListener("click",load);
 document.querySelector("#hair").addEventListener("change",()=>{if(bodyRoot)loadHair(document.querySelector("#hair").value).catch(e=>status.textContent=e.message)});
