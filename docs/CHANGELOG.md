@@ -1,4 +1,7 @@
 ## 2026-12-04
+- Avatar Studio v3: enable real reversible region-based SkinnedMesh silhouette deformation for shoulders, bust, waist, hips, thighs and calves; add six body-region controls and a slim target preset. Prototype regression tests pass; browser visual verification pending. No changes to ALVIS core v377 or user data.
+
+## 2026-12-04
 - Avatar Studio v3: restore skeleton diagnostic status label; extend regression coverage for full-body camera framing and optional white top. Prototype tests pass (18/18); deployed browser screenshot pending.
 
 ## 2026-12-04
