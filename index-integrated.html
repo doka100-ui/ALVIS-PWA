@@ -506,6 +506,14 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="googleDriveBackup" class="secondary" type="button" disabled>暗号化バックアップをDriveへ保存</button>
 <button id="googleDriveLearningExport" class="secondary" type="button" disabled>承認済み公開学習メモをDriveへ保存</button>
 </div>
+<div class="row">
+<button id="googleDriveListBackups" class="secondary" type="button" disabled>Drive内バックアップ一覧</button>
+<select id="googleDriveBackupSelect" aria-label="復元するDriveバックアップ" disabled>
+<option value="">一覧を取得してください</option>
+</select>
+</div>
+<button id="googleDriveRestoreBackup" class="secondary" type="button" disabled>選択したバックアップから復元</button>
+<p class="small">Driveからの復元は、一覧からALVIS_BACKUPファイルを選び、パスワード入力と最終確認を行った場合だけ実行します。Drive上の元ファイルは削除・変更しません。</p>
 <div id="googleDriveStatus" class="status" role="status" aria-live="polite">未接続。Client ID設定後、ユーザー操作で接続できます。</div>
 <p class="small">この接続は画面を開いている間の短命アクセストークンだけを使います。トークンは保存しません。暗号化バックアップと承認済み公開学習メモは、各ボタンを押した時だけDriveへ新規保存します。自動アップロードは行いません。</p>
 <p class="small"><a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">Googleアカウント側でALVISのアクセス権を確認・取り消す</a></p>
@@ -612,7 +620,7 @@ let data = {memories:[],candidates:[],history:[],improvements:[],autonomyTasks:[
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v360";
+const ALVIS_APP_BUILD_ID="v361";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -1376,6 +1384,54 @@ async function decryptRecord(record,password){
   }
   return {parsed,key,salt};
 }
+
+
+window.ALVISBuildApprovedPublicLearningExport = async function() {
+  if (!unlocked) throw new Error("先にALVISの保管庫へログインしてください。");
+  const { buildApprovedPublicLearningExport } = await import("./assets/alvis-public-learning-client.mjs");
+  if (!unlocked) throw new Error("ALVISがロックされたため、エクスポートを中止しました。");
+  return buildApprovedPublicLearningExport(data.learnings);
+};
+
+window.ALVISRestoreBackupJsonText = async function(content) {
+  if (!unlocked) throw new Error("先にALVISの保管庫へログインしてください。");
+  if (typeof content !== "string" || new TextEncoder().encode(content).byteLength > 5 * 1024 * 1024) {
+    throw new Error("バックアップファイルが大きすぎるか、テキスト形式ではありません。");
+  }
+  const backup = JSON.parse(content);
+  if (!backup || typeof backup !== "object" || Array.isArray(backup) ||
+      (backup.app !== undefined && backup.app !== "ALVIS") ||
+      (backup.backupVersion !== undefined && backup.backupVersion !== 1)) {
+    throw new Error("ALVISバックアップの形式を確認できません。");
+  }
+  const record = backup.encryptedRecord || backup;
+  if (record?.version !== 1 ||
+      !Array.isArray(record.salt) || record.salt.length !== 16 ||
+      !Array.isArray(record.iv) || record.iv.length !== 12 ||
+      !Array.isArray(record.encrypted) || record.encrypted.length < 16 ||
+      record.encrypted.length > 1500000) {
+    throw new Error("暗号化バックアップの形式またはサイズが正しくありません。");
+  }
+  const restoreGeneration = alvisSessionGeneration;
+  const password = prompt("バックアップを復号するパスワードを入力してください。");
+  if (password === null) return false;
+  const decrypted = await decryptRecord(record, password);
+  if (!unlocked || restoreGeneration !== alvisSessionGeneration) {
+    throw new Error("ALVISがロックされたため、復元を中止しました。");
+  }
+  if (!confirm("バックアップの内容で、この端末のデータを置き換えますか？")) return false;
+  if (!unlocked || restoreGeneration !== alvisSessionGeneration) {
+    throw new Error("ALVISがロックされたため、復元を中止しました。");
+  }
+  data = normalizeData(decrypted.parsed);
+  cryptoKey = decrypted.key;
+  encryptionSalt = decrypted.salt;
+  const saved = await saveLocal();
+  if (!saved) throw new Error("復元中にセッションが変わったため、端末内データは更新しませんでした。");
+  renderAll();
+  alert("端末内に復元しました。クラウドにも反映するには同期状態を確認してください。");
+  return true;
+};
 
 async function saveLocal(){
   const saveSessionGeneration=alvisSessionGeneration;
@@ -4237,15 +4293,7 @@ $("restoreButton").addEventListener("click",async()=>{
   const file=$("restoreFile").files[0];
   if(!file)return alert("バックアップファイルを選択してください。");
   try{
-    const backup=JSON.parse(await file.text());
-    const record=backup.encryptedRecord||backup;
-    const password=prompt("バックアップを復号するパスワードを入力してください。");
-    if(password===null)return;
-    const decrypted=await decryptRecord(record,password);
-    if(!confirm("バックアップの内容で、この端末のデータを置き換えますか？"))return;
-    data=normalizeData(decrypted.parsed);cryptoKey=decrypted.key;encryptionSalt=decrypted.salt;
-    await saveLocal();renderAll();
-    alert("端末内に復元しました。クラウドにも反映するには同期状態を確認してください。");
+    await window.ALVISRestoreBackupJsonText(await file.text());
   }catch(e){alert("復元できませんでした: "+e.message);}
 });
 $("lockButton").addEventListener("click",()=>{if(confirm("画面をロックしますか？"))lockApp();});
@@ -5186,8 +5234,13 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   const disconnectButton = $("googleDriveDisconnect");
   const backupButton = $("googleDriveBackup");
   const learningExportButton = $("googleDriveLearningExport");
+  const listBackupsButton = $("googleDriveListBackups");
+  const backupSelect = $("googleDriveBackupSelect");
+  const restoreDriveBackupButton = $("googleDriveRestoreBackup");
   const status = $("googleDriveStatus");
-  if (!clientIdInput || !prepareButton || !connectButton || !testButton || !disconnectButton || !backupButton || !learningExportButton || !status) return;
+  if (!clientIdInput || !prepareButton || !connectButton || !testButton || !disconnectButton ||
+      !backupButton || !learningExportButton || !listBackupsButton || !backupSelect ||
+      !restoreDriveBackupButton || !status) return;
 
   const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
   const FOLDER_KEY = "ALVIS_GOOGLE_DRIVE_FOLDER_ID_V1";
@@ -5199,6 +5252,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   let tokenExpiresAt = 0;
   let authTimeout = null;
   let sessionVersion = 0;
+  let backupFiles = [];
 
   function setStatus(message) { status.textContent = message; }
   function readFolderId() {
@@ -5219,6 +5273,13 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     disconnectButton.disabled = true;
     backupButton.disabled = true;
     learningExportButton.disabled = true;
+    listBackupsButton.disabled = true;
+    backupSelect.disabled = true;
+    restoreDriveBackupButton.disabled = true;
+    backupFiles = [];
+    backupSelect.replaceChildren(Object.assign(document.createElement("option"), {
+      value: "", textContent: "Driveに接続後、一覧を取得してください"
+    }));
     setStatus(message);
   }
 
@@ -5310,7 +5371,10 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
             disconnectButton.disabled = false;
             backupButton.disabled = false;
             learningExportButton.disabled = false;
-            setStatus("接続済み。暗号化バックアップと承認済み公開学習メモを、必要な時だけDriveへ保存できます。");
+            listBackupsButton.disabled = false;
+            backupSelect.disabled = true;
+            restoreDriveBackupButton.disabled = true;
+            setStatus("接続済み。暗号化バックアップの保存・一覧・手動復元と、承認済み公開学習メモの保存ができます。");
           } catch (error) {
             clearSession(error.message || "Drive接続に失敗しました");
             connectButton.disabled = false;
@@ -5428,6 +5492,107 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   });
 
 
+  listBackupsButton.addEventListener("click", async () => {
+    if (!drive || !accessToken || Date.now() >= tokenExpiresAt - 30000) {
+      clearSession("アクセストークンの有効期限が近いか切れています。再接続してください。");
+      connectButton.disabled = !gisReady;
+      return;
+    }
+    if (!appPanel || appPanel.classList.contains("hidden")) {
+      setStatus("先にALVISの保管庫へログインしてください。");
+      return;
+    }
+    listBackupsButton.disabled = true;
+    backupSelect.disabled = true;
+    restoreDriveBackupButton.disabled = true;
+    const version = sessionVersion;
+    const client = drive;
+    try {
+      const result = await client.listFiles({ folderId: readFolderId(), pageSize: 100 });
+      if (version !== sessionVersion || client !== drive || appPanel.classList.contains("hidden")) return;
+      backupFiles = (Array.isArray(result?.files) ? result.files : [])
+        .filter(file => file && typeof file.id === "string" &&
+          typeof file.name === "string" &&
+          /^ALVIS_BACKUP_[A-Za-z0-9_-]+\.json$/i.test(file.name) &&
+          file.mimeType === "application/json")
+        .slice(0, 100);
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = backupFiles.length
+        ? "復元するバックアップを選択してください"
+        : "Drive内にALVISバックアップがありません";
+      backupSelect.replaceChildren(placeholder);
+      for (const file of backupFiles) {
+        const option = document.createElement("option");
+        option.value = file.id;
+        const modified = file.modifiedTime ? " — " + file.modifiedTime : "";
+        option.textContent = file.name + modified;
+        backupSelect.appendChild(option);
+      }
+      backupSelect.disabled = backupFiles.length === 0;
+      setStatus(backupFiles.length
+        ? "Drive内のALVISバックアップ " + backupFiles.length + "件を表示しました。最新100件まで確認できます。"
+        : "Drive内に復元可能なALVIS_BACKUP JSONファイルはありません。");
+    } catch (error) {
+      if (version === sessionVersion) setStatus(error.message || "Drive内バックアップの一覧取得に失敗しました。");
+    } finally {
+      if (version === sessionVersion && drive) listBackupsButton.disabled = false;
+    }
+  });
+
+  backupSelect.addEventListener("change", () => {
+    restoreDriveBackupButton.disabled = !backupFiles.some(file => file.id === backupSelect.value);
+  });
+
+  restoreDriveBackupButton.addEventListener("click", async () => {
+    if (!drive || !accessToken || Date.now() >= tokenExpiresAt - 30000) {
+      clearSession("アクセストークンの有効期限が近いか切れています。再接続してください。");
+      connectButton.disabled = !gisReady;
+      return;
+    }
+    if (!appPanel || appPanel.classList.contains("hidden")) {
+      setStatus("先にALVISの保管庫へログインしてください。");
+      return;
+    }
+    const selected = backupFiles.find(file => file.id === backupSelect.value);
+    if (!selected) {
+      setStatus("先にDrive内バックアップを一覧から選択してください。");
+      return;
+    }
+    if (Number(selected.size) > 5 * 1024 * 1024) {
+      setStatus("このバックアップは5MBを超えるため、安全のため復元を中止しました。");
+      return;
+    }
+    restoreDriveBackupButton.disabled = true;
+    const version = sessionVersion;
+    const client = drive;
+    try {
+      setStatus("選択した暗号化バックアップをDriveから取得しています…");
+      const content = await client.downloadText(selected.id);
+      if (version !== sessionVersion || client !== drive || appPanel.classList.contains("hidden")) {
+        setStatus("ALVISがロックされたため、取得したバックアップは復元しませんでした。");
+        return;
+      }
+      if (new TextEncoder().encode(content).byteLength > 5 * 1024 * 1024) {
+        throw new Error("バックアップファイルが5MBを超えています。復元を中止しました。");
+      }
+      if (typeof window.ALVISRestoreBackupJsonText !== "function") {
+        throw new Error("ALVISの安全な復元処理を読み込めません。ページを再読み込みしてください。");
+      }
+      const restored = await window.ALVISRestoreBackupJsonText(content);
+      if (version !== sessionVersion) return;
+      setStatus(restored
+        ? "Driveの暗号化バックアップを端末内へ復元しました。Drive上の元ファイルはそのまま保持しています。"
+        : "復元をキャンセルしました。端末内データは変更していません。");
+    } catch (error) {
+      if (version === sessionVersion) setStatus(error.message || "Driveバックアップの復元に失敗しました。端末内データは変更していません。");
+    } finally {
+      if (version === sessionVersion && drive) {
+        restoreDriveBackupButton.disabled = !backupFiles.some(file => file.id === backupSelect.value);
+      }
+    }
+  });
+
   learningExportButton.addEventListener("click", async () => {
     if (!drive || !accessToken || Date.now() >= tokenExpiresAt - 30000) {
       clearSession("アクセストークンの有効期限が近いか切れています。再接続してください。");
@@ -5442,9 +5607,12 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     const version = sessionVersion;
     const client = drive;
     try {
-      const { buildApprovedPublicLearningExport } = await import("./assets/alvis-public-learning-client.mjs");
       if (version !== sessionVersion) return;
-      const records = buildApprovedPublicLearningExport(data.learnings);
+      if (typeof window.ALVISBuildApprovedPublicLearningExport !== "function") {
+        throw new Error("ALVISの公開学習エクスポート機能を読み込めません。ページを再読み込みしてください。");
+      }
+      const records = await window.ALVISBuildApprovedPublicLearningExport();
+      if (version !== sessionVersion) return;
       if (!records.length) {
         throw new Error("Driveへ保存できる承認済み公開学習メモがありません。先に候補を確認して承認してください。");
       }

@@ -1,3 +1,11 @@
+## 2026-12-04 — Google Drive暗号化バックアップの一覧・手動復元（v361）
+
+- Google Drive連携にALVIS_BACKUP JSONの一覧表示と選択復元を追加。最大100件を一覧し、ALVISのタイムスタンプ付きバックアップ名とapplication/jsonだけを対象にする。
+- Driveから取得した内容は最大5MB、wrapper/app/version、salt/IV/ciphertextの形式を検証してから既存のdecryptRecordへ渡す。パスワード入力と、端末データを置き換える最終確認が必要。Drive上の元ファイルは削除・変更しない。
+- ロック/セッション変更中の復元を中止し、既存saveLocalのセッション世代チェックを利用。Driveトークンは引き続きメモリ内だけで保持し、ロック/pagehideで消去・通信中断。
+- Drive連携UIは独立moduleのため、承認済み公開学習エクスポートはmain moduleの狭いwindow bridge経由に変更。別moduleからALVISの非公開data変数を直接参照しない。
+- Service Worker shell cache / build IDをv361へ更新。既存の暗号化形式、Qwen/Kokoro、既存同期Worker、ローカル保存形式は変更しない。Google実アカウント・実機Safariでの復元検証は未実施。
+
 ## 2026-12-04 — 承認済み公開学習メモのDrive保存（v360）
 
 - Google Drive連携画面に「承認済み公開学習メモをDriveへ保存」ボタンを追加。Drive接続中・ALVISログイン中にユーザーが押した場合だけ新規JSONを保存。

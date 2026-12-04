@@ -11,7 +11,7 @@ Google Driveはユーザーが確認・管理できる永続保管庫とする�
 
 ## 現行実装との境界
 
-- アプリ本体はv359。既存の同期は独自Workerの `/sync/vault-load` と `/sync/vault-save`、Bearerトークン、revision/競合制御を利用する。
+- アプリ本体はv361。既存の同期は独自Workerの `/sync/vault-load` と `/sync/vault-save`、Bearerトークン、revision/競合制御を利用する。
 - 既存の同期Worker、同期トークン、AES-GCM暗号化保管庫、バックアップ/復元、LocalStorage/IndexedDBの保存形式は変更しない。
 - Google Drive連携は独立した新しい接続先として追加する。既存同期先のURLや認証情報をGoogle Drive用に流用しない。
 - 既存の暗号化バックアップは引き続き端末側で生成し、暗号化済みファイルだけをDriveへ保存する。
@@ -116,7 +116,7 @@ HTML/scriptを実行せず、外部ページ本文は非信頼データとして
 - 統合版のDrive連携画面に「暗号化バックアップをDriveへ保存」ボタンを追加。ALVISログイン中かつDrive接続中に、ユーザーが押したときだけ動作する。
 - 既存の `ALVIS_ENCRYPTED_V1` を読み、salt/IV/ciphertextの形式を軽く検証し、復号せず既存暗号化レコードをJSON wrapperに入れてDriveへ新規ファイルとしてアップロードする。
 - ファイル名はUTC timestampを含む世代別名。既存ファイルを検索/上書き/削除しない。自動バックアップやバックグラウンドアップロードは行わない。
-- Driveからの一覧/ダウンロード/復元UIは未実装。将来追加する場合もファイル選択と内容検証、既存の復元確認を通し、自動復元しない。
+- v361でDrive内のALVIS_BACKUP JSON一覧・ダウンロード・手動復元UIを追加。最新100件を一覧し、5MB上限・ALVIS wrapper/version・salt/IV/ciphertext形式を検証してから既存decryptRecordへ渡す。パスワード入力と端末データ置換の最終確認を必須とし、Drive上の元ファイルは保持する。ロック/セッション変更後の復元は中止する。自動復元は行わない。
 - v360で「承認済み公開学習メモをDriveへ保存」ボタンを追加。`sourceType=external_research` / `sourceProvider=ALVIS公開学習Worker` / `status=approved` のみを対象に、検証済み `sourceWorkerRecord` を再検証して最大50件を新規JSONへ保存。編集可能な `learning.text`、会話、長期記憶は出力しない。v359以前の候補は次回取得時に元レコードを補完し、承認状態と本文は変更しない。
 - v360のDrive exportはユーザー承認済み公開Worker研究だけを新規JSONで保存する。実GoogleアカウントでのDrive通信・実機検証はOAuth Client ID設定後に確認する。
 
@@ -140,8 +140,8 @@ HTML/scriptを実行せず、外部ページ本文は非信頼データとして
 
 ## 今回の実装範囲・未実施
 
-- 今回は設計文書、Drive APIアダプター/単体テスト、OAuth接続UI、手動暗号化バックアップ/承認済み公開学習メモDrive保存、公開学習Worker/テスト、公開学習結果の検証クライアント/ALVIS取込UI、development限定のWorker deploy workflowと一時Wrangler config生成/テストを追加した。
-- アプリ本体v360、Service Worker cache v360。既存同期Worker、AES-GCM保管庫、記憶/履歴データ形式は変更していない。
+- 今回は設計文書、Drive APIアダプター/単体テスト、OAuth接続UI、手動暗号化バックアップ/承認済み公開学習メモDrive保存、Driveバックアップ一覧・手動復元UI、公開学習Worker/テスト、公開学習結果の検証クライアント/ALVIS取込UI、development限定のWorker deploy workflowと一時Wrangler config生成/テストを追加した。
+- アプリ本体v361、Service Worker cache v361。既存同期Worker、AES-GCM保管庫、記憶/履歴データ形式は変更していない。
 - Driveアダプター単体テスト run 47264602372 success。v358 offline-first regression run 47265689173 success。development preview browser smoke run 47265256914 success（統合ダッシュボードとAvatar Studio）。旧モデルでの公開学習Worker tests run 47265714962 success。redirect拒否テスト run 47266235316 success。現行Gemma 4モデル切替テスト run 47266307850 success。v360 public learning/export helper tests run 47268082465 success。
 - 未実施: Google Cloudプロジェクト/Drive API/OAuth Client ID/実アカウント認証、Driveへの実バックアップ保存、Driveからの一覧/復元UI、Cloudflare KV namespace作成/ID設定、Workerデプロイ/Cron有効化、実Neurons/CPU計測、Cloudflare実Worker URLでの実データ取り込み検証、iPad/iPhone実機検証。
 - 初回配置はCloudflare Worker/KV作成とGitHub Actions Secrets/Repository variable設定後、`workers/**` に安全な小変更をpushして起動する。GitHub Actionsのworkflow_dispatchは使わない。Cloudflare側のWorker/KV作成、Secrets/variable設定、初回deploy、Cron有効化は未実施。

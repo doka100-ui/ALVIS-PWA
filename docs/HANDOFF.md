@@ -17,7 +17,7 @@
 - リポジトリ: doka100-ui/ALVIS-PWA
 - 作業ブランチ: development のみ。既定ブランチは main。main/productionは変更禁止。
 - development HEADは固定値を正本にしない。開発再開・コミット前にGitHubのdevelopmentブランチ先端を必ず再取得し、古いSHAを現行と誤認しない。
-- アプリ本体ビルド: v360（公開学習Worker結果の取得UI、承認済み公開学習メモのDrive手動保存を追加。Service Worker cache v360）
+- アプリ本体ビルド: v361（Drive暗号化バックアップの一覧・手動復元、承認済み公開学習エクスポートのmodule間bridgeを追加。Service Worker cache v361）
 - 自律成長システムはPhase 1部分実装。安全な自動コード修正ランナー、CI必須ゲート、rollback自動化、外部スケジューラー接続は未実装。
 - 実機iPad/iPhone Safari検証・公開環境での最新デプロイ確認は、確認済みと記録されない限り未実施扱いにする。
 
@@ -28,14 +28,14 @@
 - Phase A: 既存独自同期Worker、AES-GCM保管庫、暗号化バックアップをDrive連携から分離する設計を完了。
 - Phase B1: `assets/alvis-drive-client.mjs` とmock fetch testsを追加。Google Driveのdrive.file scopeでフォルダ作成/一覧/新規テキスト保存/取得/明示ID削除。multipart uploadはCRLF修正済み。専用CI run 47264602372 success。
 - Phase B2: 統合版クラウド同期ページにGoogle OAuth接続UIを追加。GISは明示操作で読み込み、短命access tokenだけをメモリ内利用。Client Secret/refresh tokenは扱わない。ロック/pagehide時にtoken破棄し、Drive client内部tokenもnull化して進行中fetchをAbortControllerで中断。OAuth chooserのtimeout/遅延callbackも処理。Google Cloud Client IDと実アカウント接続は未確認。
-- Phase C: Drive接続中かつALVISログイン中にユーザーが押した場合のみ、既存 `ALVIS_ENCRYPTED_V1` を復号せず日時付き新規JSONファイルとしてDriveへ保存。さらにv360で、ユーザー承認済みの公開Worker研究メモだけを、元の検証済みsourceWorkerRecordから新規JSONとしてDriveへ保存するボタンを追加。編集可能な自由記述、会話、長期記憶はエクスポートしない。自動アップロード/上書き/自動復元なし。Driveからの一覧/ダウンロード/復元UIは未実装。
+- Phase C: Drive接続中かつALVISログイン中にユーザーが押した場合のみ、既存 `ALVIS_ENCRYPTED_V1` を復号せず日時付き新規JSONファイルとしてDriveへ保存。さらにv360で、ユーザー承認済みの公開Worker研究メモだけを、元の検証済みsourceWorkerRecordから新規JSONとしてDriveへ保存するボタンを追加。編集可能な自由記述、会話、長期記憶はエクスポートしない。自動アップロード/上書き/自動復元なし。v361でDrive内のALVIS_BACKUP JSON一覧・ダウンロード・手動復元を追加。最大100件、5MB上限、ALVIS形式検証、パスワード入力、最終上書き確認を必須とし、Drive上の元ファイルは保持。
 - Phase D: `workers/alvis-public-learning.js` / `workers/wrangler.toml` / `tests/alvis-public-learning.test.mjs` を追加。UTC 6時間ごとにCloudflare公式4ソースのうち1件だけ取得し、Workers AI `@cf/google/gemma-4-26b-a4b-it` で日本語要約。Llama 3.2 1Bは2026-11-20廃止のため使用しない。KVへ30日TTL・最大20件。GET /resultsのみ、固定公開URLのみ、CORSはdevelopment origin限定。成果は `privacyClass:"public"` / `reviewStatus:"pending"`。個人会話/長期記憶/復号鍵/端末データ/Google tokenは送らない。旧モデルでのWorker専用CI run 47265714962 success。2026-11-20のLlama 3.2 1B廃止を発見しGemma 4 26B A4Bへ切り替え。redirect拒否も追加。新モデル切替CI run 47266307850 success、redirect拒否CI run 47266235316 success。AI呼び出しは `max_completion_tokens:320` と `store:false` を指定し、応答の保存を要求しない。
 - v359: `assets/alvis-public-learning-client.mjs` と統合版自律成長画面のWorker URL入力・結果取得UIを追加。HTTPS workers.dev URLのみ許可し、資格情報なしのGETで公開/pending結果だけ取得。出典URLはdevelopers.cloudflare.comのみ許可し、ALVISロック/pagehide後は取り込みを中止。重複IDを除外し、既存 `data.learnings` に未承認の `external_research` メモとして保存。ユーザー承認までは会話コンテキストに入らない。
-- v358のoffline-first regression run 47265256908 success。v359のoffline-first/dashboard-image run 47266173666 success。v360の公開学習Worker/承認済みDrive export helper tests run 47268082465 success。Cloudflare deploy run 47267529116はGitHub Secrets `CLOUDFLARE_API_TOKEN` 未設定でvalidate段階にてfailure（deploy未実行）。v360のDrive adapter token-clear tests run 47268405446、offline-first run 47268405406、preview browser smoke run 47268419159は確認待ち。実機iPad/iPhone検証は未実施。
+- v358のoffline-first regression run 47265256908 success。v359のoffline-first/dashboard-image run 47266173666 success。v360の公開学習Worker/承認済みDrive export helper tests run 47268082465 success。Worker deploy run 47267529116はGitHub Secrets `CLOUDFLARE_API_TOKEN` 未設定でvalidate段階failure（deploy未実行）。deploy workflow testはrun 47267750130でassertion誤りによりfailure後、Worker設定ファイルを検査する形へ修正しrun 47267856165 success。Drive adapter token-clear tests run 47268405446 success、offline-first run 47268405406 / 47268419194 success。Dashboard preview browser smoke run 47268564593は確認待ち。v361のDrive一覧・復元UIはこれからCI検証。実機iPad/iPhone検証は未実施。
 - Cloudflare Workers FreeのWorkers AI無料割当は10,000 Neurons/日。Gemma 4 26B A4Bは入力9,091/百万token・出力27,273/百万token。Worker Cron CPUは10ms/起動。無料枠を超える場合は有料化せず停止する設計。
-- 未実施: Google Cloud OAuth Client ID/Drive API/実アカウント接続、Driveへの実バックアップ保存、Driveからの復元UI、Cloudflare KV namespace作成/ID設定、GitHub Actions secrets/variable設定、Worker初回配置、Cron有効化、実Neurons/CPU計測、Cloudflare実Worker URLでのALVIS結果取り込み検証、継続OAuth権限、実機検証。
+- 未実施: Google Cloud OAuth Client ID/Drive API/実アカウント接続、Driveへの実バックアップ保存・一覧・復元の実通信確認、Cloudflare KV namespace作成/ID設定、GitHub Actions secrets/variable設定、Worker初回配置、Cron有効化、実Neurons/CPU計測、Cloudflare実Worker URLでのALVIS結果取り込み検証、継続OAuth権限、実機検証。
 - Worker配置workflow `.github/workflows/deploy-alvis-public-learning.yml` はpush時のみ、branch=developmentかつpath=`workers/**` の変更時だけ実行。workflow_dispatchは使わない。checkout refもdevelopment固定、persist-credentials:false、permissions:contents:read。Cloudflare API Token/Account IDはGitHub Secrets、KV namespace IDはRepository variableで受け取り、`workers/prepare-wrangler.mjs` が形式検証して一時 `wrangler.deploy.toml` を生成。deploy後に削除し、`workers/.gitignore` で生成物を除外。設定手順 `docs/PUBLIC_LEARNING_DEPLOY.md`。Cloudflare Worker/KV/Secrets設定は未実施。
-- 次工程: `docs/PUBLIC_LEARNING_DEPLOY.md` に従って既存WorkerとKV namespaceを作成し、GitHub secrets/variableを設定する。設定後にdevelopmentのworkers/へ安全変更をpushすればpath-filter付きdeploy workflowが実行される。Worker配置・Cronを確認。発行されたworkers.dev URLをALVIS自律成長画面へ入力し、公開学習結果の取得・承認フローを実通信で確認する。Google OAuth Client IDと実アカウント接続は別途確認。v360で承認済み公開学習メモのDrive保存UIは追加済みだが、実Google通信は未検証。
+- 次工程: `docs/PUBLIC_LEARNING_DEPLOY.md` に従って既存WorkerとKV namespaceを作成し、GitHub secrets/variableを設定する。設定後にdevelopmentのworkers/へ安全変更をpushすればpath-filter付きdeploy workflowが実行される。Worker配置・Cronを確認。発行されたworkers.dev URLをALVIS自律成長画面へ入力し、公開学習結果の取得・承認フローを実通信で確認する。Google OAuth Client IDと実アカウント接続は別途確認。v360で承認済み公開学習メモのDrive保存UI、v361で暗号化バックアップのDrive一覧・手動復元UIを追加済みだが、実Google通信は未検証。
 - developmentのみ。main/productionは変更禁止。現行ALVIS URLはこのファイル冒頭の正本を使用。
 
 ## 開発再開時の優先順
