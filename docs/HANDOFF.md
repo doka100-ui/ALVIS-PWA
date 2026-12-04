@@ -36,7 +36,7 @@
 - 未実施: Google Cloud OAuth Client ID/Drive API/実アカウント接続、Driveへの実バックアップ保存・一覧・復元の実通信確認、Cloudflare KV namespace作成/ID設定、GitHub Actions secrets/variable設定、Worker初回配置、Cron有効化、実Neurons/CPU計測、Cloudflare実Worker URLでのALVIS結果取り込み検証、継続OAuth権限、実機検証。
 - Worker配置workflow `.github/workflows/deploy-alvis-public-learning.yml` はpush時のみ、branch=developmentかつpath=`workers/**` の変更時だけ実行。workflow_dispatchは使わない。checkout refもdevelopment固定、persist-credentials:false、permissions:contents:read。Cloudflare API Token/Account IDはGitHub Secrets、KV namespace IDはRepository variableで受け取り、`workers/prepare-wrangler.mjs` が形式検証して一時 `wrangler.deploy.toml` を生成。deploy後に削除し、`workers/.gitignore` で生成物を除外。設定手順 `docs/PUBLIC_LEARNING_DEPLOY.md`。Cloudflare Worker/KV/Secrets設定は未実施。
 - 次工程: `docs/PUBLIC_LEARNING_DEPLOY.md` に従って既存WorkerとKV namespaceを作成し、GitHub secrets/variableを設定する。設定後にdevelopmentのworkers/へ安全変更をpushすればpath-filter付きdeploy workflowが実行される。Worker配置・Cronを確認。発行されたworkers.dev URLをALVIS自律成長画面へ入力し、公開学習結果の取得・承認フローを実通信で確認する。Google OAuth Client IDと実アカウント接続は別途確認。v360で承認済み公開学習メモのDrive保存UI、v361で暗号化バックアップのDrive一覧・手動復元UIを追加済みだが、実Google通信は未検証。
-- developmentのみ。main/productionは変更禁止。現行ALVIS URLはこのファイル冒頭の正本を使用。
+- 2026-12-04追加: 公開学習Workerの `GET /health` に最終実行状態を追加。成功/失敗、開始/完了UTC時刻、成功時のtopicIdだけを返し、例外本文や個人データは保存・公開しない。失敗状態をKVへ記録した後、元の例外はscheduled実行へ再throwしてCloudflare側の失敗記録を維持する。専用テスト run 47271937869 completed/success。Worker deploy run 47271937816はGitHub Actionsの入力検証でfailure（Cloudflare secrets/KV variable未設定）。deployは未実行。\n- developmentのみ。main/productionは変更禁止。現行ALVIS URLはこのファイル冒頭の正本を使用。
 
 ## 開発再開時の優先順
 
