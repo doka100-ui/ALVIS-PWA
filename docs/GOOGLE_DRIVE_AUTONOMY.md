@@ -142,5 +142,6 @@ HTML/scriptを実行せず、外部ページ本文は非信頼データとして
 - アプリ本体v359、Service Worker cache v359。既存同期Worker、AES-GCM保管庫、記憶/履歴データ形式は変更していない。
 - Driveアダプター単体テスト run 47264602372 success。v358 offline-first regression run 47265689173 success。development preview browser smoke run 47265256914 success（統合ダッシュボードとAvatar Studio）。旧モデルでの公開学習Worker tests run 47265714962 success。redirect拒否テスト run 47266235316 success。現行Gemma 4モデル切替テスト run 47266307850 success。
 - 未実施: Google Cloudプロジェクト/Drive API/OAuth Client ID/実アカウント認証、Driveへの実バックアップ保存、Driveからの一覧/復元UI、Cloudflare KV namespace作成/ID設定、Workerデプロイ/Cron有効化、実Neurons/CPU計測、Cloudflare実Worker URLでの実データ取り込み検証、iPad/iPhone実機検証。
+- 手動デプロイworkflow `.github/workflows/deploy-alvis-public-learning.yml` を追加。workflow_dispatch限定、checkout development固定、KV IDはGitHub variable、Cloudflare token/account IDはGitHub secretsから一時configへ渡し、deploy後に一時config削除。手順は `docs/PUBLIC_LEARNING_DEPLOY.md`。workflowは未実行。
 - Cloudflare Workers FreeのWorkers AI無料割当10,000 Neurons/日。Gemma 4 26B A4Bの単価は入力9,091/百万token・出力27,273/百万tokenで、実行量はCloudflare Dashboardで確認する。Cron CPU 10ms/起動を前提にする。無料枠超過時に有料化しない。Workerは公開資料だけを扱い、Google Driveや個人データへアクセスしない。
 - OAuth refresh tokenによるアプリ終了中のDrive直接保存は未承認・未実装。継続権限の保存先/範囲/失効手順を説明したうえで別途明示同意が必要。
