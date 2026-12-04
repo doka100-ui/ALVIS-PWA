@@ -551,7 +551,7 @@ assert.ok(!app.includes("パスワードは忘れないように保管してね"
 // The integrated page must have balanced script tags and no source text after the HTML document.
 const openingScriptCount=(app.match(/<script\b/gi)||[]).length;
 const closingScriptCount=(app.match(/<\/script\s*>/gi)||[]).length;
-assert.equal(openingScriptCount,4,"integrated page keeps four app script blocks; Service Worker setup stays in the late app bootstrap");
+assert.equal(openingScriptCount,6,"integrated page keeps six script blocks, including the opt-in Google Drive connection module");
 assert.equal(closingScriptCount,openingScriptCount,"integrated page script tags must be balanced");
 const htmlEnd = app.toLowerCase().lastIndexOf("</html>");
 assert.ok(htmlEnd >= 0, "integrated page must close its HTML document");
