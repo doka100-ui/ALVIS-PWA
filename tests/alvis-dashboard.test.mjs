@@ -97,5 +97,9 @@ check("Service Worker update starts after the initial page scripts", app.indexOf
 check("the independent dependency cache remains separate", sw.includes('const DEPENDENCY_CACHE_NAME = "alvis-deps-v2"') && sw.includes('key.startsWith("alvis-deps-")'));
 check("the on-device startup diagnostic measures the real integrated login screen", startupCheck.includes('frame.src="./index-integrated.html?startup-check="') && startupCheck.includes('getElementById("lockPanel")') && startupCheck.includes("loginVisibleMs"));
 check("the startup diagnostic reports worker/cache versions without reading user data", startupCheck.includes("sw.controller") && startupCheck.includes('caches.keys()') && !startupCheck.includes("indexedDB.open") && !startupCheck.includes("localStorage.getItem"));
+check("Google Drive connection UI requests only the app-created-file drive.file scope", app.includes('id="googleDriveClientId"') && app.includes('const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file"') && !app.includes('https://www.googleapis.com/auth/drive"'));
+check("Google Identity Services is loaded only after the explicit preparation click", app.includes('prepareButton.addEventListener("click"') && app.includes('script.src = "https://accounts.google.com/gsi/client"'));
+check("Drive access tokens are not persisted and are cleared on vault lock or page close", app.includes("accessToken = null") && app.includes('appPanel.classList.contains("hidden")') && app.includes('window.addEventListener("pagehide"') && !app.includes('localStorage.setItem("ALVIS_GOOGLE_DRIVE_ACCESS_TOKEN'));
+check("Drive connection test creates, reads, and deletes only its temporary file", app.includes('name: "ALVIS-connection-test.txt"') && app.includes("client.downloadText(temporaryFileId)") && app.includes("client.deleteFile(temporaryFileId)"));
 console.log(checks.map(name => "PASS " + name).join("\n"));
 console.log(checks.length + "/" + checks.length + " dashboard-image checks passed.");
