@@ -1,0 +1,51 @@
+name: Deploy ALVIS public learning Worker
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alvis-public-learning-worker-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out development
+        uses: actions/checkout@v4
+        with:
+          ref: development
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate deployment settings and create temporary Wrangler config
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ALVIS_PUBLIC_LEARNING_KV_ID: ${{ vars.ALVIS_PUBLIC_LEARNING_KV_ID }}
+        run: |
+          set -euo pipefail
+          : "${CLOUDFLARE_API_TOKEN:?Add CLOUDFLARE_API_TOKEN in GitHub Actions secrets}"
+          : "${CLOUDFLARE_ACCOUNT_ID:?Add CLOUDFLARE_ACCOUNT_ID in GitHub Actions secrets}"
+          : "${ALVIS_PUBLIC_LEARNING_KV_ID:?Add ALVIS_PUBLIC_LEARNING_KV_ID in GitHub Actions variables}"
+          if [[ ! "$ALVIS_PUBLIC_LEARNING_KV_ID" =~ ^[A-Za-z0-9_-]{16,64}$ ]]; then
+            echo "KV namespace ID format is invalid." >&2
+            exit 1
+          fi
+          sed "s/REPLACE_AFTER_CREATING_KV_NAMESPACE/$ALVIS_PUBLIC_LEARNING_KV_ID/" workers/wrangler.toml > workers/wrangler.deploy.toml
+
+      - name: Deploy Worker and Cron
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          trap 'rm -f workers/wrangler.deploy.toml' EXIT
+          npm exec --yes --package=wrangler@4 -- wrangler deploy --config workers/wrangler.deploy.toml
