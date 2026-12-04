@@ -4,8 +4,8 @@ on:
   push:
     branches: [development]
     paths:
-      - "tools/avatar-studio-v2.html"
-      - "tests/avatar-studio-v2.test.mjs"
+      - "tools/avatar-studio-v2.html"\n      - "tools/avatar-studio-v3.html"\n      - "tools/vendor/loaders/GLTFLoader.js"\n      - "tools/vendor/utils/BufferGeometryUtils.js"
+      - "tests/avatar-studio-v2.test.mjs"\n      - "tests/avatar-studio-v3.test.mjs"
       - ".github/workflows/avatar-studio-v2-tests.yml"
   pull_request:
     branches: [development]
@@ -27,4 +27,4 @@ jobs:
         with:
           node-version: 22
       - name: Run isolated v2 prototype tests
-        run: node --test tests/avatar-studio-v2.test.mjs
+        run: node --test tests/avatar-studio-v2.test.mjs tests/avatar-studio-v3.test.mjs
