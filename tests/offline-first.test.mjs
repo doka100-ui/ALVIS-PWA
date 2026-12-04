@@ -33,7 +33,7 @@ assert.match(app,/function deriveKey\(password,salt\)/);
 assert.match(app,/async function decryptRecord\(record,password\)/);
 assert.ok(app.indexOf("resetFaceIdSetup();",app.indexOf("function lockApp(){"))>app.indexOf("function lockApp(){"));
 assert.match(sw,/alvis-cache-v361-integrated/);
-assert.match(app,/const ALVIS_APP_BUILD_ID="v360"/);
+assert.match(app,/const ALVIS_APP_BUILD_ID="v361"/);
 assert.match(app,/alvisModelLoadTrace/);
 assert.ok(app.includes("let avatarLoadInProgress=false"));
 assert.ok(app.includes("if(avatarLoadInProgress)"));
