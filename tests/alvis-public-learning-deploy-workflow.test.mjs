@@ -28,4 +28,9 @@ test("KV ID is validated and the temporary Wrangler config is removed", () => {
   assert.match(workflow, /trap 'rm -f workers\/wrangler\.deploy\.toml' EXIT/);
 });
 
-test("deployment targets only the isolated public learning Worker", () => {\n  assert.match(workflow, /name = \\\"alvis-public-learning\\\"|wrangler@4\\.170\\.0 deploy/);\n  assert.doesNotMatch(workflow, /--env\\s+production/);\n});
+test("deployment targets only the isolated public learning Worker", async () => {
+  const wrangler = await readFile(new URL("../workers/wrangler.toml", import.meta.url), "utf8");
+  assert.match(wrangler, /name = "alvis-public-learning"/);
+  assert.match(workflow, /npx --yes wrangler@4\\.170\\.0 deploy/);
+  assert.doesNotMatch(workflow, /--env\\s+production/);
+});
