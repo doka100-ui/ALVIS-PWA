@@ -11,7 +11,7 @@ Google Driveはユーザーが確認・管理できる永続保管庫とする�
 
 ## 現行実装との境界
 
-- アプリ本体はv358。既存の同期は独自Workerの `/sync/vault-load` と `/sync/vault-save`、Bearerトークン、revision/競合制御を利用する。
+- アプリ本体はv359。既存の同期は独自Workerの `/sync/vault-load` と `/sync/vault-save`、Bearerトークン、revision/競合制御を利用する。
 - 既存の同期Worker、同期トークン、AES-GCM暗号化保管庫、バックアップ/復元、LocalStorage/IndexedDBの保存形式は変更しない。
 - Google Drive連携は独立した新しい接続先として追加する。既存同期先のURLや認証情報をGoogle Drive用に流用しない。
 - 既存の暗号化バックアップは引き続き端末側で生成し、暗号化済みファイルだけをDriveへ保存する。
@@ -129,10 +129,12 @@ HTML/scriptを実行せず、外部ページ本文は非信頼データとして
 - 未実施: Cloudflare KV namespace作成、Wranglerのnamespace ID設定、Workers AI binding確認、Cloudflareへデプロイ、Cron有効化、実CPU/Neurons計測、ALVISからの結果取り込み、Driveへの学習成果保存。Cloudflareアカウント認証情報はチャット/GitHubへ貼らない。
 - OAuth refresh tokenを使う直接Drive保存は別途明示同意後にのみ検討。初期WorkerはDriveへアクセスしない。
 
-### Phase E — 起動時取り込み・評価
-- Drive上の未読学習成果を取得し、スキーマ・サイズ・ソース・重複・privacyClassを検証。
-- 学習候補として提示し、承認後のみ既存データへ追加。
-- 取り込み失敗やDrive障害時は既存データを変更しない。
+### Phase E — 公開学習結果のALVIS取り込み（初期UI実装済み・Worker URL未設定）
+- 自律成長画面にCloudflare Worker URL入力と「クラウド学習結果を取得」ボタンを追加。Worker URLは非秘密設定としてlocalStorageへ保存。
+- `assets/alvis-public-learning-client.mjs` がHTTPS workers.dev URL、レスポンスサイズ、schemaVersion、privacyClass、reviewStatus、出典URLホスト（developers.cloudflare.com固定）、日時、配列上限を検証。認証情報/cookieを送らずGET /resultsだけを呼ぶ。
+- 最大10件の結果を `sourceType:"external_research"` / `status:"pending"` として既存の学習メモへ追加。Worker IDで重複排除。既存の学習メモ画面から出典・根拠を確認して承認/却下する。承認までは会話コンテキストへ追加しない。
+- ALVISロック/pagehide時に処理を無効化し、ロック後の非同期レスポンスは取り込まない。
+- Worker URLが未設定/未デプロイでもALVISのオフライン機能に影響しない。Cloudflare実URLでの通信・実データ取り込みは未検証。
 
 ## 今回の実装範囲・未実施
 
