@@ -2,7 +2,7 @@
 
 - Cloudflare公式Changelogで旧モデル `@cf/meta/llama-3.2-1b-instruct` が2026-11-20に廃止され、以後410を返すことを確認。公開学習WorkerのモデルをFree利用可能と案内される `@cf/google/gemma-4-26b-a4b-it` に切り替え、モデルIDの回帰テストを追加。
 - Gemma 4 26B A4Bは入力9,091 / 百万token、出力27,273 / 百万token。Workers AI無料割当10,000 Neurons/日を超えないようDashboardで実使用量を確認し、無料枠超過時は有料化せず停止する。
-- Workerの固定公開ソース取得はredirectを追従せず拒否。Worker tests runは再実行待ち。
+- Workerの固定公開ソース取得はredirectを追従せず拒否。Worker tests run 47266307850 success。redirect拒否run 47266235316 success。
 
 ## 2026-12-04 — 公開学習Workerの結果をALVISへ取り込むUI（v359）
 
