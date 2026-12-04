@@ -99,7 +99,7 @@ export function createAlvisDriveClient({ accessToken, fetchImpl } = {}) {
         content,
         `--${MULTIPART_BOUNDARY}--`,
         ""
-      ].join("\\r\\n");
+      ].join("\r\n");
       const response = await request(
         `${DRIVE_UPLOAD_API}/files?uploadType=multipart&fields=id,name,mimeType,modifiedTime,webViewLink`,
         {
