@@ -1,3 +1,10 @@
+## 2026-12-04 — アプリ終了中の公開学習Worker scaffold
+
+- `workers/alvis-public-learning.js` を追加。Cloudflare公式4ソースをUTC 6時間ごとに1件ずつ取得し、Workers AI `@cf/meta/llama-3.2-1b-instruct` で日本語要約。KVへ30日TTL・最新20件で保存する。
+- APIはGET /healthとGET /resultsのみ。調査URLは固定allowlist、POST/任意URLは拒否、CORSはdevelopment origin限定。個人会話・記憶・復号鍵・端末情報・Drive tokenを送信せず、成果はpublic/pending。
+- `workers/wrangler.toml` はKV namespace ID placeholder付き。KV作成・ID設定・Workers AI binding確認・Cloudflareデプロイ・Cron有効化は未実施。
+- Worker単体テスト run 47265714962 success。Cloudflare Workers FreeのCron CPU 10ms/起動、Workers AI無料割当10,000 Neurons/日を前提にし、無料枠超過時に有料化しない。
+
 ## 2026-12-04 — v358 Drive OAuth・暗号化バックアップ回帰の最終確認
 
 - GitHub Actions Offline-first regression run 47265689173: success。offline-first、Drive adapter、avatar studio、dashboard-imageの全チェックが成功。
@@ -11,14 +18,14 @@
 - 自動アップロード、既存ファイルの上書き/削除、Driveからの自動復元は行わない。OAuth access tokenはメモリ内のみ。既存同期Worker/記憶/履歴/ローカル暗号化形式は維持。
 - multipart uploadの区切り文字を正しいCRLFに修正し、回帰テストを追加。
 - OAuth chooserの応答なし/閉じた場合の接続ボタン復帰、ロック時のtimeout解除、遅延callback無効化を実装。
-- app build v358、Service Worker cache v358。v358のoffline-first/dashboard CI run 47265116773は確認待ち。実Google接続・実機検証は未実施。
+- app build v358、Service Worker cache v358。v358 offline-first regression run 47265256908 success、development preview browser smoke run 47265256914 success（統合ダッシュボード/Avatar Studio）。実Google接続・実機検証は未実施。
 
 ## 2026-12-04 — Google Drive接続UI・OAuth準備（Phase B2）
 
 - 統合版のクラウド同期ページにGoogle Drive接続UIを追加。Google Identity Servicesは明示的な準備操作後に読み込み、drive.file scopeの短命access tokenだけをメモリ内で扱う。
 - ALVISフォルダ作成と、接続テスト用ファイルの作成/読取/削除を追加。ALVISロック/pagehide時にtokenを破棄。Client ID以外の秘密情報やrefresh tokenは保存しない。
 - Google Cloud設定手順を `docs/GOOGLE_DRIVE_OAUTH_SETUP.md` に追加。OAuth Client ID、Drive API有効化、実Googleアカウント接続は未設定/未確認。
-- app build v357、Service Worker cache v357。offline-first regressionの中間runは旧v348期待値/スクリプト数assertionの不一致で失敗。修正後の最終run結果は確認待ち。
+- app build v357、Service Worker cache v357。offline-first regressionの旧runは古いv348期待値/テストassertionで失敗したが、修正後のrun 47264858106でoffline-firstとdashboard-imageがsuccess。v358の最新run 47265256908/47265256914もsuccess。
 - 既存同期Worker、暗号化バックアップ、Qwen/Kokoro、記憶/履歴データは変更なし。developmentのみ。実機テスト未実施。
 
 ## 2026-12-04 — Google Drive APIアダプター基盤（Phase B1）
