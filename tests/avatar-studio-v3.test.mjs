@@ -77,25 +77,25 @@ test("v3 resets body-shape sliders without clearing stored ALVIS data", () => {
 });
 
 test("v3 avoids raw bind-pose vertex scaling that can distort skinned anatomy", () => {
-  assert.match(html, /Prefer the source character's authored anatomical morph targets/);
-  assert.match(html, /raw bind-pose scaling distorts skinned anatomy/);
+  assert.ok(html.includes("Prefer the source character's authored anatomical morph targets"));
+  assert.ok(html.includes("raw bind-pose scaling distorts skinned anatomy"));
   assert.doesNotMatch(html, /baseGeometryPositions/);
-  assert.match(html, /weight:-\\.20/);
+  assert.ok(html.includes("weight:-.20"));
 });
 
 
 test("v3 provides a 170cm/50kg slim silhouette target preset with clear calibration limits", () => {
-  assert.match(html, /170cm・50kg 目標体型を適用/);
-  assert.match(html, /function applyTargetPreset\\(\\)/);
-  assert.match(html, /weight:-\\.20,muscle:-\\.08,height:\\.35,proportions:\\.25/);
-  assert.match(html, /実寸・モデル全高は未校正/);
-  assert.match(html, /buildBodyControls\\(\\);applyTargetPreset\\(\\)/);
+  assert.ok(html.includes("170cm・50kg 目標体型を適用"));
+  assert.ok(html.includes("function applyTargetPreset()"));
+  assert.ok(html.includes("weight:-.20,muscle:-.08,height:.35,proportions:.25"));
+  assert.ok(html.includes("実寸・モデル全高は未校正"));
+  assert.ok(html.includes("buildBodyControls();applyTargetPreset()"));
 });
 
 
 test("v3 target preset uses the model's authored height and proportion morphs", () => {
-  assert.match(html, /height:\\.35,proportions:\\.25/);
-  assert.match(html, /setMorph\\(spec.neg/);
-  assert.match(html, /setMorph\\(spec.pos/);
-  assert.match(html, /corr_gender_female__weight_min/);
+  assert.ok(html.includes("height:.35,proportions:.25"));
+  assert.ok(html.includes("setMorph(spec.neg"));
+  assert.ok(html.includes("setMorph(spec.pos"));
+  assert.ok(html.includes("corr_gender_female__weight_min"));
 });
