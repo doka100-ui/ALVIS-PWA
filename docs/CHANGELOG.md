@@ -1,3 +1,6 @@
+## 2026-12-04
+- Avatar Studio v3: full-body camera auto-framing based on measured model bounds; add optional CC0 white T-shirt outfit and outfit toggle. No changes to ALVIS core v377 or user data.
+
 ## 2026-12-04 — Avatar Studio v3 実モーフ反映テスト追加
 - 主要GLBモーフの実ウェイトを診断に追加。女性ベース/細身/身長/比率が有効か、胸部初期モーフが0か、スライダー操作で実際のGLBウェイトが変わるかをPlaywrightで検証する。
 - 形状の見た目が正常かどうかは、この数値テストだけでは保証しない。
