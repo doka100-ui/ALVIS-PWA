@@ -1,42 +1,26 @@
 # ALVIS 現行情報・最優先引き継ぎ (2026-12-04 v373)
 
-## 最新確認
-## Google Drive活用方針（2026-12-04）
-- Google Driveは端末ローカル保存の代替ではなく、暗号化バックアップ・承認済み学習アーカイブ・端末間引き継ぎの拡張保存先として使う。オフライン時の基本機能はローカルで継続する。
-- 保存容量はGoogleアカウント全体でGmail/Googleフォト等と共有されるため、ALVIS内に使用量・上限・Drive使用量の表示を設け、容量不足前にユーザーへ知らせる。
-- 既存の最小権限 `drive.file` を維持し、全Driveファイルへの広範なアクセス権は要求しない。
-- バックアップは新規ファイル保存とし、世代管理を優先。既存ファイルの自動削除・上書きは行わない。復元はユーザーの明示操作と確認を必須にする。
-- 接続後の短命トークンはメモリ内だけで扱い、保存しない。自動アップロードはユーザーの明示的な設定・同意なしに開始しない。
-- v372でDrive API about.getによる容量表示を追加。ユーザーのOAuth接続後に実機で取得成功を確認すること。
+## 最新状態（2026-12-04）
+- リポジトリ: `doka100-ui/ALVIS-PWA`。作業ブランチは `development` のみ。main/productionは変更禁止。
+- development HEADは固定値で記録しない。作業開始・コミット直前にGitHubのdevelopment先端を必ず再取得する。
+- 統合アプリbuild ID / Service Worker cache: v373。
+- Google Drive APIはGoogle Cloud Consoleで有効化済み。ユーザー実機でOAuth接続成功を確認し、ALVISに「接続済み」と表示。Client Secret/Googleパスワードは扱わない。
+- v372でDriveアカウント保存容量（Googleアカウント全体/Drive使用量）表示を追加。about.getは既存の最小権限 `drive.file` で呼び出す。Drive adapter unit tests run 47295996660 success。実アカウントでの容量取得は未確認。
+- Driveの暗号化バックアップ保存・一覧・手動復元・承認済み公開学習メモ保存はUI実装済みだが、実Google Drive上でのファイル保存/一覧/復元操作は未検証。次はユーザーが暗号化バックアップを新規保存し、一覧に表示されることだけ確認する。復元・削除は行わない。
+- v371の横顔スクリーンショットでは口元の位置ずれが残った。v373で口パーツ群のZ位置と口腔内メッシュ相対位置を再調整。Avatar Studio regression run 47296347935 success、offline-first run 47296347941 success。v373 preview browser smoke run 47296347856は実行中で、画像確認後に見た目を評価する。
+- v372 offline-first run 47296123315 success。v372 preview browser smoke run 47296123333は確認中。
+- CIはPlaywright環境の検証であり、iPad Pro M1 / iPhone 17 Pro Maxの実機Safari、GPUメモリ、長時間動作は未確認。
+- Cloudflare公開学習WorkerはCloudflare credentials/KV namespace未設定のため未配置。アプリ終了中の自律学習/Drive自動保存はまだ稼働していない。
+- 既存IndexedDB/localStorage、Qwen/Kokoro、記憶、履歴、既存モデル、暗号化バックアップ、同期設定を破壊・初期化しない。Drive上の既存ファイルを無断削除/上書きしない。
 
-## 最新確認（2026-12-04 追記）
-## v373（2026-12-04）
-- v371の横顔スクリーンショットで口元が顔面より前後にずれて見えたため、プロファイル方向を再確認して口パーツ群のZ位置を再調整。v372のGoogle Drive容量表示機能はそのまま維持。
-- 口腔内メッシュを唇の後ろへ配置し、正面・横顔の両方をCI画像で再確認する。v373の見た目は画像確認まで未確定。
-- 統合アプリbuild ID / Service Worker cacheをv373へ更新。既存IndexedDB/localStorage/記憶/履歴/Qwen/Kokoro/Driveデータは変更しない。
-- v372 Drive adapter unit tests run 47295996660 success、v372 offline-first run 47296123315 success。v372 preview browser smokeは確認中。
+## 開発再開時の優先順
+1. v373 preview browser smokeの完了と正面/横顔画像を確認する。口元の位置・髪の自然さを評価し、未達なら局所修正する。
+2. Google Driveへ暗号化バックアップを新規保存し、Drive一覧表示を実アカウントで確認する。復元は別途明示承認があるまで行わない。
+3. 18号Avatar Studioの顔の参照一致、輪郭、髪の自然さを改善。手続き生成モデルを完成モデルと扱わない。
+4. Avatar Studioと本体VRM runtimeの統合、オフライン動作、メモリ/フレーム時間の実機評価を続ける。
+5. Cloudflare公開学習Workerは、可能なコード監査・テストを先に行い、ユーザー所有Secrets/KV設定が必要な箇所だけ明確に残す。
 
-## v371（2026-12-04）
-- Avatar Studioの横顔スクリーンショットで唇が顔面から離れて見える問題に対し、口パーツ群をZ方向へ0.08後退。母音用口腔メッシュは口腔内に残るよう位置を補正。
-- 統合アプリbuild ID / Service Worker cacheをv371へ更新。既存のIndexedDB・localStorage・記憶・履歴・Qwen/Kokoro・Driveデータは変更しない。
-- v370 preview smoke run 47290122396 completed/success。v371はAvatar Studio回帰、offline-first、preview browser smokeで再検証する。
-- Google Drive OAuth接続はユーザー実機で成功。Driveバックアップ実保存・一覧・復元は未検証。
-
-- v370のdevelopment preview browser smoke run `47290122396` は completed/success。Cloudflare Pages deployment待機、統合ダッシュボード、Avatar Studio WebGL描画、GLB morph export、スクリーンショット取得の全stepが成功。直前のrun `47289979868` は同一commitのPages deployment待機で失敗したが、後続runで成功を確認。
-- Google Cloud ConsoleでユーザーがGoogle Drive APIを有効化し、ALVISのGoogle OAuth接続画面に「接続済み。暗号化バックアップの保存・一覧・手動復元と、承認済み公開学習メモの保存ができます。」と表示されたことをユーザー報告で確認。OAuth接続は成功。Driveへの実バックアップ保存・一覧・復元・公開学習メモ保存の実操作はまだ未検証。
-- 次はALVISログイン中に暗号化バックアップを新規保存し、Drive一覧に現れることを確認する。復元操作は、別途ユーザーが明示的に希望するまで実施しない。Drive上の既存ファイルを削除/上書きしない。
-- 更新直前のdevelopment HEAD: `9c29931c4ad0236be04b4cda4a5e7ab5ca440414`。HANDOFF自身の更新でHEADは進むため、以後の開発開始・コミット前は必ずbranch先端を再取得する。
-
-- development HEAD: c716b2ac57711aa7d57eff0b2003ea86a94b83d9。作業ブランチはdevelopmentのみ。main/productionは変更禁止。
-- アプリ統合版ビルドID: v373。現行URLはREADME.mdと以下の正本を使用。
-- v369でGoogle Drive OAuthの403 / access_denied時に、OAuth Client IDとテストユーザーが同一Google Cloudプロジェクトに属するか案内する診断表示を追加。Google実アカウント接続の成功は未確認。
-- v369 Offline-first regression run 47288886459: completed/success。v369 Dashboard preview browser smoke run 47288886716: completed/success（統合ダッシュボード、Avatar Studio WebGL描画、GLB/VRM morph exportを含む）。
-- v370 Avatar Studioの眼球・虹彩・まぶた一式をz方向へ0.10単位後退し、横顔での眼球突出を抑える修正を追加。これはCI取得済みv369スクリーンショットで確認した眼球突出に対する局所修正で、顔全体の完成を意味しない。
-- v370 Avatar Studio regression run 47289889197: completed/success。Offline-first run 47289979783: completed/success（offline-first、dashboard-image両job成功）。
-- v370 development preview browser smoke run 47290122396: completed/success。Cloudflare Pages deployment待機、統合ダッシュボード、Avatar Studio WebGL描画、GLB morph export、スクリーンショット取得の全stepが成功。
-- CIはPlaywright/CI環境での検証。iPad Pro M1 / iPhone 17 Pro Max実機SafariのGPU・メモリ・長時間動作は未確認。
-- Google OAuthはユーザー操作で接続成功を確認。Google Drive APIも有効化済み。実バックアップ保存・一覧・復元・公開学習メモ保存は未検証。Client SecretやGoogleパスワードをALVISへ入力しない。
-- Cloudflare公開学習WorkerはCloudflare credentials/KV namespace未設定のため未配置。Drive OAuth接続は成功したが、実バックアップ保存・一覧・復元は未検証。
+> この節とREADMEの現行URLを最優先とする。下記の古い履歴に現れるHEAD/URL/未接続状態を現在情報として再利用しない。
 
 ## 現行URLの正本
 - **ALVIS統合版（ALVISモード / アバターモード）:** https://development.alvis-pwa.pages.dev/index-integrated.html
