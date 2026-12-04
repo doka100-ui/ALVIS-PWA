@@ -1,6 +1,6 @@
 # ALVIS 公開学習WorkerのCloudflare手動配置手順
 
-この手順は独立した公開学習Workerだけを配置する。ALVIS Pages本体、main、productionには触れない。Cloudflare Workers Buildsによる自動配置は使用せず、GitHub Actionsの手動実行だけを使う。
+この手順は独立した公開学習Workerだけを配置する。Wrangler CLIはv4.170.0に固定する。ALVIS Pages本体、main、productionには触れない。Cloudflare Workers Buildsによる自動配置は使用せず、GitHub Actionsの手動実行だけを使う。
 
 ## 1. CloudflareでWorkerとKVを準備
 
