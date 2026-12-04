@@ -5,9 +5,11 @@ on:
     branches:
       - development
     paths:
+      - "assets/alvis-public-learning-client.mjs"
       - "workers/alvis-public-learning.js"
       - "workers/wrangler.toml"
       - "tests/alvis-public-learning.test.mjs"
+      - "tests/alvis-public-learning-client.test.mjs"
       - ".github/workflows/alvis-public-learning-tests.yml"
   pull_request:
     branches:
@@ -33,4 +35,4 @@ jobs:
         with:
           node-version: 22
       - name: Run public learning Worker tests
-        run: node --test tests/alvis-public-learning.test.mjs
+        run: node --test tests/alvis-public-learning.test.mjs tests/alvis-public-learning-client.test.mjs
