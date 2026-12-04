@@ -31,6 +31,7 @@ function sourceResponse(body, status = 200) {
 test("scheduled research reads only a fixed public source and stores a pending public record", async () => {
   const env = makeEnv();
   let requestedUrl = "";
+  let requestOptions = null;
   let prompt = "";
   env.AI.run = async (_model, input) => {
     prompt = input.messages.map(message => message.content).join("\n");
@@ -44,12 +45,14 @@ test("scheduled research reads only a fixed public source and stores a pending p
   };
   const record = await runOneResearchJob(env, {
     now: () => Date.parse("2026-12-04T00:00:00.000Z"),
-    fetchImpl: async url => {
+    fetchImpl: async (url, options) => {
       requestedUrl = String(url);
+      requestOptions = options;
       return sourceResponse("# Cloudflare Workers limits\nPublic documentation text.");
     }
   });
   assert.match(requestedUrl, /^https:\/\/developers\.cloudflare\.com\//);
+  assert.equal(requestOptions.redirect, "error");
   assert.match(prompt, /未信頼データ/);
   assert.equal(record.privacyClass, "public");
   assert.equal(record.reviewStatus, "pending");
@@ -105,4 +108,18 @@ test("invalid model JSON is retained only as low-confidence pending material", a
   assert.equal(record.confidence, "low");
   assert.equal(record.findings.length, 0);
   assert.equal(record.reviewStatus, "pending");
+});
+
+
+test("does not follow redirects from fixed public sources", async () => {
+  const env = makeEnv();
+  let redirectPolicy = "";
+  await assert.rejects(runOneResearchJob(env, {
+    fetchImpl: async (_url, options) => {
+      redirectPolicy = options.redirect;
+      throw new TypeError("Redirect disallowed");
+    }
+  }), /Redirect disallowed/);
+  assert.equal(redirectPolicy, "error");
+  assert.equal(await env.RESULTS.get("state:latest-results", "json"), null);
 });
