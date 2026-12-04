@@ -48,3 +48,11 @@ test("v3 offers close-up and upper-body framing for face work", () => {
   assert.match(html, /id="bodyView"/);
   assert.match(html, /controls\.target\.set\(0,1\.66,0\)/);
 });
+
+test("v3 adds the 18-go gold earrings, necklace and neck barcode as optional details", () => {
+  assert.match(html, /buildAccessories/);
+  assert.match(html, /TorusGeometry/);
+  assert.match(html, /necklace/);
+  assert.match(html, /barcode/);
+  assert.match(html, /id="accessories"/);
+});
