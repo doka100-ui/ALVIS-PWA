@@ -504,9 +504,10 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 </div>
 <div class="row">
 <button id="googleDriveBackup" class="secondary" type="button" disabled>暗号化バックアップをDriveへ保存</button>
+<button id="googleDriveLearningExport" class="secondary" type="button" disabled>承認済み公開学習メモをDriveへ保存</button>
 </div>
 <div id="googleDriveStatus" class="status" role="status" aria-live="polite">未接続。Client ID設定後、ユーザー操作で接続できます。</div>
-<p class="small">この接続は画面を開いている間の短命アクセストークンだけを使います。トークンは保存しません。バックアップの自動アップロードや、アプリ終了中の学習保存はまだ有効ではありません。</p>
+<p class="small">この接続は画面を開いている間の短命アクセストークンだけを使います。トークンは保存しません。暗号化バックアップと承認済み公開学習メモは、各ボタンを押した時だけDriveへ新規保存します。自動アップロードは行いません。</p>
 <p class="small"><a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">Googleアカウント側でALVISのアクセス権を確認・取り消す</a></p>
 </div>
 <div class="panel">
@@ -611,7 +612,7 @@ let data = {memories:[],candidates:[],history:[],improvements:[],autonomyTasks:[
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v359";
+const ALVIS_APP_BUILD_ID="v360";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -5184,8 +5185,9 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   const testButton = $("googleDriveTest");
   const disconnectButton = $("googleDriveDisconnect");
   const backupButton = $("googleDriveBackup");
+  const learningExportButton = $("googleDriveLearningExport");
   const status = $("googleDriveStatus");
-  if (!clientIdInput || !prepareButton || !connectButton || !testButton || !disconnectButton || !backupButton || !status) return;
+  if (!clientIdInput || !prepareButton || !connectButton || !testButton || !disconnectButton || !backupButton || !learningExportButton || !status) return;
 
   const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
   const FOLDER_KEY = "ALVIS_GOOGLE_DRIVE_FOLDER_ID_V1";
@@ -5215,6 +5217,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     testButton.disabled = true;
     disconnectButton.disabled = true;
     backupButton.disabled = true;
+    learningExportButton.disabled = true;
     setStatus(message);
   }
 
@@ -5305,7 +5308,8 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
             testButton.disabled = false;
             disconnectButton.disabled = false;
             backupButton.disabled = false;
-            setStatus("接続済み。ALVISフォルダを確認しました。自動同期・自動バックアップは行いません。バックアップ保存はボタン操作時のみです。");
+            learningExportButton.disabled = false;
+            setStatus("接続済み。暗号化バックアップと承認済み公開学習メモを、必要な時だけDriveへ保存できます。");
           } catch (error) {
             clearSession(error.message || "Drive接続に失敗しました");
             connectButton.disabled = false;
@@ -5419,6 +5423,58 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       if (version === sessionVersion) setStatus(error.message || "Driveへのバックアップ保存に失敗しました。端末内データは変更していません。");
     } finally {
       if (version === sessionVersion && drive) backupButton.disabled = false;
+    }
+  });
+
+
+  learningExportButton.addEventListener("click", async () => {
+    if (!drive || !accessToken || Date.now() >= tokenExpiresAt - 30000) {
+      clearSession("アクセストークンの有効期限が近いか切れています。再接続してください。");
+      connectButton.disabled = !gisReady;
+      return;
+    }
+    if (!appPanel || appPanel.classList.contains("hidden")) {
+      setStatus("先にALVISの保管庫へログインしてください。");
+      return;
+    }
+    learningExportButton.disabled = true;
+    const version = sessionVersion;
+    const client = drive;
+    try {
+      const { buildApprovedPublicLearningExport } = await import("./assets/alvis-public-learning-client.mjs");
+      if (version !== sessionVersion) return;
+      const records = buildApprovedPublicLearningExport(data.learnings);
+      if (!records.length) {
+        throw new Error("Driveへ保存できる承認済み公開学習メモがありません。先に候補を確認して承認してください。");
+      }
+      const payload = {
+        app: "ALVIS",
+        exportVersion: 1,
+        privacyClass: "public",
+        createdAt: new Date().toISOString(),
+        recordCount: records.length,
+        records
+      };
+      const content = JSON.stringify(payload, null, 2);
+      if (new TextEncoder().encode(content).byteLength > 256 * 1024) {
+        throw new Error("公開学習データが保存上限を超えています。");
+      }
+      if (version !== sessionVersion || appPanel.classList.contains("hidden")) return;
+      const fileName = "ALVIS_PUBLIC_LEARNING_" + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
+      const uploaded = await client.uploadText({
+        folderId: readFolderId(),
+        name: fileName,
+        content,
+        mimeType: "application/json"
+      });
+      if (version !== sessionVersion) return;
+      setStatus(uploaded?.id
+        ? "承認済みの公開学習メモ " + records.length + "件をDriveへ新規保存しました。個人の会話・長期記憶・編集後の自由記述は含めていません。"
+        : "Driveから保存完了のIDを確認できませんでした。");
+    } catch (error) {
+      if (version === sessionVersion) setStatus(error.message || "公開学習メモのDrive保存に失敗しました。端末内データは変更していません。");
+    } finally {
+      if (version === sessionVersion && drive) learningExportButton.disabled = false;
     }
   });
 
