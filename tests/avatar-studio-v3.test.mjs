@@ -80,21 +80,21 @@ test("v3 avoids raw bind-pose vertex scaling that can distort skinned anatomy", 
   assert.ok(html.includes("Prefer the source character's authored anatomical morph targets"));
   assert.ok(html.includes("raw bind-pose scaling distorts skinned anatomy"));
   assert.doesNotMatch(html, /baseGeometryPositions/);
-  assert.ok(html.includes("weight:-.48"));
+  assert.ok(html.includes("weight:-.20"));
 });
 
 
 test("v3 provides a 170cm/50kg slim silhouette target preset with clear calibration limits", () => {
   assert.ok(html.includes("170cm・50kg 目標体型を適用"));
   assert.ok(html.includes("function applyTargetPreset()"));
-  assert.ok(html.includes("weight:-.48,muscle:-.10,height:.11,proportions:.32,breastSize:.12,breastFirmness:.08,breastHeight:0,breastSpacing:0,breastProjection:0"));
+  assert.ok(html.includes("weight:-.20,muscle:-.08,height:.35,proportions:.25,breastSize:0,breastFirmness:0,breastHeight:0,breastSpacing:0,breastProjection:0"));
   assert.ok(html.includes("実寸・モデル全高は未校正"));
   assert.ok(html.includes("buildBodyControls();applyTargetPreset()"));
 });
 
 
 test("v3 target preset uses the model's authored height and proportion morphs", () => {
-  assert.ok(html.includes("height:.11,proportions:.32,breastSize:.12,breastFirmness:.08,breastHeight:0,breastSpacing:0,breastProjection:0"));
+  assert.ok(html.includes("height:.35,proportions:.25,breastSize:0,breastFirmness:0,breastHeight:0,breastSpacing:0,breastProjection:0"));
   assert.ok(html.includes("setMorph(spec.neg"));
   assert.ok(html.includes("setMorph(spec.pos"));
   assert.ok(html.includes("corr_gender_female__weight_min"));
