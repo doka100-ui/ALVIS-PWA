@@ -446,7 +446,7 @@ function makeFace(){
  curve(noseGroup,[[0,.30,.88],[0,.16,.90],[0,.02,.925]],.0028,skinShade);
  curve(noseGroup,[[-.045,-.225,.91],[0,-.238,.925],[.045,-.225,.91]],.0028,skinShade);
  // lips
- const mouthGroup=new THREE.Group();mouthGroup.name="facial-mouth";mouthGroup.position.set(0,.10,-.08);faceGroup.add(mouthGroup); // Raise the lip assembly slightly and recess it toward the facial surface for a more natural chin-to-mouth relationship.
+ const mouthGroup=new THREE.Group();mouthGroup.name="facial-mouth";mouthGroup.position.set(0,.10,.02);faceGroup.add(mouthGroup); // Keep the lips on the facial surface; applyFaceValues preserves this vertical baseline.
  const lipGeometry=new THREE.SphereGeometry(1,24,16);
  const lipBase=lipGeometry.attributes.position.clone();
  const makeLipTarget=(shape)=>{const target=lipBase.clone();for(let i=0;i<target.count;i++){const x=target.getX(i),y=target.getY(i),edge=Math.abs(x);let next=y;if(shape==="happy")next+=edge*.42;else if(shape==="sad")next-=edge*.34;else if(shape==="surprised")next+=(1-edge)*.48;else if(shape==="angry")next+=edge*.20-(1-edge)*.12;else if(shape==="relaxed")next+=edge*.08;target.setY(i,next);}return target;};
@@ -626,7 +626,7 @@ function rebuild(){
  if(mouthInterior?.morphTargetInfluences){["aa","ih","ou","ee","oh"].forEach((name,index)=>{mouthInterior.morphTargetInfluences[index]=values[name];});}
  const lowerLip=mouth.getObjectByName("lower-lip");
  if(lowerLip?.morphTargetInfluences){["aa","ih","ou","ee","oh"].forEach((name,index)=>{lowerLip.morphTargetInfluences[index]=values[name];});}
- mouth.position.y=(values.smile-values.sad)*.012;
+ mouth.position.y=.10+(values.smile-values.sad)*.012;
  sliders.forEach(id=>document.getElementById(id+"Value").value=values[id].toFixed(2));
 }
 sliders.forEach(id=>document.getElementById(id).addEventListener("input",rebuild));

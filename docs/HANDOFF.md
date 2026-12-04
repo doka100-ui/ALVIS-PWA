@@ -1,9 +1,9 @@
-# ALVIS 現行情報・最優先引き継ぎ (2026-12-04 v376)
+# ALVIS 現行情報・最優先引き継ぎ (2026-12-04 v377)
 
 ## 最新状態（2026-12-04）
 - リポジトリ: `doka100-ui/ALVIS-PWA`。作業ブランチは `development` のみ。main/productionは変更禁止。
 - development HEADは固定値で記録しない。作業開始・コミット直前にGitHubのdevelopment先端を必ず再取得する。
-- 統合アプリbuild ID / Service Worker cache: v376。
+- 統合アプリbuild ID / Service Worker cache: v377。
 - v375でGoogle Drive容量の`limit`欠落時は「上限なし」と表示し、欠落値を0 B扱いしないよう修正。暗号化バックアップ/承認済み公開学習メモの保存成功後に容量を再取得。
 - Driveバックアップ一覧を`nextPageToken`対応にし、最大5ページ・500件まで取得。トークン循環/セッション切替/ロック後の古い応答を防止。既存Driveファイルの削除・上書き、OAuth権限拡大、ローカルデータ変更なし。
 - Google Drive APIはGoogle Cloud Consoleで有効化済み。ユーザー実機でOAuth接続成功を確認し、ALVISに「接続済み」と表示。Client Secret/Googleパスワードは扱わない。
@@ -14,6 +14,10 @@
 - CIはPlaywright環境の検証であり、iPad Pro M1 / iPhone 17 Pro Maxの実機Safari、GPUメモリ、長時間動作は未確認。
 - Cloudflare公開学習WorkerはCloudflare credentials/KV namespace未設定のため未配置。アプリ終了中の自律学習/Drive自動保存はまだ稼働していない。
 - 既存IndexedDB/localStorage、Qwen/Kokoro、記憶、履歴、既存モデル、暗号化バックアップ、同期設定を破壊・初期化しない。Drive上の既存ファイルを無断削除/上書きしない。
+
+## v377（2026-12-04）
+- v376の描画画像を再確認し、表情更新処理が口元の基準高さを0に戻していた不具合を修正。mouth.position.yに0.10の基準高さを保持し、口パーツ群Z位置を0.02へ調整。
+- v376のDrive連携改善とセッション再接続修正は維持。
 
 ## v376（2026-12-04）
 - v375のDrive容量表示・保存後再取得・最大500件ページネーションを維持し、ロック解除後にDrive接続ボタンを再有効化。
@@ -35,8 +39,14 @@
 - Driveセッション再開の回帰テストを追加。build IDとService Worker cacheをv376へ統一。
 - 既存Driveファイルの削除/上書き、OAuth scope拡大、ローカル保管庫・記憶・履歴の変更なし。
 
+## v377（2026-12-04）
+- v376の正面/横顔スクリーンショットで口元が顎下へ落ちて見える問題を再解析。原因はapplyFaceValues()がmouth.position.yを表情差分だけで代入し、makeFace()で設定した基準高さを毎回0へ戻していたこと。
+- mouth.position.yを0.10の基準高さ＋笑顔/悲しみの表情差分に変更。口パーツ群のZ位置も顔面へ合わせて0.02に戻す。口腔内/母音viseme morphは維持。
+- v376のGoogle Drive容量表示・最大500件一覧・ロック解除後の再接続修正を維持。既存Driveファイル/ローカルデータは変更しない。
+- v376 offline-first run 47297725526 success、preview browser smoke run 47297725651 success。正面/横顔画像の比較からこの口元修正を実施。
+
 ## 開発再開時の優先順
-1. v376 preview browser smokeとDrive回帰テストを確認し、正面/横顔画像を比較する。口元の位置・髪の自然さを評価し、未達なら局所修正する。
+1. v377 preview browser smokeとDrive回帰テストを確認し、正面/横顔画像を比較する。口元の位置・髪の自然さを評価し、未達なら局所修正する。
 2. Google Driveへ暗号化バックアップを新規保存し、Drive一覧表示を実アカウントで確認する。復元は別途明示承認があるまで行わない。
 3. 18号Avatar Studioの顔の参照一致、輪郭、髪の自然さを改善。手続き生成モデルを完成モデルと扱わない。
 4. Avatar Studioと本体VRM runtimeの統合、オフライン動作、メモリ/フレーム時間の実機評価を続ける。
