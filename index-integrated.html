@@ -582,7 +582,7 @@ let data = {memories:[],candidates:[],history:[],improvements:[],autonomyTasks:[
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v354";
+const ALVIS_APP_BUILD_ID="v355";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -1657,7 +1657,7 @@ function buildAutonomyPriorityPlan(issues,tasks){
   return {candidateCount:candidates.length,
     topIssue:top?toRecord(top):null,
     rankedIssues:candidates.slice(0,5).map((item,index)=>toRecord(item,index+1)),
-    selectionRules:["未解決かつ実行中タスクと重複しない課題を候補にする。完了済みタスクは再検証の妨げにしない。","採用済み課題も、関連タスクがすべて完了し未解決の阻害/部分達成/判断不能/未評価が残る場合は再計画対象に戻す。","過去の関連タスクの結果を優先度へ反映し、阻害が続く課題は原因確認を先にする。"成功・一部達成・判断不能の履歴も考慮し、過去の次の検証方法を再利用する。","優先スコア順に検討し、同点なら登録順を維持する。","候補がなければ課題を捏造せず、記録不足の確認を提案する。","実現可能性が低い場合は安全な事前確認へ分割する。"]};
+    selectionRules:["未解決かつ実行中タスクと重複しない課題を候補にする。完了済みタスクは再検証の妨げにしない。","採用済み課題も、関連タスクがすべて完了し未解決の阻害/部分達成/判断不能/未評価が残る場合は再計画対象に戻す。","過去の関連タスクの結果を優先度へ反映し、阻害が続く課題は原因確認を先にする。","成功・一部達成・判断不能の履歴も考慮し、過去の次の検証方法を再利用する。","優先スコア順に検討し、同点なら登録順を維持する。","候補がなければ課題を捏造せず、記録不足の確認を提案する。","実現可能性が低い場合は安全な事前確認へ分割する。"]};
 }
 
 function buildAutonomyDecisionEvidence(tasks){
