@@ -81,7 +81,7 @@ test("v3 provides localized silhouette controls for a slim physique target", () 
   for (const region of ["shoulders","bust","waist","hips","thighs","calves","arms"]) assert.match(html, new RegExp('id:"'+region+'"'));
   assert.match(html, /applyLocalBodyShapes/);
   assert.match(html, /baseGeometryPositions/);
-  assert.match(html, /bodyValues\.weight=-\.35/);
+  assert.match(html, /weight:-\.35/);
 });
 
 
