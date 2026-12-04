@@ -491,16 +491,16 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <div class="panel">
 <h2>Google Drive連携</h2>
 <p class="small">ALVIS専用フォルダへの接続を準備します。権限は drive.file（ALVISが作成したファイルに限定）です。会話・長期記憶・復号鍵は送信しません。</p>
-<label for="googleDriveAccountEmail">Googleアカウント（ログインID・メールアドレス）</label>
-<input id="googleDriveAccountEmail" type="email" inputmode="email" autocomplete="username" spellcheck="false" placeholder="example@gmail.com">
-<p class="small">メールアドレスはこの端末に保存し、Googleログイン画面のアカウント候補に使います。Googleのパスワードはここへ入力せず、Google公式画面で入力してください。</p>
-<label for="googleDriveClientId">Google OAuth Client ID（初回設定）</label>
+<label for="googleDriveAccountEmail">Googleアカウント（ログインID）</label>
+<input id="googleDriveAccountEmail" type="email" inputmode="email" autocomplete="username" spellcheck="false" placeholder="普段使っているGmailアドレス">
+<p class="small">接続時にGoogle公式ログイン画面が開き、そこでパスワードを入力します。ALVISはパスワードを受け取りません。</p>
+<details id="googleDriveAdvancedSettings" open>
+<summary>初回設定（Google OAuth Client ID）</summary>
+<p class="small">ここに入れるのはGmailアドレスではなく、Google Cloudで発行する「…apps.googleusercontent.com」の文字列です。一度保存すれば次回から入力不要です。<a href="./docs/GOOGLE_DRIVE_OAUTH_SETUP.md" target="_blank" rel="noopener noreferrer">設定手順</a></p>
+<label for="googleDriveClientId">Google OAuth Client ID</label>
 <input id="googleDriveClientId" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="xxxxx.apps.googleusercontent.com">
-<p class="small">Client IDは公開識別子です。Client Secretやrefresh tokenは入力しないでください。<a href="./docs/GOOGLE_DRIVE_OAUTH_SETUP.md" target="_blank" rel="noopener noreferrer">初回のGoogle Cloud設定手順</a></p>
-<div class="row">
-<button id="googleDrivePrepare" class="secondary" type="button">Google認証を準備</button>
-<button id="googleDriveConnect" type="button" disabled>Google Driveに接続</button>
-</div>
+</details>
+<button id="googleDriveConnect" type="button">Google Driveに接続</button>
 <div class="row">
 <button id="googleDriveTest" class="secondary" type="button" disabled>接続テスト</button>
 <button id="googleDriveDisconnect" class="secondary" type="button" disabled>この端末で切断</button>
@@ -517,7 +517,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 </div>
 <button id="googleDriveRestoreBackup" class="secondary" type="button" disabled>選択したバックアップから復元</button>
 <p class="small">Driveからの復元は、一覧からALVIS_BACKUPファイルを選び、パスワード入力と最終確認を行った場合だけ実行します。Drive上の元ファイルは削除・変更しません。</p>
-<div id="googleDriveStatus" class="status" role="status" aria-live="polite">未接続。Client ID設定後、ユーザー操作で接続できます。</div>
+<div id="googleDriveStatus" class="status" role="status" aria-live="polite">未接続。Googleアカウントを入力して接続してください。初回のみOAuth Client IDの設定が必要です。</div>
 <p class="small">この接続は画面を開いている間の短命アクセストークンだけを使います。トークンは保存しません。暗号化バックアップと承認済み公開学習メモは、各ボタンを押した時だけDriveへ新規保存します。自動アップロードは行いません。</p>
 <p class="small"><a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">Googleアカウント側でALVISのアクセス権を確認・取り消す</a></p>
 </div>
@@ -623,7 +623,7 @@ let data = {memories:[],candidates:[],history:[],improvements:[],autonomyTasks:[
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v363";
+const ALVIS_APP_BUILD_ID="v364";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -5232,7 +5232,6 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   const $ = id => document.getElementById(id);
   const clientIdInput = $("googleDriveClientId");
   const accountEmailInput = $("googleDriveAccountEmail");
-  const prepareButton = $("googleDrivePrepare");
   const connectButton = $("googleDriveConnect");
   const testButton = $("googleDriveTest");
   const disconnectButton = $("googleDriveDisconnect");
@@ -5242,14 +5241,27 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   const backupSelect = $("googleDriveBackupSelect");
   const restoreDriveBackupButton = $("googleDriveRestoreBackup");
   const status = $("googleDriveStatus");
-  if (!clientIdInput || !prepareButton || !connectButton || !testButton || !disconnectButton ||
+  if (!clientIdInput || !connectButton || !testButton || !disconnectButton ||
       !backupButton || !learningExportButton || !listBackupsButton || !backupSelect ||
       !restoreDriveBackupButton || !status) return;
 
   const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
   const FOLDER_KEY = "ALVIS_GOOGLE_DRIVE_FOLDER_ID_V1";
   const ACCOUNT_EMAIL_KEY = "ALVIS_GOOGLE_DRIVE_ACCOUNT_EMAIL_V1";
-  try { accountEmailInput.value = localStorage.getItem(ACCOUNT_EMAIL_KEY) || ""; } catch (_) {}
+  const CLIENT_ID_KEY = "ALVIS_GOOGLE_DRIVE_CLIENT_ID_V1";
+  const advancedSettings = $("googleDriveAdvancedSettings");
+  try {
+    accountEmailInput.value = localStorage.getItem(ACCOUNT_EMAIL_KEY) || "";
+    clientIdInput.value = localStorage.getItem(CLIENT_ID_KEY) || "";
+  } catch (_) {}
+  if (advancedSettings) advancedSettings.open = !clientIdInput.value.trim();
+  clientIdInput.addEventListener("change", () => {
+    const value = clientIdInput.value.trim();
+    try {
+      if (value) localStorage.setItem(CLIENT_ID_KEY, value);
+      else localStorage.removeItem(CLIENT_ID_KEY);
+    } catch (_) {}
+  });
   accountEmailInput.addEventListener("change", () => {
     const email = accountEmailInput.value.trim();
     try {
@@ -5317,29 +5329,26 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     return gisLoading;
   }
 
-  prepareButton.addEventListener("click", async () => {
-    prepareButton.disabled = true;
-    setStatus("Google認証ライブラリを読み込んでいます…");
-    try {
-      await loadGoogleIdentityServices();
-      gisReady = true;
-      connectButton.disabled = false;
-      setStatus("準備完了。次に「Google Driveに接続」を押してください。");
-    } catch (error) {
-      setStatus(error.message || "Google認証の準備に失敗しました");
-    } finally {
-      prepareButton.disabled = false;
-    }
-  });
-
-  connectButton.addEventListener("click", () => {
+  connectButton.addEventListener("click", async () => {
     const clientId = clientIdInput.value.trim();
-    if (!gisReady || !window.google?.accounts?.oauth2) {
-      setStatus("先に「Google認証を準備」を押してください");
+    if (!/^[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test(clientId)) {
+      if (advancedSettings) advancedSettings.open = true;
+      setStatus("初回設定が必要です。Google Cloudで発行したOAuth Client IDを入力してください。Gmailアドレスでは接続できません。");
       return;
     }
-    if (!/^[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test(clientId)) {
-      setStatus("Google OAuth Client IDの形式を確認してください");
+    try { localStorage.setItem(CLIENT_ID_KEY, clientId); } catch (_) {}
+    if (!gisReady || !window.google?.accounts?.oauth2) {
+      connectButton.disabled = true;
+      setStatus("Google認証を準備しています。完了したら、もう一度「Google Driveに接続」を押してください…");
+      try {
+        await loadGoogleIdentityServices();
+        gisReady = true;
+        setStatus("準備完了。もう一度「Google Driveに接続」を押してください。");
+      } catch (error) {
+        setStatus(error.message || "Google認証の準備に失敗しました");
+      } finally {
+        connectButton.disabled = false;
+      }
       return;
     }
     connectButton.disabled = true;
