@@ -611,7 +611,7 @@ let data = {memories:[],candidates:[],history:[],improvements:[],autonomyTasks:[
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v358";
+const ALVIS_APP_BUILD_ID="v359";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -5447,10 +5447,18 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   const status = document.getElementById("publicLearningWorkerStatus");
   if (!urlInput || !fetchButton || !status) return;
   const URL_KEY = "ALVIS_PUBLIC_LEARNING_WORKER_URL_V1";
+  const appPanel = document.getElementById("appPanel");
+  let sessionVersion = 0;
   try { urlInput.value = localStorage.getItem(URL_KEY) || ""; } catch (_) {}
+  if (appPanel && typeof MutationObserver !== "undefined") {
+    new MutationObserver(() => {
+      if (appPanel.classList.contains("hidden")) sessionVersion += 1;
+    }).observe(appPanel, { attributes: true, attributeFilter: ["class"] });
+  }
+  window.addEventListener("pagehide", () => { sessionVersion += 1; });
 
   fetchButton.addEventListener("click", async () => {
-    const appPanel = document.getElementById("appPanel");
+    const requestVersion = sessionVersion;
     if (!appPanel || appPanel.classList.contains("hidden")) {
       status.textContent = "先にALVISの保管庫へログインしてください。";
       return;
@@ -5465,6 +5473,10 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     try {
       const { fetchPendingPublicLearning } = await import("./assets/alvis-public-learning-client.mjs");
       const records = await fetchPendingPublicLearning({ workerUrl });
+      if (requestVersion !== sessionVersion || appPanel.classList.contains("hidden")) {
+        status.textContent = "ALVISがロックされたため、取得結果は取り込みませんでした。";
+        return;
+      }
       try { localStorage.setItem(URL_KEY, workerUrl); } catch (_) {}
       if (!Array.isArray(data.learnings)) data.learnings = [];
       const knownIds = new Set(data.learnings.map(item => item?.sourceWorkerId).filter(Boolean));
@@ -5509,6 +5521,10 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
         added += 1;
       }
       if (added) {
+        if (requestVersion !== sessionVersion || appPanel.classList.contains("hidden")) {
+          status.textContent = "ALVISがロックされたため、取得結果は保存しませんでした。";
+          return;
+        }
         await saveLocal();
         renderAll();
       }
