@@ -132,6 +132,13 @@ function applyLocalBodyShapes(){
   attr.needsUpdate=true;mesh.geometry.computeVertexNormals();
  }
 }
+function applyTargetPreset(){
+ const target={weight:-.20,muscle:-.08,height:0,proportions:0};
+ for(const [id,value] of Object.entries(target)){applyBodyMorph(id,value);const c=bodyControls.find(x=>x.spec.id===id);if(c){c.input.value=String(value);c.out.textContent=value.toFixed(2)}}
+ const local={shoulders:.02,bust:.08,waist:-.18,hips:.06,thighs:-.06,calves:-.03,arms:-.06};
+ for(const [id,value] of Object.entries(local)){localShapeValues[id]=value;const c=bodyControls.find(x=>x.spec.id===id);if(c){c.input.value=String(value);c.out.textContent=value.toFixed(2)}}
+ applyLocalBodyShapes();
+}
 function buildBodyControls(){
  const root=document.querySelector("#bodyMorphs");root.innerHTML="";bodyControls=[];
  const preset=document.createElement("button");preset.type="button";preset.className="primary";preset.textContent="170cm・50kg 目標体型を適用";preset.addEventListener("click",applyTargetPreset);root.append(preset);
