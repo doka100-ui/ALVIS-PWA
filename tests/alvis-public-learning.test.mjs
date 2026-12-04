@@ -142,3 +142,43 @@ test("uses the active Gemma 4 model rather than the deprecated Llama 3.2 1B mode
   assert.equal(usedModel, "@cf/google/gemma-4-26b-a4b-it");
   assert.notEqual(usedModel, "@cf/meta/llama-3.2-1b-instruct");
 });
+
+
+test("scheduled handler records a successful run and exposes only safe status fields", async () => {
+  const env = makeEnv();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => sourceResponse("# Public\\nScheduled test.");
+  try {
+    await worker.scheduled({}, env);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  const stored = await env.RESULTS.get("state:last-run", "json");
+  assert.equal(stored.status, "success");
+  assert.equal(stored.topicId, "workers-limits");
+  assert.ok(Number.isFinite(Date.parse(stored.startedAt)));
+  assert.ok(Number.isFinite(Date.parse(stored.completedAt)));
+
+  const response = await worker.fetch(new Request("https://worker.example/health", {
+    headers: { Origin: "https://development.alvis-pwa.pages.dev" }
+  }), env);
+  const body = await response.json();
+  assert.equal(body.lastRun.status, "success");
+  assert.equal(body.lastRun.topicId, "workers-limits");
+  assert.equal(Object.hasOwn(body.lastRun, "error"), false);
+});
+
+test("scheduled handler records a sanitized failure state without hiding the original failure", async () => {
+  const env = makeEnv();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error("private diagnostic must not be stored"); };
+  try {
+    await assert.rejects(worker.scheduled({}, env), /private diagnostic must not be stored/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  const stored = await env.RESULTS.get("state:last-run", "json");
+  assert.equal(stored.status, "error");
+  assert.equal(stored.topicId, null);
+  assert.equal(Object.hasOwn(stored, "error"), false);
+});
