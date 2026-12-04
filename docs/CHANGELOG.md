@@ -1,3 +1,10 @@
+## 2026-12-04 — v358 Drive OAuth・暗号化バックアップ回帰の最終確認
+
+- GitHub Actions Offline-first regression run 47265689173: success。offline-first、Drive adapter、avatar studio、dashboard-imageの全チェックが成功。
+- Dashboard preview browser smoke run 47265689107: Cloudflare Pages preview deployment待ち。ブラウザ実機能検証は未確定。
+- Drive OAuth timeout cleanupの重複処理を整理。暗号化バックアップのテストassertionを単純化し、テスト構文エラーを解消。
+- 実Googleアカウント接続・Drive実通信・iPad/iPhone実機確認は未実施。developmentのみ。main/production変更なし。
+
 ## 2026-12-04 — Google Driveへの暗号化バックアップ保存（v358）
 
 - Google Drive連携欄に「暗号化バックアップをDriveへ保存」ボタンを追加。ALVISログイン中かつDrive接続中にユーザーが押した場合だけ、既存の暗号化レコード ALVIS_ENCRYPTED_V1 を復号せず新しいtimestamp付きJSONファイルとしてDriveへアップロードする。
