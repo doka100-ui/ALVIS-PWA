@@ -1,5 +1,11 @@
 # 変更履歴
 
+## 2026-12-04 - v369
+- Google Drive OAuthが `access_denied` を返した場合、OAuth Client IDとテストユーザー設定が同じGoogle Cloudプロジェクトにあるかを確認する案内を表示。
+- Googleの認証ポップアップから応答が戻らない場合も、403 / access_deniedの切り分け先を表示。認証方式・権限・ローカルデータの保存形式は変更しない。
+- アプリ識別子とService Worker cacheをv369へ更新。
+
+
 ## 2026-12-04 - v368
 - Google Drive OAuthの開始時に、検証済みの任意 `loginHint` だけを `requestAccessToken` に渡すよう統一。無効・未入力のメールアドレスはOAuth要求へ渡さず、Googleのアカウント選択に任せる。
 - v367で追加した `prompt: "select_account"` は維持。OAuth Client ID、Drive scope、短命token方式、既存ALVISデータは変更しない。
