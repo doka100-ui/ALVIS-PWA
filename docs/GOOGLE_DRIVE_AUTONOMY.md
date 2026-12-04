@@ -119,10 +119,15 @@ HTML/scriptを実行せず、外部ページ本文は非信頼データとして
 - Driveからの一覧/ダウンロード/復元UIは未実装。将来追加する場合もファイル選択と内容検証、既存の復元確認を通し、自動復元しない。
 - 実GoogleアカウントでのDrive通信・実機検証はOAuth Client ID設定後に確認する。
 
-### Phase D — 公開学習キューとWorker
-- Worker/Cronは公開テーマだけを処理。
-- OAuth refresh tokenを使う直接Drive保存は別途明示同意後にのみ有効化。
-- 初期は読み取り専用の公開研究と成果保存。コード変更・自動デプロイは対象外。
+### Phase D — 公開学習Worker（コード・テスト scaffold 完了、Cloudflare未配置）
+- `workers/alvis-public-learning.js` と `workers/wrangler.toml` を追加。CronはUTC 6時間ごとに1件だけ実行する設定（`0 */6 * * *`）。
+- 調査先はCloudflare公式のWorkers Limits / Cron Triggers / Workers AI Pricing / Modelsの固定URLのみ。ユーザー入力URL、個人情報、会話、長期記憶、端末データ、Google OAuth tokenを受け取るAPIは作らない。
+- Workers AI bindingで `@cf/meta/llama-3.2-1b-instruct` を使用。公開ページ本文は48KB上限で取得し、最大4200文字を日本語要約へ渡す。出典URL・取得日時・要約・根拠・信頼度・留保・次の検証案を保存。
+- KV `RESULTS` に30日TTLで最大20件の最新結果キーを保持。`GET /results` と `/health` のみ公開し、POST/任意URL取得は拒否。CORSはdevelopment origin限定。成果は `privacyClass:"public"` / `reviewStatus:"pending"` とし、長期記憶へ自動登録しない。
+- Workers FreeのWorkers AI無料割当は10,000 Neurons/日。超過時に有料化せず、無料枠内で失敗停止する設計。モデル料金と実使用量はCloudflare側で監視する。
+- `tests/alvis-public-learning.test.mjs` と専用GitHub Actions run 47265714962 はsuccess。
+- 未実施: Cloudflare KV namespace作成、Wranglerのnamespace ID設定、Workers AI binding確認、Cloudflareへデプロイ、Cron有効化、実CPU/Neurons計測、ALVISからの結果取り込み、Driveへの学習成果保存。Cloudflareアカウント認証情報はチャット/GitHubへ貼らない。
+- OAuth refresh tokenを使う直接Drive保存は別途明示同意後にのみ検討。初期WorkerはDriveへアクセスしない。
 
 ### Phase E — 起動時取り込み・評価
 - Drive上の未読学習成果を取得し、スキーマ・サイズ・ソース・重複・privacyClassを検証。
@@ -132,7 +137,7 @@ HTML/scriptを実行せず、外部ページ本文は非信頼データとして
 ## 今回の実装範囲・未実施
 
 - 今回は設計文書、独立APIアダプター/単体テスト、専用テストWorkflow、OAuth接続UI、設定手順書を追加した。
-- Google Cloudプロジェクト作成、OAuth Client ID発行、Drive API有効化、実ユーザー認証、Drive API実通信、Driveバックアップの実アカウント検証、Driveからの復元UI、refresh token取得、Cloudflare Worker/Cron作成、Secret Store登録、デプロイは未実施。
+- Google Cloudプロジェクト作成、OAuth Client ID発行、Drive API有効化、実ユーザー認証、Drive API実通信、Driveバックアップの実アカウント検証、Driveからの復元UI、refresh token取得、Cloudflare KV作成、Worker/Cronデプロイ、ALVISからの結果取り込みは未実施。
 - 既存同期Worker、既存暗号化バックアップ形式、記憶/履歴データは変更しない。アプリ本体はv358、Service Worker cacheもv358へ更新。
 - Driveアダプター単体テストはGitHub Actions run 47263677333 success。v358のoffline-firstはrun 47265116773 success、dashboard-imageはテストファイルの構文不備で失敗。構文を簡潔なassertionへ修正し、重複したtimeout cleanupも整理したため、最新修正後のCI結果を確認する。OAuth UIの実Google接続・実機検証は未実施。
 - 実装開始前にGoogle OAuthの同意画面とCloudflare側の継続認証情報保管について、ユーザーの明示確認が必要。
