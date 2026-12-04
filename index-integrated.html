@@ -5195,6 +5195,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   }
   function clearSession(message = "切断しました。アクセストークンはメモリから破棄しました。") {
     sessionVersion += 1;
+    if (authTimeout) { clearTimeout(authTimeout); authTimeout = null; }
     accessToken = null;
     tokenExpiresAt = 0;
     drive = null;
@@ -5302,6 +5303,9 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       authTimeout = window.setTimeout(() => {
         if (!callbackReceived && requestVersion === sessionVersion) {
           authTimeout = null;
+          // Ignore any late callback from the dismissed chooser.
+          sessionVersion += 1;
+          tokenClient = null;
           connectButton.disabled = false;
           setStatus("Google認証が完了しませんでした。キャンセルした場合は、もう一度接続を押してください。");
         }
