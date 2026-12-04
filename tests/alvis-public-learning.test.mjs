@@ -55,6 +55,7 @@ test("scheduled research reads only a fixed public source and stores a pending p
     }
   });
   assert.equal(aiOptions.max_completion_tokens, 320);
+  assert.equal(aiOptions.store, false);
   assert.equal(aiOptions.max_tokens, undefined);
   assert.match(requestedUrl, /^https:\/\/developers\.cloudflare\.com\//);
   assert.equal(requestOptions.redirect, "error");
