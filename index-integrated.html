@@ -582,7 +582,7 @@ let data = {memories:[],candidates:[],history:[],improvements:[],autonomyTasks:[
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v353";
+const ALVIS_APP_BUILD_ID="v354";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -1611,6 +1611,7 @@ function summarizeAutonomyIssueHistory(issue,tasks){
     (!task?.sourceIssueKey&&String(task?.sourceIssue||"")===String(issue?.title||""))
   );
   const completed=related.filter(task=>task?.status==="done");
+  const openTasks=related.filter(task=>task?.status==="proposed"||task?.status==="active").length;
   const reviewed=completed.filter(task=>task?.retrospective&&typeof task.retrospective==="object");
   const outcomes={success:0,partial:0,blocked:0,unclear:0,unreviewed:completed.length-reviewed.length};
   reviewed.forEach(task=>{
@@ -1625,7 +1626,7 @@ function summarizeAutonomyIssueHistory(issue,tasks){
     -Math.min(6,outcomes.unclear*3)
     -Math.min(6,outcomes.success*3)
   );
-  return {attempts:related.length,completed:completed.length,outcomes,adjustment,
+  return {attempts:related.length,completed:completed.length,openTasks,outcomes,adjustment,
     latestOutcome:latest?.retrospective?.outcome||"",
     latestNextExperiment:String(latest?.retrospective?.nextExperiment||"").slice(0,240),
     latestEvidence:String(latest?.retrospective?.evidence||"").slice(0,240)};
@@ -1640,9 +1641,13 @@ function buildAutonomyPriorityPlan(issues,tasks){
     const history=summarizeAutonomyIssueHistory(issue,existing);
     const score=Math.max(0,Math.min(100,baseScore+history.adjustment));
     const priority=score>=75?"high":score>=50?"medium":"low";
+    const duplicateIsOpen=duplicateIndex!==-1&&existing[duplicateIndex]?.status!=="done";
+    const adoptedNeedsFollowup=issue?.status==="adopted"&&history.completed>0&&history.openTasks===0&&
+      (history.outcomes.blocked+history.outcomes.partial+history.outcomes.unclear+history.outcomes.unreviewed)>0;
+    const eligibleStatus=issue?.status!=="dismissed"&&(issue?.status!=="adopted"||adoptedNeedsFollowup);
     return {title,reason:String(issue?.reason||"").slice(0,350),nextAction:action,score,baseScore,
-      history,priority,status:issue?.status||"pending",duplicateTask:duplicateIndex!==-1,originalIndex:index};
-  }).filter(item=>item.title&&item.nextAction&&item.status!=="dismissed"&&item.status!=="adopted"&&!item.duplicateTask)
+      history,priority,status:issue?.status||"pending",duplicateTask:duplicateIsOpen,eligibleStatus,originalIndex:index};
+  }).filter(item=>item.title&&item.nextAction&&item.eligibleStatus&&!item.duplicateTask)
     .sort((a,b)=>b.score-a.score||a.originalIndex-b.originalIndex);
   const toRecord=(item,rank)=>({...(rank?{rank}:{}),title:item.title,reason:item.reason,nextAction:item.nextAction,
     score:item.score,baseScore:item.baseScore,historyAdjustment:item.history.adjustment,
@@ -1652,7 +1657,7 @@ function buildAutonomyPriorityPlan(issues,tasks){
   return {candidateCount:candidates.length,
     topIssue:top?toRecord(top):null,
     rankedIssues:candidates.slice(0,5).map((item,index)=>toRecord(item,index+1)),
-    selectionRules:["未解決かつ既存タスクと重複しない課題だけを候補にする。","過去の関連タスクの結果を優先度へ反映し、阻害が続く課題は原因確認を先にする。","成功・一部達成・判断不能の履歴も考慮し、過去の次の検証方法を再利用する。","優先スコア順に検討し、同点なら登録順を維持する。","候補がなければ課題を捏造せず、記録不足の確認を提案する。","実現可能性が低い場合は安全な事前確認へ分割する。"]};
+    selectionRules:["未解決かつ実行中タスクと重複しない課題を候補にする。完了済みタスクは再検証の妨げにしない。","採用済み課題も、関連タスクがすべて完了し未解決の阻害/部分達成/判断不能/未評価が残る場合は再計画対象に戻す。","過去の関連タスクの結果を優先度へ反映し、阻害が続く課題は原因確認を先にする。"成功・一部達成・判断不能の履歴も考慮し、過去の次の検証方法を再利用する。","優先スコア順に検討し、同点なら登録順を維持する。","候補がなければ課題を捏造せず、記録不足の確認を提案する。","実現可能性が低い場合は安全な事前確認へ分割する。"]};
 }
 
 function buildAutonomyDecisionEvidence(tasks){
