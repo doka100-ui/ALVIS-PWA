@@ -623,7 +623,7 @@ let data = {memories:[],candidates:[],history:[],improvements:[],autonomyTasks:[
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v366";
+const ALVIS_APP_BUILD_ID="v367";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -5366,6 +5366,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       tokenClient = window.google.accounts.oauth2.initTokenClient({
         client_id: clientId,
         scope: DRIVE_SCOPE,
+        prompt: "select_account",
         ...(loginHint ? { login_hint: loginHint } : {}),
         callback: async response => {
           callbackReceived = true;
