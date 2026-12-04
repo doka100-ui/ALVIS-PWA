@@ -25,7 +25,7 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--cyan);font-size:13px}
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/"}}</script>
 </head>
 <body>
-<header><h1>ALVIS Avatar Studio v3 — Human Mesh</h1><p>CC0人間メッシュを使う独立試作。女性体型を初期設定し、顔の左右対称な形状調整を行えます。</p></header>
+<header><h1>ALVIS Avatar Studio v3 — Human Mesh</h1><p>CC0人間メッシュを使う独立試作。女性体型を初期設定し、体格・筋肉・身長・全身比率・顔立ちを調整できます。</p></header>
 <main>
 <section id="stage" aria-label="人間メッシュの3Dアバター"><div class="hint">ドラッグ：回転 ／ ピンチ：拡大縮小</div></section>
 <aside class="panel">
@@ -34,7 +34,7 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--cyan);font-size:13px}
 <div class="control"><label for="hair">髪型</label><select id="hair"><option value="bob02">ボブ（標準）</option><option value="bob01">長めボブ</option><option value="short02">ショート</option><option value="long01">ロング</option></select></div>
 <div class="control"><label for="hairColor">髪色</label><input id="hairColor" type="color" value="#dec18f"></div>
 <div class="control"><label for="eyeColor">瞳色</label><input id="eyeColor" type="color" value="#7898b8"></div><div class="control"><label><span>18号アクセサリー</span><input id="accessories" type="checkbox" checked></label></div>
-<div id="morphs"><p>モデル読み込み後にモデル内の顔変形データを読み込みます。</p></div>
+<details open><summary>体型調整</summary><div id="bodyMorphs"><p>モデル読み込み後に体型変形データを読み込みます。</p></div></details><div id="morphs"><p>モデル読み込み後にモデル内の顔変形データを読み込みます。</p></div>
 <details><summary>モデル情報・ライセンス</summary><p class="note">MakeHuman system assets由来のベースメッシュ・肌・目・歯・髪はCC0 1.0として公開された生成GLBを使用。CharacterCreatorのGPLコードは取り込まず、GLBデータのみを読み込みます。モデル配布元: github.com/kblood/CharacterCreator / LICENSE-NOTES.md</p></details>
 <div class="status" id="status" role="status">未読み込み。読み込みボタンを押してください。</div>
 <div class="note">このページは独立試作です。既存Avatar Studio、ALVIS本体、記憶・履歴・Driveデータは変更しません。モデル初回取得には通信が必要です。取得済みデータは専用IndexedDBに保存します。</div>
@@ -49,7 +49,7 @@ const status=document.querySelector("#status"),host=document.querySelector("#sta
 const BASE="https://raw.githubusercontent.com/kblood/CharacterCreator/master/output/";
 const ASSETS={body:BASE+"base_body.glb",bob02:BASE+"hair_bob02.glb",bob01:BASE+"hair_bob01.glb",short02:BASE+"hair_short02.glb",long01:BASE+"hair_long01.glb"};
 const DB="alvis-avatar-assets-v1",STORE="glb";
-let dbPromise,bodyRoot=null,hairRoot=null,bodyMeshes=[],hairMeshes=[],morphControls=[],accessoryRoot=null;
+let dbPromise,bodyRoot=null,hairRoot=null,bodyMeshes=[],hairMeshes=[],morphControls=[],bodyControls=[],bodyValues={weight:0,muscle:0,height:0,proportions:0},accessoryRoot=null;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1220);
 const camera=new THREE.PerspectiveCamera(32,1,.1,100);camera.position.set(0,1.56,3.65);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"low-power"});
@@ -69,6 +69,29 @@ async function getAsset(key,url){let data=await cachedGet(key);if(data){status.t
 function parseGLB(data){return new Promise((resolve,reject)=>loader.parse(data,"",resolve,reject))}
 function collectMeshes(root){const out=[];root.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.frustumCulled=false;out.push(o)}});return out}
 function recolor(meshes,kind,color){for(const mesh of meshes){const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];for(const mat of mats){if(!mat?.color)continue;const n=(mat.name+" "+mesh.name).toLowerCase();if(kind==="hair")mat.color.set(color);if(kind==="eye"&&(/iris|eye|cornea/.test(n)))mat.color.set(color)}}}
+const BODY_SLIDERS=[
+ {id:"weight",label:"体格（細身 ↔ ふっくら）",neg:"weight_min",pos:"weight_max"},
+ {id:"muscle",label:"筋肉（柔らかめ ↔ 引き締め）",neg:"muscle_min",pos:"muscle_max"},
+ {id:"height",label:"身長（低め ↔ 高め）",neg:"height_short",pos:"height_tall",scale:{pos:.45}},
+ {id:"proportions",label:"全身比率（個性的 ↔ 標準）",neg:"proportions_uncommon",pos:"proportions_ideal"}
+];
+function applyBodyMorph(id,value){
+ const spec=BODY_SLIDERS.find(x=>x.id===id);if(!spec)return;
+ bodyValues[id]=value;setMorph(spec.neg,Math.max(0,-value));setMorph(spec.pos,Math.max(0,value)*(spec.scale?.pos??1));
+ // Restore the correctives needed when the female macro is combined with weight or muscle.
+ const wNeg=Math.max(0,-bodyValues.weight),wPos=Math.max(0,bodyValues.weight);
+ const mNeg=Math.max(0,-bodyValues.muscle),mPos=Math.max(0,bodyValues.muscle);
+ for(const [name,amount] of [
+  ["corr_gender_female__weight_min",wNeg],["corr_gender_female__weight_max",wPos],
+  ["corr_gender_female__muscle_min",mNeg],["corr_gender_female__muscle_max",mPos],
+  ["corr_weight_min__muscle_min",wNeg*mNeg],["corr_weight_min__muscle_max",wNeg*mPos],
+  ["corr_weight_max__muscle_min",wPos*mNeg],["corr_weight_max__muscle_max",wPos*mPos]
+ ])setMorph(name,amount);
+}
+function buildBodyControls(){
+ const root=document.querySelector("#bodyMorphs");root.innerHTML="";bodyControls=[];
+ for(const spec of BODY_SLIDERS){const wrap=document.createElement("div");wrap.className="control";const label=document.createElement("label");const title=document.createElement("span");title.textContent=spec.label;const out=document.createElement("output");out.textContent="0.00";label.append(title,out);const input=document.createElement("input");input.type="range";input.min="-1";input.max="1";input.step=".01";input.value="0";input.addEventListener("input",()=>{const value=Number(input.value);applyBodyMorph(spec.id,value);out.textContent=value.toFixed(2)});wrap.append(label,input);root.append(wrap);bodyControls.push({spec,input,out});}
+}
 const FACE_LABELS={nose_width:"鼻幅",nose_length:"鼻の長さ",nose_height:"鼻の高さ",jaw_width:"顎幅",chin:"顎先",cheekbones:"頬骨",eye_size:"目の大きさ",eye_spacing:"目の間隔",eye_tilt:"目尻の角度",lips:"唇の厚み",mouth_width:"口幅",ear_size:"耳の大きさ",forehead:"額の高さ"};
 function setMorph(name,value){for(const mesh of bodyMeshes){const idx=mesh.morphTargetDictionary?.[name];if(idx!==undefined&&mesh.morphTargetInfluences)mesh.morphTargetInfluences[idx]=value}}
 function buildAccessories(){
@@ -110,7 +133,7 @@ document.querySelector("#load").addEventListener("click",load);
 document.querySelector("#hair").addEventListener("change",()=>{if(bodyRoot)loadHair(document.querySelector("#hair").value).catch(e=>status.textContent=e.message)});
 document.querySelector("#hairColor").addEventListener("input",e=>recolor(hairMeshes,"hair",e.target.value));
 document.querySelector("#eyeColor").addEventListener("input",e=>recolor(bodyMeshes,"eye",e.target.value));\ndocument.querySelector("#accessories").addEventListener("change",e=>{if(accessoryRoot)accessoryRoot.visible=e.target.checked});
-document.querySelector("#reset").addEventListener("click",()=>{camera.position.set(0,1.56,3.65);controls.target.set(0,1.52,0);controls.update();for(const m of morphControls){m.input.value="0";m.input.dispatchEvent(new Event("input"))}setMorph("gender_female",1);setMorph("gender_male",0)});\ndocument.querySelector("#faceView").addEventListener("click",()=>{camera.position.set(0,1.66,1.45);controls.target.set(0,1.66,0);controls.update()});\ndocument.querySelector("#bodyView").addEventListener("click",()=>{camera.position.set(0,1.48,3.25);controls.target.set(0,1.38,0);controls.update()});
+document.querySelector("#reset").addEventListener("click",()=>{camera.position.set(0,1.56,3.65);controls.target.set(0,1.52,0);controls.update();for(const m of morphControls){m.input.value="0";m.input.dispatchEvent(new Event("input"))}setMorph("gender_female",1);setMorph("gender_male",0);for(const c of bodyControls){c.input.value="0";c.out.textContent="0.00";applyBodyMorph(c.spec.id,0)}});\ndocument.querySelector("#faceView").addEventListener("click",()=>{camera.position.set(0,1.66,1.45);controls.target.set(0,1.66,0);controls.update()});\ndocument.querySelector("#bodyView").addEventListener("click",()=>{camera.position.set(0,1.48,3.25);controls.target.set(0,1.38,0);controls.update()});
 function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
 new ResizeObserver(resize).observe(host);resize();
 renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera)});
