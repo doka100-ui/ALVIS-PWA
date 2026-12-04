@@ -1,9 +1,13 @@
-## 2026-12-04 — 公開学習Workerの手動配置・AI呼び出し安全設定
+## 2026-12-04 — 公開学習Workerの配置方式をWorkers Buildsへ変更
+
+- GitHub Actions `workflow_dispatch` はworkflowファイルがdefault branchに存在する必要があるため、main変更禁止のALVIS開発方針と両立しないと判明。developmentだけに追加したdeploy workflowは削除した。
+- 代替としてCloudflare Workers Builds Git連携を採用。既存Worker `alvis-public-learning` をCloudflare Dashboardで作成し、GitHub repository `doka100-ui/ALVIS-PWA`、production branch `development`、root directory `workers`、preview builds OFFで接続する設計。
+- `workers/prepare-wrangler.mjs` がBuild variable `ALVIS_PUBLIC_LEARNING_KV_ID` を検証して一時 `wrangler.deploy.toml` を生成。生成ファイルは `workers/.gitignore` で除外。設定手順は `docs/PUBLIC_LEARNING_DEPLOY.md`。
+- Workers Builds Free planは月3,000 build minutes。Cloudflare GitHub Appの接続、KV作成、Build variable設定、Worker配置はユーザー側のCloudflare操作待ち。main/productionは変更なし。
+
+## 2026-12-04 — 公開学習WorkerのAI呼び出し安全設定
 
 - `workers/alvis-public-learning.js` はGemma 4 26B A4Bを利用し、`max_completion_tokens:320` と `store:false` を指定。Cloudflare AI応答の保存を要求しない。
-- `.github/workflows/deploy-alvis-public-learning.yml` を追加。workflow_dispatchのみ、development固定で手動デプロイする。pushでは自動配置しない。
-- Cloudflare API Token/Account IDはGitHub Actions secrets、KV namespace IDはRepository variableで受け取り、一時Wrangler configにだけ注入。デプロイ後に一時ファイルを削除。
-- 設定手順 `docs/PUBLIC_LEARNING_DEPLOY.md` を追加。workflowは未実行。Cloudflare Worker/Cronは未配置。
 - 最新Worker regression run 47266659422は確認待ち。main/production変更なし。
 
 ## 2026-12-04 — 公開学習Workerの手動デプロイworkflowを追加
