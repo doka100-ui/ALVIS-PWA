@@ -9,17 +9,22 @@
 3. namespace名 `ALVIS_PUBLIC_LEARNING_RESULTS` を作成する。
 4. 作成したnamespace IDを控える。namespace IDは秘密鍵ではない。
 
-## 2. Cloudflare API Tokenを作成
+## 2. Workerを先に作成
 
-Workerをデプロイする専用API Tokenを作成する。必要最小限の権限だけにする。
+1. Cloudflare DashboardのWorkers & PagesからWorkerを1つ作成する。
+2. Worker名は `alvis-public-learning` にする。
+3. Hello World等の初期コードで一度Deployし、Workerが存在する状態にする。ここではALVISの学習処理はまだ動かない。
+4. workers.devサブドメインが有効であることを確認する。
 
-- Account / Workers Scripts: Edit
-- Account / Workers KV Storage: Edit（namespace binding/deployに必要な範囲）
-- Account / Workers AI: Read（Dashboardで権限選択肢が表示される場合）
+先にWorkerを作成しておくことで、CI用API Tokenにアカウント全体のWorker作成権限を与えずに済む。
 
-Zone権限やDNS編集、アカウント全体の管理権限は付与しない。作成したTokenはChatGPT、Issue、ソースコードへ貼らない。
+## 3. Cloudflare API Tokenを作成
 
-## 3. GitHubに設定
+専用API Tokenには、作成済みの `alvis-public-learning` Workerだけを対象にした **Workers Editor** を付与する。アカウント全体ではなく、可能な限り個別Worker scopeを選ぶ。KV namespace bindingのデプロイには、Worker自体のEditor権限があればよく、KVデータを直接操作する権限は付けない。
+
+Zone/DNS権限、アカウント全体のAdmin、他Workerへの権限は付与しない。作成したTokenはChatGPT、Issue、ソースコードへ貼らない。
+
+## 4. GitHubに設定
 
 GitHub repository `doka100-ui/ALVIS-PWA` の Settings → Secrets and variables → Actions で設定する。
 
@@ -32,13 +37,13 @@ GitHub repository `doka100-ui/ALVIS-PWA` の Settings → Secrets and variables 
 
 TokenとAccount IDはチャットへ送らない。
 
-## 4. 手動デプロイ
+## 5. 手動デプロイ
 
 Actions → **Deploy ALVIS public learning Worker** → Run workflow を選び、branchが `development` であることを確認して実行する。
 
 このworkflowは手動実行のみ。pushではデプロイしない。wranglerは一時設定ファイルを生成し、実行後に削除する。GitへKV IDやTokenを書き込まない。
 
-## 5. デプロイ後の確認
+## 6. デプロイ後の確認
 
 1. Actionsログに表示されたWorker URL（`https://<worker-name>.<account-subdomain>.workers.dev`）を控える。
 2. ALVISを開き、ログインして自律成長画面の「アプリ終了中の公開学習」にWorker URLを入力する。
