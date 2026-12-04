@@ -28,7 +28,8 @@
 - Phase A設計完了。Phase B1として `assets/alvis-drive-client.mjs` の独立Drive APIアダプター、`tests/alvis-drive-client.test.mjs` のmock fetch単体テスト、`.github/workflows/alvis-drive-client-tests.yml` の専用Node.js 22テストWorkflowを追加。run 47263677333 success。
 - Driveアダプターは短命access tokenを呼び出し時に受け取るだけで、トークンを永続保存せず、refresh token/Client Secretを扱わない。drive.file scope前提。フォルダ作成、フォルダ内一覧、新規テキストアップロード、テキスト取得、明示ID指定削除を実装。
 - 専用テストWorkflowはdevelopmentへの対象ファイルpush/PR時にmockテストだけを実行し、contents:read以外の権限を要求しない。初回実行 run 47263677333 はsuccess（Node.js 22）。
-- Phase B2として統合版のクラウド同期ページへGoogle Drive接続UIを追加。Google Identity Servicesは「Google認証を準備」を押した時だけ読み込み、ユーザー操作でdrive.fileの短命access tokenを取得。ALVISフォルダ作成、接続テスト用ファイルの作成/読取/削除を実装。ロック/ページ終了時にメモリ上のtokenを破棄。OAuth Client ID/Google Cloud設定と実アカウント接続は未確認。設定手順: `docs/GOOGLE_DRIVE_OAUTH_SETUP.md`。
+- Phase B2として統合版のクラウド同期ページへGoogle Drive接続UIを追加。Google Identity Servicesは「Google認証を準備」を押した時だけ読み込み、ユーザー操作でdrive.fileの短命access tokenを取得。ALVISフォルダ作成、接続テスト用ファイルの作成/読取/削除を実装。ロック/ページ終了時にメモリ上のtokenを破棄。OAuth chooserが閉じられた場合の120秒復帰、遅延callbackの無効化も実装。OAuth Client ID/Google Cloud設定と実アカウント接続は未確認。設定手順: `docs/GOOGLE_DRIVE_OAUTH_SETUP.md`。
+- Phase Cの初期機能として「暗号化バックアップをDriveへ保存」ボタンを追加。ALVISログイン中・Drive接続中にユーザーが押した場合のみ、既存 `ALVIS_ENCRYPTED_V1` の暗号化レコードを復号せずJSONラッパーに入れ、新しいタイムスタンプ付きファイルとしてDriveへ保存する。自動アップロード/上書き/復号/自動復元はしない。
 - 既存同期は独自Workerの `/sync/vault-load` / `/sync/vault-save` を利用。Google Drive連携を別系統で実装し、既存同期先を流用しない。
 - Google Driveはユーザーが確認できるALVIS専用フォルダを使用。OAuthはdrive.file最小権限を基本とする。アプリ終了中のWorkerがDriveへ直接保存するにはrefresh tokenの継続利用とバックエンドSecret Storeが必要なため、実装前に別途明示同意を得る。
 - Workerへ送るのは公開学習テーマのみ。個人会話/長期記憶/復号鍵/端末情報/暗号化バックアップは送らない。成果はpendingで保存し、次回起動時に検証してユーザー承認後に取り込む。
