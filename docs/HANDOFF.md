@@ -1,12 +1,14 @@
-# ALVIS 現行情報・最優先引き継ぎ (2026-12-04 v369)
+# ALVIS 現行情報・最優先引き継ぎ (2026-12-04 v370)
 
 ## 最新確認
-- development HEADはv369関連変更を含む。作業ブランチはdevelopmentのみ。main/productionは変更禁止。
-- アプリ統合版ビルドID: v369。現行URLはREADME.mdと以下の正本を使用。
-- Google Drive OAuthの403 / access_denied時に、Client IDとテストユーザーが同一Google Cloudプロジェクトに属するか案内する診断表示を追加。Google実アカウント接続が成功したという意味ではない。
-- v369 Offline-first regression run 47288886459: completed/success（offline-first、dashboard-image両job成功）。
-- v369 Dashboard preview browser smoke run 47288886716: completed/success。Pages deployment待機、統合ダッシュボード、Avatar Studio WebGL描画、GLB/VRM morph export検証、スクリーンショット取得の全step成功。
-- CIはPlaywright/CI環境での検証。iPad Pro M1 / iPhone 17 Pro Maxの実機Safari・GPUメモリ・長時間動作は未確認。
+- development HEAD: c716b2ac57711aa7d57eff0b2003ea86a94b83d9。作業ブランチはdevelopmentのみ。main/productionは変更禁止。
+- アプリ統合版ビルドID: v370。現行URLはREADME.mdと以下の正本を使用。
+- v369でGoogle Drive OAuthの403 / access_denied時に、OAuth Client IDとテストユーザーが同一Google Cloudプロジェクトに属するか案内する診断表示を追加。Google実アカウント接続の成功は未確認。
+- v369 Offline-first regression run 47288886459: completed/success。v369 Dashboard preview browser smoke run 47288886716: completed/success（統合ダッシュボード、Avatar Studio WebGL描画、GLB/VRM morph exportを含む）。
+- v370 Avatar Studioの眼球・虹彩・まぶた一式をz方向へ0.10単位後退し、横顔での眼球突出を抑える修正を追加。これはCI取得済みv369スクリーンショットで確認した眼球突出に対する局所修正で、顔全体の完成を意味しない。
+- v370 Avatar Studio regression run 47289889197: completed/success。Offline-first run 47289979783: completed/success（offline-first、dashboard-image両job成功）。
+- v370 development preview browser smoke run 47289979868: 確認中。完了後にWebGL表示とVRM/GLB morph exportの結果を更新する。
+- CIはPlaywright/CI環境での検証。iPad Pro M1 / iPhone 17 Pro Max実機SafariのGPU・メモリ・長時間動作は未確認。
 - Google OAuth 403の根本原因は未確定。ALVISコードだけではGoogle Cloud Consoleのプロジェクト/テスター設定を修正できない。Client SecretやGoogleパスワードをALVISへ入力しない。
 - Cloudflare公開学習WorkerはCloudflare credentials/KV namespace未設定のため未配置。Drive実アカウント接続/実バックアップ保存・復元も未検証。
 
@@ -18,14 +20,14 @@
 - URLの正本はREADME.mdの「現在の開発版を開く」とこの節。過去の会話・古い引き継ぎ・コミット履歴に現れるURLを現行URLとして採用しない。
 
 ## 次工程の優先順
-1. Google Drive OAuthの403をGoogle Cloudプロジェクト/テストユーザー設定の観点から切り分ける。ユーザーに既に行ったメール入力・Client ID入力・接続ボタン操作を繰り返させない。
-2. 18号Avatar Studioは現在も手続き生成モデル。顔の参照一致は未達であり、CIでGLB/VRM出力できたことを完成扱いしない。正面/斜め/横顔の形状・髪の自然さを改善し、ユーザー参照画像との比較を優先。
+1. v370 preview smoke完了を確認し、修正後の正面/横顔スクリーンショットを比較する。
+2. 18号Avatar Studioは手続き生成モデル。顔の参照一致は未達であり、CIでVRM出力できたことを完成扱いしない。正面/斜め/横顔の形状・髪の自然さを改善し、ユーザー参照画像との比較を優先。
 3. Avatar Studioと本体VRM runtimeの統合テスト、オフライン動作、メモリ/フレーム時間の実機評価を続ける。既存のIndexedDBモデル/記憶/履歴を上書きしない。
-4. Cloudflare公開学習Workerの設定作業は、ユーザー所有Cloudflare/GitHubのSecrets/KV設定が必要な箇所だけを明確に残し、可能なテストとコード監査は先に行う。
+4. Google Drive OAuthの403をGoogle Cloudプロジェクト/テストユーザー設定の観点から切り分ける。ユーザーに既に行ったメール入力・Client ID入力・接続ボタン操作を繰り返させない。
+5. Cloudflare公開学習Workerは、ユーザー所有Cloudflare/GitHubのSecrets/KV設定が必要な箇所だけを明確に残し、可能なテストとコード監査は先に行う。
 
 > この節は下記の古い履歴より優先する。開発再開時・URL案内時は必ずここを確認する。
 
----
 
 ## 2026-12-04 — Google Drive接続画面を簡素化（v364）
 
