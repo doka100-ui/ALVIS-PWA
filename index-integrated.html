@@ -412,6 +412,14 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <p class="small">検索したテーマだけをWikipediaへ送ります。会話履歴・長期記憶・パスワードは送信しません。検索結果は未検証で、承認するまで学習に使いません。</p>
 <div id="autonomyResearchStatus" class="small" style="margin:10px 0">オンライン時のみ利用できます。オフライン機能には影響しません。</div>
 <div id="autonomyResearchResults"></div>
+<div class="panel" id="publicLearningWorkerPanel">
+<h3>アプリ終了中の公開学習</h3>
+<p class="small">Cloudflare Workerが収集した公開技術資料の結果を取得します。会話・長期記憶・端末データは送信しません。取得した内容は未検証の学習候補として保存し、承認するまで会話には使いません。</p>
+<label for="publicLearningWorkerUrl" class="small">公開学習Worker URL（workers.dev）</label>
+<input id="publicLearningWorkerUrl" type="url" inputmode="url" autocomplete="url" placeholder="https://alvis-public-learning.example.workers.dev">
+<button id="fetchPublicLearningResults" class="secondary" type="button">クラウド学習結果を取得</button>
+<div id="publicLearningWorkerStatus" class="small" role="status" aria-live="polite">Worker未設定。デプロイ後に発行されたURLを入力してください。</div>
+</div>
 <div id="autonomyIssueList"></div>
 <button id="autonomyCycleButton" class="secondary">自分で次の目標を立てる</button>
 <div id="autonomyCycleStatus" class="small" style="margin:10px 0">会話・発見した課題・実行履歴・承認済み学習をもとに、ALVIS自身が次の目標を提案します。</div>
@@ -5429,6 +5437,88 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     }).observe(appPanel, { attributes: true, attributeFilter: ["class"] });
   }
   window.addEventListener("pagehide", () => clearSession("ページを閉じたため、Googleアクセストークンを破棄しました。"));
+})();
+
+
+/* Public cloud learning imports only validated public research as pending notes. */
+(() => {
+  const urlInput = document.getElementById("publicLearningWorkerUrl");
+  const fetchButton = document.getElementById("fetchPublicLearningResults");
+  const status = document.getElementById("publicLearningWorkerStatus");
+  if (!urlInput || !fetchButton || !status) return;
+  const URL_KEY = "ALVIS_PUBLIC_LEARNING_WORKER_URL_V1";
+  try { urlInput.value = localStorage.getItem(URL_KEY) || ""; } catch (_) {}
+
+  fetchButton.addEventListener("click", async () => {
+    const appPanel = document.getElementById("appPanel");
+    if (!appPanel || appPanel.classList.contains("hidden")) {
+      status.textContent = "先にALVISの保管庫へログインしてください。";
+      return;
+    }
+    const workerUrl = urlInput.value.trim();
+    if (!workerUrl) {
+      status.textContent = "Worker URLを入力してください。";
+      return;
+    }
+    fetchButton.disabled = true;
+    status.textContent = "公開学習結果を確認しています…";
+    try {
+      const { fetchPendingPublicLearning } = await import("./assets/alvis-public-learning-client.mjs");
+      const records = await fetchPendingPublicLearning({ workerUrl });
+      try { localStorage.setItem(URL_KEY, workerUrl); } catch (_) {}
+      if (!Array.isArray(data.learnings)) data.learnings = [];
+      const knownIds = new Set(data.learnings.map(item => item?.sourceWorkerId).filter(Boolean));
+      let added = 0;
+      let skipped = 0;
+      for (const record of records) {
+        if (knownIds.has(record.id)) { skipped += 1; continue; }
+        if (data.learnings.length >= 100) break;
+        const sourceLines = record.sources.map(source => "出典: " + source.url);
+        const findingLines = record.findings.map(item => "・" + item.claim + "（根拠: " + item.evidenceUrl + "）");
+        const experimentLines = record.nextExperiments.map(item => "・" + item);
+        const text = [
+          "【公開学習の要約】",
+          record.summary,
+          "",
+          "【根拠・確認事項】",
+          ...(findingLines.length ? findingLines : ["根拠となる詳細な主張は未抽出です。"]),
+          "",
+          "【留保】",
+          record.caveats || "追加確認が必要です。",
+          "",
+          "【次の検証案】",
+          ...(experimentLines.length ? experimentLines : ["追加の検証案はありません。"]),
+          "",
+          "【出典】",
+          ...sourceLines,
+          "確信度: " + ({ high: "高", medium: "中", low: "低" }[record.confidence] || "低")
+        ].join("\n");
+        data.learnings.push({
+          text,
+          sourceTask: "",
+          status: "pending",
+          sourceType: "external_research",
+          sourceProvider: "ALVIS公開学習Worker",
+          sourceUrl: record.sources[0]?.url || "",
+          sourceQuestion: record.topic,
+          sourceWorkerId: record.id,
+          confidence: record.confidence,
+          createdAt: record.completedAt
+        });
+        knownIds.add(record.id);
+        added += 1;
+      }
+      if (added) {
+        await saveLocal();
+        renderAll();
+      }
+      status.textContent = "取得完了。新規候補 " + added + "件、重複 " + skipped + "件。学習メモで内容と出典を確認し、承認するまで会話には反映されません。";
+    } catch (error) {
+      status.textContent = error?.message || "公開学習結果の取得に失敗しました。";
+    } finally {
+      fetchButton.disabled = false;
+    }
+  });
 })();
 </script>
 </body>
