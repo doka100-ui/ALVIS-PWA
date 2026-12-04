@@ -1,3 +1,14 @@
+## 2026-12-04 — Avatar Studio v3 人間メッシュ試作
+
+- v2の数式頭部から切り替えるため、独立ページ `tools/avatar-studio-v3.html` をdevelopmentへ追加。v2は比較用として保持。
+- MakeHuman system assets由来のCC0 GLBを読み込む方式。公開元CharacterCreatorの生成アセットについて、ベースボディGLB・髪GLB・肌/目/歯/舌・形状ターゲットはCC0-1.0とLICENSE-NOTES.mdで明記されていることを確認。GPL-3.0-or-laterのCharacterCreatorビルド/ランタイムコードは取り込まず、GLBデータだけを利用する。Three.js r180のGLTFLoaderとBufferGeometryUtilsはMITコードとしてvendorし、既存THREE-LICENSE.txtのMIT通知を維持。
+- ベースモデルは約7.2MBの `base_body.glb`。ボディ/顔のモーフターゲットと53ボーンを含む。髪型は別GLBをオンデマンド取得し、bob02を標準に設定。鼻/目/眉/口/頬/顎/表情のモーフをモデル内の辞書から検出して調整UIを生成。
+- 初回のみGitHub rawからGLBを取得し、専用IndexedDB `alvis-avatar-assets-v1` に保存。2回目以降は端末キャッシュを利用する設計。初回取得には通信が必要。ALVIS既存IndexedDB/localStorage/Cache API/記憶/履歴/Drive領域には触れない。
+- 瞳色/髪色変更、髪型切替、カメラリセットを実装。GLBの見た目・色名の対応はブラウザ実描画で未確認。実機iPad/iPhone性能、オフライン再読込、CORS/IndexedDB永続化、参照18号との一致は未検証。CIは静的回帰チェックのみ。
+- 試作URL: https://development.alvis-pwa.pages.dev/tools/avatar-studio-v3.html
+- テスト: `tests/avatar-studio-v3.test.mjs` を追加し、既存v2テストと同じworkflowで実行するよう更新。
+- ユーザーデータ/既存アバター/統合アプリbuild v377は変更なし。developmentのみ。
+
 ## 2026-12-04 — 18号リアル頭部メッシュ方針の再調査（v2の限界を確認）
 
 - ユーザー保管の確定参照画像 `18号_確定ビジュアル参照シート.jpeg` をFiles Libraryから再確認。再アップロード不要。基準は、金髪のあご丈ボブ（分け目・前髪の流れ・後頭部シルエット）、青い瞳、自然な人間比率の顔、金のフープピアス、首側面のバーコード、細い金ネックレス。白いトップス。正面・左右斜め・横顔・背面、通常/微笑み/会話/怒り/閉眼/驚き/悲しみ等の表情を同一人物として保つ。
