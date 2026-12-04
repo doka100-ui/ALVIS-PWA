@@ -116,3 +116,11 @@ test("v3 keeps the authored body morph baseline conservative while repairing che
   assert.ok(html.includes("実寸・モデル全高は未校正"));
   assert.ok(html.includes("window.__ALVIS_AVATAR_DEBUG__"));
 });
+
+
+test("v3 clears GLB-authored default morph weights before applying the female baseline", () => {
+  assert.ok(html.includes("function resetAuthoredMorphWeights()"));
+  assert.ok(html.includes("mesh.morphTargetInfluences[i]=0"));
+  assert.ok(html.includes("const resetCount=resetAuthoredMorphWeights()"));
+  assert.ok(html.includes("setMorph(\"gender_female\",1);setMorph(\"gender_male\",0)"));
+});
