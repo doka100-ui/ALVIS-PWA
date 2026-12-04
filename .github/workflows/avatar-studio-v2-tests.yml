@@ -1,0 +1,30 @@
+name: Avatar Studio v2 prototype tests
+
+on:
+  push:
+    branches: [development]
+    paths:
+      - "tools/avatar-studio-v2.html"
+      - "tests/avatar-studio-v2.test.mjs"
+      - ".github/workflows/avatar-studio-v2-tests.yml"
+  pull_request:
+    branches: [development]
+    paths:
+      - "tools/avatar-studio-v2.html"
+      - "tests/avatar-studio-v2.test.mjs"
+      - ".github/workflows/avatar-studio-v2-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  avatar-studio-v2:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run isolated v2 prototype tests
+        run: node --test tests/avatar-studio-v2.test.mjs
