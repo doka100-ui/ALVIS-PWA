@@ -80,7 +80,7 @@ test("v3 avoids raw bind-pose vertex scaling that can distort skinned anatomy", 
   assert.ok(html.includes("Prefer the source character's authored anatomical morph targets"));
   assert.ok(html.includes("raw bind-pose scaling distorts skinned anatomy"));
   assert.doesNotMatch(html, /baseGeometryPositions/);
-  assert.ok(html.includes("weight:-.08"));
+  assert.ok(html.includes("weight:-.48"));
 });
 
 
