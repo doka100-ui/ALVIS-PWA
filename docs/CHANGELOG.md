@@ -1,3 +1,10 @@
+# 変更履歴
+
+## 2026-12-04 - v367
+- Google Drive OAuth開始時に `prompt: "select_account"` を指定し、テストユーザーとして登録したGoogleアカウントを明示的に選び直せるようにした。
+- 既存の任意 `login_hint` は維持。OAuth Client ID、Drive scope、トークン保存方式、ALVISの記憶・履歴・バックアップデータは変更しない。
+- アプリ識別子をv367、Service Worker cacheを `alvis-cache-v367-integrated` に更新し、既存データを消さずに新しいページを配信する。
+
 ## 2026-12-04 — v365 Google Drive email validation fix
 - Fixed an over-escaped email validation regular expression that rejected valid Google account email addresses during the second-stage OAuth connection.
 - Bumped the integrated service-worker cache to `alvis-cache-v365-integrated` so clients receive the corrected page without clearing local ALVIS data.
