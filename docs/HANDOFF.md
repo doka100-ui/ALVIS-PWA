@@ -21,6 +21,18 @@
 - 自律成長システムはPhase 1部分実装。安全な自動コード修正ランナー、CI必須ゲート、rollback自動化、外部スケジューラー接続は未実装。
 - 実機iPad/iPhone Safari検証・公開環境での最新デプロイ確認は、確認済みと記録されない限り未実施扱いにする。
 
+## Google Drive連携・アプリ終了中の公開学習（2026-12-04）
+
+- ユーザーがアプリ完全終了中の学習を希望し、無料枠優先のクラウド実行環境利用を承認。Google DriveとALVISの連携も希望。
+- 詳細仕様: `docs/GOOGLE_DRIVE_AUTONOMY.md`。自律成長仕様との接続: `docs/ALVIS_AUTONOMOUS_GROWTH.md`。
+- Phase A（設計文書）をdevelopmentへ追加。既存アプリコード/ユーザーデータ/同期Worker/暗号化バックアップ形式は変更なし。
+- 既存同期は独自Workerの `/sync/vault-load` / `/sync/vault-save` を利用。Google Drive連携を別系統で実装し、既存同期先を流用しない。
+- Google Driveはユーザーが確認できるALVIS専用フォルダを使用。OAuthはdrive.file最小権限を基本とする。アプリ終了中のWorkerがDriveへ直接保存するにはrefresh tokenの継続利用とバックエンドSecret Storeが必要なため、実装前に別途明示同意を得る。
+- Workerへ送るのは公開学習テーマのみ。個人会話/長期記憶/復号鍵/端末情報/暗号化バックアップは送らない。成果はpendingで保存し、次回起動時に検証してユーザー承認後に取り込む。
+- 未実施: Google Cloud Console設定、Drive API有効化、OAuth Client ID、OAuth consent、refresh token、Cloudflare Worker/Cron/Secrets、Drive API通信、UI実装、実機検証。
+- 次工程: Phase BとしてGoogle接続UIと接続テストを実装する前に、Google CloudのOAuth Client IDとredirect URIの登録が必要。秘密情報やrefresh tokenをチャット/Gitへ貼り付けない。Google認証・継続アクセス権限は画面で説明してユーザー操作で承認する。
+- developmentのみ。main/productionは変更禁止。現行ALVIS URLはこのファイル冒頭の正本を使用。
+
 ## 開発再開時の優先順
 
 1. この節とREADME.mdで現行URL・ブランチ・HEADを確認する。
