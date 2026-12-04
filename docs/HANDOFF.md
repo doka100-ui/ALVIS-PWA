@@ -23,19 +23,17 @@
 
 ## Google Drive連携・アプリ終了中の公開学習（2026-12-04）
 
-- ユーザーがアプリ完全終了中の学習を希望し、無料枠優先のクラウド実行環境利用を承認。Google DriveとALVISの連携も希望。
-- 詳細仕様: `docs/GOOGLE_DRIVE_AUTONOMY.md`。自律成長仕様との接続: `docs/ALVIS_AUTONOMOUS_GROWTH.md`。
-- Phase A設計完了。Phase B1として `assets/alvis-drive-client.mjs` の独立Drive APIアダプター、`tests/alvis-drive-client.test.mjs` のmock fetch単体テスト、`.github/workflows/alvis-drive-client-tests.yml` の専用Node.js 22テストWorkflowを追加。run 47263677333 success。
-- Driveアダプターは短命access tokenを呼び出し時に受け取るだけで、トークンを永続保存せず、refresh token/Client Secretを扱わない。drive.file scope前提。フォルダ作成、フォルダ内一覧、新規テキストアップロード、テキスト取得、明示ID指定削除を実装。
-- 専用テストWorkflowはdevelopmentへの対象ファイルpush/PR時にmockテストだけを実行し、contents:read以外の権限を要求しない。初回実行 run 47263677333 はsuccess（Node.js 22）。
-- Phase B2として統合版のクラウド同期ページへGoogle Drive接続UIを追加。Google Identity Servicesは「Google認証を準備」を押した時だけ読み込み、ユーザー操作でdrive.fileの短命access tokenを取得。ALVISフォルダ作成、接続テスト用ファイルの作成/読取/削除を実装。ロック/ページ終了時にメモリ上のtokenを破棄。OAuth chooserが閉じられた場合の120秒復帰、遅延callbackの無効化も実装。OAuth Client ID/Google Cloud設定と実アカウント接続は未確認。設定手順: `docs/GOOGLE_DRIVE_OAUTH_SETUP.md`。
-- Phase Cの初期機能として「暗号化バックアップをDriveへ保存」ボタンを追加。ALVISログイン中・Drive接続中にユーザーが押した場合のみ、既存 `ALVIS_ENCRYPTED_V1` の暗号化レコードを復号せずJSONラッパーに入れ、新しいタイムスタンプ付きファイルとしてDriveへ保存する。自動アップロード/上書き/復号/自動復元はしない。Driveからの一覧・ダウンロード・復元UIは未実装。
-- 既存同期は独自Workerの `/sync/vault-load` / `/sync/vault-save` を利用。Google Drive連携を別系統で実装し、既存同期先を流用しない。
-- 最新CI: Offline-first regression run 47265689173 はsuccess。offline-first、Drive adapter単体テスト、avatar studio、dashboard-imageの各job/stepが成功。Dashboard preview browser smoke run 47265689107 はCloudflare Pages preview deployment待ちで、実ブラウザ検証結果は未確定。
-- Google Driveはユーザーが確認できるALVIS専用フォルダを使用。OAuthはdrive.file最小権限を基本とする。アプリ終了中のWorkerがDriveへ直接保存するにはrefresh tokenの継続利用とバックエンドSecret Storeが必要なため、実装前に別途明示同意を得る。
-- Workerへ送るのは公開学習テーマのみ。個人会話/長期記憶/復号鍵/端末情報/暗号化バックアップは送らない。成果はpendingで保存し、次回起動時に検証してユーザー承認後に取り込む。
-- 未実施: Google Cloud Console設定、Drive API有効化、OAuth Client ID/OAuth consent、実Googleアカウントでの認証・Drive API通信、Driveバックアップ実保存確認、Driveからの一覧/復元UI、refresh token、Cloudflare Worker/Cron/Secrets、アプリ終了中のDrive保存、iPad/iPhone実機検証。
-- 次工程: `docs/GOOGLE_DRIVE_OAUTH_SETUP.md` に従い、Google CloudでDrive APIとWeb OAuth Client IDを設定する。developmentのAuthorized JavaScript originは `https://development.alvis-pwa.pages.dev`。GIS Token modelのpopup flowなのでredirect URIは不要。Client IDだけをALVIS画面へ入力して接続テストを行う。Client Secret/refresh tokenは入力しない。
+- ユーザーはALVISを完全終了していても公開テーマを無料クラウド環境で学習させたいと希望し、個人情報を送らない方針でクラウド実行を承認。Google Driveとの連携も希望。
+- 詳細仕様: `docs/GOOGLE_DRIVE_AUTONOMY.md`。Google Cloud OAuth手順: `docs/GOOGLE_DRIVE_OAUTH_SETUP.md`。
+- Phase A: 既存独自同期Worker、AES-GCM保管庫、暗号化バックアップをDrive連携から分離する設計を完了。
+- Phase B1: `assets/alvis-drive-client.mjs` とmock fetch testsを追加。Google Driveのdrive.file scopeでフォルダ作成/一覧/新規テキスト保存/取得/明示ID削除。multipart uploadはCRLF修正済み。専用CI run 47264602372 success。
+- Phase B2: 統合版クラウド同期ページにGoogle OAuth接続UIを追加。GISは明示操作で読み込み、短命access tokenだけをメモリ内利用。Client Secret/refresh tokenは扱わない。ロック/pagehide時にtoken破棄し、OAuth chooserのtimeout/遅延callbackも処理。Google Cloud Client IDと実アカウント接続は未確認。
+- Phase C: Drive接続中かつALVISログイン中にユーザーが押した場合のみ、既存 `ALVIS_ENCRYPTED_V1` を復号せず日時付き新規JSONファイルとしてDriveへ保存。自動アップロード/上書き/自動復元なし。Driveからの一覧/ダウンロード/復元UIは未実装。
+- Phase D: `workers/alvis-public-learning.js` / `workers/wrangler.toml` / `tests/alvis-public-learning.test.mjs` を追加。UTC 6時間ごとにCloudflare公式4ソースのうち1件だけ取得し、Workers AI `@cf/meta/llama-3.2-1b-instruct` で日本語要約。KVへ30日TTL・最大20件。GET /resultsのみ、固定公開URLのみ、CORSはdevelopment origin限定。成果は `privacyClass:"public"` / `reviewStatus:"pending"`。個人会話/長期記憶/復号鍵/端末データ/Google tokenは送らない。Worker専用CI run 47265714962 success。
+- v358のoffline-first regression run 47265256908 success。development preview browser smoke run 47265256914 success（統合ダッシュボードとAvatar Studio）。実機iPad/iPhone検証は未実施。
+- Cloudflare Workers FreeのWorkers AI無料割当は10,000 Neurons/日。Worker Cron CPUは10ms/起動。無料枠を超える場合は有料化せず停止する設計。
+- 未実施: Google Cloud OAuth Client ID/Drive API/実アカウント接続、Driveへの実バックアップ保存、Driveからの復元UI、Cloudflare KV namespace作成/ID設定、Workerデプロイ、Cron有効化、実Neurons/CPU計測、ALVISからの学習結果取り込み、継続OAuth権限、実機検証。
+- 次工程: Cloudflare側でKV namespaceを作成し、`workers/wrangler.toml` のnamespace IDを設定して無料枠内でWorkerを配置・Cronを確認。その後ALVISへ公開学習結果の取得/承認UIを接続し、承認した結果だけDriveへ保存する。Google OAuth Client IDと実アカウント接続は別途確認。
 - developmentのみ。main/productionは変更禁止。現行ALVIS URLはこのファイル冒頭の正本を使用。
 
 ## 開発再開時の優先順
