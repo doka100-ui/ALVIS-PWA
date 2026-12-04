@@ -517,6 +517,8 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 </div>
 <button id="googleDriveRestoreBackup" class="secondary" type="button" disabled>選択したバックアップから復元</button>
 <p class="small">Driveからの復元は、一覧からALVIS_BACKUPファイルを選び、パスワード入力と最終確認を行った場合だけ実行します。Drive上の元ファイルは削除・変更しません。</p>
+<div id="googleDriveQuota" class="small" aria-live="polite">Googleアカウント全体の保存容量は接続後に確認できます（Gmail・Googleフォトと共有）。</div>
+<button id="googleDriveQuotaRefresh" class="secondary" type="button" disabled>Drive容量を更新</button>
 <div id="googleDriveStatus" class="status" role="status" aria-live="polite">未接続。Googleアカウントを入力して接続してください。初回のみOAuth Client IDの設定が必要です。</div>
 <p class="small">この接続は画面を開いている間の短命アクセストークンだけを使います。トークンは保存しません。暗号化バックアップと承認済み公開学習メモは、各ボタンを押した時だけDriveへ新規保存します。自動アップロードは行いません。</p>
 <p class="small"><a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer">Googleアカウント側でALVISのアクセス権を確認・取り消す</a></p>
@@ -623,7 +625,7 @@ let data = {memories:[],candidates:[],history:[],improvements:[],autonomyTasks:[
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v371";
+const ALVIS_APP_BUILD_ID="v372";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -5241,7 +5243,9 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   const backupSelect = $("googleDriveBackupSelect");
   const restoreDriveBackupButton = $("googleDriveRestoreBackup");
   const status = $("googleDriveStatus");
-  if (!clientIdInput || !connectButton || !testButton || !disconnectButton ||
+  const quotaInfo = $("googleDriveQuota");
+  const quotaRefreshButton = $("googleDriveQuotaRefresh");
+  if (!clientIdInput || !connectButton || !testButton || !disconnectButton || !quotaInfo || !quotaRefreshButton ||
       !backupButton || !learningExportButton || !listBackupsButton || !backupSelect ||
       !restoreDriveBackupButton || !status) return;
 
@@ -5280,6 +5284,44 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   let backupFiles = [];
 
   function setStatus(message) { status.textContent = message; }
+  function formatDriveBytes(value) {
+    const bytes = Number(value);
+    if (!Number.isFinite(bytes) || bytes < 0) return "不明";
+    const units = ["B", "KB", "MB", "GB", "TB"];
+    let amount = bytes, unit = 0;
+    while (amount >= 1000 && unit < units.length - 1) { amount /= 1000; unit += 1; }
+    return amount.toFixed(unit === 0 ? 0 : 1) + " " + units[unit];
+  }
+  async function refreshDriveQuota(client = drive, version = sessionVersion) {
+    if (!client) return;
+    quotaRefreshButton.disabled = true;
+    quotaInfo.textContent = "Googleアカウントの保存容量を確認しています…";
+    try {
+      const result = await client.getStorageQuota();
+      if (version !== sessionVersion || client !== drive) return;
+      const quota = result?.storageQuota || {};
+      const used = quota.usage;
+      const limit = quota.limit;
+      const driveUsed = quota.usageInDrive;
+      const usedText = formatDriveBytes(used);
+      const limitText = formatDriveBytes(limit);
+      const percent = Number.isFinite(Number(used)) && Number(limit) > 0
+        ? "（" + (Number(used) / Number(limit) * 100).toFixed(1) + "%）"
+        : "";
+      quotaInfo.textContent = "Googleアカウント全体: " + usedText + " / " + limitText + percent +
+        " ・ Drive使用量: " + formatDriveBytes(driveUsed) +
+        "（Gmail・Googleフォトと容量を共有）";
+    } catch (_) {
+      if (version === sessionVersion && client === drive) {
+        quotaInfo.textContent = "容量情報を取得できませんでした。Driveの保存・一覧機能は別に利用できます。";
+      }
+    } finally {
+      if (version === sessionVersion && client === drive) quotaRefreshButton.disabled = false;
+    }
+  }
+  quotaRefreshButton.addEventListener("click", () => {
+    if (drive) void refreshDriveQuota(drive, sessionVersion);
+  });
   function readFolderId() {
     try { return localStorage.getItem(FOLDER_KEY) || ""; } catch (_) { return ""; }
   }
@@ -5295,6 +5337,8 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     drive = null;
     tokenClient = null;
     testButton.disabled = true;
+    quotaRefreshButton.disabled = true;
+    quotaInfo.textContent = "未接続。Google Driveに接続すると容量を確認できます。";
     disconnectButton.disabled = true;
     backupButton.disabled = true;
     learningExportButton.disabled = true;
@@ -5403,6 +5447,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
             if (requestVersion !== sessionVersion) return;
             if (!folderId) throw new Error("ALVISフォルダIDを取得できませんでした");
             testButton.disabled = false;
+            quotaRefreshButton.disabled = false;
             disconnectButton.disabled = false;
             backupButton.disabled = false;
             learningExportButton.disabled = false;
@@ -5410,6 +5455,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
             backupSelect.disabled = true;
             restoreDriveBackupButton.disabled = true;
             setStatus("接続済み。暗号化バックアップの保存・一覧・手動復元と、承認済み公開学習メモの保存ができます。");
+            void refreshDriveQuota(drive, sessionVersion);
           } catch (error) {
             clearSession(error.message || "Drive接続に失敗しました");
             connectButton.disabled = false;

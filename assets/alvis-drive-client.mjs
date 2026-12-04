@@ -69,6 +69,12 @@ export function createAlvisDriveClient({ accessToken: initialAccessToken, fetchI
       for (const controller of activeControllers) controller.abort();
       activeControllers.clear();
     },
+    async getStorageQuota() {
+      const params = new URLSearchParams({ fields: "storageQuota(limit,usage,usageInDrive,usageInDriveTrash)" });
+      const response = await request(`${DRIVE_API}/about?${params}`);
+      return response.json();
+    },
+
     async createFolder(name, parentId) {
       const metadata = {
         name: requireText(name, "Folder name").trim(),

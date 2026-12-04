@@ -15,6 +15,23 @@ test("requires an access token and does not create a client without one", () => 
   assert.throws(() => createAlvisDriveClient(), /access token/i);
 });
 
+test("reads account storage quota through the existing narrow drive.file scope", async () => {
+  let call;
+  const client = createAlvisDriveClient({
+    accessToken: "temporary",
+    fetchImpl: async (url, options) => {
+      call = { url: String(url), options };
+      return jsonResponse({ storageQuota: { limit: "15000000000", usage: "1200000000", usageInDrive: "800000000" } });
+    }
+  });
+  const result = await client.getStorageQuota();
+  const url = new URL(call.url);
+  assert.equal(url.pathname, "/drive/v3/about");
+  assert.equal(url.searchParams.get("fields"), "storageQuota(limit,usage,usageInDrive,usageInDriveTrash)");
+  assert.equal(call.options.headers.Authorization, "Bearer temporary");
+  assert.equal(result.storageQuota.usage, "1200000000");
+});
+
 test("creates a visible ALVIS folder with only the requested metadata", async () => {
   let call;
   const client = createAlvisDriveClient({

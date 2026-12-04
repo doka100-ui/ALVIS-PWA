@@ -1,5 +1,11 @@
 # 変更履歴
 
+## 2026-12-04 - v372
+- Google Drive連携にアカウント全体の保存容量・上限・Drive使用量の表示と手動更新を追加。Gmail/Googleフォト等との共有容量であることを明記。
+- Drive API about.getを既存のdrive.fileスコープで呼び出す。追加の広範なOAuth権限は要求しない。
+- Drive adapter unit testに容量情報取得テストを追加。アプリbuild IDとService Worker cacheをv372へ更新。
+
+
 ## 2026-12-04 - v371
 - Avatar Studioの横顔で唇が顔面から浮いて見える問題を修正。口パーツ群を0.08単位後退させ、母音用口腔メッシュの位置も補正。
 - アプリbuild IDとService Worker cacheをv371へ更新。既存の記憶・履歴・モデル・暗号化バックアップは変更しない。
