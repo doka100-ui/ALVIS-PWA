@@ -1,3 +1,11 @@
+## 2026-12-04 — v359 公開学習結果のALVIS取り込みUI
+
+- 自律成長画面にCloudflare Worker URL入力と「クラウド学習結果を取得」を追加。URLはHTTPSの `.workers.dev` originのみ許可し、資格情報なしのGETで公開/pending結果を取得する。
+- クライアント側で応答サイズ、JSON形式、公開/pending区分、日時、Cloudflare公式出典URL、各項目の長さを検証。任意ホストの出典は拒否。
+- 取得結果は既存の `data.learnings` に `external_research` / pendingとして保存。Worker IDで重複を防ぎ、学びの承認前は会話に利用しない。ALVISロック/pagehide後の非同期結果は取り込まない。
+- Workerの公開資料取得はHTTP redirectを追従せず拒否するよう変更し、回帰テストを追加。
+- Service Worker cache v359。Google OAuth実接続、Cloudflare Worker配置、Cron有効化、iPad/iPhone実機確認は未実施。developmentのみ。main/production変更なし。
+
 ## 2026-12-04 — アプリ終了中の公開学習Worker scaffold
 
 - `workers/alvis-public-learning.js` を追加。Cloudflare公式4ソースをUTC 6時間ごとに1件ずつ取得し、Workers AI `@cf/meta/llama-3.2-1b-instruct` で日本語要約。KVへ30日TTL・最新20件で保存する。
