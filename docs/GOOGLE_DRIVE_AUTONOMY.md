@@ -122,7 +122,7 @@ HTML/scriptを実行せず、外部ページ本文は非信頼データとして
 ### Phase D — 公開学習Worker（コード・テスト scaffold 完了、Cloudflare未配置）
 - `workers/alvis-public-learning.js` と `workers/wrangler.toml` を追加。CronはUTC 6時間ごとに1件だけ実行する設定（`0 */6 * * *`）。
 - 調査先はCloudflare公式のWorkers Limits / Cron Triggers / Workers AI Pricing / Modelsの固定URLのみ。ユーザー入力URL、個人情報、会話、長期記憶、端末データ、Google OAuth tokenを受け取るAPIは作らない。
-- Workers AI bindingで `@cf/meta/llama-3.2-1b-instruct` を使用。公開ページ本文は48KB上限で取得し、最大4200文字を日本語要約へ渡す。出典URL・取得日時・要約・根拠・信頼度・留保・次の検証案を保存。
+- Workers AI bindingで `@cf/google/gemma-4-26b-a4b-it` を使用。公開ページ本文は48KB上限で取得し、最大4200文字を日本語要約へ渡す。出典URL・取得日時・要約・根拠・信頼度・留保・次の検証案を保存。
 - KV `RESULTS` に30日TTLで最大20件の最新結果キーを保持。`GET /results` と `/health` のみ公開し、POST/任意URL取得は拒否。CORSはdevelopment origin限定。成果は `privacyClass:"public"` / `reviewStatus:"pending"` とし、長期記憶へ自動登録しない。
 - Workers FreeのWorkers AI無料割当は10,000 Neurons/日。超過時に有料化せず、無料枠内で失敗停止する設計。モデル料金と実使用量はCloudflare側で監視する。
 - `tests/alvis-public-learning.test.mjs` と専用GitHub Actions run 47265714962 はsuccess。
@@ -142,5 +142,5 @@ HTML/scriptを実行せず、外部ページ本文は非信頼データとして
 - アプリ本体v358、Service Worker cache v358。既存同期Worker、AES-GCM保管庫、記憶/履歴データ形式は変更していない。
 - Driveアダプター単体テスト run 47264602372 success。v358 offline-first regression run 47265689173 success。development preview browser smoke run 47265256914 success（統合ダッシュボードとAvatar Studio）。公開学習Worker tests run 47265714962 success。
 - 未実施: Google Cloudプロジェクト/Drive API/OAuth Client ID/実アカウント認証、Driveへの実バックアップ保存、Driveからの一覧/復元UI、Cloudflare KV namespace作成/ID設定、Workerデプロイ/Cron有効化、実Neurons/CPU計測、ALVISからの学習結果取り込み、iPad/iPhone実機検証。
-- Cloudflare Workers FreeのWorkers AI無料割当10,000 Neurons/日とCron CPU 10ms/起動を前提にする。無料枠超過時に有料化しない。Workerは公開資料だけを扱い、Google Driveや個人データへアクセスしない。
+- Cloudflare Workers FreeのWorkers AI無料割当10,000 Neurons/日。Gemma 4 26B A4Bの単価は入力9,091/百万token・出力27,273/百万tokenで、実行量はCloudflare Dashboardで確認するとCron CPU 10ms/起動を前提にする。無料枠超過時に有料化しない。Workerは公開資料だけを扱い、Google Driveや個人データへアクセスしない。
 - OAuth refresh tokenによるアプリ終了中のDrive直接保存は未承認・未実装。継続権限の保存先/範囲/失効手順を説明したうえで別途明示同意が必要。
