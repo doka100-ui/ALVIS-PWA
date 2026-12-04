@@ -34,3 +34,17 @@ test("vendored GLTFLoader matches the local Three.js module paths", () => {
   assert.match(loader, /from '\.\.\/utils\/BufferGeometryUtils\.js'/);
   assert.match(utils, /from '\.\.\/three\.module\.js'/);
 });
+
+test("v3 uses paired negative and positive morphs for human face shaping", () => {
+  assert.match(html, /FACE_LABELS/);
+  assert.match(html, /face_\(\.\+\)_\(decr\|incr\)/);
+  assert.match(html, /Math\.max\(0,-value\)/);
+  assert.match(html, /Math\.max\(0,value\)/);
+  assert.match(html, /setMorph\("gender_female",1\)/);
+});
+
+test("v3 offers close-up and upper-body framing for face work", () => {
+  assert.match(html, /id="faceView"/);
+  assert.match(html, /id="bodyView"/);
+  assert.match(html, /controls\.target\.set\(0,1\.66,0\)/);
+});
