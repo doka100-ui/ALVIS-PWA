@@ -85,7 +85,7 @@ test("v3 avoids raw bind-pose vertex scaling that can distort skinned anatomy", 
 
 
 test("v3 provides a 170cm/50kg slim silhouette target preset with clear calibration limits", () => {
-  assert.ok(html.includes("170cm・50kg 目標体型を適用"));
+  assert.ok(html.includes("細身モデル体型の目標を適用"));
   assert.ok(html.includes("function applyTargetPreset()"));
   assert.ok(html.includes("weight:-.20,muscle:-.08,height:.35,proportions:.25,breastSize:0,breastFirmness:0,breastHeight:0,breastSpacing:0,breastProjection:0"));
   assert.ok(html.includes("実寸・モデル全高は未校正"));
@@ -103,27 +103,16 @@ test("v3 target preset uses the model's authored height and proportion morphs", 
 });
 
 
-test("v3 binds skinned character parts to one shared body skeleton before applying joint offsets", () => {
-  assert.ok(html.includes("function bindMeshesToBodySkeleton()"));
-  assert.ok(html.includes("const shared=base.skeleton"));
-  assert.ok(html.includes("mesh.bind(shared,mesh.bindMatrix.clone())"));
-  assert.ok(html.includes("sharedRigReport=bindMeshesToBodySkeleton();await loadJoints();initSkeletonRest()"));
-  assert.ok(html.includes("共通骨格へ接続"));
+test("v3 disables experimental skeleton rebinding during clean-mesh repair", () => {
+  assert.ok(html.includes("joint offsets and skeleton rebinding disabled for clean baseline"));
+  assert.ok(html.includes("骨格補正:停止中"));
+  assert.ok(html.includes("Skeleton sidecar offsets intentionally disabled"));
+  assert.doesNotMatch(html, /sharedRigReport=bindMeshesToBodySkeleton\(\)/);
+  assert.doesNotMatch(html, /await loadJoints\(\);initSkeletonRest\(\)/);
 });
 
-test("v3 loads the CC0 joints sidecar and keeps the skeleton aligned with body morphs", () => {
-  assert.ok(html.includes("base_body.joints.json"));
-  assert.ok(html.includes("function initSkeletonRest()"));
-  assert.ok(html.includes("function applySkeletonOffsets()"));
-  assert.ok(html.includes("sk.boneInverses[i].copy(m)"));
-  assert.ok(html.includes("applySkeletonOffsets();"));
-  assert.ok(html.includes("await loadJoints();initSkeletonRest()"));
-});
-
-test("v3 shared rig binding validates bone names and every skin index before remapping", () => {
-  assert.ok(html.includes("indexByName.set(sanitize(bone.name),i)"));
-  assert.ok(html.includes("replace(/\\s/g,\"_\")"), "bone-name whitespace normalization must use a whitespace regex");
-  assert.ok(html.includes("if(!Number.isInteger(old)||old<0||old>=remap.length"));
-  assert.ok(html.includes("Validate the whole attribute before changing any index"));
+test("v3 keeps the authored body morph baseline conservative while repairing chest mesh", () => {
+  assert.ok(html.includes("weight:-.20,muscle:-.08,height:.35,proportions:.25,breastSize:0,breastFirmness:0,breastHeight:0,breastSpacing:0,breastProjection:0"));
+  assert.ok(html.includes("実寸・モデル全高は未校正"));
   assert.ok(html.includes("window.__ALVIS_AVATAR_DEBUG__"));
 });
