@@ -5,9 +5,10 @@
 ## 1. CloudflareでKV namespaceを作成
 
 1. Cloudflare Dashboardを開く。
-2. Storage & Databases → KVへ進む。
-3. namespace名 `ALVIS_PUBLIC_LEARNING_RESULTS` を作成する。
-4. 作成したnamespace IDを控える。namespace IDは秘密鍵ではない。
+2. Workers & Pages → Create application → Create Workerで、名前を `alvis-public-learning` にして空のWorkerを先に作成する。これは後続のAPI TokenをそのWorkerだけに絞るため。デプロイworkflow実行前に作成する。
+3. Storage & Databases → KVへ進む。
+4. namespace名 `ALVIS_PUBLIC_LEARNING_RESULTS` を作成する。
+5. 作成したnamespace IDを控える。namespace IDは秘密鍵ではない。
 
 ## 2. Workerを先に作成
 
