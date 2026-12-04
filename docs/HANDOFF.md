@@ -35,7 +35,7 @@
 - Cloudflare Workers FreeのWorkers AI無料割当は10,000 Neurons/日。Gemma 4 26B A4Bは入力9,091/百万token・出力27,273/百万token。Worker Cron CPUは10ms/起動。無料枠を超える場合は有料化せず停止する設計。
 - 未実施: Google Cloud OAuth Client ID/Drive API/実アカウント接続、Driveへの実バックアップ保存、Driveからの復元UI、Cloudflare KV namespace作成/ID設定、Cloudflare Workers Builds/GitHub連携設定、KV namespace/Build variable設定、Worker初回配置、Cron有効化、実Neurons/CPU計測、Cloudflare実Worker URLでのALVIS結果取り込み検証、継続OAuth権限、実機検証。
 - GitHub Actions workflow_dispatchはworkflowファイルがdefault branch mainに存在しないと起動できないため採用せず、developmentだけに追加したdeploy workflowは削除。Cloudflare Workers Builds Git連携を使用する方針へ変更。`workers/prepare-wrangler.mjs` がBuild variable `ALVIS_PUBLIC_LEARNING_KV_ID` を検証し、一時 `wrangler.deploy.toml` を生成。`workers/.gitignore` で生成物を除外。手順 `docs/PUBLIC_LEARNING_DEPLOY.md`。Cloudflare GitHub App接続・Worker作成・KV設定は未実施。
-- 次工程: `docs/PUBLIC_LEARNING_DEPLOY.md` に従ってKV namespaceを作成し、GitHub secrets/variableを設定後、手動deploy workflowを実行してWorker配置・Cronを確認。発行されたworkers.dev URLをALVIS自律成長画面へ入力し、公開学習結果の取得・承認フローを実通信で確認する。Google OAuth Client IDと実アカウント接続は別途確認。承認済み学習成果をDriveへ保存する機能はその後に追加する。
+- 次工程: `docs/PUBLIC_LEARNING_DEPLOY.md` に従って既存WorkerとKV namespaceを作成し、GitHub secrets/variableを設定後、手動deploy workflowを実行してWorker配置・Cronを確認。発行されたworkers.dev URLをALVIS自律成長画面へ入力し、公開学習結果の取得・承認フローを実通信で確認する。Google OAuth Client IDと実アカウント接続は別途確認。承認済み学習成果をDriveへ保存する機能はその後に追加する。
 - developmentのみ。main/productionは変更禁止。現行ALVIS URLはこのファイル冒頭の正本を使用。
 
 ## 開発再開時の優先順
