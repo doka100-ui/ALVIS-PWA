@@ -107,6 +107,33 @@ function normalizeRecord(record) {
   };
 }
 
+export function buildApprovedPublicLearningExport(learnings) {
+  const records = [];
+  for (const item of Array.isArray(learnings) ? learnings : []) {
+    if (item?.sourceType !== "external_research" ||
+        item?.sourceProvider !== "ALVIS公開学習Worker" ||
+        item?.status !== "approved" ||
+        typeof item?.sourceWorkerId !== "string" ||
+        !item.sourceWorkerId ||
+        !item.sourceWorkerRecord ||
+        typeof item.sourceWorkerRecord !== "object") continue;
+    try {
+      const record = normalizeRecord({
+        ...item.sourceWorkerRecord,
+        schemaVersion: 1,
+        privacyClass: "public",
+        reviewStatus: "pending"
+      });
+      if (record.id !== item.sourceWorkerId) continue;
+      records.push({ ...record, approvalStatus: "approved" });
+    } catch (_) {
+      // Skip altered or malformed local records rather than exporting unverified content.
+    }
+    if (records.length >= 50) break;
+  }
+  return records;
+}
+
 export async function fetchPendingPublicLearning({ workerUrl, fetchImpl } = {}) {
   const baseUrl = normalizePublicLearningWorkerUrl(workerUrl);
   const requestFetch = fetchImpl || globalThis.fetch;
