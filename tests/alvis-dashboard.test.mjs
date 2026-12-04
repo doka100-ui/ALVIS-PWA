@@ -113,8 +113,8 @@ check("Drive backup restore exposes its list button", app.includes('id="googleDr
 check("Drive backup restore exposes a dedicated selection control", app.includes('id="googleDriveBackupSelect"'));
 check("Drive backup restore requires a separate explicit restore action", app.includes('id="googleDriveRestoreBackup"'));
 check("Drive backup restore filters ALVIS timestamped backup names", app.includes("ALVIS_BACKUP_"));
-check("Drive backup restore lists files only from the ALVIS folder with a bounded page size", /client\\.listFiles\\(\\{\\s*folderId:\\s*readFolderId\\(\\),\\s*pageSize:\\s*100\\s*\\}\\)/.test(app));
-check("Drive backup restore downloads only the selected file by ID", /client\\.downloadText\\(selected\\.id\\)/.test(app));
+check("Drive backup restore lists files only from the ALVIS folder with a bounded page size", app.includes("client.listFiles({ folderId: readFolderId(), pageSize: 100 })"));
+check("Drive backup restore downloads only the selected file by ID", app.includes("client.downloadText(selected.id)"));
 check("Drive backup restore validates the encrypted wrapper and requires password plus explicit replacement confirmation", app.includes("window.ALVISRestoreBackupJsonText") && app.includes("5 * 1024 * 1024") && app.includes('prompt("バックアップを復号するパスワードを入力してください。")') && app.includes('confirm("バックアップの内容で、この端末のデータを置き換えますか？")') && app.includes("restoreGeneration !== alvisSessionGeneration"));
 
 check("public learning Worker results are fetched only after a user click and dynamically validated", app.includes('id="publicLearningWorkerUrl"') && app.includes('fetchButton.addEventListener("click"') && app.includes('import("./assets/alvis-public-learning-client.mjs")') && app.includes("fetchPendingPublicLearning({ workerUrl })"));
