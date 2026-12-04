@@ -1,3 +1,10 @@
+## 2026-12-04 — 公開学習Workerの最終実行状態をALVIS画面へ表示（v362）
+
+- 自律成長画面の「クラウド学習結果を取得」操作で、Workerの `/health` も資格情報なしで確認。最終Cron実行の成功/失敗、完了日時、公開テーマIDを表示する。
+- health取得が失敗しても公開学習結果の取得は続行し、未対応の古いWorkerにもフォールバックする。クライアントはservice名/dataClass/日時/IDを検証し、余分なAPIフィールドは利用しない。
+- アプリ版とService Worker shell cacheをv362へ更新。既存のQwen/Kokoro、暗号化保管庫、Driveバックアップ/復元、既存同期、ユーザーデータ形式は変更しない。
+- Worker health/client tests run 47272145711 success、offline-first regression run 47272157629 success。Dashboard preview browser smoke run 47272150814は確認中。iPad/iPhone実機Safariは未確認。
+
 ## 2026-12-04 — 公開学習Workerの実行状態監視
 
 - `GET /health` に最終Cron実行の状態を追加。成功/失敗、開始・完了UTC時刻、成功時の公開テーマIDのみを返す。
