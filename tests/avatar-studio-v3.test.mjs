@@ -88,8 +88,18 @@ test("v3 provides localized silhouette controls for a slim physique target", () 
 test("v3 provides a 170cm/50kg slim silhouette target preset with clear calibration limits", () => {
   assert.match(html, /170cm・50kg 目標体型を適用/);
   assert.match(html, /function applyTargetPreset\(\)/);
-  assert.match(html, /waist:-\.45/);
-  assert.match(html, /thighs:-\.32/);
+  assert.match(html, /waist:-\.18/);
+  assert.match(html, /thighs:-\.06/);
   assert.match(html, /実寸・モデル全高は未校正/);
   assert.match(html, /buildBodyControls\(\);applyTargetPreset\(\)/);
+});
+
+
+test("v3 uses normalized smooth anatomical profiles instead of hard-coded world-height slices", () => {
+  assert.match(html, /function smoothProfile\(t,center,width\)/);
+  assert.match(html, /const height=maxY-minY/);
+  assert.match(html, /const t=\(p\.y-minY\)\/height/);
+  assert.match(html, /value\*\.035\*influence/);
+  assert.doesNotMatch(html, /min:1\.30,max:1\.57/);
+  assert.match(html, /shoulders:\.02,bust:\.08,waist:-\.18,hips:\.06,thighs:-\.06,calves:-\.03,arms:-\.06/);
 });
