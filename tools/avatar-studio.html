@@ -380,7 +380,7 @@ function makeFace(){
  }
  // eye sockets, whites, irises and upper/lower lids
  const eyesGroup=new THREE.Group();eyesGroup.name="facial-eyes";faceGroup.add(eyesGroup);
- eyesGroup.position.z=.035; // Seat the eyeballs and lids into the sculpted orbital plane; avoid protruding spheres.
+ eyesGroup.position.z=-.065; // Recess the complete eye assembly into the orbital plane; the sclera should sit close to the facial surface in profile.
  for(const side of [-1,1]){
   const x=side*.37;
   ell(eyesGroup,skinShade,[x,.34,.61],[.27,.19,.10]);
