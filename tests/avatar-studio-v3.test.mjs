@@ -83,3 +83,13 @@ test("v3 provides localized silhouette controls for a slim physique target", () 
   assert.match(html, /baseGeometryPositions/);
   assert.match(html, /bodyValues\.weight=-\.35/);
 });
+
+
+test("v3 provides a 170cm/50kg slim silhouette target preset with clear calibration limits", () => {
+  assert.match(html, /170cm・50kg 目標体型を適用/);
+  assert.match(html, /function applyTargetPreset\(\)/);
+  assert.match(html, /waist:-\.45/);
+  assert.match(html, /thighs:-\.32/);
+  assert.match(html, /実寸・モデル全高は未校正/);
+  assert.match(html, /buildBodyControls\(\);applyTargetPreset\(\)/);
+});
