@@ -17,6 +17,7 @@ try{
  assert.ok(response?.ok(),"Avatar Studio v3 must return HTTP 200");
  await page.waitForFunction(()=>!!document.querySelector("#stage canvas")||!!document.querySelector("#status")?.textContent?.includes("読み込みエラー"),null,{timeout:30000}).catch(()=>{});
  if(!await page.locator("#stage canvas").count()) throw new Error("3D renderer did not create a canvas. URL="+url+" title="+await page.title()+" status="+await page.locator("#status").textContent()+" errors="+JSON.stringify(errors));
+ await page.locator("#outfit").selectOption("none");
  await page.locator("#load").click();
  await page.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("読み込み完了"),null,{timeout:120000});
  const report=await page.evaluate(()=>window.__ALVIS_AVATAR_DEBUG__?.getReport?.());
@@ -32,10 +33,18 @@ try{
  assert.ok(report.morphWeights.height_tall>0,"height preset must activate height_tall");
  assert.ok(report.morphWeights.proportions_ideal>0,"proportion preset must activate proportions_ideal");
  assert.equal(report.morphWeights.breast_cup_min,0,"breast shape must start from neutral baseline");
+ assert.ok(report.localShapeMaxVertexDelta>0.0001,"target body preset must visibly deform base human-mesh vertices");
+ assert.equal(report.localShapeValues.waist,-0.48,"slim waist target must be applied on initial load");
  const weightSlider=page.locator("#bodyMorphs input[type=range]").nth(0);
  await weightSlider.evaluate(el=>{el.value="-0.55";el.dispatchEvent(new Event("input",{bubbles:true}))});
  const changed=await page.evaluate(()=>window.__ALVIS_AVATAR_DEBUG__.getReport());
  assert.ok(changed.morphWeights.weight_min>report.morphWeights.weight_min,"body slider must update the actual GLB morph influence");
+ const waistSlider=page.locator("#bodyMorphs input[type=range]").nth(11);
+ await waistSlider.evaluate(el=>{el.value="-0.85";el.dispatchEvent(new Event("input",{bubbles:true}))});
+ const shaped=await page.evaluate(()=>window.__ALVIS_AVATAR_DEBUG__.getReport());
+ assert.equal(shaped.localShapeValues.waist,-0.85,"waist slider must update local shape state");
+ assert.ok(shaped.localShapeMaxVertexDelta>report.localShapeMaxVertexDelta,"waist slider must change actual geometry vertices");
+ await waistSlider.evaluate(el=>{el.value="-0.48";el.dispatchEvent(new Event("input",{bubbles:true}))});
  await weightSlider.evaluate(el=>{el.value="-0.20";el.dispatchEvent(new Event("input",{bubbles:true}))});
  const canvas=page.locator("#stage canvas");
  const gl=await canvas.evaluate(c=>c.getContext("webgl2")||c.getContext("webgl"));
@@ -44,5 +53,5 @@ try{
  await mkdir("artifacts",{recursive:true});
  await writeFile("artifacts/avatar-studio-v3-human-mesh.png",await canvas.screenshot());
  assert.deepEqual(errors,[],"Avatar Studio v3 must not throw runtime errors");
- console.log("PASS Avatar Studio v3 mesh baseline + live morph influence: "+JSON.stringify({report,afterSlider:changed.morphWeights}));
+ console.log("PASS Avatar Studio v3 mesh baseline + live morph influence + local vertex deformation: "+JSON.stringify({report,afterSlider:changed.morphWeights,afterLocalShape:shaped.localShapeMaxVertexDelta}));
 }finally{await browser.close();}
