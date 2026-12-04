@@ -104,10 +104,10 @@ test("v3 target preset uses the model's authored height and proportion morphs", 
 
 
 test("v3 loads the CC0 joints sidecar and keeps the skeleton aligned with body morphs", () => {
-  assert.match(html, /base_body\\.joints\\.json/);
-  assert.match(html, /function initSkeletonRest\\(/);
-  assert.match(html, /function applySkeletonOffsets\\(/);
-  assert.match(html, /sk\\.boneInverses\\[i\\]\\.copy\\(m\\)/);
-  assert.match(html, /applySkeletonOffsets\\(\\);/);
-  assert.match(html, /await loadJoints\\(\\);initSkeletonRest\\(\\)/);
+  assert.ok(html.includes("base_body.joints.json"));
+  assert.ok(html.includes("function initSkeletonRest()"));
+  assert.ok(html.includes("function applySkeletonOffsets()"));
+  assert.ok(html.includes("sk.boneInverses[i].copy(m)"));
+  assert.ok(html.includes("applySkeletonOffsets();"));
+  assert.ok(html.includes("await loadJoints();initSkeletonRest()"));
 });
