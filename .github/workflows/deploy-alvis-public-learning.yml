@@ -1,7 +1,11 @@
 name: Deploy ALVIS public learning Worker
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - development
+    paths:
+      - "workers/**"
 
 permissions:
   contents: read
