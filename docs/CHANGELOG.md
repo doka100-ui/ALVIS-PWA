@@ -1,3 +1,10 @@
+## 2026-12-04 — 公開学習Workerの実行状態監視
+
+- `GET /health` に最終Cron実行の状態を追加。成功/失敗、開始・完了UTC時刻、成功時の公開テーマIDのみを返す。
+- Worker失敗時も最終実行状態をKVへ記録する。例外本文はKV/APIへ保存せず、元の例外は再throwしてCloudflare側の失敗検知を維持する。
+- 既存の公開学習結果、承認フロー、Drive連携、暗号化保管庫、アプリ本体v361には変更なし。
+- 専用Workerテスト run 47271937869 completed/success。Cloudflare Worker deploy run 47271937816はSecrets/KV variable未設定により入力検証段階でfailure、deploy未実行。
+
 ## 2026-12-04 — Google Drive暗号化バックアップの一覧・手動復元（v361）
 
 - Google Drive連携にALVIS_BACKUP JSONの一覧表示と選択復元を追加。最大100件を一覧し、ALVISのタイムスタンプ付きバックアップ名とapplication/jsonだけを対象にする。
