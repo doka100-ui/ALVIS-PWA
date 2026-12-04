@@ -1,5 +1,11 @@
 # 変更履歴
 
+## 2026-12-04 - v368
+- Google Drive OAuthの開始時に、検証済みの任意 `loginHint` だけを `requestAccessToken` に渡すよう統一。無効・未入力のメールアドレスはOAuth要求へ渡さず、Googleのアカウント選択に任せる。
+- v367で追加した `prompt: "select_account"` は維持。OAuth Client ID、Drive scope、短命token方式、既存ALVISデータは変更しない。
+- アプリ識別子とService Worker cacheをv368へ更新。
+
+
 ## 2026-12-04 - v367
 - Google Drive OAuth開始時に `prompt: "select_account"` を指定し、テストユーザーとして登録したGoogleアカウントを明示的に選び直せるようにした。
 - 既存の任意 `login_hint` は維持。OAuth Client ID、Drive scope、トークン保存方式、ALVISの記憶・履歴・バックアップデータは変更しない。
