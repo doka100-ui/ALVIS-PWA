@@ -620,7 +620,7 @@ let data = {memories:[],candidates:[],history:[],improvements:[],autonomyTasks:[
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v361";
+const ALVIS_APP_BUILD_ID="v362";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -5696,7 +5696,8 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     fetchButton.disabled = true;
     status.textContent = "公開学習結果を確認しています…";
     try {
-      const { fetchPendingPublicLearning } = await import("./assets/alvis-public-learning-client.mjs");
+      const { fetchPendingPublicLearning, fetchPublicLearningHealth } = await import("./assets/alvis-public-learning-client.mjs");
+      const health = await fetchPublicLearningHealth({ workerUrl }).catch(() => null);
       const records = await fetchPendingPublicLearning({ workerUrl });
       if (requestVersion !== sessionVersion || appPanel.classList.contains("hidden")) {
         status.textContent = "ALVISがロックされたため、取得結果は取り込みませんでした。";
@@ -5763,7 +5764,15 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
         await saveLocal();
         renderAll();
       }
-      status.textContent = "取得完了。新規候補 " + added + "件、保存用の出典データを補完 " + upgraded + "件、重複 " + skipped + "件。学習メモで内容と出典を確認し、承認するまで会話には反映されません。";
+      const run = health?.lastRun;
+      const runStatus = !health
+        ? "Workerの稼働状態は未確認。"
+        : !run
+          ? "Worker接続済み。定期学習の初回実行待ちです。"
+          : run.status === "success"
+            ? "Worker最終実行: 成功（" + new Date(run.completedAt).toLocaleString("ja-JP") + "、テーマ " + (run.topicId || "不明") + "）。"
+            : "Worker最終実行: 失敗（" + new Date(run.completedAt).toLocaleString("ja-JP") + "）。Cloudflare側のログ確認が必要です。";
+      status.textContent = runStatus + " 取得完了。新規候補 " + added + "件、保存用の出典データを補完 " + upgraded + "件、重複 " + skipped + "件。学習メモで内容と出典を確認し、承認するまで会話には反映されません。";
     } catch (error) {
       status.textContent = error?.message || "公開学習結果の取得に失敗しました。";
     } finally {
