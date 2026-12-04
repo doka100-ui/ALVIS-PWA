@@ -101,7 +101,7 @@ test("rejects oversized, malformed, and failed responses", async () => {
   await assert.rejects(fetchPendingPublicLearning({
     workerUrl,
     fetchImpl: async () => new Response("x".repeat(257 * 1024))
-  }), /size limit/);
+  }), /サイズ上限/);
   await assert.rejects(fetchPendingPublicLearning({
     workerUrl,
     fetchImpl: async () => new Response("not json")
