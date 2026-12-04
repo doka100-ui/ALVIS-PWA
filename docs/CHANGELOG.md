@@ -1,3 +1,11 @@
+## 2026-12-04 — 公開学習Workerの手動配置・AI呼び出し安全設定
+
+- `workers/alvis-public-learning.js` はGemma 4 26B A4Bを利用し、`max_completion_tokens:320` と `store:false` を指定。Cloudflare AI応答の保存を要求しない。
+- `.github/workflows/deploy-alvis-public-learning.yml` を追加。workflow_dispatchのみ、development固定で手動デプロイする。pushでは自動配置しない。
+- Cloudflare API Token/Account IDはGitHub Actions secrets、KV namespace IDはRepository variableで受け取り、一時Wrangler configにだけ注入。デプロイ後に一時ファイルを削除。
+- 設定手順 `docs/PUBLIC_LEARNING_DEPLOY.md` を追加。workflowは未実行。Cloudflare Worker/Cronは未配置。
+- 最新Worker regression run 47266659422は確認待ち。main/production変更なし。
+
 ## 2026-12-04 — 公開学習Workerの手動デプロイworkflowを追加
 
 - `.github/workflows/deploy-alvis-public-learning.yml` を追加。workflow_dispatch限定、checkoutはdevelopment固定、pushでは自動デプロイしない。
