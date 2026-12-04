@@ -68,6 +68,8 @@ test("uploads a new text file as multipart without updating or replacing existin
   assert.match(call.url, /uploadType=multipart/);
   assert.equal(call.options.method, "POST");
   assert.match(call.options.body, /# Pending learning/);
+  assert.ok(call.options.body.includes("\\r\\n"));
+  assert.ok(!call.options.body.includes("\\\\r\\\\n"));
   assert.match(call.options.headers["Content-Type"], /multipart\/related/);
 });
 
