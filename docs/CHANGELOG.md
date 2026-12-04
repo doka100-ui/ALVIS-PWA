@@ -1,3 +1,7 @@
+## 2026-12-04 — v365 Google Drive email validation fix
+- Fixed an over-escaped email validation regular expression that rejected valid Google account email addresses during the second-stage OAuth connection.
+- Bumped the integrated service-worker cache to `alvis-cache-v365-integrated` so clients receive the corrected page without clearing local ALVIS data.
+
 ## 2026-12-04 — Google Drive接続画面を簡素化（v364）
 
 - Google Drive欄の通常表示をGoogleアカウントのメールアドレス＋接続ボタンに整理。Google OAuth Client IDは「初回設定」に折りたたみ、端末内へ保存して次回入力を省略。
