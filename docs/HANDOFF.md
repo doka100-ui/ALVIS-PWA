@@ -1,5 +1,12 @@
 # ALVIS 現行情報・最優先引き継ぎ (2026-12-04)
 
+## 2026-12-04 追加確認: v362 preview smoke 完了
+- development HEAD `4f31e905dae69561c1cecd97de87e065bb13b6fe` のCloudflare Pages preview browser smoke run `47272282556` は completed/success。
+- Playwright job `preview-browser-smoke` の全stepがsuccess。対象は同一commitのPages deployment待機、統合ダッシュボード検証、3D Avatar Studio描画、GLB morph export、スクリーンショット取得。
+- これはCI上のChromium/WebKit検証であり、iPad Pro M1 / iPhone 17 Pro Max実機SafariのGPU・タッチ・長時間動作確認ではない。
+- v362のWorker health UIはPages preview smokeまで成功。公開学習Worker自体はCloudflare credentials/KV設定不足で未配置。Google Drive OAuth実アカウント接続も未確認。
+- 次工程はユーザーにCloudflare/GitHub設定を繰り返し求める前に、こちらで可能なWorkerテスト・運用安全性・オフライン依存監査を進める。Secrets等のアカウント所有者しか設定できない操作だけをユーザー作業として残す。
+
 > この節は履歴より優先する。開発再開時・URL案内時は、まずここを確認すること。
 
 ## 現行URLの正本
