@@ -1,3 +1,11 @@
+## 2026-12-04 — 公開学習Workerの結果をALVISへ取り込むUI（v359）
+
+- 自律成長画面にCloudflare Worker URL入力と手動取得ボタンを追加。Worker URLは非秘密設定としてlocalStorageに保存。
+- `assets/alvis-public-learning-client.mjs` を追加。HTTPS workers.devのみ許可し、最大レスポンスサイズ、公開区分/pending状態、schemaVersion、日時、出典host（developers.cloudflare.com固定）、配列数を検証。cookie/認証情報を送らずGETのみ。
+- 取得した公開研究を `external_research` の承認待ち学習メモとして追加し、Worker IDで重複排除。既存の承認UIを利用し、承認前に会話へ反映しない。
+- ロック/pagehide中に取得した結果は取り込まない。Worker未設定でもオフライン機能に影響なし。
+- Service Worker cache v359。Cloudflare Workerの実デプロイ・実URL通信・実機検証は未実施。
+
 ## 2026-12-04 — v359 公開学習結果のALVIS取り込みUI
 
 - 自律成長画面にCloudflare Worker URL入力と「クラウド学習結果を取得」を追加。URLはHTTPSの `.workers.dev` originのみ許可し、資格情報なしのGETで公開/pending結果を取得する。
