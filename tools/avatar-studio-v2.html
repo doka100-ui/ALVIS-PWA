@@ -102,12 +102,13 @@ function makeModel(){
  faceMesh=buildHead();head.add(faceMesh);
  // Eyes are deliberately separate low-cost meshes so gaze and blink remain controllable.
  for(const side of [-1,1]){
-  const x=side*.255,y=.17,z=.505;
-  const eye=sphere(head,side<0?"eye-left":"eye-right",sclera,[x,y,z],[.145*params.eyeSize,.088,.055],32);eyeParts.push(eye);
-  sphere(head,"iris",iris,[x-side*.005,y-.002,z+.047],[.057*params.eyeSize,.06,.018],24);
-  sphere(head,"pupil",pupil,[x-side*.005,y-.002,z+.062],[.027,.036,.01],20);
-  sphere(head,"eye-glint",new THREE.MeshBasicMaterial({color:0xffffff}),[x-.018,y+.023,z+.074],[.014,.014,.008],12);
-  tube(head,"upper-eyelid",[[x-.14,y+.015,z+.015],[x-.075,y+.075,z+.035],[x,y+.09,z+.04],[x+.075,y+.075,z+.035],[x+.14,y+.015,z+.015]],.012,dark);
+  const x=side*.255,y=.17,z=.505,eyeGroup=new THREE.Group();eyeGroup.name=side<0?"eye-left-group":"eye-right-group";head.add(eyeGroup);
+  sphere(eyeGroup,side<0?"eye-left":"eye-right",sclera,[x,y,z],[.145*params.eyeSize,.088,.055],32);
+  sphere(eyeGroup,"iris",iris,[x-side*.005,y-.002,z+.047],[.057*params.eyeSize,.06,.018],24);
+  sphere(eyeGroup,"pupil",pupil,[x-side*.005,y-.002,z+.062],[.027,.036,.01],20);
+  sphere(eyeGroup,"eye-glint",new THREE.MeshBasicMaterial({color:0xffffff}),[x-.018,y+.023,z+.074],[.014,.014,.008],12);
+  tube(eyeGroup,"upper-eyelid",[[x-.14,y+.015,z+.015],[x-.075,y+.075,z+.035],[x,y+.09,z+.04],[x+.075,y+.075,z+.035],[x+.14,y+.015,z+.015]],.012,dark);
+  eyeParts.push(eyeGroup);
   tube(head,"eyebrow",[[x-.13,y+.15,z-.01],[x-.06,y+.18,z+.005],[x+.04,y+.18,z+.005],[x+.13,y+.145,z-.01]],.018,hairMat);
  }
  // Nose bridge and tip are subtle overlays on the sculpted continuous face surface.
@@ -130,7 +131,7 @@ function updateGeometry(){
  if(!faceMesh)return;const position=faceMesh.geometry.attributes.position,[segments,rows]=resolution[document.querySelector("#quality").value];let index=0;
  for(let r=0;r<=rows;r++){const phi=.001+(Math.PI-.002)*r/rows;for(let s=0;s<=segments;s++){const theta=-Math.PI+2*Math.PI*s/segments,p=headPoint(theta,phi);position.setXYZ(index++,p.x,p.y,p.z);}}
  position.needsUpdate=true;faceMesh.geometry.computeVertexNormals();faceMesh.geometry.computeBoundingSphere();
- eyeParts.forEach((eye,i)=>{eye.scale.x=.145*params.eyeSize;eye.scale.y=.088*(1-params.blink*.92);eye.visible=params.blink<.98;});
+ eyeParts.forEach(group=>{group.visible=params.blink<.98;group.scale.y=1-params.blink*.92;});
  mouthParts.forEach((mesh,i)=>{mesh.position.y=params.smile*.035*(i===0?1:-1);mesh.scale.x=1+params.smile*.12;});
 }
 function refresh(){updateGeometry();for(const id of ["faceWidth","faceLength","eyeSize","smile","blink"]){const el=document.getElementById(id);params[id]=Number(el.value);document.getElementById(id+"Value").textContent=params[id].toFixed(2);}updateGeometry();status.textContent="メッシュ更新済み。品質: "+document.querySelector("#quality").selectedOptions[0].text;}
