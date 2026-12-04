@@ -1,3 +1,9 @@
+## 2026-12-04 — 公開学習AIモデルの廃止予定検出・切り替え
+
+- Cloudflare公式Changelogで旧モデル `@cf/meta/llama-3.2-1b-instruct` が2026-11-20に廃止され、以後410を返すことを確認。公開学習WorkerのモデルをFree利用可能と案内される `@cf/google/gemma-4-26b-a4b-it` に切り替え、モデルIDの回帰テストを追加。
+- Gemma 4 26B A4Bは入力9,091 / 百万token、出力27,273 / 百万token。Workers AI無料割当10,000 Neurons/日を超えないようDashboardで実使用量を確認し、無料枠超過時は有料化せず停止する。
+- Workerの固定公開ソース取得はredirectを追従せず拒否。Worker tests runは再実行待ち。
+
 ## 2026-12-04 — 公開学習Workerの結果をALVISへ取り込むUI（v359）
 
 - 自律成長画面にCloudflare Worker URL入力と手動取得ボタンを追加。Worker URLは非秘密設定としてlocalStorageに保存。
@@ -16,7 +22,7 @@
 
 ## 2026-12-04 — アプリ終了中の公開学習Worker scaffold
 
-- `workers/alvis-public-learning.js` を追加。Cloudflare公式4ソースをUTC 6時間ごとに1件ずつ取得し、Workers AI `@cf/meta/llama-3.2-1b-instruct` で日本語要約。KVへ30日TTL・最新20件で保存する。
+- `workers/alvis-public-learning.js` を追加。Cloudflare公式4ソースをUTC 6時間ごとに1件ずつ取得し、Workers AI `@cf/google/gemma-4-26b-a4b-it` で日本語要約。KVへ30日TTL・最新20件で保存する。
 - APIはGET /healthとGET /resultsのみ。調査URLは固定allowlist、POST/任意URLは拒否、CORSはdevelopment origin限定。個人会話・記憶・復号鍵・端末情報・Drive tokenを送信せず、成果はpublic/pending。
 - `workers/wrangler.toml` はKV namespace ID placeholder付き。KV作成・ID設定・Workers AI binding確認・Cloudflareデプロイ・Cron有効化は未実施。
 - Worker単体テスト run 47265714962 success。Cloudflare Workers FreeのCron CPU 10ms/起動、Workers AI無料割当10,000 Neurons/日を前提にし、無料枠超過時に有料化しない。
