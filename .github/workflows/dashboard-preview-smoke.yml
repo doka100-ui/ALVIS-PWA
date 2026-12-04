@@ -27,6 +27,9 @@ on:
       - "tests/alvis-dashboard.test.mjs"
       - "tests/dashboard-preview-smoke.mjs"
       - "tools/avatar-studio.html"
+      - "tools/avatar-studio-v3.html"
+      - "tests/avatar-studio-v3.test.mjs"
+      - "tests/avatar-studio-v3-browser-smoke.mjs"
       - "tools/vendor/**"
       - "tests/avatar-studio.test.mjs"
       - "tests/avatar-studio-browser-smoke.mjs"
@@ -105,6 +108,10 @@ jobs:
         env:
           ALVIS_PREVIEW_URL: ${{ steps.preview.outputs.url }}
         run: node tests/avatar-studio-browser-smoke.mjs
+      - name: Verify Avatar Studio v3 human mesh and shared skeleton
+        env:
+          ALVIS_PREVIEW_URL: ${{ steps.preview.outputs.url }}
+        run: node tests/avatar-studio-v3-browser-smoke.mjs
       - name: Upload deployed dashboard screenshot
         if: always()
         uses: actions/upload-artifact@v4
