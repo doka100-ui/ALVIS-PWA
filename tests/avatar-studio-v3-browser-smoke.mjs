@@ -34,7 +34,7 @@ try{
  assert.ok(report.morphWeights.proportions_ideal>0,"proportion preset must activate proportions_ideal");
  assert.equal(report.morphWeights.breast_cup_min,0,"breast shape must start from neutral baseline");
  assert.ok(report.localShapeMaxVertexDelta>0.0001,"target body preset must visibly deform base human-mesh vertices");
- assert.equal(report.localShapeValues.waist,-0.48,"slim waist target must be applied on initial load");
+ assert.equal(report.localShapeValues.waist,-0.72,"slim waist target must be applied on initial load");
  const weightSlider=page.locator("#bodyMorphs input[type=range]").nth(0);
  await weightSlider.evaluate(el=>{el.value="-0.55";el.dispatchEvent(new Event("input",{bubbles:true}))});
  const changed=await page.evaluate(()=>window.__ALVIS_AVATAR_DEBUG__.getReport());
@@ -44,7 +44,7 @@ try{
  const shaped=await page.evaluate(()=>window.__ALVIS_AVATAR_DEBUG__.getReport());
  assert.equal(shaped.localShapeValues.waist,-0.85,"waist slider must update local shape state");
  assert.ok(shaped.localShapeMaxVertexDelta>report.localShapeMaxVertexDelta,"waist slider must change actual geometry vertices");
- await waistSlider.evaluate(el=>{el.value="-0.48";el.dispatchEvent(new Event("input",{bubbles:true}))});
+ await waistSlider.evaluate(el=>{el.value="-0.72";el.dispatchEvent(new Event("input",{bubbles:true}))});
  await weightSlider.evaluate(el=>{el.value="-0.20";el.dispatchEvent(new Event("input",{bubbles:true}))});
  const canvas=page.locator("#stage canvas");
  const gl=await canvas.evaluate(c=>c.getContext("webgl2")||c.getContext("webgl"));
