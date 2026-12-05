@@ -321,7 +321,36 @@ async function verifyBrowser(browserType, verifyOffline) {
     assert.equal(await page.locator("#chatInput").isVisible(), true, browserName + ": chat composer must remain available");
     assert.equal(await page.locator("#sendChat").count(), 1, browserName + ": existing send control must remain in the DOM");
     assert.equal(await page.locator("#attachChatImage").count(), 1, browserName + ": photo attachment control must be available");
-    assert.equal((await page.locator("#attachChatImage").textContent()).trim(), "+", browserName + ": attachment control must use a plus icon");
+    assert.equal(await page.locator("#attachChatImage svg path").getAttribute("d"), "M12 5v14M5 12h14", browserName + ": attachment control must use the SVG plus icon");
+    const chatScroll = await page.locator("#chatLog").evaluate(box => {
+      const original = box.innerHTML;
+      box.replaceChildren();
+      for (let i = 0; i < 14; i++) {
+        const message = document.createElement("div");
+        message.className = "message " + (i % 2 ? "alvis" : "user");
+        message.textContent = (i % 2 ? "ALVIS回答 " : "質問 ") + i + " " + "会話確認用テキスト ".repeat(12);
+        box.appendChild(message);
+      }
+      const style = getComputedStyle(box);
+      const before = box.scrollTop;
+      box.scrollTop = box.scrollHeight;
+      const result = {
+        display: style.display,
+        overflowY: style.overflowY,
+        clientHeight: box.clientHeight,
+        scrollHeight: box.scrollHeight,
+        moved: box.scrollTop > before,
+        containsQuestion: box.textContent.includes("質問 0"),
+        containsAnswer: box.textContent.includes("ALVIS回答 1")
+      };
+      box.innerHTML = original;
+      box.scrollTop = box.scrollHeight;
+      return result;
+    });
+    assert.equal(chatScroll.display, "block", browserName + ": conversation history must be visible");
+    assert.equal(chatScroll.overflowY, "auto", browserName + ": conversation history must scroll vertically");
+    assert.ok(chatScroll.clientHeight > 0 && chatScroll.scrollHeight > chatScroll.clientHeight && chatScroll.moved, browserName + ": conversation history must scroll within its fixed pane");
+    assert.ok(chatScroll.containsQuestion && chatScroll.containsAnswer, browserName + ": both questions and ALVIS answers must be present");
     assert.equal(await page.locator("#attachChatImage").getAttribute("aria-label"), "写真や画像を追加", browserName + ": plus control must have an accessible label");
     assert.equal(await page.locator("#chatImageInput").getAttribute("accept"), "image/*", browserName + ": photo picker must accept images");
     await page.locator('nav button[data-page="historyPage"]').first().click();
