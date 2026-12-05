@@ -1578,7 +1578,7 @@ assert.match(app,/file\.size>12\*1024\*1024/,"source photos must be capped befor
 assert.match(app,/1280\/Math\.max\(image\.naturalWidth,image\.naturalHeight\)/,"photos must be resized before persistence");
 assert.match(app,/blob\.size>400\*1024/,"compressed images must stay within the per-photo storage cap");
 assert.match(app,/data:image\/jpeg;base64,/,"only normalized JPEG data URLs may be stored");
-assert.match(app,/retainedImages\.slice\(0,Math\.max\(0,retainedImages\.length-4\)\)/,"only the four newest photos may remain in local chat history");
+assert.ok(app.includes("data.photoArchive.push(archivedPhoto)") && app.includes("photoId=archivedPhoto.id"),"new photos must be retained in the separate encrypted archive rather than capped in chat history");
 assert.match(app,/if\(imageAttachment\)\{[\s\S]*?画像の中身を直接読み取れない/,"the text-only local model must not pretend to understand an attached photo");
 assert.match(app,/item\.imageDataUrl\.startsWith\("data:image\/jpeg;base64,"\)/,"chat rendering must validate stored image data before display");
 assert.match(app,/const ALVIS_APP_BUILD_ID="v379"/);
