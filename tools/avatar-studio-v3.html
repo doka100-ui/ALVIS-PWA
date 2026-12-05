@@ -292,7 +292,7 @@ function prepareOutfitShapeBases(){
 function applyOutfitLocalShapes(){
  if(!outfitShapeBases.length||!localShapeBounds||!bodyRoot)return;
  bodyRoot.updateMatrixWorld(true);outfitRoot.updateMatrixWorld(true);
- const b=localShapeBounds,height=Math.max(1e-5,b.max.y-b.min.y),cx=(b.min.x+b.max.x)*.5,halfWidth=Math.max(1e-5,(b.max.x-b.min.x)*.5);
+ const b=localShapeBounds,height=Math.max(1e-5,b.max.y-b.min.y),cx=(b.min.x+b.max.x)*.5,cz=(b.min.z+b.max.z)*.5,halfWidth=Math.max(1e-5,(b.max.x-b.min.x)*.5);
  const p=new THREE.Vector3(),world=new THREE.Vector3();
  for(const item of outfitShapeBases){
   const {mesh,base}=item,attr=mesh.geometry.attributes.position;
