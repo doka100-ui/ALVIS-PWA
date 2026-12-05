@@ -3,7 +3,7 @@
 ALVIS本体・復旧ページの両方が使えない場合も、ユーザーがChatGPTへ戻れる限りGitHubから復旧作業を再開する。詳細は [docs/RECOVERY.md](RECOVERY.md) を必ず参照。
 
 1. **ALVIS本体**：アプリ内診断・自己復旧を優先。
-2. **独立復旧ページ**：ログイン不能時は https://development.alvis-pwa.pages.dev/recovery/ 。ALVISのログイン/Qwen/チャットに依存しない。Service WorkerとALVIS専用キャッシュだけを修復する。
+2. **独立復旧ページ**：ログイン不能時は https://development.alvis-pwa.pages.dev/recovery/ 。ALVISのログイン/Qwen/チャットに依存しない。確認後にALVISの `/service-worker.js` だけを解除し、`alvis-cache-*` だけを削除する。他アプリのService Workerは対象外。復旧ページにはChatGPT向け復旧依頼文のコピー機能とGitHub上の手順リンクがある。
 3. **ChatGPTからGitHubを直接修復**：復旧ページも開けない場合、ChatGPTのGitHubコネクターで `doka100-ui/ALVIS-PWA` の `development` を直接調査・修正し、CIとCloudflare development previewを確認する。GitHub/Cloudflare接続が利用不能なら、可能な作業と未完了事項を明示して手動手順を案内する。
 
 **絶対条件**
