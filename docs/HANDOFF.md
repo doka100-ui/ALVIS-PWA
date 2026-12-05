@@ -1,3 +1,9 @@
+## v396 ChatGPT内蔵ブラウザのFace ID自動入力を根本回避
+- v394/v395では autocomplete="off" のみで、入力欄が type="password" のまま残っていた。iOSのWKWebView/パスワードマネージャーが autocomplete 指定を無視してFace ID/iCloud Keychainを起動する余地があった。
+- ChatGPT/OpenAIを含むiOS内蔵WebViewに限り、ログイン入力欄を type="text" に切り替え、webkitTextSecurity/textSecurityで黒丸表示。autocomplete/autocorrect/autocapitalize/inputmodeを抑制し、name属性も除去。値の取得・既存PBKDF2/AES-GCM認証は従来どおり。Safari通常表示は変更しない。
+- build/cache ID v396。通常のパスワード入力と暗号化保管庫のデータ形式は変更なし。実機Face ID起動抑止はユーザー端末での確認が必要。
+- developmentのみ。main/productionは変更しない。
+
 ## v394 iOS内蔵ブラウザのFace ID自動入力クラッシュ回避\n- iOSのChatGPT等の内蔵WebViewでは、Safari表記を含むUser-AgentでもChatGPT/OpenAIを識別。パスワード欄のiCloud/Face ID自動入力を無効化し、手入力ログインを安定させる。Safari通常表示では従来の `current-password` 自動入力を維持。\n- パスワード欄の `autocomplete` を内蔵WebViewでのみ `off` に変更。パスワード認証、PBKDF2/AES-GCM、保管庫データ、Face IDパスキー登録データは変更しない。\n- build/cache ID v394。静的回帰テスト追加。ChatGPT iOS実機でのクラッシュ解消はユーザー端末での再確認が必要。\n- developmentのみ。main/productionは変更しない。\n\n## v393 ログイン失敗段階の診断
 - 認証開始時に進行表示を出し、暗号化機能確認・端末内保管庫確認・パスワード復号・初回保管庫作成・既存データ移行・設定保存・同期設定復元の各段階を内部で識別する。
 - 暗号化APIが利用できない場合はSafariの安全なコンテキスト要件を明示。AES-GCMの復号OperationErrorはパスワード不一致/復号不能として区別し、それ以外は失敗段階とエラーを表示。
