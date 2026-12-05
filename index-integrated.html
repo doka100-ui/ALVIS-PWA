@@ -1457,6 +1457,7 @@ async function unlockWithFaceId(){
     const password=new TextDecoder().decode(passwordBytes);
     if(password.length<8||password.length>1024)throw new Error("保存されたログイン情報を確認できません。パスワードでログインしてください。");
     $("accessCodeInput").value=password;
+    window.ALVISUpdateAccessMask?.();
     $("faceIdLockStatus").textContent="認証しました。保管庫を解除しています…";
     await unlock();
     if(unlocked)$("faceIdLockStatus").textContent="Face IDでログインしました。";
@@ -2834,6 +2835,7 @@ async function unlock(){
     stage="同期設定の復元";
     await restoreRememberedSyncToken();
     $("accessCodeInput").value="";
+    window.ALVISUpdateAccessMask?.();
     const transitionDuration=transitionIntoAlvis();
     window.setTimeout(startAlvisHudMotion,Math.max(transitionDuration,0)+100);
     renderAll();
