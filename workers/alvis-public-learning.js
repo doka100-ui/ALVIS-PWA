@@ -10,9 +10,11 @@ const RESULT_TTL_SECONDS = 60 * 60 * 24 * 30;
 const MAX_SOURCE_BYTES = 48 * 1024;
 const MAX_SOURCE_CHARS = 4200;
 const MAX_RESULTS = 20;
-// Conservative hard stop: at most one AI call per UTC day and 31 per month.
-const MAX_AI_CALLS_PER_DAY = 1;
-const MAX_AI_CALLS_PER_MONTH = 31;
+// Free-plan safety cap: match the four daily Cron slots, with a monthly ceiling.
+// Gemma 4 pricing is 9,091 Neurons/M input tokens and 27,273 Neurons/M output tokens.
+// At the current bounded prompt/output size, four runs/day remain far below 10,000 Neurons/day.
+const MAX_AI_CALLS_PER_DAY = 4;
+const MAX_AI_CALLS_PER_MONTH = 124;
 const USAGE_TTL_SECONDS = 60 * 60 * 24 * 45;
 
 const SOURCES = Object.freeze([
