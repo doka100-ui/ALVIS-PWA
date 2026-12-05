@@ -1,3 +1,5 @@
+import { normalizeResearchOutput } from "./alvis-research-output.mjs";
+
 const MODEL_ID = "@cf/google/gemma-4-26b-a4b-it";
 const ALLOWED_ORIGIN = "https://development.alvis-pwa.pages.dev";
 const CURSOR_KEY = "state:source-cursor";
@@ -89,32 +91,6 @@ function cleanMarkdown(value) {
     .slice(0, MAX_SOURCE_CHARS);
 }
 
-function parseModelOutput(raw) {
-  const text = String(raw || "").trim().slice(0, 7000);
-  if (!text) throw new Error("AI returned an empty response");
-  const start = text.indexOf("{");
-  const end = text.lastIndexOf("}");
-  if (start >= 0 && end > start) {
-    try {
-      const parsed = JSON.parse(text.slice(start, end + 1));
-      return {
-        summary: String(parsed.summary || "").trim().slice(0, 1200) || text.slice(0, 1200),
-        findings: Array.isArray(parsed.findings) ? parsed.findings.slice(0, 5).map(item => String(item).trim().slice(0, 400)).filter(Boolean) : [],
-        nextExperiments: Array.isArray(parsed.nextExperiments) ? parsed.nextExperiments.slice(0, 3).map(item => String(item).trim().slice(0, 300)).filter(Boolean) : [],
-        caveats: String(parsed.caveats || "").trim().slice(0, 600),
-        confidence: ["high", "medium", "low"].includes(parsed.confidence) ? parsed.confidence : "low"
-      };
-    } catch (_) {}
-  }
-  return {
-    summary: text.slice(0, 1200),
-    findings: [],
-    nextExperiments: [],
-    caveats: "AI出力を所定のJSON形式として解析できませんでした。内容の確認が必要です。",
-    confidence: "low"
-  };
-}
-
 async function readLatestResults(kv, limit = 10) {
   const keys = await kv.get(LATEST_KEY, "json") || [];
   const safeKeys = Array.isArray(keys) ? keys.slice(0, Math.max(1, Math.min(10, limit))) : [];
@@ -162,7 +138,7 @@ export async function runOneResearchJob(env, options = {}) {
     store: false
   });
   const modelText = aiResult?.response ?? aiResult?.result?.response ?? "";
-  const parsed = parseModelOutput(modelText);
+  const parsed = normalizeResearchOutput(modelText);
   const fetchedAt = new Date(now).toISOString();
   const id = source.id + "-" + fetchedAt.replace(/[:.]/gu, "-");
   const key = RESULT_PREFIX + id;
