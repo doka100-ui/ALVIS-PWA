@@ -572,7 +572,7 @@ for (const sample of ["私の名前は？", "今日の天気は？", "富士山�
   assert.equal(isAlvisNameQuestion(sample), false, `must not misclassify unrelated question: ${sample}`);
 }
 assert.ok(app.includes('<h2>SECURE ACCESS</h2>'));
-assert.ok(app.includes('data-placeholder="アクセスコードを入力"'),"contenteditable access field must retain a visible placeholder");
+assert.ok(app.includes('placeholder="アクセスコードを入力"'),"native password field must retain a visible placeholder");
 assert.ok(!app.includes("記憶を暗号化するパスワードを入力してね"));
 assert.ok(!app.includes("パスワードは忘れないように保管してね"));
 
