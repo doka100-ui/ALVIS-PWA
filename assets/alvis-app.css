@@ -2074,3 +2074,5 @@ header .status{margin-top:2px}
     min-height:76px!important;max-height:22vh!important;padding:5px 7px!important;
   }
 }
+
+/* v385 final: this rule intentionally overrides the legacy v174 history-hidden rule. */
