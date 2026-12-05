@@ -62,24 +62,73 @@ jobs:
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::GitHub Actions secret CLOUDFLARE_API_TOKEN is missing."; exit 1; }
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::GitHub Actions secret CLOUDFLARE_ACCOUNT_ID is missing."; exit 1; }
 
-      - name: Trigger the Git-connected Cloudflare Pages deployment
+      - name: Discover Cloudflare Pages project and trigger deployment
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           GH_SHA: ${{ github.sha }}
+        shell: bash
         run: |
           set -euo pipefail
-          response="$(curl --fail-with-body --silent --show-error --request POST "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/alvis-pwa/deployments" --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" --form "branch=development" --form "commit_hash=$GH_SHA" --form "commit_message=ALVIS development deployment $GH_SHA")"
-          printf '%s' "$response" | node --input-type=module -e '
-          let body = "";
-          for await (const chunk of process.stdin) body += chunk;
-          const result = JSON.parse(body);
-          if (!result.success) {
-            console.error(JSON.stringify(result.errors || result, null, 2));
-            process.exit(1);
-          }
-          console.log("Cloudflare Pages deployment accepted:", result.result?.id || "deployment created");
-          if (result.result?.url) console.log("Deployment URL:", result.result.url);
+
+          # Resolve the Pages project from the authenticated account instead of
+          # assuming its internal project name. This also distinguishes a bad
+          # account ID/permission from a missing project.
+          projects_response="$(curl --silent --show-error --write-out $'\\n%{http_code}' \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects" \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            --header "Content-Type: application/json")"
+          projects_status="${projects_response##*$'\\n'}"
+          projects_body="${projects_response%$'\\n'*}"
+          if [ "$projects_status" != "200" ]; then
+            echo "::error::Cloudflare Pages project discovery failed (HTTP $projects_status). Check the Account ID and token account scope/Pages Edit permission."
+            printf '%s\\n' "$projects_body"
+            exit 1
+          fi
+
+          project_name="$(printf '%s' "$projects_body" | node --input-type=module -e '
+            let body = "";
+            for await (const chunk of process.stdin) body += chunk;
+            const result = JSON.parse(body);
+            if (!result.success) {
+              console.error(JSON.stringify(result.errors || result, null, 2));
+              process.exit(1);
+            }
+            const projects = result.result || [];
+            const project = projects.find(p =>
+              p.name === "alvis-pwa" || p.subdomain === "alvis-pwa.pages.dev"
+            );
+            if (!project) {
+              console.error("ALVIS Pages project was not found in this account. Available projects:", projects.map(p => p.name).join(", ") || "(none)");
+              process.exit(2);
+            }
+            console.log(project.name);
+          ')"
+
+          echo "Resolved Cloudflare Pages project: $project_name"
+          deployment_response="$(curl --silent --show-error --write-out $'\\n%{http_code}' \
+            --request POST "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$project_name/deployments" \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            --form "branch=development" \
+            --form "commit_hash=$GH_SHA" \
+            --form "commit_message=ALVIS development deployment $GH_SHA")"
+          deployment_status="${deployment_response##*$'\\n'}"
+          deployment_body="${deployment_response%$'\\n'*}"
+          if [ "$deployment_status" != "200" ] && [ "$deployment_status" != "201" ]; then
+            echo "::error::Cloudflare Pages deployment request failed (HTTP $deployment_status)."
+            printf '%s\\n' "$deployment_body"
+            exit 1
+          fi
+          printf '%s' "$deployment_body" | node --input-type=module -e '
+            let body = "";
+            for await (const chunk of process.stdin) body += chunk;
+            const result = JSON.parse(body);
+            if (!result.success) {
+              console.error(JSON.stringify(result.errors || result, null, 2));
+              process.exit(1);
+            }
+            console.log("Cloudflare Pages deployment accepted:", result.result?.id || "deployment created");
+            if (result.result?.url) console.log("Deployment URL:", result.result.url);
           '
 
       - name: Verify the development alias serves this ALVIS build
