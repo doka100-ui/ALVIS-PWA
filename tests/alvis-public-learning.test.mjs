@@ -188,6 +188,10 @@ test("scheduled handler records a successful run and exposes only safe status fi
   const body = await response.json();
   assert.equal(body.lastRun.status, "success");
   assert.equal(body.lastRun.topicId, "workers-limits");
+  assert.equal(body.schedule, "0 */6 * * *");
+  assert.equal(body.sourceCount, 11);
+  assert.equal(body.sourceCursor, 1);
+  assert.equal(body.nextTopicId, "workers-cron");
   assert.equal(Object.hasOwn(body.lastRun, "error"), false);
 });
 
