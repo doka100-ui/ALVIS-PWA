@@ -89,9 +89,9 @@ test("v3 resets body-shape sliders without clearing stored ALVIS data", () => {
 
 test("v3 applies reversible regional silhouette deformation to a private skinned-mesh geometry", () => {
   assert.ok(html.includes("function prepareLocalShapeMesh()"));
-  assert.ok(html.includes("localShapeMesh.geometry=localShapeMesh.geometry.clone()"));
+  assert.ok(html.includes("mesh.geometry=mesh.geometry.clone()"));
   assert.ok(html.includes("function applyLocalBodyShapes()"));
-  assert.ok(html.includes("attr.setXYZ(i,cx+(x-cx)*(1+widthDelta*sideWeight)"));
+  assert.ok(html.includes("const widthDelta=torsoDelta*torsoMask+legDelta*legMask"));
   assert.ok(html.includes("localShapeBase"));
   assert.ok(html.includes("computeVertexNormals()"));
   assert.ok(html.includes("weight:-.35"));
