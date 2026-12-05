@@ -1,6 +1,15 @@
 name: ALVIS background autonomy audit
 
 on:
+  push:
+    branches:
+      - development
+    paths:
+      - ".github/workflows/alvis-background-autonomy-audit.yml"
+      - "workers/alvis-public-learning.js"
+      - "workers/alvis-research-output.mjs"
+      - "workers/alvis-self-update-policy.mjs"
+      - "tests/alvis-*.test.mjs"
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch:
