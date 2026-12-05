@@ -1570,7 +1570,8 @@ assert.match(app,/if\(aiEngine\|\|aiLoading\)\{[\s\S]*?Kokoroを同時に起動�
 
 
 // v381: image attachments are compressed, encrypted with the existing vault, and kept local to chat history.
-assert.match(app,/id="attachChatImage"/);\nassert.match(app,/aria-label="写真や画像を追加">\\+</);
+assert.match(app,/id="attachChatImage"/);
+assert.match(app,/aria-label="写真や画像を追加">\+/);
 assert.match(app,/id="chatImageInput" type="file" accept="image\/\*"/);
 assert.match(app,/id="chatImagePreview"/);
 assert.match(app,/async function prepareChatImage\(file\)/);
