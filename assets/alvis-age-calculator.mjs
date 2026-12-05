@@ -35,13 +35,18 @@ function parseAlvisJapaneseBirthDate(input) {
   if (eraYear < 1 || month < 1 || month > 12 || (day !== null && (day < 1 || day > 31))) {
     return { handled: true, status: "invalid", reply: "元号・年・月・日を確認してください。" };
   }
-  const dateParts = [year, month, day ?? 1];
-  if (compareDateParts(dateParts, era.start) < 0 || (era.end && compareDateParts(dateParts, era.end) > 0)) {
-    return { handled: true, status: "invalid", reply: "その年月日は指定した元号の期間外です。元号と生年月日を確認してください。" };
+  const maxDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  if (day !== null && day > maxDay) {
+    return { handled: true, status: "invalid", reply: "その日付は存在しません。月と日を確認してください。" };
   }
-  if (day !== null) {
-    const maxDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
-    if (day > maxDay) return { handled: true, status: "invalid", reply: "その日付は存在しません。月と日を確認してください。" };
+  const monthStart = [year, month, 1];
+  const monthEnd = [year, month, maxDay];
+  const birthParts = day === null ? null : [year, month, day];
+  const outsideEra = birthParts
+    ? compareDateParts(birthParts, era.start) < 0 || (era.end && compareDateParts(birthParts, era.end) > 0)
+    : compareDateParts(monthEnd, era.start) < 0 || (era.end && compareDateParts(monthStart, era.end) > 0);
+  if (outsideEra) {
+    return { handled: true, status: "invalid", reply: "その年月日は指定した元号の期間外です。元号と生年月日を確認してください。" };
   }
   return { handled: true, status: "ok", era: era.name, eraYear, year, month, day, label };
 }
