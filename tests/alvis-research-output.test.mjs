@@ -65,3 +65,51 @@ test("redacts PEM private keys and limits list cardinality", () => {
   assert.equal(result.confidence, "low");
   assert.doesNotMatch(JSON.stringify(result), /BEGIN PRIVATE KEY|abc123|END PRIVATE KEY/);
 });
+
+
+test("normalizes a bounded, review-only improvement proposal", () => {
+  const result = normalizeResearchOutput(JSON.stringify({
+    summary: "監査結果",
+    findings: ["固定ソースの検査が必要"],
+    nextExperiments: ["CIで検証"],
+    improvementProposal: {
+      title: "監査ログの説明を改善",
+      goal: "失敗原因を安全に把握できるようにする",
+      rationale: "現行の状態表示だけでは詳細が不足する",
+      validation: "既存テストと新規ユニットテストを実行する",
+      areas: ["documentation", "tests", "arbitrary-code", "privacy"]
+    },
+    caveats: "",
+    confidence: "medium"
+  }));
+  assert.deepEqual(result.improvementProposal, {
+    title: "監査ログの説明を改善",
+    goal: "失敗原因を安全に把握できるようにする",
+    rationale: "現行の状態表示だけでは詳細が不足する",
+    validation: "既存テストと新規ユニットテストを実行する",
+    areas: ["documentation", "tests", "privacy"]
+  });
+});
+
+test("drops incomplete proposals and redacts secrets from proposal fields", () => {
+  const incomplete = normalizeResearchOutput(JSON.stringify({
+    summary: "確認",
+    improvementProposal: { title: "題名だけ" },
+    confidence: "high"
+  }));
+  assert.equal(incomplete.improvementProposal, null);
+
+  const secret = normalizeResearchOutput(JSON.stringify({
+    summary: "確認",
+    improvementProposal: {
+      title: "token ghp_1234567890abcdefghijklmnop",
+      goal: "目的",
+      rationale: "理由",
+      validation: "テスト",
+      areas: ["tests"]
+    },
+    confidence: "high"
+  }));
+  assert.equal(secret.confidence, "low");
+  assert.doesNotMatch(JSON.stringify(secret), /ghp_1234567890abcdefghijklmnop/);
+});
