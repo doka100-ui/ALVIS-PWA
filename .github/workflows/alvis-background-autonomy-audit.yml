@@ -48,13 +48,13 @@ jobs:
           import { readFile } from 'node:fs/promises';
           const source = await readFile('workers/alvis-public-learning.js', 'utf8');
           const ids = [...source.matchAll(/id: "([a-z0-9-]+)"/gu)].map(match => match[1]);
-          if (ids.length !== 11 || new Set(ids).size !== ids.length) {
-            throw new Error(`Expected 11 unique fixed public sources; found ${ids.length}`);
+          if (ids.length !== 12 || new Set(ids).size !== ids.length) {
+            throw new Error(`Expected 12 unique fixed public sources; found ${ids.length}`);
           }
           for (const required of [
             'alvis-handoff', 'alvis-autonomy', 'alvis-update-policy',
             'alvis-update-tests', 'alvis-update-ci',
-            'alvis-output-normalizer', 'alvis-output-tests'
+            'alvis-output-normalizer', 'alvis-output-tests', 'japanese-naturalness'
           ]) {
             if (!ids.includes(required)) throw new Error(`Missing self-audit source: ${required}`);
           }
