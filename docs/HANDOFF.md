@@ -1,3 +1,30 @@
+# 最優先：ALVISの3段階緊急復旧ルール（2026-12-06）
+
+ALVIS本体・復旧ページの両方が使えない場合も、ユーザーがChatGPTへ戻れる限りGitHubから復旧作業を再開する。詳細は [docs/RECOVERY.md](RECOVERY.md) を必ず参照。
+
+1. **ALVIS本体**：アプリ内診断・自己復旧を優先。
+2. **独立復旧ページ**：ログイン不能時は https://development.alvis-pwa.pages.dev/recovery/ 。ALVISのログイン/Qwen/チャットに依存しない。Service WorkerとALVIS専用キャッシュだけを修復する。
+3. **ChatGPTからGitHubを直接修復**：復旧ページも開けない場合、ChatGPTのGitHubコネクターで `doka100-ui/ALVIS-PWA` の `development` を直接調査・修正し、CIとCloudflare development previewを確認する。GitHub/Cloudflare接続が利用不能なら、可能な作業と未完了事項を明示して手動手順を案内する。
+
+**絶対条件**
+- `development` のみ。 `main` / production / 本番Workerはユーザーの明示許可なしに変更しない。
+- localStorage / IndexedDB / 暗号化保管庫 / 長期記憶 / 会話履歴 / 写真保管庫 / Driveバックアップを削除・初期化しない。
+- 全データ削除やサイトデータ全消去を復旧手段にしない。キャッシュ修復はService Workerと `alvis-cache-*` に限定。
+- APIキー/PAT/パスワード/復号鍵をチャットへ貼らせない。必要な秘密情報はGitHub/Cloudflare Secretsへ直接設定。
+- 無料枠を維持し、有料化・課金設定をしない。
+- 修正・CI・Pages配信・実機確認を区別し、未確認を完了と報告しない。
+- Cloudflare Pagesの障害時はGitHub上の修正まで。配信復旧を完了したと報告しない。
+
+**URL正本**
+- ALVIS development: https://development.alvis-pwa.pages.dev/index-integrated.html
+- 独立復旧ページ: https://development.alvis-pwa.pages.dev/recovery/
+- 固定履歴版v403: https://b052500b.alvis-pwa.pages.dev/index-integrated.html （古い固定配信。最新とは限らない）
+- GitHub development: https://github.com/doka100-ui/ALVIS-PWA/tree/development
+
+注意：復旧ページもCloudflare Pages上にあるため、Cloudflare全体の障害時は使えない。その場合の第3段階はChatGPT/GitHub接続を使う。すべての外部サービス・ネットワークが同時に停止した場合の遠隔復旧は保証できない。
+
+---
+
 ## v402 — 6時間ごとのAI定期学習履歴を追加
 - Workerは成功・失敗の安全な実行記録を最大40件KVへ保存し、/healthで公開。
 - 成功時は調査テーマ、実行時刻、Gemma 4モデル、公開結果1件を表示。失敗は学習結果なしとして区別。
