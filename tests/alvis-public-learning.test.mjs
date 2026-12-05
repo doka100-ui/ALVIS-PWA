@@ -76,7 +76,7 @@ test("scheduled research reads only a fixed public source and stores a pending p
 test("scheduled research rotates into ALVIS development handoff and autonomy documents", async () => {
   const env = makeEnv();
   const requested = [];
-  for (let i = 0; i < 11; i += 1) {
+  for (let i = 0; i < 12; i += 1) {
     await runOneResearchJob(env, {
       now: () => Date.parse("2026-12-05T00:00:00.000Z") + i * 1000,
       fetchImpl: async url => {
@@ -92,6 +92,7 @@ test("scheduled research rotates into ALVIS development handoff and autonomy doc
   assert.ok(requested.includes("https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/.github/workflows/alvis-public-learning-tests.yml"));
   assert.ok(requested.includes("https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/workers/alvis-research-output.mjs"));
   assert.ok(requested.includes("https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/tests/alvis-research-output.test.mjs"));
+  assert.ok(requested.includes("https://www.bunka.go.jp/seisaku/bunkashingikai/kokugo/hokoku/93657201.html"));
   assert.equal(await env.RESULTS.get("state:source-cursor"), "0");
 });
 
@@ -192,7 +193,7 @@ test("scheduled handler records a successful run and exposes only safe status fi
   assert.equal(body.lastRun.status, "success");
   assert.equal(body.lastRun.topicId, "workers-limits");
   assert.equal(body.schedule, "0 */6 * * *");
-  assert.equal(body.sourceCount, 11);
+  assert.equal(body.sourceCount, 12);
   assert.equal(body.sourceCursor, 1);
   assert.equal(body.nextTopicId, "workers-cron");
   assert.equal(Object.hasOwn(body.lastRun, "error"), false);
