@@ -53,7 +53,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Wait for the v399 development build to deploy
+      - name: Wait for the v402 development build to deploy
         id: preview
         env:
           GH_SHA: ${{ github.sha }}
@@ -71,14 +71,14 @@ jobs:
               if (response.ok) {
                 const html = await response.text();
                 const build = html.match(/ALVIS_APP_BUILD_ID\s*=\s*["'](v\d+)["']/)?.[1];
-                if (build === "v399") {
+                if (build === "v402") {
                   await import("node:fs/promises").then(({ appendFile }) =>
                     appendFile(process.env.GITHUB_OUTPUT, `url=${url}\n`)
                   );
                   console.log(`Development deployment verified: ${url} (${build}, commit ${process.env.GH_SHA})`);
                   process.exit(0);
                 }
-                console.log(`Waiting for v399; current HTML build: ${build || "not detected"}`);
+                console.log(`Waiting for v402; current HTML build: ${build || "not detected"}`);
               } else {
                 console.log(`Development URL returned HTTP ${response.status}; retrying`);
               }
@@ -87,7 +87,7 @@ jobs:
             }
             await new Promise(resolve => setTimeout(resolve, 10000));
           }
-          throw new Error("The development Pages alias did not serve ALVIS v399 within 15 minutes.");
+          throw new Error("The development Pages alias did not serve ALVIS v402 within 15 minutes.");
           NODE
       - name: Restore Playwright browser cache
         uses: actions/cache@v4
