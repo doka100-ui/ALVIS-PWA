@@ -4068,7 +4068,8 @@ async function sendToAlvis(){
   const userIsTomorrowDateQuestion=/^(?:明日|あした|翌日)/u.test(text.normalize("NFKC").replace(/[\s　]/g,""));
   const userIsTimeQuestion=isTimeQuestion(text);
   const userIsCountryTimeFollowup=isCountryTimeFollowup(text,data.history);
-  if(!imageAttachment&&!ageResult.handled&&!aiEngine&&!userIsDateQuestion&&!userIsTimeQuestion&&!userIsCountryTimeFollowup&&!userIsGreeting&&!userIsAssistantActivityQuestion&&!userIsAlvisNameQuestion){
+  const memorySaveCommand=resolveExplicitMemorySaveCommand(text,data.history);
+  if(!imageAttachment&&!ageResult.handled&&!memorySaveCommand.handled&&!aiEngine&&!userIsDateQuestion&&!userIsTimeQuestion&&!userIsCountryTimeFollowup&&!userIsGreeting&&!userIsAssistantActivityQuestion&&!userIsAlvisNameQuestion){
     setStatus("aiStatus","先にQwen3-4Bを読み込んでください。");
     return;
   }
@@ -4093,7 +4094,6 @@ async function sendToAlvis(){
     const saved=await saveLocal();
     if(!saved)throw new Error("写真または履歴を暗号化保管庫へ保存できませんでした。");
     if(!isCurrentSession())return;
-    const memorySaveCommand=resolveExplicitMemorySaveCommand(text,data.history.slice(0,-1));
     if(memorySaveCommand.handled){
       const memoryText=memorySaveCommand.text.slice(0,1200);
       let saveReply="";
