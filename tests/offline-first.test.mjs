@@ -32,11 +32,13 @@ assert.match(app,/function unlockWithFaceId\(\)/);
 assert.match(app,/function deriveKey\(password,salt\)/);
 assert.match(app,/async function decryptRecord\(record,password\)/);
 assert.match(app,/window\.ALVISUnlock=unlock/,"login must be exposed before later UI initialization");
+assert.ok(app.indexOf("window.ALVISUnlock=unlock") < app.indexOf("installAlvisWebGpuDiagnostics();"),"login entry point must be published before GPU diagnostics setup");
+assert.match(app,/alvis-embedded-ios/,"embedded iOS detection must be available before app initialization");
 assert.match(app,/onclick="window\.ALVISUnlock\?\.\(\)"/,"login button must not depend on a late event-listener registration");
 assert.match(app,/起動エラー:/,"startup errors must be visible on the lock screen");
 assert.ok(app.indexOf("resetFaceIdSetup();",app.indexOf("function lockApp(){"))>app.indexOf("function lockApp(){"));
-assert.match(sw,/alvis-cache-v389-integrated/);
-assert.match(app,/const ALVIS_APP_BUILD_ID="v389"/);
+assert.match(sw,/alvis-cache-v390-integrated/);
+assert.match(app,/const ALVIS_APP_BUILD_ID="v390"/);
 assert.match(app,/const BACKUP_LIST_PAGE_SIZE = 100/);
 assert.match(app,/const MAX_BACKUP_LIST_PAGES = 5/);
 assert.match(app,/nextPageToken/);
@@ -73,7 +75,7 @@ assert.match(app,/recordAlvisModelLoadTrace/);
 assert.match(app,/WebLLM進捗/);
 assert.match(app,/モデル起動時の読み込み記録/);
 assert.match(app,/ALVIS_MODEL_VRAM_ESTIMATE_MB/);
-assert.match(sw,/alvis-cache-v389-integrated/);
+assert.match(sw,/alvis-cache-v390-integrated/);
 assert.match(app,/現在この画面を制御するWorker版/);
 assert.match(app,/登録済みactive Worker版/);
 assert.match(app,/ALVISアプリキャッシュ一覧/);
@@ -131,7 +133,7 @@ assert.match((await readFile(new URL("../service-worker.js", import.meta.url), "
 assert.match((await readFile(new URL("../service-worker.js", import.meta.url), "utf8")), /if \(cachedAppAsset\) return makeServiceWorkerSafeResponse\(cachedAppAsset\)/);
 assert.match((await readFile(new URL("../service-worker.js", import.meta.url), "utf8")), /makeServiceWorkerSafeResponse\(await fetch\(request\)\)/);
 assert.match((await readFile(new URL("../service-worker.js", import.meta.url), "utf8")), /if \(appShell\) return makeServiceWorkerSafeResponse\(appShell\)/);
-assert.match(sw, /alvis-cache-v389-integrated/);
+assert.match(sw, /alvis-cache-v390-integrated/);
 // v271: a stalled Service Worker install must not block WebLLM model startup.
 assert.match(app,/function waitForAlvisServiceWorkerReady\(timeoutMs=3500\)/);
 assert.match(app,/await waitForAlvisServiceWorkerReady\(\)/);
@@ -142,7 +144,7 @@ assert.match(app,/保存済みモデルキャッシュを確認中/);
 assert.match(app,/WebGPU・モデルエンジンを初期化中/);
 assert.ok(app.includes('停止段階："+alvisLoadStage+"／経過："+alvisLoadElapsed()'),"startup errors must include the exact stopped stage and elapsed time");
 assert.match(app,/clearInterval\(alvisLoadWatchdog\)/);
-assert.match(sw,/alvis-cache-v389-integrated/);
+assert.match(sw,/alvis-cache-v390-integrated/);
 assert.ok(app.includes('Service Worker待機を終了・AI読み込みへ移行'),"Service Worker timeout must be visible before WebLLM startup continues");
 // v285: repeat launches use the app-shell cache immediately without scanning model caches.
 const shellNavigationIndex = sw.indexOf("if (isIntegratedShellNavigation)");
@@ -1325,7 +1327,7 @@ assert.ok(app.includes("applyAvatarEmotionFromConversation(text,instantReply);")
 assert.ok(app.includes("applyAvatarEmotionFromConversation(text,reply);"),"generated replies must update avatar emotion");
 assert.ok(app.includes("},5200);"),"temporary expressions must return to neutral after a short interval");
 assert.ok(app.includes('window.ALVISAvatarSetEmotion?.("neutral");'),"leaving avatar mode must clear its expression without changing the HUD");
-assert.ok(sw.includes("alvis-cache-v389-integrated"),"v385 app shell cache must be refreshed");
+assert.ok(sw.includes("alvis-cache-v390-integrated"),"v385 app shell cache must be refreshed");
 assert.ok(appStyles.includes("@media(max-width:600px) and (orientation:portrait)"), "v249 mobile layout is limited to narrow portrait screens");
 assert.ok(appStyles.includes('#chatPage[data-display-mode="jarvis"] .display-dock .alvis-hologram-frame{') && appStyles.includes("width:calc(100% + 12px)!important;"), "v249 slightly widens the ALVIS hologram only");
 assert.ok(appStyles.includes('#chatPage[data-display-mode="jarvis"] .hud-shortcuts+.inline-option{') && appStyles.includes("margin:24px 0 10px!important;"), "v249 moves online AI note below the shortcuts");
@@ -1493,7 +1495,7 @@ assert.match(app,/if\(aiEngine\|\|aiLoading\)\{[\s\S]*?Kokoroを同時に起動�
     assert.equal(response.status,200,label+" must load from dependency cache offline");
     assert.equal(await response.text(),"trusted dependency",label+" offline response must match cached bytes");
   }
-  const appCache=await cacheApi.open("alvis-cache-v389-integrated");
+  const appCache=await cacheApi.open("alvis-cache-v390-integrated");
   await appCache.put("https://alvis.test/index-integrated.html",new Response("cached ALVIS shell"));
   const navigationRequest={method:"GET",url:"https://alvis.test/index-integrated.html",mode:"navigate",headers:new Headers()};
   let navigationResponsePromise;
@@ -1587,8 +1589,8 @@ assert.match(app,/data:image\/jpeg;base64,/,"only normalized JPEG data URLs may 
 assert.ok(app.includes("data.photoArchive.push(archivedPhoto)") && app.includes("photoId=archivedPhoto.id"),"new photos must be retained in the separate encrypted archive rather than capped in chat history");
 assert.match(app,/if\(imageAttachment\)\{[\s\S]*?画像の中身を直接読み取れない/,"the text-only local model must not pretend to understand an attached photo");
 assert.match(app,/item\.imageDataUrl\.startsWith\("data:image\/jpeg;base64,"\)/,"chat rendering must validate stored image data before display");
-assert.match(app,/const ALVIS_APP_BUILD_ID="v389"/);
-assert.match(sw,/alvis-cache-v389-integrated/);
+assert.match(app,/const ALVIS_APP_BUILD_ID="v390"/);
+assert.match(sw,/alvis-cache-v390-integrated/);
 assert.ok(appStyles.includes(".alvis-chat-message-image"),"photo messages need responsive image styling");
 assert.match(app,/const ALVIS_PHOTO_DB_NAME="ALVIS_PHOTO_VAULT_V1"/,"photo archive must use a separate persistent IndexedDB store");
 assert.match(app,/async function saveEncryptedPhoto\(photo\)/,"photos must be encrypted before being stored long term");
@@ -1611,8 +1613,8 @@ assert.ok(appStyles.includes(".alvis-history-select"),"history items need select
 
 // v385: the full conversation (user questions + ALVIS answers) is visible in a
 // compact, touch-scrollable history pane; the composer remains a separate control.
-assert.match(app,/const ALVIS_APP_BUILD_ID="v389"/);
-assert.match(sw,/alvis-cache-v389-integrated/);
+assert.match(app,/const ALVIS_APP_BUILD_ID="v390"/);
+assert.match(sw,/alvis-cache-v390-integrated/);
 assert.match(app,/id="alvisLatestReply"[\s\\S]*?id="chatLog"/,"the conversation history must live inside the visible ALVIS RESPONSE chat box");
 assert.match(appStyles,/#chatPage \.alvis-chat-area>#alvisLatestReply>#chatLog\{[\s\\S]*?overflow-y:auto!important/,"the actual response box must contain the scrollable conversation history");
 assert.match(appStyles,/#chatPage \.alvis-chat-area>#alvisLatestReply\{[\s\\S]*?overflow:hidden!important/,"the response card keeps its fixed outer frame");
