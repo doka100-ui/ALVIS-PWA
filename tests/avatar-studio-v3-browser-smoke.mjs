@@ -11,6 +11,7 @@ page.setDefaultTimeout(60000);
 const errors=[];
 page.on("pageerror",e=>errors.push({message:e.message,stack:e.stack||""}));
 page.on("requestfailed",r=>errors.push({request:r.url(),failure:r.failure()?.errorText||"request failed"}));
+page.on("response",r=>{if(r.status()>=400)errors.push({response:r.status(),url:r.url()})});
 page.on("console",m=>{if(m.type()==="error")errors.push({console:m.text()})});
 try{
  const response=await page.goto(url,{waitUntil:"domcontentloaded",timeout:120000});
@@ -19,7 +20,9 @@ try{
  if(!await page.locator("#stage canvas").count()) throw new Error("3D renderer did not create a canvas. URL="+url+" title="+await page.title()+" status="+await page.locator("#status").textContent()+" errors="+JSON.stringify(errors));
  await page.locator("#outfit").selectOption("none");
  await page.locator("#load").click();
- await page.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("読み込み完了"),null,{timeout:120000});
+ try{await page.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("読み込み完了")||document.querySelector("#status")?.textContent.includes("読み込みエラー"),null,{timeout:45000});}catch(e){throw new Error("Avatar GLB load stalled. status="+await page.locator("#status").textContent()+" errors="+JSON.stringify(errors)+" wait="+e.message)}
+ const loadStatus=await page.locator("#status").textContent();
+ if(!loadStatus.includes("読み込み完了"))throw new Error("Avatar GLB load failed. status="+loadStatus+" errors="+JSON.stringify(errors));
  const report=await page.evaluate(()=>window.__ALVIS_AVATAR_DEBUG__?.getReport?.());
  assert.ok(report,"v3 must expose its local diagnostic report for smoke testing");
  assert.ok(report.meshNames.length>0,"human mesh parts must be loaded");
