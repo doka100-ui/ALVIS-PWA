@@ -645,7 +645,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v383";
+const ALVIS_APP_BUILD_ID="v384";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -661,6 +661,7 @@ let alvisEngineCleanupPromise=Promise.resolve();
 let alvisEngineCleanupError=null;
 let aiLoadProgress = 0;
 let alvisResponseInProgress = false;
+let alvisResponseToken=0;
 let alvisResponseStartedAt = 0;
 let pendingChatImage=null;
 let alvisPhotoDbPromise=null;
@@ -2931,6 +2932,7 @@ function lockApp(){
   resetFaceIdSetup();
   // Invalidate pending chat/voice callbacks before clearing the unlocked session.
   alvisSessionGeneration++;
+  alvisResponseToken++;
   alvisResponseInProgress=false;
   alvisResponseStartedAt=0;
   if("speechSynthesis" in window)window.speechSynthesis.cancel();
@@ -3868,6 +3870,7 @@ async function sendToAlvis(){
     setStatus("aiStatus","先にQwen3-4Bを読み込んでください。");
     return;
   }
+  const requestResponseToken=++alvisResponseToken;
   alvisResponseInProgress=true;
   try{
     // UI更新や履歴描画で例外が起きても、下のfinallyで必ず送信ロックを解除する。
@@ -4192,16 +4195,17 @@ async function sendToAlvis(){
     if(!isCurrentSession())return;
     setStatus("aiStatus",engineStateLost?"モデルの実行状態が失われました。"+ALVIS_MODEL_LABEL+"を再読み込みしてください。":message);
   }finally{
-    // セッション切替・ログアウト後の古い応答でも、送信ロック自体は必ず解除する。
-    // ロック解除をセッション判定の内側に置くと、古い応答の終了時に次の会話まで永久停止する。
+    // A request may release only the lock token it owns. Logout invalidates old tokens.
+    const ownsCurrentResponseLock=requestResponseToken===alvisResponseToken;
     const responseBelongedToCurrentSession=isCurrentSession();
-    const elapsed=alvisResponseStartedAt?Math.max(0,(performance.now()-alvisResponseStartedAt)/1000):0;
-    alvisResponseStartedAt=0;
-    alvisResponseInProgress=false;
-    if(responseBelongedToCurrentSession){
-      updateHudConversationState("ready",elapsed);
-      // 描画が失敗しても、入力内容に応じた送信ボタン状態を必ず再計算する。
-      try{renderAll();}finally{updateChatSendButton();}
+    if(ownsCurrentResponseLock){
+      const elapsed=alvisResponseStartedAt?Math.max(0,(performance.now()-alvisResponseStartedAt)/1000):0;
+      alvisResponseStartedAt=0;
+      alvisResponseInProgress=false;
+      if(responseBelongedToCurrentSession){
+        updateHudConversationState("ready",elapsed);
+        try{renderAll();}finally{updateChatSendButton();}
+      }
     }
   }
 }
