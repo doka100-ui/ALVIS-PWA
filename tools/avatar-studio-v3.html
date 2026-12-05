@@ -247,10 +247,10 @@ function applyLocalBodyShapes(){
    // Keep torso shaping on the torso rather than pulling the outstretched arms inward.
    // Leg shaping uses a separate mask so the inner-thigh seam stays stable.
    const torsoMask=smoothMask(absX,.16,.40),legMask=1-smoothMask(absX,.07,.23);
-   const torsoDelta=shoulder*localShapeValues.shoulders*.22+bust*localShapeValues.bust*.18+waist*localShapeValues.waist*.36+hips*localShapeValues.hips*.28;
-   const legDelta=thigh*localShapeValues.thighs*.24+calf*localShapeValues.calves*.20;
+   const torsoDelta=shoulder*localShapeValues.shoulders*.28+bust*localShapeValues.bust*.10+waist*localShapeValues.waist*.44+hips*localShapeValues.hips*.34;
+   const legDelta=thigh*localShapeValues.thighs*.32+calf*localShapeValues.calves*.26;
    const widthDelta=torsoDelta*torsoMask+legDelta*legMask;
-   const depthDelta=(waist*localShapeValues.waist*.18+hips*localShapeValues.hips*.10+bust*localShapeValues.bust*.06)*torsoMask;
+   const depthDelta=(waist*localShapeValues.waist*.22+hips*localShapeValues.hips*.12+bust*localShapeValues.bust*.025)*torsoMask;
    p.set(cx+(x-cx)*(1+widthDelta),y,cz+(z-cz)*(1+depthDelta)).applyMatrix4(rootToWorld).applyMatrix4(worldToMesh);
    attr.setXYZ(i,p.x,p.y,p.z);
   }
@@ -336,8 +336,8 @@ function applyOutfitLocalShapes(){
    const x=p.x,y=p.y,z=p.z,yn=(y-b.min.y)/height;
    const shoulder=regionWeight(yn,.84,.075),bust=regionWeight(yn,.72,.065),waist=regionWeight(yn,.60,.055),hips=regionWeight(yn,.50,.075),thigh=regionWeight(yn,.37,.085),calf=regionWeight(yn,.17,.065);
    const side=Math.abs(x-cx)/halfWidth,sideWeight=.35+.65*Math.min(1,side*1.8);
-   const widthDelta=shoulder*localShapeValues.shoulders*.22+bust*localShapeValues.bust*.18+waist*localShapeValues.waist*.36+hips*localShapeValues.hips*.28+thigh*localShapeValues.thighs*.24+calf*localShapeValues.calves*.20;
-   const depthDelta=waist*localShapeValues.waist*.18+hips*localShapeValues.hips*.10+bust*localShapeValues.bust*.06;
+   const widthDelta=shoulder*localShapeValues.shoulders*.28+bust*localShapeValues.bust*.10+waist*localShapeValues.waist*.44+hips*localShapeValues.hips*.34+thigh*localShapeValues.thighs*.32+calf*localShapeValues.calves*.26;
+   const depthDelta=waist*localShapeValues.waist*.22+hips*localShapeValues.hips*.12+bust*localShapeValues.bust*.025;
    p.set(cx+(x-cx)*(1+widthDelta*sideWeight),y,cz+(z-cz)*(1+depthDelta));
    world.copy(p).applyMatrix4(bodyRoot.matrixWorld);mesh.worldToLocal(world);attr.setXYZ(i,world.x,world.y,world.z);
   }
