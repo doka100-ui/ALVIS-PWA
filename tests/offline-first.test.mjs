@@ -1604,3 +1604,11 @@ assert.match(app,/写真の長期保管庫/);
 assert.ok(appStyles.includes(".alvis-photo-archive-grid"),"photo archive must have responsive gallery styling");
 assert.ok(appStyles.includes(".alvis-history-select"),"history items need selectable controls");
 
+
+
+// v385: the full conversation (user questions + ALVIS answers) is visible in a
+// compact, touch-scrollable history pane; the composer remains a separate control.
+assert.match(app,/const ALVIS_APP_BUILD_ID="v385"/);
+assert.match(sw,/alvis-cache-v385-integrated/);
+assert.match(appStyles,/#chatPage \.display-dock \.alvis-chat-area>#chatLog\{[\s\S]*?display:block!important[\s\S]*?max-height:22vh!important[\s\S]*?overflow-y:auto!important/);
+assert.match(appStyles,/#chatPage \.display-dock \.alvis-chat-area>#alvisLatestReply\{display:none!important\}/);
