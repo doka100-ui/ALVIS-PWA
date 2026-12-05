@@ -225,3 +225,18 @@ test("self-audit prompts distinguish implemented work from pending automation", 
   assert.match(prompt, /実装済み・未実装・CIで確認済み/);
   assert.match(prompt, /コード変更を実行したと主張しない/);
 });
+
+test("recovers safely from a malformed or out-of-range source cursor", async () => {
+  for (const badCursor of ["not-a-number", "-4", "1.5", "999999999999999999999999999"]) {
+    const env = makeEnv();
+    await env.RESULTS.put("state:source-cursor", badCursor);
+    const record = await runOneResearchJob(env, {
+      fetchImpl: async url => {
+        assert.equal(String(url), "https://developers.cloudflare.com/workers/platform/limits/index.md");
+        return sourceResponse("# Public\\nShort text.");
+      }
+    });
+    assert.equal(record.topicId, "workers-limits");
+    assert.equal(await env.RESULTS.get("state:source-cursor"), "1");
+  }
+});
