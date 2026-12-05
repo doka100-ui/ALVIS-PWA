@@ -140,6 +140,23 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
     else if(event.target instanceof HTMLScriptElement)report("スクリプトの読み込みに失敗しました");
   },true);
   window.addEventListener("unhandledrejection",event=>report(event.reason?.message||event.reason||"非同期初期化エラー"));
+  // If the module script never evaluates, optional inline handlers would otherwise do nothing.
+  const explainMissingLogin=()=>{
+    if(typeof window.ALVISUnlock!=="function"){
+      report("ログイン機能を読み込めていません。JavaScriptモジュールの起動に失敗しています。ネットワーク接続を確認して再読み込みしてください。");
+    }
+  };
+  document.addEventListener("click",event=>{
+    if(event.target?.closest?.("#unlockButton"))window.setTimeout(explainMissingLogin,0);
+  });
+  document.addEventListener("keydown",event=>{
+    if(event.target?.id==="password"&&event.key==="Enter")window.setTimeout(explainMissingLogin,0);
+  });
+  window.addEventListener("load",()=>{
+    window.setTimeout(()=>{
+      if(typeof window.ALVISUnlock!=="function")report("ログイン機能の起動に失敗しました。画面を再読み込みしてください。");
+    },0);
+  },{once:true});
 })();
 </script>
 
@@ -683,7 +700,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v391";
+const ALVIS_APP_BUILD_ID="v392";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
