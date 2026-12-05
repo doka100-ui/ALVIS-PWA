@@ -189,38 +189,57 @@ const LOCAL_SHAPE_SPECS=[
  {id:"calves",label:"ふくらはぎ",default:-.24,center:.17,width:.065}
 ];
 const localShapeValues=Object.fromEntries(LOCAL_SHAPE_SPECS.map(x=>[x.id,0]));
-let localShapeMesh=null,localShapeBase=null,localShapeBounds=null;
+let localShapeMesh=null,localShapeBase=null,localShapeBounds=null,localShapeEntries=[];
 function prepareLocalShapeMesh(){
  const candidates=bodyMeshes.filter(m=>m.isSkinnedMesh&&m.geometry?.attributes?.position);
  candidates.sort((a,b)=>b.geometry.attributes.position.count-a.geometry.attributes.position.count);
- localShapeMesh=candidates[0]||null;
+ localShapeMesh=candidates[0]||null;localShapeEntries=[];
  if(!localShapeMesh)return;
- // Work on a private bind-pose geometry copy; never mutate shared source geometry.
- localShapeMesh.geometry=localShapeMesh.geometry.clone();
- localShapeMesh.geometry.computeBoundingBox();
- localShapeBounds=localShapeMesh.geometry.boundingBox.clone();
- localShapeBase=localShapeMesh.geometry.attributes.position.array.slice();
+ // Deform every skinned body part in one shared body-root coordinate space.
+ // The previous implementation changed only the largest mesh, leaving the other
+ // skinned parts untouched and allowing seams/gaps to remain at body-part borders.
+ bodyRoot.updateMatrixWorld(true);
+ const worldToRoot=bodyRoot.matrixWorld.clone().invert(),bounds=new THREE.Box3();
+ for(const mesh of candidates){
+  mesh.geometry=mesh.geometry.clone();mesh.updateMatrixWorld(true);
+  const entry={mesh,base:mesh.geometry.attributes.position.array.slice()};
+  localShapeEntries.push(entry);
+  const p=new THREE.Vector3();
+  for(let i=0;i<entry.base.length;i+=3){
+   p.fromArray(entry.base,i).applyMatrix4(mesh.matrixWorld).applyMatrix4(worldToRoot);
+   bounds.expandByPoint(p);
+  }
+ }
+ localShapeBounds=bounds;
+ const primary=localShapeEntries.find(x=>x.mesh===localShapeMesh);
+ localShapeBase=primary?.base||null;
 }
 function regionWeight(y,center,width){const d=(y-center)/width;return Math.exp(-.5*d*d)}
+function smoothMask(distance,inner,outer){const t=THREE.MathUtils.clamp((distance-inner)/(outer-inner),0,1);return 1-t*t*(3-2*t)}
 function applyLocalBodyShapes(){
- if(!localShapeMesh||!localShapeBase||!localShapeBounds)return;
- const attr=localShapeMesh.geometry.attributes.position,base=localShapeBase,b=localShapeBounds;
- const height=Math.max(1e-5,b.max.y-b.min.y),cx=(b.min.x+b.max.x)*.5,cz=(b.min.z+b.max.z)*.5;
- for(let i=0;i<attr.count;i++){
-  const k=i*3,x=base[k],y=base[k+1],z=base[k+2],yn=(y-b.min.y)/height;
-  const shoulder=regionWeight(yn,.84,.075),bust=regionWeight(yn,.72,.065),waist=regionWeight(yn,.60,.055),hips=regionWeight(yn,.50,.075),thigh=regionWeight(yn,.37,.085),calf=regionWeight(yn,.17,.065);
-  const widthDelta=shoulder*localShapeValues.shoulders*.22+bust*localShapeValues.bust*.18+waist*localShapeValues.waist*.36+hips*localShapeValues.hips*.28+thigh*localShapeValues.thighs*.24+calf*localShapeValues.calves*.20;
-  const side=Math.abs(x-cx)/Math.max(1e-5,(b.max.x-b.min.x)*.5);
-  // Keep the waist deformation effective near the centerline; the previous global
-  // body-width weighting was dominated by the arms and reduced waist change to ~5%.
-  const sideWeight=.70+.30*Math.min(1,side*1.8);
-  const depthDelta=waist*localShapeValues.waist*.18+hips*localShapeValues.hips*.10+bust*localShapeValues.bust*.06;
-  attr.setXYZ(i,cx+(x-cx)*(1+widthDelta*sideWeight),y,cz+(z-cz)*(1+depthDelta));
+ if(!localShapeEntries.length||!localShapeBounds||!bodyRoot)return;
+ bodyRoot.updateMatrixWorld(true);
+ const b=localShapeBounds,height=Math.max(1e-5,b.max.y-b.min.y),cx=(b.min.x+b.max.x)*.5,cz=(b.min.z+b.max.z)*.5;
+ const rootToWorld=bodyRoot.matrixWorld,worldToRoot=rootToWorld.clone().invert(),p=new THREE.Vector3();
+ for(const entry of localShapeEntries){
+  const {mesh,base}=entry,attr=mesh.geometry.attributes.position;
+  mesh.updateMatrixWorld(true);const worldToMesh=mesh.matrixWorld.clone().invert();
+  for(let i=0;i<attr.count;i++){
+   const k=i*3;p.fromArray(base,k).applyMatrix4(mesh.matrixWorld).applyMatrix4(worldToRoot);
+   const x=p.x,y=p.y,z=p.z,yn=(y-b.min.y)/height,absX=Math.abs(x-cx);
+   const shoulder=regionWeight(yn,.84,.075),bust=regionWeight(yn,.72,.065),waist=regionWeight(yn,.60,.055),hips=regionWeight(yn,.50,.075),thigh=regionWeight(yn,.37,.085),calf=regionWeight(yn,.17,.065);
+   // Keep torso shaping on the torso rather than pulling the outstretched arms inward.
+   // Leg shaping uses a separate mask so the inner-thigh seam stays stable.
+   const torsoMask=smoothMask(absX,.16,.40),legMask=1-smoothMask(absX,.07,.23);
+   const torsoDelta=shoulder*localShapeValues.shoulders*.22+bust*localShapeValues.bust*.18+waist*localShapeValues.waist*.36+hips*localShapeValues.hips*.28;
+   const legDelta=thigh*localShapeValues.thighs*.24+calf*localShapeValues.calves*.20;
+   const widthDelta=torsoDelta*torsoMask+legDelta*legMask;
+   const depthDelta=(waist*localShapeValues.waist*.18+hips*localShapeValues.hips*.10+bust*localShapeValues.bust*.06)*torsoMask;
+   p.set(cx+(x-cx)*(1+widthDelta),y,cz+(z-cz)*(1+depthDelta)).applyMatrix4(rootToWorld).applyMatrix4(worldToMesh);
+   attr.setXYZ(i,p.x,p.y,p.z);
+  }
+  attr.needsUpdate=true;mesh.geometry.computeVertexNormals();mesh.geometry.computeBoundingBox();mesh.geometry.computeBoundingSphere();
  }
- attr.needsUpdate=true;
- localShapeMesh.geometry.computeVertexNormals();
- localShapeMesh.geometry.computeBoundingBox();
- localShapeMesh.geometry.computeBoundingSphere();
 }
 function applyLocalShapeValue(id,value){if(!(id in localShapeValues))return;localShapeValues[id]=value;applyLocalBodyShapes();applyOutfitLocalShapes();}
 function applyTargetPreset(){
@@ -317,7 +336,7 @@ async function loadOutfit(style){
  prepareOutfitShapeBases();applyOutfitLocalShapes();recolor(outfitMeshes,"shirt","#f4f2ed");
 }
 function frameFullBody(){if(!bodyRoot)return;bodyRoot.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(bodyRoot),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());const vertical=Math.max(size.y,1.7),horizontal=Math.max(size.x,0.6);const vfov=THREE.MathUtils.degToRad(camera.fov),hfov=2*Math.atan(Math.tan(vfov/2)*Math.max(camera.aspect,.65));const distance=Math.max(vertical/(2*Math.tan(vfov/2)),horizontal/(2*Math.tan(hfov/2)))*1.32;controls.target.copy(center);camera.position.set(center.x,center.y,center.z+distance);camera.near=.01;camera.far=100;camera.updateProjectionMatrix();controls.minDistance=Math.max(1.1,distance*.48);controls.maxDistance=Math.max(8,distance*3);controls.update()}
-window.__ALVIS_AVATAR_DEBUG__={getReport:()=>{let maxDelta=0;if(localShapeMesh&&localShapeBase){const a=localShapeMesh.geometry.attributes.position.array;for(let i=0;i<a.length;i++)maxDelta=Math.max(maxDelta,Math.abs(a[i]-localShapeBase[i]));}return {...sharedRigReport,lastMorphResetCount:window.__ALVIS_AVATAR_DEBUG__.lastMorphResetCount??0,meshNames:bodyMeshes.map(m=>m.name),skinnedMeshes:bodyMeshes.filter(m=>m.isSkinnedMesh).map(m=>({name:m.name,bones:m.skeleton?.bones?.length||0,morphs:Object.keys(m.morphTargetDictionary||{}).length})),bodyValues:{...bodyValues},localShapeValues:{...localShapeValues},localShapeMesh:localShapeMesh?.name||null,localShapeVertexCount:localShapeMesh?.geometry?.attributes?.position?.count||0,localShapeMaxVertexDelta:maxDelta,morphWeights:Object.fromEntries(["gender_female","gender_male","weight_min","weight_max","muscle_min","muscle_max","height_tall","proportions_ideal","breast_cup_min","breast_cup_max","breast_firm_min","breast_firm_max"].map(name=>[name,bodyMeshes.find(m=>m.morphTargetDictionary?.[name]!==undefined)?.morphTargetInfluences?.[bodyMeshes.find(m=>m.morphTargetDictionary?.[name]!==undefined)?.morphTargetDictionary?.[name]]??null]))}}};
+window.__ALVIS_AVATAR_DEBUG__={getReport:()=>{let maxDelta=0;for(const entry of localShapeEntries){const a=entry.mesh.geometry.attributes.position.array;for(let i=0;i<a.length;i++)maxDelta=Math.max(maxDelta,Math.abs(a[i]-entry.base[i]));}return {...sharedRigReport,lastMorphResetCount:window.__ALVIS_AVATAR_DEBUG__.lastMorphResetCount??0,meshNames:bodyMeshes.map(m=>m.name),skinnedMeshes:bodyMeshes.filter(m=>m.isSkinnedMesh).map(m=>({name:m.name,bones:m.skeleton?.bones?.length||0,morphs:Object.keys(m.morphTargetDictionary||{}).length})),bodyValues:{...bodyValues},localShapeValues:{...localShapeValues},localShapeMesh:localShapeMesh?.name||null,localShapeVertexCount:localShapeEntries.reduce((n,x)=>n+x.mesh.geometry.attributes.position.count,0),localShapeMeshCount:localShapeEntries.length,localShapeMaxVertexDelta:maxDelta,morphWeights:Object.fromEntries(["gender_female","gender_male","weight_min","weight_max","muscle_min","muscle_max","height_tall","proportions_ideal","breast_cup_min","breast_cup_max","breast_firm_min","breast_firm_max"].map(name=>[name,bodyMeshes.find(m=>m.morphTargetDictionary?.[name]!==undefined)?.morphTargetInfluences?.[bodyMeshes.find(m=>m.morphTargetDictionary?.[name]!==undefined)?.morphTargetDictionary?.[name]]??null]))}}};
 async function load(){const button=document.querySelector("#load");button.disabled=true;try{if(!bodyRoot){const data=await getAsset("body",ASSETS.body);const gltf=await parseGLB(data);bodyRoot=gltf.scene;bodyMeshes=collectMeshes(bodyRoot);scene.add(bodyRoot);prepareLocalShapeMesh();sharedRigReport={bound:0,unbound:0,reason:"joint offsets and skeleton rebinding disabled for clean baseline",bones:0};listMorphs();buildAccessories();}await loadHair(document.querySelector("#hair").value);await loadOutfit(document.querySelector("#outfit").value);recolor(bodyMeshes,"eye",document.querySelector("#eyeColor").value);frameFullBody();status.textContent="読み込み完了。人体メッシュ "+bodyMeshes.length+"個 / 服装 "+(outfitMeshes.length?"適用":"なし")+" / 骨格補正:停止中（基準形状の検証） / 顔変形 "+morphControls.length+"項目。全身が画面内に収まるよう自動調整しました。"+(sharedRigReport.reason?"\n骨格診断: "+sharedRigReport.reason:"")+" 次回は端末内キャッシュから起動できます。"}catch(e){status.textContent="読み込みエラー: "+e.message+"\n通信状態を確認して再試行してください。"}finally{button.disabled=false}}
 document.querySelector("#load").addEventListener("click",load);
 document.querySelector("#hair").addEventListener("change",()=>{if(bodyRoot)loadHair(document.querySelector("#hair").value).catch(e=>status.textContent=e.message)});
