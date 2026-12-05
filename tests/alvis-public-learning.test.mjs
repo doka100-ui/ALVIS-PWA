@@ -45,7 +45,8 @@ test("scheduled research reads only a fixed public source and stores a pending p
       findings: ["資料に記載された制約"],
       nextExperiments: ["上限内で検証する"],
       caveats: "利用条件は変わる可能性があります。",
-      confidence: "medium"
+      confidence: "medium",
+      improvementProposal: { title: "テスト", goal: "安全性向上", rationale: "根拠", validation: "Nodeテスト", areas: ["tests"] }
     }) };
   };
   const record = await runOneResearchJob(env, {
