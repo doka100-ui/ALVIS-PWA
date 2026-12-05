@@ -23,6 +23,15 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 
 注意：復旧ページもCloudflare Pages上にあるため、Cloudflare全体の障害時は使えない。その場合の第3段階はChatGPT/GitHub接続を使う。すべての外部サービス・ネットワークが同時に停止した場合の遠隔復旧は保証できない。
 
+
+## 次の開発優先：ALVISチャット連携・自律開発エージェント
+- Worker本体は `agents/alvis-development-agent/worker.js`、デプロイworkflowは `.github/workflows/deploy-alvis-development-agent.yml`。
+- 現時点のWorkerはDraft PR専用で、許可範囲は既存 `docs/*.md` の更新と新規 `tests/*.test.mjs` の作成のみ。自動マージなし。
+- Workerは必要なGitHub/Cloudflare/ALVIS用Secretsが未設定のため、デプロイ・ALVISチャット接続は未完了。
+- 初回設定と最小権限は [docs/DEVELOPMENT_AGENT_SETUP.md](DEVELOPMENT_AGENT_SETUP.md) を参照。秘密情報をチャットへ貼らせない。
+- 次工程はSecrets設定後のWorkerデプロイ確認、その後にALVISチャット用クライアント/UIを実装。現時点で「ALVISだけでコード修正できる」と案内しない。
+- 開発対象は引き続き `development` のみ。保管庫/履歴/写真/Driveバックアップは変更しない。
+
 ---
 
 ## v402 — 6時間ごとのAI定期学習履歴を追加
