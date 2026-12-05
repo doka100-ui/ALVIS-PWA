@@ -26,6 +26,8 @@ on:
     paths:
       - "assets/alvis-public-learning-client.mjs"
       - "workers/alvis-public-learning.js"
+      - "workers/alvis-research-output.mjs"
+      - "tests/alvis-research-output.test.mjs"
       - "workers/wrangler.toml"
       - "workers/prepare-wrangler.mjs"
       - "workers/.gitignore"
@@ -53,4 +55,4 @@ jobs:
         with:
           node-version: 22
       - name: Run public learning Worker tests
-        run: node --test tests/alvis-public-learning.test.mjs tests/alvis-public-learning-client.test.mjs tests/alvis-public-learning-deploy-config.test.mjs tests/alvis-public-learning-deploy-workflow.test.mjs tests/alvis-self-update-policy.test.mjs
+        run: node --test tests/alvis-research-output.test.mjs tests/alvis-public-learning.test.mjs tests/alvis-public-learning-client.test.mjs tests/alvis-public-learning-deploy-config.test.mjs tests/alvis-public-learning-deploy-workflow.test.mjs tests/alvis-self-update-policy.test.mjs
