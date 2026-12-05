@@ -9,6 +9,7 @@ const headEvidence = { expectedHead: currentHead, observedHead: currentHead };
 test("allows a small documentation-only change on development after tests pass", () => {
   const result = evaluateAutonomousUpdate({
     targetBranch: "development",
+    ...headEvidence,
     changes: [{ path: "docs/ALVIS_AUTONOMOUS_GROWTH.md", operation: "update", patch: "+ clarified rule", diffLines: 1 }],
     checks: passingChecks
   });
@@ -45,11 +46,13 @@ test("rejects application code and protected data paths", () => {
 test("allows only newly-created test files, never edits existing tests unattended", () => {
   const created = evaluateAutonomousUpdate({
     targetBranch: "development",
+    ...headEvidence,
     changes: [{ path: "tests/new-check.test.mjs", operation: "create", diffLines: 5 }],
     checks: passingChecks
   });
   const updated = evaluateAutonomousUpdate({
     targetBranch: "development",
+    ...headEvidence,
     changes: [{ path: "tests/existing.test.mjs", operation: "update", diffLines: 5 }],
     checks: passingChecks
   });
