@@ -173,11 +173,11 @@ export default {
     if (!expected || supplied.length !== expected.length || supplied !== expected) {
       return response({ error: "Unauthorized" }, 401);
     }
-    if (!env.AI || !env.GITHUB_TOKEN) return response({ error: "Agent setup is incomplete" }, 503);
     let body;
     try { body = await request.json(); } catch (_) { return response({ error: "Invalid JSON" }, 400); }
     const task = String(body?.task || "").trim();
     if (!task || task.length > MAX_TASK_CHARS) return response({ error: "Task must be 1–1200 characters" }, 400);
+    if (!env.AI || !env.GITHUB_TOKEN) return response({ error: "Agent setup is incomplete" }, 503);
 
     try {
       const [handoff, policy] = await Promise.all([
