@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { evaluateAutonomousUpdate } from "../workers/alvis-self-update-policy.mjs";
 
 const passingChecks = [{ name: "unit tests", conclusion: "success" }];
+const currentHead = "a".repeat(40);
+const headEvidence = { expectedHead: currentHead, observedHead: currentHead };
 
 test("allows a small documentation-only change on development after tests pass", () => {
   const result = evaluateAutonomousUpdate({
@@ -18,6 +20,7 @@ test("rejects main and production targets", () => {
   for (const targetBranch of ["main", "production", "release"]) {
     const result = evaluateAutonomousUpdate({
       targetBranch,
+      ...headEvidence,
       changes: [{ path: "docs/ALVIS_AUTONOMOUS_GROWTH.md", operation: "update", diffLines: 1 }],
       checks: passingChecks
     });
@@ -30,6 +33,7 @@ test("rejects application code and protected data paths", () => {
   for (const path of ["index-integrated.html", "service-worker.js", "assets/alvis-drive-client.mjs", "memory.enc.json"]) {
     const result = evaluateAutonomousUpdate({
       targetBranch: "development",
+      ...headEvidence,
       changes: [{ path, operation: "update", diffLines: 1 }],
       checks: passingChecks
     });
@@ -88,8 +92,8 @@ test("rejects oversized diffs, too many files, and deletions", () => {
 test("rejects stale HEAD and secret-like material", () => {
   const stale = evaluateAutonomousUpdate({
     targetBranch: "development",
-    expectedHead: "abc",
-    observedHead: "def",
+    expectedHead: currentHead,
+    observedHead: "b".repeat(40),
     changes: [{ path: "docs/notes.md", operation: "update", diffLines: 1 }],
     checks: passingChecks
   });
@@ -112,4 +116,36 @@ test("rejects traversal paths", () => {
   });
   assert.equal(result.allowed, false);
   assert.ok(result.reasons.includes("unsafe-path"));
+});
+
+
+test("requires matching full commit SHAs and rejects misleading check names", () => {
+  const missingHead = evaluateAutonomousUpdate({
+    targetBranch: "development",
+    changes: [{ path: "docs/notes.md", operation: "update", diffLines: 1 }],
+    checks: passingChecks
+  });
+  const misleadingCheck = evaluateAutonomousUpdate({
+    targetBranch: "development",
+    ...headEvidence,
+    changes: [{ path: "docs/notes.md", operation: "update", diffLines: 1 }],
+    checks: [{ name: "latest deploy", conclusion: "success" }]
+  });
+  assert.ok(missingHead.reasons.includes("head-mismatch"));
+  assert.ok(misleadingCheck.reasons.includes("unit-test-check-missing"));
+});
+
+test("rejects missing or fractional diff size evidence", () => {
+  for (const change of [
+    { path: "docs/notes.md", operation: "update" },
+    { path: "docs/notes.md", operation: "update", diffLines: 1.5 }
+  ]) {
+    const result = evaluateAutonomousUpdate({
+      targetBranch: "development",
+      ...headEvidence,
+      changes: [change],
+      checks: passingChecks
+    });
+    assert.ok(result.reasons.includes("invalid-diff-size"));
+  }
 });
