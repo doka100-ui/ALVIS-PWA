@@ -181,12 +181,12 @@ function applyBodyMorph(id,value){
 }
 // Prefer the source character's authored anatomical morph targets over raw vertex scaling.
 const LOCAL_SHAPE_SPECS=[
- {id:"shoulders",label:"肩幅",default:-.12,center:.84,width:.075},
+ {id:"shoulders",label:"肩幅",default:-.30,center:.84,width:.075},
  {id:"bust",label:"胸まわり",default:0,center:.72,width:.065},
- {id:"waist",label:"ウエスト",default:-.48,center:.60,width:.055},
- {id:"hips",label:"骨盤・ヒップ",default:-.12,center:.50,width:.075},
- {id:"thighs",label:"太もも",default:-.10,center:.37,width:.085},
- {id:"calves",label:"ふくらはぎ",default:-.08,center:.17,width:.065}
+ {id:"waist",label:"ウエスト",default:-.72,center:.60,width:.055},
+ {id:"hips",label:"骨盤・ヒップ",default:-.30,center:.50,width:.075},
+ {id:"thighs",label:"太もも",default:-.32,center:.37,width:.085},
+ {id:"calves",label:"ふくらはぎ",default:-.24,center:.17,width:.065}
 ];
 const localShapeValues=Object.fromEntries(LOCAL_SHAPE_SPECS.map(x=>[x.id,0]));
 let localShapeMesh=null,localShapeBase=null,localShapeBounds=null;
@@ -209,10 +209,13 @@ function applyLocalBodyShapes(){
  for(let i=0;i<attr.count;i++){
   const k=i*3,x=base[k],y=base[k+1],z=base[k+2],yn=(y-b.min.y)/height;
   const shoulder=regionWeight(yn,.84,.075),bust=regionWeight(yn,.72,.065),waist=regionWeight(yn,.60,.055),hips=regionWeight(yn,.50,.075),thigh=regionWeight(yn,.37,.085),calf=regionWeight(yn,.17,.065);
-  const widthDelta=shoulder*localShapeValues.shoulders*.20+bust*localShapeValues.bust*.16+waist*localShapeValues.waist*.30+hips*localShapeValues.hips*.22+thigh*localShapeValues.thighs*.18+calf*localShapeValues.calves*.16;
+  const widthDelta=shoulder*localShapeValues.shoulders*.22+bust*localShapeValues.bust*.18+waist*localShapeValues.waist*.36+hips*localShapeValues.hips*.28+thigh*localShapeValues.thighs*.24+calf*localShapeValues.calves*.20;
   const side=Math.abs(x-cx)/Math.max(1e-5,(b.max.x-b.min.x)*.5);
-  const sideWeight=.35+.65*Math.min(1,side*1.8);
-  attr.setXYZ(i,cx+(x-cx)*(1+widthDelta*sideWeight),y,z+(bust*localShapeValues.bust*.045)*(1-side*.25)+(waist*localShapeValues.waist*.012));
+  // Keep the waist deformation effective near the centerline; the previous global
+  // body-width weighting was dominated by the arms and reduced waist change to ~5%.
+  const sideWeight=.70+.30*Math.min(1,side*1.8);
+  const depthDelta=waist*localShapeValues.waist*.18+hips*localShapeValues.hips*.10+bust*localShapeValues.bust*.06;
+  attr.setXYZ(i,cx+(x-cx)*(1+widthDelta*sideWeight),y,cz+(z-cz)*(1+depthDelta));
  }
  attr.needsUpdate=true;
  localShapeMesh.geometry.computeVertexNormals();
@@ -298,8 +301,9 @@ function applyOutfitLocalShapes(){
    const x=p.x,y=p.y,z=p.z,yn=(y-b.min.y)/height;
    const shoulder=regionWeight(yn,.84,.075),bust=regionWeight(yn,.72,.065),waist=regionWeight(yn,.60,.055),hips=regionWeight(yn,.50,.075),thigh=regionWeight(yn,.37,.085),calf=regionWeight(yn,.17,.065);
    const side=Math.abs(x-cx)/halfWidth,sideWeight=.35+.65*Math.min(1,side*1.8);
-   const widthDelta=shoulder*localShapeValues.shoulders*.20+bust*localShapeValues.bust*.16+waist*localShapeValues.waist*.30+hips*localShapeValues.hips*.22+thigh*localShapeValues.thighs*.18+calf*localShapeValues.calves*.16;
-   p.set(cx+(x-cx)*(1+widthDelta*sideWeight),y,z+(bust*localShapeValues.bust*.045)*(1-side*.25)+(waist*localShapeValues.waist*.012));
+   const widthDelta=shoulder*localShapeValues.shoulders*.22+bust*localShapeValues.bust*.18+waist*localShapeValues.waist*.36+hips*localShapeValues.hips*.28+thigh*localShapeValues.thighs*.24+calf*localShapeValues.calves*.20;
+   const depthDelta=waist*localShapeValues.waist*.18+hips*localShapeValues.hips*.10+bust*localShapeValues.bust*.06;
+   p.set(cx+(x-cx)*(1+widthDelta*sideWeight),y,cz+(z-cz)*(1+depthDelta));
    world.copy(p).applyMatrix4(bodyRoot.matrixWorld);mesh.worldToLocal(world);attr.setXYZ(i,world.x,world.y,world.z);
   }
   attr.needsUpdate=true;mesh.geometry.computeVertexNormals();mesh.geometry.computeBoundingBox();mesh.geometry.computeBoundingSphere();
