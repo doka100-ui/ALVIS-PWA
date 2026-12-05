@@ -1,3 +1,8 @@
+## 2026-12-06 — v401 iOS Safariパスワード自動入力の復旧
+- ログイン欄をネイティブpassword inputに戻し、Safariの `autocomplete="current-password"` を復旧。
+- iOSのChatGPT等の内蔵WebViewでは既知のFace ID自動入力クラッシュ回避のためautocompleteをoffにする。
+- 認証・暗号化データ形式は変更なし。developmentのみ。
+
 ## 2026-12-06 — v400 ALVISの学習履歴
 - 成長計画画面に学習履歴を追加。記録日時・学習元・内容・承認状態を新しい順に確認できる。
 - 既存の暗号化保管庫 `data.learnings` を表示するだけで、新しい外部送信や自動承認は行わない。
