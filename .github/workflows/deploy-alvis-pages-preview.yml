@@ -46,7 +46,7 @@ jobs:
           node --input-type=module <<'NODE'
           import { readFile } from 'node:fs/promises';
           const html = await readFile('index-integrated.html', 'utf8');
-          const build = html.match(/ALVIS_APP_BUILD_ID\\s*=\\s*["'](v\\d+)["']/)?.[1];
+          const build = html.match(/ALVIS_APP_BUILD_ID\s*=\s*["'](v\d+)["']/)?.[1];
           if (!build) throw new Error('ALVIS_APP_BUILD_ID was not found.');
           if (!html.includes('id="accessCodeInput"')) throw new Error('ALVIS access-code screen is missing.');
           console.log(`Deploying ALVIS ${build} from development commit ${process.env.GITHUB_SHA}`);
@@ -76,10 +76,9 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           const url = "https://development.alvis-pwa.pages.dev/index-integrated.html";
-          const expected = (await import("node:fs/promises")).readFile;
           const { readFile } = await import("node:fs/promises");
           const source = await readFile("index-integrated.html", "utf8");
-          const expectedBuild = source.match(/ALVIS_APP_BUILD_ID\\s*=\\s*["'](v\\d+)["']/)?.[1];
+          const expectedBuild = source.match(/ALVIS_APP_BUILD_ID\s*=\s*["'](v\d+)["']/)?.[1];
           const deadline = Date.now() + 5 * 60 * 1000;
           while (Date.now() < deadline) {
             try {
@@ -90,7 +89,7 @@ jobs:
               });
               if (response.ok) {
                 const html = await response.text();
-                const actualBuild = html.match(/ALVIS_APP_BUILD_ID\\s*=\\s*["'](v\\d+)["']/)?.[1];
+                const actualBuild = html.match(/ALVIS_APP_BUILD_ID\s*=\s*["'](v\d+)["']/)?.[1];
                 if (actualBuild === expectedBuild) {
                   console.log(`Verified ${url}: ${actualBuild}`);
                   process.exit(0);
