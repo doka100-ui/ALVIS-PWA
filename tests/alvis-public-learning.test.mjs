@@ -63,6 +63,7 @@ test("scheduled research reads only a fixed public source and stores a pending p
   assert.match(prompt, /未信頼データ/);
   assert.equal(record.privacyClass, "public");
   assert.equal(record.reviewStatus, "pending");
+  assert.equal(record.improvementProposal.title, "テスト");
   assert.equal(record.findings[0].evidenceUrl, requestedUrl);
   assert.equal(await env.RESULTS.get("state:source-cursor"), "1");
   const latest = await env.RESULTS.get("state:latest-results", "json");
@@ -224,6 +225,8 @@ test("self-audit prompts distinguish implemented work from pending automation", 
   assert.match(prompt, /自己点検/);
   assert.match(prompt, /実装済み・未実装・CIで確認済み/);
   assert.match(prompt, /コード変更を実行したと主張しない/);
+  assert.match(prompt, /improvementProposal/);
+  assert.match(prompt, /承認待ちの設計案/);
 });
 
 test("recovers safely from a malformed or out-of-range source cursor", async () => {
