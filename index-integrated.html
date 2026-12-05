@@ -290,7 +290,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
   </section>
   <div id="chatImagePreview" class="alvis-chat-image-preview" hidden aria-live="polite"></div>
   <div class="alvis-chat-composer" role="group" aria-label="ALVISチャット入力">
-    <button id="attachChatImage" type="button" class="alvis-chat-attach" aria-label="写真を選択">📷 写真</button>
+    <button id="attachChatImage" type="button" class="alvis-chat-attach" aria-label="写真や画像を追加" title="写真や画像を追加">+</button>
     <input id="chatImageInput" type="file" accept="image/*" hidden>
     <textarea id="chatInput" rows="2" placeholder="ALVISにメッセージを送る" aria-label="ALVISにメッセージを入力"></textarea>
     <button id="sendChat" type="button" disabled>送信</button>
@@ -645,7 +645,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v380";
+const ALVIS_APP_BUILD_ID="v381";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
