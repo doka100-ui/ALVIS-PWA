@@ -192,5 +192,15 @@ export async function fetchPublicLearningHealth({ workerUrl, fetchImpl } = {}) {
         : null
     };
   }
-  return { lastRun };
+  const recentRuns = (Array.isArray(payload.recentRuns) ? payload.recentRuns : []).slice(0, 40).filter(item =>
+    item && ["success", "error"].includes(item.status) &&
+    typeof item.startedAt === "string" && Number.isFinite(Date.parse(item.startedAt)) &&
+    typeof item.completedAt === "string" && Number.isFinite(Date.parse(item.completedAt))
+  ).map(item => ({
+    status: item.status, startedAt: item.startedAt, completedAt: item.completedAt,
+    topicId: typeof item.topicId === "string" && /^[a-z0-9-]{1,64}$/u.test(item.topicId) ? item.topicId : null,
+    resultCount: item.status === "success" && item.resultCount === 1 ? 1 : 0,
+    modelId: item.status === "success" && item.modelId === "@cf/google/gemma-4-26b-a4b-it" ? item.modelId : null
+  }));
+  return { lastRun, recentRuns };
 }
