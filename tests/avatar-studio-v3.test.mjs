@@ -154,3 +154,10 @@ test("v3 applies silhouette deformation to every skinned body part in a shared r
   assert.match(html, /localShapeMeshCount:localShapeEntries\.length/);
   assert.match(html, /const torsoMask=smoothMask\(absX/);
 });
+
+test("v3 always checks the network for the latest model before using IndexedDB offline fallback", () => {
+  assert.match(html, /cache:"no-store"/);
+  assert.match(html, /最新版を確認中/);
+  assert.match(html, /通信不可のため保存済みモデルを使用/);
+  assert.match(html, /await cachedPut\(key,fresh\)/);
+});
