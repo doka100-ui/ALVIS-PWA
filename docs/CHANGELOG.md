@@ -2268,3 +2268,10 @@
 - 公開情報の要約は引き続き `public/pending` として保存し、ユーザー承認前に長期記憶やコードへ反映しない。
 - 6ソース分の巡回テストを追加。Workerの自動デプロイにはCloudflare API Token / Account ID / KV IDのGitHub設定が必要で、設定・稼働状態は未確認。iOSアプリ終了中の実行はCloudflare Cron側が担う。
 - developmentのみ。アプリ本体、main/production、個人データ、暗号化バックアップは変更なし。
+
+## 2026-12-05 — 自律アップデート安全ゲート v2
+- HEADの完全な40桁SHA一致を必須化し、未指定・不一致を拒否。
+- テスト成功checkの名前を単語境界で判定し、`latest`などの誤一致を防止。
+- 差分行数の欠落/小数を拒否し、明示的な整数または空でないpatchを要求。
+- PR時にも安全ゲートのテストを実行するようCI path filterを修正。CI run 47488721075 success（36 tests）。
+- 自動コード生成/PR作成/マージ/Cloudflare配置はまだ未実装。
