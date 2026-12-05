@@ -713,7 +713,7 @@ assert.match(sw,/const CACHE_NAME = "alvis-cache-v\d+-integrated"/);
 assert.match(app,/id="hudAiPercent">0%<\/strong>/,"HUD must show the model loading percentage");
 assert.match(app,/let aiLoadProgress = 0/,"model progress state must be initialized");
 assert.match(app,/initProgressCallback:p=>\{[\s\S]*?aiLoadProgress=percent[\s\S]*?setStatus\("aiStatus","モデル読み込み中 "\+percent/,"WebLLM progress must update the HUD percentage");
-assert.match(app,/message\.match\(\/モデル読み込み中\\s\+\(\\d\+\)%\//,"HUD status parser must read the reported percentage");
+assert.match(app,/message\.match\(\/モデル読み込み中\s\+\(\\d\+\)%\//,"HUD status parser must read the reported percentage");
 assert.match(app,/aiLoadProgress=100/,"successful model load must show 100 percent");
 assert.match(app,/class="hud-shortcuts" aria-label="ALVISクイック機能"/);
 assert.match(app,/data-page="memoryPage"/);
@@ -962,7 +962,7 @@ assert.match(app,/index<0\|\|index>=String\(text\|\|""\)\.length/,"invalid speec
 assert.match(app,/window\.ALVISAvatarSetMouthViseme=mounted\.setMouthViseme/,"VRM mouth viseme bridge must be connected");
 assert.match(app,/口形 \(aa \/ ih \/ ou \/ ee \/ oh\)/,"Avatar diagnostics must show supported vowel presets");
 assert.match(app,/report\.mouthVisemes\?\.length===5&&"5 VOWELS"/,"Avatar ready status must identify complete five-vowel support");
-assert.match(app,/\?？\\s　/,"Japanese speech mapping must recognize whitespace boundaries");
+assert.match(app,/\?？\s　/,"Japanese speech mapping must recognize whitespace boundaries");
 assert.match(app,/utterance\.onend=\(\)=>\{[\s\S]*?ALVISAvatarSetMouthOpen\?\.\(0\)/,"standard speech end must close Avatar mouth");
 assert.match(vrmRuntime,/lookAt: !!vrm\.lookAt\?\.target/,"diagnostics must check look-at support");
 assert.match(vrmRuntime,/getDiagnostics,/,"diagnostics API must be returned by the runtime");
@@ -1610,6 +1610,6 @@ assert.ok(appStyles.includes(".alvis-history-select"),"history items need select
 // compact, touch-scrollable history pane; the composer remains a separate control.
 assert.match(app,/const ALVIS_APP_BUILD_ID="v386"/);
 assert.match(sw,/alvis-cache-v386-integrated/);
-assert.match(app,/id="alvisLatestReply"[\\s\\S]*?id="chatLog"/,"the conversation history must live inside the visible ALVIS RESPONSE chat box");
-assert.match(appStyles,/#chatPage \.display-dock \.alvis-chat-area>#alvisLatestReply>#chatLog\\{[\\s\\S]*?overflow-y:auto!important/,"the actual response box must contain the scrollable conversation history");
-assert.match(appStyles,/#chatPage \.display-dock \.alvis-chat-area>#alvisLatestReply\\{[\\s\\S]*?overflow:hidden!important/,"the response card keeps its fixed outer frame");
+assert.match(app,/id="alvisLatestReply"[\s\\S]*?id="chatLog"/,"the conversation history must live inside the visible ALVIS RESPONSE chat box");
+assert.match(appStyles,/#chatPage \.display-dock \.alvis-chat-area>#alvisLatestReply>#chatLog\{[\s\\S]*?overflow-y:auto!important/,"the actual response box must contain the scrollable conversation history");
+assert.match(appStyles,/#chatPage \.display-dock \.alvis-chat-area>#alvisLatestReply\{[\s\\S]*?overflow:hidden!important/,"the response card keeps its fixed outer frame");
