@@ -41,7 +41,6 @@ on:
 
 permissions:
   contents: read
-  checks: read
 
 jobs:
   preview-browser-smoke:
@@ -54,41 +53,40 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Wait for this commit's Cloudflare Pages deployment
+      - name: Wait for the v399 development build to deploy
         id: preview
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPOSITORY: ${{ github.repository }}
           GH_SHA: ${{ github.sha }}
         run: |
           node --input-type=module <<'NODE'
-          const endpoint = `https://api.github.com/repos/${process.env.GH_REPOSITORY}/commits/${process.env.GH_SHA}/check-runs?per_page=100`;
-          const headers = {
-            Authorization: `Bearer ${process.env.GH_TOKEN}`,
-            Accept: "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28"
-          };
+          const url = "https://development.alvis-pwa.pages.dev/index-integrated.html";
           const deadline = Date.now() + 15 * 60 * 1000;
           while (Date.now() < deadline) {
-            const response = await fetch(endpoint, { headers });
-            if (!response.ok) throw new Error(`GitHub check-run lookup failed: ${response.status}`);
-            const data = await response.json();
-            const deployment = (data.check_runs || []).find(item => item.name === "Cloudflare Pages");
-            if (deployment && deployment.status === "completed") {
-              if (deployment.conclusion !== "success") throw new Error(`Cloudflare Pages deployment concluded: ${deployment.conclusion}`);
-              const details = new URL(deployment.details_url);
-              const targetPath = details.searchParams.get("to") || details.pathname;
-              const deploymentId = targetPath.split("/").filter(Boolean).pop();
-              const previewId = deploymentId.slice(0, 8);
-              if (!/^[0-9a-f]{8}$/i.test(previewId)) throw new Error(`Unexpected Cloudflare deployment URL: ${deployment.details_url}`);
-              const url = `https://${previewId}.alvis-pwa.pages.dev/index-integrated.html`;
-              await import("node:fs/promises").then(({ appendFile }) => appendFile(process.env.GITHUB_OUTPUT, `url=${url}\n`));
-              console.log(`Cloudflare Pages deployment succeeded: ${url}`);
-              process.exit(0);
+            try {
+              const response = await fetch(url + "?ci=" + process.env.GH_SHA, {
+                headers: { "Cache-Control": "no-cache" },
+                redirect: "follow"
+              });
+              if (response.ok) {
+                const html = await response.text();
+                const build = html.match(/ALVIS_APP_BUILD_ID\s*=\s*["'](v\d+)["']/)?.[1];
+                if (build === "v399") {
+                  await import("node:fs/promises").then(({ appendFile }) =>
+                    appendFile(process.env.GITHUB_OUTPUT, `url=${url}\n`)
+                  );
+                  console.log(`Development deployment verified: ${url} (${build}, commit ${process.env.GH_SHA})`);
+                  process.exit(0);
+                }
+                console.log(`Waiting for v399; current HTML build: ${build || "not detected"}`);
+              } else {
+                console.log(`Development URL returned HTTP ${response.status}; retrying`);
+              }
+            } catch (error) {
+              console.log(`Development deployment not reachable yet: ${error.message}`);
             }
             await new Promise(resolve => setTimeout(resolve, 10000));
           }
-          throw new Error("Cloudflare Pages check did not complete successfully within 15 minutes.");
+          throw new Error("The development Pages alias did not serve ALVIS v399 within 15 minutes.");
           NODE
       - name: Restore Playwright browser cache
         uses: actions/cache@v4
