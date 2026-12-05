@@ -443,3 +443,11 @@
 - 公開学習Workerの固定ソースは13件。文化庁の読みやすさの指針とALVIS自身の日本語品質基準を6時間ごとの研究対象へ追加。
 - GitHub Actionsの6時間ごとのバックグラウンド監査に `tests/offline-first.test.mjs` を組み込み、既存ローカル日本語言語パックの回帰テストもアプリ未起動中に実行する。
 - これは品質監査・改善候補の生成であり、Qwenの重みを再学習したり、会話ロジックへ自動反映したりするものではない。Cloudflare Worker/KV/Secretsが未設定の間、公開資料のAI研究Cronは未稼働。GitHub Actionsの定期テストとWorker Cronは別機能。
+
+
+## v382 引き継ぎ
+- `development` のみ更新。`index-integrated.html` の送信ボタン表示を「↑」へ変更し、`ALVIS_APP_BUILD_ID` をv382に更新。
+- `assets/alvis-app.css` にモバイル向け強制表示・丸型レイアウトを追加。＋ボタンと↑ボタンを横一列に固定。
+- `service-worker.js` のキャッシュ名を `alvis-cache-v382-integrated` に更新。
+- 写真選択・プレビュー・既存の送信処理は変更せず、ボタン表示のみ調整。
+- GitHub Actions: Offline-first regression checks / run 1482、Dashboard preview browser smoke / run 1104 は現在queued。完了確認前にテスト成功・公開反映済みとは扱わない。
