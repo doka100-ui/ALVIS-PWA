@@ -333,3 +333,11 @@
 - 肩幅、胸まわり、ウエスト、骨盤/ヒップ、太もも、ふくらはぎ、腕の7領域に局所シルエット調整を追加。SkinnedMeshの基準頂点を保持し、Y高さ帯と左右位置の重みで頂点を変形し、法線を再計算する試作。毎回元頂点から再計算し、連続操作で変形が累積しない構成。
 - これらはモデル上の相対調整であり、実寸の人体寸法へ校正したものではない。GLBのSkinnedMesh構造、バインド姿勢、各部位の変形品質、iPad/iPhone実機表示は未確認。必要なら局所変形方式を見直す。
 - Resetはmacro/部位別スライダーを中立へ戻す。ALVIS本体v377、既存アバター、記憶/履歴/Drive/バックアップは変更なし。developmentのみ。
+
+
+## 2026-12-05 — Avatar Studio v3 全SkinnedMesh共通変形へ修正
+- ユーザー報告の「初期状態から見た目が変わらない」問題を受け、局所体型変形の実装を再設計。従来は頂点数が最大のSkinnedMesh 1個だけを変形しており、他のSkinnedMeshは元形状のまま残っていた。
+- 修正: 全SkinnedMeshを専用geometryへcloneし、各頂点をbodyRoot共通座標へ変換して同じ解剖学的領域ウェイトを適用。変形後に各meshのローカル座標へ戻し、法線・Boundsを再計算。胴体変形は腕を巻き込まないトルソーマスク、太もも/ふくらはぎは別の脚マスクを使用。元頂点から毎回再計算し、累積変形を防止。
+- Debug reportに対象SkinnedMesh数と全対象頂点数を追加。Browser smokeで「変形対象mesh数 = SkinnedMesh数」を検証するよう強化。
+- HTML commit bd6199f38ff01857a3f6cacb20fde879f0368461、browser test 651f6529fb48c951eb08a293bb31c8ba9e988766、unit test e4d4033bb8349658cceab74cdd64449c4b086a55。いずれもdevelopmentのみ。CI実描画と新しいスクリーンショットの確認は次工程で実施し、見た目の改善を未確認のまま完了扱いにしない。
+- ALVIS本体v377、既存Avatar Studio、記憶/履歴/Drive/暗号化バックアップは変更なし。
