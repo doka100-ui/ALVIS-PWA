@@ -2248,3 +2248,9 @@
 - 「修正後は常に最新の読み込みにする」要望に対応。Avatar Studio v3のGLB取得はIndexedDBを先に返す方式を廃止し、モデル読み込み操作のたびにネットワークから最新版を取得してIndexedDBを更新する。通信できない場合だけ保存済みデータへフォールバックするため、オフライン利用も維持。
 - Cloudflare Pages `_headers` で `/tools/avatar-studio-v3.html` に `Cache-Control: no-store, no-cache, must-revalidate, max-age=0` とCDN no-storeを指定し、HTML本体も古いキャッシュを再利用しない。
 - HTML commit 1e32067daf2a386f7686bbd5bf5ce5ec8d68560a、`_headers` commit 5a9d0647a9eb4f47a54fe6f41877451e2b01aaa6。最新版先行ロードのテストを追加。Cloudflare Pages配信後のブラウザ確認は未完了。
+
+
+## 2026-12-05 — Avatar Studio v3 シルエット変形量を再調整
+- GLB取得/CORS問題の修正後、人体モデルの読み込みが成功する状態で部位別シルエット係数を調整。肩・ウエスト・ヒップ・太もも・ふくらはぎを強め、胸部の変形は抑えて自然さを優先。
+- 服メッシュ側も同じ変形係数に同期。元頂点から再計算する方式と全SkinnedMesh対象の構成は維持。
+- commit a13dc3dd62d4cdb7c2a641c267e2f8071657a395。見た目の改善は実画面で比較確認が必要。実寸170cm/50kgへの校正・実機確認は未完了。
