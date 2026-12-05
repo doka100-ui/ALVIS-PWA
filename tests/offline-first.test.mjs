@@ -827,7 +827,7 @@ assert.match(sw,/alvis-cache-v\d+-integrated/);
 // v120: login uses the configured Kokoro voice, unlocks Safari audio from the user gesture,
 // and caches the fixed welcome phrase locally so it is not synthesized on every login.
 assert.match(app,/function unlockAlvisAudioFromGesture\(\)/);
-assert.match(app,/const audioUnlockPromise=unlockAlvisAudioFromGesture\(\);/);
+assert.match(app,/let audioUnlockPromise=Promise\.resolve\(false\);[\s\S]*?audioUnlockPromise=Promise\.resolve\(unlockAlvisAudioFromGesture\(\)\)\.catch\(\(\)=>false\)/,"audio unlock errors must remain isolated from vault authentication");
 assert.match(app,/async function getKokoroSpeechBlob\(clean,voiceId\)/);
 assert.match(app,/caches\.open\("alvis-voice-cache-v1"\)/);
 assert.match(app,/__alvis_voice_cache__\/welcome-v1/);
