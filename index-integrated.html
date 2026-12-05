@@ -111,13 +111,29 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <h2>SECURE ACCESS</h2>
 <p class="login-subtitle">あなた専用のAIシステムへ接続</p>
 <label for="password">ACCESS PASSWORD</label>
-<input id="password" type="password" autocomplete="current-password" placeholder="パスワードを入力">
-<button id="unlockButton">認証して接続</button>
+<input id="password" type="password" autocomplete="current-password" placeholder="パスワードを入力" onkeydown="if(event.key='Enter'){event.preventDefault();window.ALVISUnlock?.()}">
+<button id="unlockButton" type="button" onclick="window.ALVISUnlock?.()">認証して接続</button>
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
+<script>
+// Keep login diagnostics available even if a later module fails during startup.
+(()=>{
+  const report=message=>{
+    const panel=document.getElementById("lockPanel");
+    const status=document.getElementById("lockStatus");
+    if(!panel||panel.classList.contains("hidden")||!status)return;
+    status.textContent="起動エラー: "+String(message||"初期化に失敗しました").slice(0,180);
+  };
+  window.addEventListener("error",event=>{
+    if(event.error||event.message)report(event.message||event.error?.message||"JavaScriptエラー");
+    else if(event.target instanceof HTMLScriptElement)report("スクリプトの読み込みに失敗しました");
+  },true);
+  window.addEventListener("unhandledrejection",event=>report(event.reason?.message||event.reason||"非同期初期化エラー"));
+})();
+</script>
 
 <div id="appPanel" class="hidden">
 <nav>
@@ -646,7 +662,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v388";
+const ALVIS_APP_BUILD_ID="v389";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -2707,11 +2723,12 @@ function transitionIntoAlvis(){
 }
 
 async function unlock(){
-  // click/Enterのユーザー操作中に音声出力を解放し、認証完了後のKokoro再生に備える。
-  const audioUnlockPromise=unlockAlvisAudioFromGesture();
-  const password=$("password").value;
+  let audioUnlockPromise=Promise.resolve(false);
+  const password=$("password")?.value||"";
   if(password.length<8){setStatus("lockStatus","パスワードは8文字以上にしてください。");return;}
   try{
+    // 音声APIの非対応・拒否が、暗号化保管庫のログインを妨げないよう分離する。
+    try{audioUnlockPromise=Promise.resolve(unlockAlvisAudioFromGesture()).catch(()=>false);}catch(audioError){}
     const stored=localStorage.getItem(DB_KEY);
     if(stored){
       const result=await decryptRecord(JSON.parse(stored),password);
@@ -2759,6 +2776,7 @@ async function unlock(){
     setStatus("lockStatus","解除できませんでした。パスワードを確認してください。\n"+error.message);
   }
 }
+window.ALVISUnlock=unlock;
 
 async function api(path,options={}){
   const token=$("syncToken").value.trim();
@@ -3157,7 +3175,7 @@ $("unloadAiModel").addEventListener("click",async()=>{
     updateHudAiStatus($("aiStatus")?.textContent||"");
   }
 });
-$("unlockButton").addEventListener("click",unlock);
+// Login is invoked by the lightweight inline bridge on the lock screen.
 $("faceIdUnlockButton")?.addEventListener("click",unlockWithFaceId);
 $("faceIdSetupButton")?.addEventListener("click",handleFaceIdSetup);
 $("faceIdDisableButton")?.addEventListener("click",()=>{
@@ -3171,7 +3189,7 @@ $("faceIdSetupPassword")?.addEventListener("input",()=>{
   if(alvisFaceIdSetup.phase!=="password")resetFaceIdSetup();
 });
 updateFaceIdUi();
-$("password").addEventListener("keydown",e=>{if(e.key==="Enter")unlock();});
+// Enter-key login is handled by the same lock-screen bridge as the button.
 
 function generateMemoryCandidates(userMessage){
   // 推論エンジンを二度呼び出さず、明確な自己申告だけを候補化する。
