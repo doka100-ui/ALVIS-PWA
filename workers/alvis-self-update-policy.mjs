@@ -3,7 +3,7 @@
  * This module does not write to GitHub or deploy anything.
  * It only classifies a proposed patch before a separate runner may act.
  */
-export const AUTONOMOUS_UPDATE_POLICY_VERSION = 1;
+export const AUTONOMOUS_UPDATE_POLICY_VERSION = 2;
 export const AUTONOMOUS_UPDATE_MAX_FILES = 3;
 export const AUTONOMOUS_UPDATE_MAX_DIFF_LINES = 200;
 
@@ -53,7 +53,7 @@ export function evaluateAutonomousUpdate(candidate) {
   }
 
   if (candidate.targetBranch !== "development") reasons.push("branch-not-development");
-  if (candidate.expectedHead && candidate.observedHead !== candidate.expectedHead) reasons.push("head-mismatch");
+  if (typeof candidate.expectedHead !== "string" || !/^[a-f0-9]{40}$/iu.test(candidate.expectedHead) ||\n      typeof candidate.observedHead !== "string" || !/^[a-f0-9]{40}$/iu.test(candidate.observedHead) ||\n      candidate.observedHead !== candidate.expectedHead) reasons.push("head-mismatch");
 
   const changes = Array.isArray(candidate.changes) ? candidate.changes : [];
   if (changes.length < 1 || changes.length > AUTONOMOUS_UPDATE_MAX_FILES) reasons.push("file-count-out-of-range");
@@ -84,7 +84,7 @@ export function evaluateAutonomousUpdate(candidate) {
   if (checks.length < 1 || checks.some(check => check?.conclusion !== "success")) {
     reasons.push("checks-not-all-success");
   }
-  if (!checks.some(check => /unit|test/iu.test(String(check?.name || "")))) {
+  if (!checks.some(check => /\\b(?:unit|tests?)\\b/iu.test(String(check?.name || "")) && check?.conclusion === "success")) {
     reasons.push("unit-test-check-missing");
   }
 
