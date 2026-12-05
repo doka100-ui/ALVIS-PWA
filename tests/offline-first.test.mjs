@@ -37,9 +37,9 @@ assert.ok(app.indexOf("window.ALVISUnlock=()=>") < app.indexOf('const DB_KEY = "
 assert.doesNotMatch(app,/^import \{ calculateAlvisAge \} from/m,"age calculator must not be a static dependency that can block login module startup");
 assert.match(app,/await import\("\.\/assets\/alvis-age-calculator\.mjs"\)/,"age calculator must load only when an age calculation is requested");
 assert.match(app,/alvis-embedded-ios/,"embedded iOS detection must be available before app initialization");
-assert.match(app,/ChatGPT\\|OpenAI/,"ChatGPT iOS WebView must be identified even if its UA includes Safari");
-assert.match(app,/passwordField\\.setAttribute\\("autocomplete","off"\\)/,"disable native password AutoFill in embedded iOS WebViews to avoid Face ID handoff crashes");
-assert.match(app,/passwordField\\.setAttribute\\("autocorrect","off"\\)/);
+assert.match(app,/ChatGPT|OpenAI/,"ChatGPT iOS WebView must be identified even if its UA includes Safari");
+assert.match(app,/passwordField\.setAttribute\("autocomplete","off"\)/,"disable native password AutoFill in embedded iOS WebViews to avoid Face ID handoff crashes");
+assert.match(app,/passwordField\.setAttribute\("autocorrect","off"\)/);
 assert.match(app,/onclick="window\.ALVISUnlock\?\.\(\)"/,"login button must not depend on a late event-listener registration");
 assert.match(app,/起動エラー:/,"startup errors must be visible on the lock screen");
 assert.match(app,/ログイン機能を読み込めていません/,"show an actionable message if the login module never loads");
