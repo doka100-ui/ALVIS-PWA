@@ -2239,3 +2239,9 @@
 - Debug reportに対象SkinnedMesh数と全対象頂点数を追加。Browser smokeで「変形対象mesh数 = SkinnedMesh数」を検証するよう強化。
 - HTML commit bd6199f38ff01857a3f6cacb20fde879f0368461、browser test 651f6529fb48c951eb08a293bb31c8ba9e988766、unit test e4d4033bb8349658cceab74cdd64449c4b086a55。いずれもdevelopmentのみ。CI実描画と新しいスクリーンショットの確認は次工程で実施し、見た目の改善を未確認のまま完了扱いにしない。
 - ALVIS本体v377、既存Avatar Studio、記憶/履歴/Drive/暗号化バックアップは変更なし。
+
+
+## 2026-12-05 — Avatar Studio v3 常に最新版を読み込む
+- 「修正後は常に最新の読み込みにする」要望に対応。Avatar Studio v3のGLB取得はIndexedDBを先に返す方式を廃止し、モデル読み込み操作のたびにネットワークから最新版を取得してIndexedDBを更新する。通信できない場合だけ保存済みデータへフォールバックするため、オフライン利用も維持。
+- Cloudflare Pages `_headers` で `/tools/avatar-studio-v3.html` に `Cache-Control: no-store, no-cache, must-revalidate, max-age=0` とCDN no-storeを指定し、HTML本体も古いキャッシュを再利用しない。
+- HTML commit 1e32067daf2a386f7686bbd5bf5ce5ec8d68560a、`_headers` commit 5a9d0647a9eb4f47a54fe6f41877451e2b01aaa6。最新版先行ロードのテストを追加。Cloudflare Pages配信後のブラウザ確認は未完了。
