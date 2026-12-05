@@ -38,6 +38,8 @@ test("元号の開始日前後を検証する", () => {
   assert.equal(calculateAlvisAge("h1.1.7", reference).status, "invalid");
   assert.equal(calculateAlvisAge("r1.4.30", reference).status, "invalid");
   assert.equal(calculateAlvisAge("r1.5.1", reference).status, "ok");
+  assert.equal(calculateAlvisAge("h1.1", reference).status, "ok", "a month overlapping the Heisei start is valid without a day");
+  assert.equal(calculateAlvisAge("s1.12", reference).status, "ok", "a month overlapping the Showa start is valid without a day");
 });
 
 test("存在しない日付と月を拒否する", () => {
@@ -53,4 +55,9 @@ test("誕生日当日は年齢に加算する", () => {
 
 test("関係ない文章は計算対象にしない", () => {
   assert.equal(parseAlvisJapaneseBirthDate("今日はいい天気").handled, false);
+});
+
+test("leap-day birthdays are validated and calculated", () => {
+  assert.equal(calculateAlvisAge("h12.2.29", reference).status, "ok");
+  assert.equal(calculateAlvisAge("h11.2.29", reference).status, "invalid");
 });
