@@ -5,6 +5,7 @@ on:
     branches: [development]
     paths:
       - "index-integrated.html"
+      - "assets/alvis-age-calculator.mjs"
       - "assets/alvis-app.css"
       - "assets/alvis-vrm-runtime.js"
       - "service-worker.js"
