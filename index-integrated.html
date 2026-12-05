@@ -112,9 +112,17 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
    document.addEventListener("DOMContentLoaded",()=>{
      const passwordField=document.getElementById("password");
      if(passwordField){
+       // type=password can still trigger iCloud Keychain/Face ID in WKWebView
+       // even when autocomplete=off is set. Use a text input with visual masking
+       // so the native password manager never receives a password-field focus.
+       passwordField.type="text";
+       passwordField.style.webkitTextSecurity="disc";
+       passwordField.style.textSecurity="disc";
        passwordField.setAttribute("autocomplete","off");
        passwordField.setAttribute("autocorrect","off");
        passwordField.setAttribute("autocapitalize","none");
+       passwordField.setAttribute("inputmode","text");
+       passwordField.removeAttribute("name");
        passwordField.spellcheck=false;
      }
    },{once:true});
@@ -716,7 +724,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v395";
+const ALVIS_APP_BUILD_ID="v396";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
