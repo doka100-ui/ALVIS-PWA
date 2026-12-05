@@ -63,7 +63,7 @@ export function normalizeResearchOutput(raw) {
   const proposalGoal = cleanText(proposalRaw.goal, 240);
   const proposalRationale = cleanText(proposalRaw.rationale, 300);
   const proposalValidation = cleanText(proposalRaw.validation, 240);
-  const allowedAreas = new Set(["documentation", "tests", "worker-reliability", "privacy", "offline-first", "performance", "accessibility"]);
+  const allowedAreas = new Set(["documentation", "tests", "worker-reliability", "privacy", "offline-first", "performance", "accessibility", "japanese-language"]);
   const areas = Array.isArray(proposalRaw.areas)
     ? [...new Set(proposalRaw.areas.filter(area => typeof area === "string" && allowedAreas.has(area)))]
     : [];
