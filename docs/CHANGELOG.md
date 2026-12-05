@@ -1,3 +1,9 @@
+## 2026-12-06 — 自律開発エージェント初回設定ガイド
+- Workerの現在の安全境界、GitHub/Cloudflare/ALVIS用Secrets、Fine-grained PATの最小権限、デプロイ確認方法を `docs/DEVELOPMENT_AGENT_SETUP.md` に整理。
+- 既存WorkerはDraft PRのみで自動マージなし。初期許可はMarkdown更新と新規テスト作成のみ。
+- Secrets未設定のためWorkerデプロイとチャット接続は未完了であることをHANDOFFに明記。READMEから設定ガイドへリンク。
+- アプリ本体、main/production、保管庫、長期記憶、履歴、写真、Driveバックアップは変更なし。
+
 ## 2026-12-06 — 復旧コンソールの安全性とChatGPT退避経路を改善
 - キャッシュ修復を確認操作付きにし、ALVISの `/service-worker.js` のみ解除。ALVIS専用 `alvis-cache-*` のみ削除し、他アプリのService Workerに触れない。
 - 復旧ページが使えない場合に備え、GitHub上の復旧手順リンクとChatGPT向け復旧依頼文コピーを追加。
