@@ -135,3 +135,17 @@ check("ALVIS integrated build is v402", app.includes('const ALVIS_APP_BUILD_ID="
 
 check("the password unlock control remains wired to the vault unlock handler", app.includes('id="unlockButton"') && app.includes('onclick="window.ALVISUnlock?.()"') && app.includes("onkeydown=\"if(event.key==='Enter'){event.preventDefault();window.ALVISUnlock?.()}\""));
 check("the login failure is caused by no literal escaped newline splitting the date-question declaration", !app.includes('const userIsDateQuestion=isDateQuestion(text);\\n  const userIsTomorrowDateQuestion=') && app.includes('const userIsDateQuestion=isDateQuestion(text);\n  const userIsTomorrowDateQuestion='));
+
+const memoryCommandStart = app.indexOf("function resolveExplicitMemorySaveCommand(");
+const memoryCommandEnd = app.indexOf("async function sendToAlvis()", memoryCommandStart);
+assert.ok(memoryCommandStart>=0 && memoryCommandEnd>memoryCommandStart, "explicit memory save command helper must exist");
+const memoryCommand = runInNewContext(app.slice(memoryCommandStart,memoryCommandEnd)+"\nresolveExplicitMemorySaveCommand", {});
+const priorChat=[{role:"user",text:"私は味噌ラーメンが好きです。"},{role:"alvis",text:"そうなんだね。"}];
+check("explicit save phrases recognize save/remember commands", ["これを記録して","今の内容を保存して","覚えておいて"].every(value=>memoryCommand(value,priorChat).handled));
+check("save command stores its explicit inline content", memoryCommand("味噌ラーメンが好き。これを記録して",priorChat).text==="味噌ラーメンが好き。");
+check("standalone save command refers to the previous user statement", memoryCommand("これを記録して",priorChat).text==="私は味噌ラーメンが好きです。");
+check("a question about saving is not mistaken for a save instruction", !memoryCommand("これを保存しても大丈夫？",priorChat).handled);
+check("ordinary chat without an explicit save instruction is not stored directly", !memoryCommand("味噌ラーメンが好きです。",priorChat).handled);
+check("explicitly saved memories use the encrypted vault and remain separate from conversation history", app.includes('source:"chat_explicit"') && app.includes("data.memories.push(memory)") && app.includes("saveLocal()") && app.includes("会話履歴を削除しても、この記憶は残るよ。"));
+check("explicit memory save runs before the local Qwen model readiness gate", app.indexOf("resolveExplicitMemorySaveCommand(text,data.history.slice(0,-1))") > app.indexOf("async function sendToAlvis()") && app.indexOf("resolveExplicitMemorySaveCommand(text,data.history.slice(0,-1))") < app.indexOf("if(!aiEngine"));
+check("ALVIS integrated build is v403", app.includes('const ALVIS_APP_BUILD_ID="v403"'));
