@@ -451,3 +451,10 @@
 - `service-worker.js` のキャッシュ名を `alvis-cache-v382-integrated` に更新。
 - 写真選択・プレビュー・既存の送信処理は変更せず、ボタン表示のみ調整。
 - GitHub Actions: Offline-first regression checks / run 1482、Dashboard preview browser smoke / run 1104 は現在queued。完了確認前にテスト成功・公開反映済みとは扱わない。
+
+
+## v384 引き継ぎ
+- `development` のみ変更。チャット入力欄の＋・↑を文字グリフからSVGアイコンへ変更し、入力欄と一体化した角丸バーに調整。
+- 連続送信を妨げる可能性のある応答ロックをリクエストトークン方式へ変更。ログアウト時にトークンを無効化し、古い非同期応答が新しい会話のロックを解除しない。
+- `ALVIS_APP_BUILD_ID` とService Worker cacheはv384。
+- CIでオフライン回帰、連続送信・セッション切替、プレビュー表示を確認する。実機iOSでの最終操作確認は未実施。
