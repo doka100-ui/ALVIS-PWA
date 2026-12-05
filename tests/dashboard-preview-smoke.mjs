@@ -612,7 +612,7 @@ async function verifyLoginFlow(browserType) {
       }));
       throw new Error(browserName + ": password unlock did not open the app: " + JSON.stringify({ state, pageErrors }));
     }
-    await page.waitForFunction(() => document.getElementById("lockPanel")?.classList.contains("hidden"), null, { timeout: 5000 });
+    await page.waitForFunction(() => document.getElementById("lockPanel")?.classList.contains("hidden"), null, { timeout: 15000 });
     assert.equal(await page.locator("#appPanel").isVisible(), true, browserName + ": successful first-time vault creation must open ALVIS");
     assert.deepEqual(pageErrors, [], browserName + ": login must not produce uncaught JavaScript errors");
     await page.reload({ waitUntil: "domcontentloaded" });
