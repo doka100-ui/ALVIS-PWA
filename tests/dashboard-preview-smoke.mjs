@@ -96,6 +96,20 @@ async function verifyBrowser(browserType, verifyOffline) {
       const link = document.querySelector('link[href*="alvis-app.css"]');
       return !!link && link.rel === "stylesheet" && !!link.sheet;
     }, null, { timeout: 15000 });
+    await page.waitForFunction(() => typeof window.ALVISUnlock === "function", null, { timeout: 15000 });
+    await page.locator("#password").fill("alvis-smoke-password-389");
+    await page.locator("#unlockButton").click();
+    await page.waitForFunction(() => {
+      const app = document.getElementById("appPanel");
+      return !!app && !app.classList.contains("hidden");
+    }, null, { timeout: 15000 });
+    const loginResult = await page.evaluate(() => ({
+      unlocked: !document.getElementById("appPanel").classList.contains("hidden"),
+      status: document.getElementById("appStatus")?.textContent || ""
+    }));
+    assert.equal(loginResult.unlocked, true, browserName + ": password login must reveal the ALVIS app");
+    assert.match(loginResult.status, /保管庫を解除しました/, browserName + ": password login must complete vault unlock");
+
     try {
       await page.waitForFunction(() => {
         const chat = document.getElementById("chatPage");
