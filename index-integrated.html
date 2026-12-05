@@ -700,7 +700,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v392";
+const ALVIS_APP_BUILD_ID="v393";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -2763,28 +2763,44 @@ function transitionIntoAlvis(){
 
 async function unlock(){
   let audioUnlockPromise=Promise.resolve(false);
+  let stage="入力確認";
+  let hasStoredVault=false;
   const password=$("password")?.value||"";
   if(password.length<8){setStatus("lockStatus","パスワードは8文字以上にしてください。");return;}
   try{
+    stage="暗号化機能の確認";
+    setStatus("lockStatus","ログイン処理を開始しています…");
+    if(!globalThis.crypto?.subtle||!globalThis.crypto?.getRandomValues){
+      throw new Error("このブラウザでは安全な暗号化機能を利用できません。Safariで開き直してください。");
+    }
     // 音声APIの非対応・拒否が、暗号化保管庫のログインを妨げないよう分離する。
     try{audioUnlockPromise=Promise.resolve(unlockAlvisAudioFromGesture()).catch(()=>false);}catch(audioError){}
+    stage="端末内の保管庫の確認";
     const stored=localStorage.getItem(DB_KEY);
+    hasStoredVault=!!stored;
     if(stored){
+      stage="パスワード認証と保管庫の復号";
+      setStatus("lockStatus","パスワードを確認しています…");
       const result=await decryptRecord(JSON.parse(stored),password);
       data=normalizeData(result.parsed);cryptoKey=result.key;encryptionSalt=result.salt;
     }else{
+      stage="初回保管庫の作成";
+      setStatus("lockStatus","暗号化保管庫を安全に作成しています…");
       encryptionSalt=crypto.getRandomValues(new Uint8Array(16));
       cryptoKey=await deriveKey(password,encryptionSalt);
       data={memories:[],candidates:[],history:[],photoArchive:[],improvements:[],autonomyTasks:[],learnings:[],autonomyIssues:[]};
       const record=await encryptData();
       localStorage.setItem(DB_KEY,JSON.stringify(record));
     }
+    stage="既存データの移行";
     unlocked=true;
     await migrateLegacyInlinePhotos();
+    stage="設定と保管庫の保存";
     updateHudSystemStatus();
     // 旧保管庫にも現在の音声設定を暗号化して取り込む。ログインだけで同期の未保存フラグは立てない。
     data.voiceSettings=collectVoiceSettings();
     localStorage.setItem(DB_KEY,JSON.stringify(await encryptData()));
+    stage="同期設定の復元";
     await restoreRememberedSyncToken();
     $("password").value="";
     const transitionDuration=transitionIntoAlvis();
@@ -2812,7 +2828,10 @@ async function unlock(){
     setStatus("appStatus","保管庫を解除しました。");
     setAutoState("未接続（同期状態を確認してください）");
   }catch(error){
-    setStatus("lockStatus","解除できませんでした。パスワードを確認してください。\n"+error.message);
+    const message=hasStoredVault&&error?.name==="OperationError"
+      ?"パスワードが一致しないか、保管庫を復号できませんでした。パスワードを確認してください。"
+      :"ログイン失敗（"+stage+"）: "+String(error?.message||error).slice(0,180);
+    setStatus("lockStatus",message);
   }
 }
 async function api(path,options={}){
