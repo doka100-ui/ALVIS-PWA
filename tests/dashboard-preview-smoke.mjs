@@ -320,6 +320,21 @@ async function verifyBrowser(browserType, verifyOffline) {
     assert.equal(aiHitArea.pointerEvents, "auto", browserName + ": local AI hit area must accept taps");
     assert.equal(await page.locator("#chatInput").isVisible(), true, browserName + ": chat composer must remain available");
     assert.equal(await page.locator("#sendChat").count(), 1, browserName + ": existing send control must remain in the DOM");
+    assert.equal(await page.locator("#attachChatImage").count(), 1, browserName + ": photo attachment control must be available");
+    assert.equal(await page.locator("#chatImageInput").getAttribute("accept"), "image/*", browserName + ": photo picker must accept images");
+    const tinyPng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=", "base64");
+    await page.locator("#chatImageInput").setInputFiles({ name: "alvis-photo-test.png", mimeType: "image/png", buffer: tinyPng });
+    await page.waitForFunction(() => {
+      const preview = document.querySelector("#chatImagePreview");
+      const image = preview?.querySelector("img");
+      return !!preview && !preview.hidden && !!image && image.src.startsWith("data:image/jpeg;base64,");
+    }, null, { timeout: 15000 });
+    const photoPreview = await page.locator("#chatImagePreview img").evaluate(image => ({ complete: image.complete, width: image.naturalWidth, height: image.naturalHeight }));
+    assert.equal(photoPreview.complete, true, browserName + ": compressed photo preview must decode");
+    assert.equal(photoPreview.width, 1, browserName + ": original aspect ratio must be preserved");
+    await page.getByRole("button", { name: "写真を外す" }).click();
+    assert.equal(await page.locator("#chatImagePreview").isHidden(), true, browserName + ": photo can be removed before sending");
+
 
     await mkdir("artifacts", { recursive: true });
     if (browserName === "chromium") {
