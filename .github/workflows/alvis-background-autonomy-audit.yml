@@ -9,6 +9,8 @@ on:
       - "workers/alvis-public-learning.js"
       - "workers/alvis-research-output.mjs"
       - "workers/alvis-self-update-policy.mjs"
+      - "index-integrated.html"
+      - "docs/JAPANESE_LANGUAGE_QUALITY.md"
       - "tests/alvis-*.test.mjs"
   schedule:
     - cron: "17 */6 * * *"
@@ -48,13 +50,13 @@ jobs:
           import { readFile } from 'node:fs/promises';
           const source = await readFile('workers/alvis-public-learning.js', 'utf8');
           const ids = [...source.matchAll(/id: "([a-z0-9-]+)"/gu)].map(match => match[1]);
-          if (ids.length !== 12 || new Set(ids).size !== ids.length) {
-            throw new Error(`Expected 12 unique fixed public sources; found ${ids.length}`);
+          if (ids.length !== 13 || new Set(ids).size !== ids.length) {
+            throw new Error(`Expected 13 unique fixed public sources; found ${ids.length}`);
           }
           for (const required of [
             'alvis-handoff', 'alvis-autonomy', 'alvis-update-policy',
             'alvis-update-tests', 'alvis-update-ci',
-            'alvis-output-normalizer', 'alvis-output-tests', 'japanese-naturalness'
+            'alvis-output-normalizer', 'alvis-output-tests', 'japanese-naturalness', 'alvis-japanese-quality'
           ]) {
             if (!ids.includes(required)) throw new Error(`Missing self-audit source: ${required}`);
           }
@@ -70,6 +72,7 @@ jobs:
           tests/alvis-public-learning-deploy-config.test.mjs
           tests/alvis-public-learning-deploy-workflow.test.mjs
           tests/alvis-self-update-policy.test.mjs
+          tests/offline-first.test.mjs
 
       - name: Publish audit summary
         if: always()
