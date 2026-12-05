@@ -64,6 +64,10 @@ textarea{min-height:90px;resize:vertical}
 #lockPanel .login-subtitle{text-align:center;color:#8dbbd5;font-size:11px;letter-spacing:.12em;margin:0 0 25px}
 #lockPanel label{display:block;margin:0 0 7px;color:#9bdcf2;font-size:10px;letter-spacing:.16em}
 #lockPanel input{box-sizing:border-box;width:100%;padding:14px 15px;border:1px solid #38bdf866;border-radius:10px;background:#020b18;color:#effaff;outline:none;box-shadow:inset 0 0 16px #0c4a6e33}
+.login-input-wrap{position:relative;width:100%}
+.login-input-wrap input{color:transparent!important;caret-color:#67e8f9!important;text-shadow:none!important}
+.login-input-wrap input::placeholder{color:#7895aa!important;opacity:1}
+#accessCodeMask{position:absolute;left:15px;top:50%;transform:translateY(-50%);max-width:calc(100% - 30px);overflow:hidden;white-space:nowrap;pointer-events:none;color:#effaff;letter-spacing:.18em;font-size:16px}
 #lockPanel input:focus{border-color:#67e8f9;box-shadow:0 0 0 2px #22d3ee22,0 0 18px #0ea5e933}
 #lockPanel #unlockButton{width:100%;margin-top:13px;padding:14px;border:1px solid #67e8f9;border-radius:10px;background:linear-gradient(110deg,#075985,#0e7490 55%,#164e63);color:#effcff;font-weight:700;letter-spacing:.12em;box-shadow:0 0 20px #0891b244,inset 0 1px #dff8ff33}
 #lockPanel #unlockButton:active{transform:translateY(1px)}
@@ -128,8 +132,11 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <div class="login-kicker">PERSONAL AI SYSTEM</div>
 <h2>SECURE ACCESS</h2>
 <p class="login-subtitle">あなた専用のAIシステムへ接続</p>
-<label for="password">ACCESS PASSWORD</label>
-<input id="password" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" name="alvis-manual-access-code" style="-webkit-text-security:disc;text-security:disc" placeholder="パスワードを入力" onkeydown="if(event.key==='Enter'){event.preventDefault();window.ALVISUnlock?.()}">
+<label for="accessCodeInput">ACCESS CODE</label>
+<div class="login-input-wrap">
+<input id="accessCodeInput" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-label="アクセスコード" placeholder="アクセスコードを入力" oninput="window.ALVISUpdateAccessMask?.()" onkeydown="if(event.key==='Enter'){event.preventDefault();window.ALVISUnlock?.()}">
+<span id="accessCodeMask" aria-hidden="true"></span>
+</div>
 <button id="unlockButton" type="button" onclick="window.ALVISUnlock?.()">認証して接続</button>
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
@@ -137,6 +144,11 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
+window.ALVISUpdateAccessMask=()=>{
+  const input=document.getElementById("accessCodeInput");
+  const mask=document.getElementById("accessCodeMask");
+  if(input&&mask)mask.textContent="•".repeat(Array.from(input.value).length);
+};
 // Keep login diagnostics available even if a later module fails during startup.
 (()=>{
   const report=message=>{
@@ -160,7 +172,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
     if(event.target?.closest?.("#unlockButton"))window.setTimeout(explainMissingLogin,0);
   });
   document.addEventListener("keydown",event=>{
-    if(event.target?.id==="password"&&event.key==="Enter")window.setTimeout(explainMissingLogin,0);
+    if(event.target?.id==="accessCodeInput"&&event.key==="Enter")window.setTimeout(explainMissingLogin,0);
   });
   window.addEventListener("load",()=>{
     window.setTimeout(()=>{
@@ -710,7 +722,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v397";
+const ALVIS_APP_BUILD_ID="v398";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -1444,7 +1456,7 @@ async function unlockWithFaceId(){
     );
     const password=new TextDecoder().decode(passwordBytes);
     if(password.length<8||password.length>1024)throw new Error("保存されたログイン情報を確認できません。パスワードでログインしてください。");
-    $("password").value=password;
+    $("accessCodeInput").value=password;
     $("faceIdLockStatus").textContent="認証しました。保管庫を解除しています…";
     await unlock();
     if(unlocked)$("faceIdLockStatus").textContent="Face IDでログインしました。";
@@ -2784,7 +2796,7 @@ async function unlock(){
   let audioUnlockPromise=Promise.resolve(false);
   let stage="入力確認";
   let hasStoredVault=false;
-  const password=$("password")?.value||"";
+  const password=$("accessCodeInput")?.value||"";
   if(password.length<8){setStatus("lockStatus","パスワードは8文字以上にしてください。");return;}
   try{
     stage="暗号化機能の確認";
@@ -2821,7 +2833,7 @@ async function unlock(){
     localStorage.setItem(DB_KEY,JSON.stringify(await encryptData()));
     stage="同期設定の復元";
     await restoreRememberedSyncToken();
-    $("password").value="";
+    $("accessCodeInput").value="";
     const transitionDuration=transitionIntoAlvis();
     window.setTimeout(startAlvisHudMotion,Math.max(transitionDuration,0)+100);
     renderAll();
