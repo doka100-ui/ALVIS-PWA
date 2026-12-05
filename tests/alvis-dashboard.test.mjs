@@ -125,3 +125,9 @@ check("public learning candidates stay pending and require explicit approval", a
 check("public learning import is cancelled when ALVIS locks or the page closes", app.includes('window.addEventListener("pagehide", () => { sessionVersion += 1; })') && app.includes("requestVersion !== sessionVersion") && app.includes("ALVISがロックされたため、取得結果は取り込みませんでした。"));
 console.log(checks.map(name => "PASS " + name).join("\n"));
 console.log(checks.length + "/" + checks.length + " dashboard-image checks passed.");
+
+ // v380: deterministic Japanese-era age calculation must bypass Qwen generation.
+check("Japanese-era age calculation is imported into the chat runtime", app.includes('import { calculateAlvisAge } from "./assets/alvis-age-calculator.mjs"'));
+check("Japanese-era age inputs are recognized before the Qwen model readiness gate", app.includes("const ageResult=calculateAlvisAge(text)") && app.includes("!ageResult.handled&&!aiEngine"));
+check("age results are stored and returned locally without invoking Qwen generation", app.includes("if(ageResult.handled){") && app.includes("元号年齢計算エンジンで計算しました（Qwen3未使用・オフライン対応）。"));
+check("ALVIS integrated build is v380", app.includes('const ALVIS_APP_BUILD_ID="v380"'));
