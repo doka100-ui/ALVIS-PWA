@@ -80,7 +80,7 @@ CronはUTCの6時間ごとに公開資料を1件調査する。ALVISアプリを
 
 ## 安全条件
 
-- Workerは固定されたCloudflare公式公開資料だけを取得する。任意URLやユーザー入力URLを巡回しない。
+- Workerはコード内に固定した公開資料URLだけを取得する（Cloudflare公式資料、ALVISの公開development資料、文化庁の国語資料）。任意URLやユーザー入力URLを巡回しない。ALVIS側も `developers.cloudflare.com`、`raw.githubusercontent.com`、`www.bunka.go.jp` の3ホストだけをHTTPSで許可する。
 - 会話、長期記憶、復号鍵、暗号化バックアップ、端末情報、Google Drive tokenはWorkerへ送らない。
 - 結果はpublic/pendingとして保存し、ALVIS側でユーザーが承認するまで会話に使わない。
 - Workers AI Freeの10,000 Neurons/日とWorkers FreeのCron CPU 10ms/起動を上限とする。超過しそうな場合は有料化せず停止して調査する。
