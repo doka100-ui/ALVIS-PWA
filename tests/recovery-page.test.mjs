@@ -16,7 +16,8 @@ test("recovery repair is restricted to ALVIS service worker and cache namespace"
   assert.match(script, /endsWith\("\/service-worker\.js"\)/);
   assert.match(script, /\^alvis-cache-/i);
   assert.match(script, /confirm\(/);
-  assert.doesNotMatch(script, /localStorage\.clear|indexedDB\.deleteDatabase/);\n  assert.match(script, /if\(\/\^alvis-cache-\/i\.test\(key\)\)/);
+  assert.doesNotMatch(script, /localStorage\.clear|indexedDB\.deleteDatabase/);
+  assert.match(script, /if\(\/\^alvis-cache-\/i\.test\(key\)\)/);
 });
 
 test("recovery page offers ChatGPT fallback without requesting secrets", () => {
