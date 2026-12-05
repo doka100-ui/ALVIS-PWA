@@ -96,6 +96,27 @@ test("scheduled research rotates into ALVIS development handoff and autonomy doc
   assert.equal(await env.RESULTS.get("state:source-cursor"), "0");
 });
 
+test("Japanese naturalness research uses conversational rather than bureaucratic criteria", async () => {
+  const env = makeEnv();
+  await env.RESULTS.put("state:source-cursor", "11");
+  let prompt = "";
+  env.AI.run = async (_model, input) => {
+    prompt = input.messages.map(message => message.content).join("\\n");
+    return { response: JSON.stringify({ summary: "確認", confidence: "medium" }) };
+  };
+  const record = await runOneResearchJob(env, {
+    fetchImpl: async url => {
+      assert.equal(String(url), "https://www.bunka.go.jp/seisaku/bunkashingikai/kokugo/hokoku/93657201.html");
+      return sourceResponse("# 公用文作成の考え方\\n分かりやすく伝える。");
+    }
+  });
+  assert.equal(record.topicId, "japanese-naturalness");
+  assert.match(prompt, /自然な口語/);
+  assert.match(prompt, /過剰な敬語や直訳調を避ける/);
+  assert.match(prompt, /会話を役所文書のような硬い文体にしない/);
+  assert.match(prompt, /japanese-language/);
+});
+
 test("only the configured ALVIS development origin can read public results", async () => {
   const env = makeEnv();
   const request = new Request("https://worker.example/results", {
