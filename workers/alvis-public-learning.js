@@ -5,6 +5,8 @@ const ALLOWED_ORIGIN = "https://development.alvis-pwa.pages.dev";
 const CURSOR_KEY = "state:source-cursor";
 const LATEST_KEY = "state:latest-results";
 const LAST_RUN_KEY = "state:last-run";
+const RUN_HISTORY_KEY = "state:run-history";
+const MAX_RUN_HISTORY = 40;
 const RESULT_PREFIX = "result:";
 const RESULT_TTL_SECONDS = 60 * 60 * 24 * 30;
 const MAX_SOURCE_BYTES = 48 * 1024;
@@ -207,8 +209,11 @@ export default {
     if (request.method !== "GET") return jsonResponse({ error: "Method not allowed" }, 405);
     if (url.pathname === "/health") {
       let storedRun = null;
+      let storedHistory = [];
       try {
         storedRun = await env.RESULTS.get(LAST_RUN_KEY, "json");
+        const history = await env.RESULTS.get(RUN_HISTORY_KEY, "json");
+        storedHistory = Array.isArray(history) ? history.slice(0, MAX_RUN_HISTORY) : [];
       } catch (_) {}
       const lastRun = storedRun && (storedRun.status === "success" || storedRun.status === "error" || storedRun.status === "paused")
         ? {
@@ -234,7 +239,18 @@ export default {
         sourceCount: SOURCES.length,
         sourceCursor,
         nextTopicId: SOURCES[sourceCursor].id,
-        lastRun
+        lastRun,
+        recentRuns: storedHistory.filter(item => item && ["success", "error"].includes(item.status) &&
+          typeof item.startedAt === "string" && Number.isFinite(Date.parse(item.startedAt)) &&
+          typeof item.completedAt === "string" && Number.isFinite(Date.parse(item.completedAt)))
+          .map(item => ({
+            status: item.status,
+            startedAt: item.startedAt,
+            completedAt: item.completedAt,
+            topicId: typeof item.topicId === "string" && /^[a-z0-9-]{1,64}$/u.test(item.topicId) ? item.topicId : null,
+            resultCount: item.status === "success" && item.resultCount === 1 ? 1 : 0,
+            modelId: item.status === "success" && item.modelId === MODEL_ID ? MODEL_ID : null
+          }))
       });
     }
     if (url.pathname === "/results") {
@@ -251,24 +267,24 @@ export default {
 
   async scheduled(controller, env) {
     const startedAt = new Date().toISOString();
+    let runRecord;
     try {
       const record = await runOneResearchJob(env);
-      await env.RESULTS.put(LAST_RUN_KEY, JSON.stringify({
-        status: "success",
-        startedAt,
-        completedAt: new Date().toISOString(),
-        topicId: record.topicId
-      }));
+      runRecord = { status: "success", startedAt, completedAt: new Date().toISOString(),
+        topicId: record.topicId, resultCount: 1, modelId: MODEL_ID };
+      await env.RESULTS.put(LAST_RUN_KEY, JSON.stringify(runRecord));
     } catch (error) {
+      runRecord = { status: "error", startedAt, completedAt: new Date().toISOString(),
+        topicId: null, resultCount: 0, modelId: null,
+        reason: error?.code === "ALVIS_BUDGET_LIMIT" ? "budget_limited" : "execution_failed" };
+      try { await env.RESULTS.put(LAST_RUN_KEY, JSON.stringify(runRecord)); } catch (_) {}
       try {
-        await env.RESULTS.put(LAST_RUN_KEY, JSON.stringify({
-          status: "error",
-          startedAt,
-          completedAt: new Date().toISOString(),
-          topicId: null
-        }));
+        const history = await env.RESULTS.get(RUN_HISTORY_KEY, "json") || [];
+        await env.RESULTS.put(RUN_HISTORY_KEY, JSON.stringify([runRecord, ...(Array.isArray(history) ? history : [])].slice(0, MAX_RUN_HISTORY)));
       } catch (_) {}
       throw error;
     }
+    const history = await env.RESULTS.get(RUN_HISTORY_KEY, "json") || [];
+    await env.RESULTS.put(RUN_HISTORY_KEY, JSON.stringify([runRecord, ...(Array.isArray(history) ? history : [])].slice(0, MAX_RUN_HISTORY)));
   }
 };
