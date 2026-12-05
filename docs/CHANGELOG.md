@@ -1,3 +1,8 @@
+## 2026-12-06 — v402 定期AI学習履歴
+- 6時間Cronの成功・失敗履歴を最大40回分記録し、成長計画内に表示。
+- 成功記録にはテーマ、日時、AIモデル、結果件数を表示。失敗を成功扱いしない。
+- 無料枠・個人情報非送信・承認制は維持。
+
 ## 2026-12-06 — v401 iOS Safariパスワード自動入力の復旧
 - ログイン欄をネイティブpassword inputに戻し、Safariの `autocomplete="current-password"` を復旧。
 - iOSのChatGPT等の内蔵WebViewでは既知のFace ID自動入力クラッシュ回避のためautocompleteをoffにする。
