@@ -375,3 +375,5 @@
 - 公開情報の要約は引き続き `public/pending` として保存し、ユーザー承認前に長期記憶やコードへ反映しない。
 - 6ソース分の巡回テストを追加。Workerの自動デプロイにはCloudflare API Token / Account ID / KV IDのGitHub設定が必要で、設定・稼働状態は未確認。iOSアプリ終了中の実行はCloudflare Cron側が担う。
 - developmentのみ。アプリ本体、main/production、個人データ、暗号化バックアップは変更なし。
+
+- 2026-12-05追加: 自律アップデート安全ゲートをpolicy v2へ強化。候補には40桁の完全なexpectedHead/observedHead一致を必須化し、HEAD未指定・形式不正・不一致を拒否。テスト判定は`unit`/`test`を単語境界で検出し、成功したテストcheckのみ有効とする（`latest`等の誤一致を防止）。差分行数は整数の明示値または空でないpatchからのみ受け入れ、欠落/小数を拒否。専用テストを追加し、CI run 47488721075 completed/success（全36テスト）。PR時にもpolicy本体・テストがCI対象となるようworkflow pathsを修正。まだ候補生成・GitHub PR作成・自動マージ・Worker定期実行は未実装。
