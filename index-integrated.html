@@ -527,6 +527,12 @@ window.ALVISUpdateAccessMask=()=>{
 <button id="fetchPublicLearningResults" class="secondary" type="button">クラウド学習結果を取得</button>
 <div id="publicLearningWorkerStatus" class="small" role="status" aria-live="polite">Worker未設定。デプロイ後に発行されたURLを入力してください。</div>
 </div>
+<div class="panel" id="publicLearningHistoryPanel">
+<h3>ALVISの学習履歴</h3>
+<p class="small">ALVISが調査・振り返りで得た内容を新しい順に表示します。「承認済み」は今後の会話で参考にできる学び、「確認待ち」はまだ知識として使わない候補です。</p>
+<div id="publicLearningHistorySummary" class="small" role="status" aria-live="polite"></div>
+<div id="publicLearningHistoryList"></div>
+</div>
 <div id="autonomyIssueList"></div>
 <button id="autonomyCycleButton" class="secondary">自分で次の目標を立てる</button>
 <div id="autonomyCycleStatus" class="small" style="margin:10px 0">会話・発見した課題・実行履歴・承認済み学習をもとに、ALVIS自身が次の目標を提案します。</div>
@@ -746,7 +752,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v399";
+const ALVIS_APP_BUILD_ID="v400";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -2168,6 +2174,53 @@ function renderAutonomyIssues(){
   });
 }
 
+function renderPublicLearningHistory(){
+  const box=$("publicLearningHistoryList"),summary=$("publicLearningHistorySummary");
+  if(!box||!summary)return;
+  box.replaceChildren();
+  const entries=(Array.isArray(data.learnings)?data.learnings:[])
+    .map((learning,index)=>({learning,index}))
+    .filter(entry=>entry.learning&&typeof entry.learning.text==="string"&&entry.learning.text.trim())
+    .sort((a,b)=>String(b.learning.approvedAt||b.learning.createdAt||"").localeCompare(String(a.learning.approvedAt||a.learning.createdAt||"")));
+  const approved=entries.filter(entry=>entry.learning.status==="approved").length;
+  const pending=entries.length-approved;
+  summary.textContent="記録 "+entries.length+"件 ／ 承認済み "+approved+"件 ／ 確認待ち "+pending+"件";
+  if(!entries.length){
+    const empty=document.createElement("p");empty.className="small";
+    empty.textContent="まだ学習履歴はありません。公開学習の結果を取得するか、自律タスクの振り返りを行うと、ここに記録されます。";
+    box.appendChild(empty);return;
+  }
+  entries.slice(0,100).forEach(({learning})=>{
+    const card=document.createElement("article");card.className="growth-item";
+    const state=document.createElement("span");state.className="growth-status";
+    state.textContent=learning.status==="approved"?"承認済み・会話で参照可能":"確認待ち・未反映";
+    const title=document.createElement("strong");
+    title.textContent=learning.sourceQuestion||learning.sourceTask||
+      (learning.sourceType==="external_ai"?"外部AIから得た参考情報":"学習メモ");
+    const date=document.createElement("p");date.className="small";
+    const timestamp=learning.approvedAt||learning.createdAt;
+    const parsed=timestamp?new Date(timestamp):null;
+    date.textContent=parsed&&!Number.isNaN(parsed.getTime())
+      ?(learning.status==="approved"&&learning.approvedAt?"承認日時: ":"記録日時: ")+parsed.toLocaleString("ja-JP")
+      :"日時: 記録なし";
+    const body=document.createElement("p");body.className="growth-copy";
+    body.textContent=learning.text.length>1800?learning.text.slice(0,1800)+"…":learning.text;
+    card.append(state,title,date,body);
+    const source=document.createElement("p");source.className="small";
+    if(learning.sourceType==="external_research"){
+      source.textContent="学習元: "+(learning.sourceProvider||"公開調査")+
+        (learning.sourceUrl?" ／ 出典: "+learning.sourceUrl:"");
+    }else if(learning.sourceType==="external_ai"){
+      source.textContent="学習元: "+(learning.sourceProvider||"外部AI")+
+        (learning.sourceModel?" ／ "+learning.sourceModel:"");
+    }else{
+      source.textContent="学習元: "+(learning.sourceTask?"自律タスクの振り返り":"ALVISの学習メモ");
+    }
+    card.appendChild(source);
+    box.appendChild(card);
+  });
+}
+
 function renderAutonomy(){
   const taskBox=$("autonomyTaskList"),learningBox=$("learningList");if(!taskBox||!learningBox)return;
   taskBox.replaceChildren();learningBox.replaceChildren();
@@ -2285,6 +2338,7 @@ function renderAutonomy(){
     learningBox.appendChild(card);
   });
   renderExternalAiResponses();
+  renderPublicLearningHistory();
 }
 
 function renderExternalAiResponses(){
