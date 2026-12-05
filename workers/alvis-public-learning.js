@@ -228,6 +228,7 @@ export default {
         service: "alvis-public-learning",
         dataClass: "public-only",
         schedule: "0 */6 * * *",
+        usageCaps: { aiCallsPerUtcDay: MAX_AI_CALLS_PER_DAY, aiCallsPerUtcMonth: MAX_AI_CALLS_PER_MONTH },
         sourceCount: SOURCES.length,
         sourceCursor,
         nextTopicId: SOURCES[sourceCursor].id,
