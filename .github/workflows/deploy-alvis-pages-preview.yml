@@ -1,0 +1,108 @@
+name: Deploy ALVIS Pages development preview
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - "index-integrated.html"
+      - "index.html"
+      - "assets/**"
+      - "tools/**"
+      - "service-worker.js"
+      - "manifest*.json"
+      - "refresh*.html"
+      - "startup-check.html"
+      - "_headers"
+      - "_redirects"
+      - ".github/workflows/deploy-alvis-pages-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alvis-pages-development-preview
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Publish development branch to Cloudflare Pages preview
+    if: github.ref == 'refs/heads/development'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out development only
+        uses: actions/checkout@v4
+        with:
+          ref: development
+          persist-credentials: false
+
+      - name: Verify target branch and ALVIS build
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/development"
+          node --input-type=module <<'NODE'
+          import { readFile } from 'node:fs/promises';
+          const html = await readFile('index-integrated.html', 'utf8');
+          const build = html.match(/ALVIS_APP_BUILD_ID\\s*=\\s*["'](v\\d+)["']/)?.[1];
+          if (!build) throw new Error('ALVIS_APP_BUILD_ID was not found.');
+          if (!html.includes('id="accessCodeInput"')) throw new Error('ALVIS access-code screen is missing.');
+          console.log(`Deploying ALVIS ${build} from development commit ${process.env.GITHUB_SHA}`);
+          NODE
+
+      - name: Validate Cloudflare credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::GitHub Actions secret CLOUDFLARE_API_TOKEN is missing."; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::GitHub Actions secret CLOUDFLARE_ACCOUNT_ID is missing."; exit 1; }
+
+      - name: Deploy only the development Pages branch
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4.170.0 pages deploy . --project-name=alvis-pwa --branch=development
+
+      - name: Verify the development alias serves this ALVIS build
+        env:
+          GH_SHA: ${{ github.sha }}
+        run: |
+          node --input-type=module <<'NODE'
+          const url = "https://development.alvis-pwa.pages.dev/index-integrated.html";
+          const expected = (await import("node:fs/promises")).readFile;
+          const { readFile } = await import("node:fs/promises");
+          const source = await readFile("index-integrated.html", "utf8");
+          const expectedBuild = source.match(/ALVIS_APP_BUILD_ID\\s*=\\s*["'](v\\d+)["']/)?.[1];
+          const deadline = Date.now() + 5 * 60 * 1000;
+          while (Date.now() < deadline) {
+            try {
+              const response = await fetch(url + "?deploy=" + process.env.GH_SHA, {
+                cache: "no-store",
+                headers: { "Cache-Control": "no-cache" },
+                signal: AbortSignal.timeout(10000)
+              });
+              if (response.ok) {
+                const html = await response.text();
+                const actualBuild = html.match(/ALVIS_APP_BUILD_ID\\s*=\\s*["'](v\\d+)["']/)?.[1];
+                if (actualBuild === expectedBuild) {
+                  console.log(`Verified ${url}: ${actualBuild}`);
+                  process.exit(0);
+                }
+                console.log(`Expected ${expectedBuild}; received ${actualBuild || "unknown"}`);
+              } else {
+                console.log(`Preview returned HTTP ${response.status}`);
+              }
+            } catch (error) {
+              console.log(`Preview check retry: ${error.message}`);
+            }
+            await new Promise(resolve => setTimeout(resolve, 5000));
+          }
+          throw new Error("Cloudflare Pages deployment completed, but the development alias did not serve the deployed build.");
+          NODE
