@@ -859,6 +859,20 @@ function getAlvisGpuDiagnosticSummary(){
     (d.deviceLostAt?" / lostAt "+d.deviceLostAt:"")+
     (d.visibilityChangedAt?" / visibilityAt "+d.visibilityChangedAt:"");
 }
+// Publish a guarded login bridge before any optional GPU or visual initialization.
+// The unlock function is hoisted; errors are surfaced on the lock screen instead of
+// leaving the password button silently inert if a later startup step fails.
+window.ALVISUnlock=()=>{
+  try{
+    return Promise.resolve(unlock()).catch(error=>{
+      const status=document.getElementById("lockStatus");
+      if(status)status.textContent="ログイン処理の起動に失敗しました: "+String(error?.message||error).slice(0,180);
+    });
+  }catch(error){
+    const status=document.getElementById("lockStatus");
+    if(status)status.textContent="ログイン処理の起動に失敗しました: "+String(error?.message||error).slice(0,180);
+  }
+};
 installAlvisWebGpuDiagnostics();
 
 // iOS standalone Safari can exceed its compositing budget when pinch-zooming
@@ -987,10 +1001,6 @@ function requestAlvisStoragePersistence(){
 }
 
 const $ = id => document.getElementById(id);
-// Publish the password-unlock entry point before optional UI/GPU setup runs.
-// Function declarations are hoisted within this module; the actual action still
-// runs only after the module has completed its normal initialization.
-window.ALVISUnlock=unlock;
 
 
 // 端末判定とモデル設定を一か所に集約する。iPadOSのデスクトップUAもタッチ情報で識別する。
