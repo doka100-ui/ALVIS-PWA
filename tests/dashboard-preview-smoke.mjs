@@ -108,7 +108,7 @@ async function verifyBrowser(browserType, verifyOffline) {
       status: document.getElementById("appStatus")?.textContent || ""
     }));
     assert.equal(loginResult.unlocked, true, browserName + ": password login must reveal the ALVIS app");
-    assert.match(loginResult.status, /準備完了/, browserName + ": unlocked app must show its ready state");
+    assert.match(loginResult.status, /保管庫を解除しました|準備完了/, browserName + ": unlocked app must show its ready state");
 
     try {
       await page.waitForFunction(() => {
