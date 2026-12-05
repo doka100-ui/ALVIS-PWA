@@ -9,7 +9,7 @@ test("Worker deployment runs only for workers/** changes on development", () => 
   assert.match(workflow, /on:\s*\n\s+push:/);
   assert.match(workflow, /branches:\s*\n\s+- development/);
   assert.match(workflow, /paths:\s*\n\s+- "workers\/\*\*"/);
-  assert.doesNotMatch(workflow, /workflow_dispatch:/);
+  assert.match(workflow, /workflow_dispatch:/);
   assert.doesNotMatch(workflow, /pull_request:/);
   assert.match(workflow, /ref:\s*development/);
   assert.match(workflow, /permissions:\s*\n\s+contents: read/);
@@ -17,7 +17,7 @@ test("Worker deployment runs only for workers/** changes on development", () => 
 });
 
 test("deployment consumes only named GitHub secrets and the KV repository variable", () => {
-  assert.match(workflow, /secrets\.CLOUDFLARE_API_TOKEN/);
+  assert.match(workflow, /secrets\.CLOUDFLARE_AUTONOMY_API_TOKEN/);
   assert.match(workflow, /secrets\.CLOUDFLARE_ACCOUNT_ID/);
   assert.match(workflow, /vars\.ALVIS_PUBLIC_LEARNING_KV_ID/);
   assert.doesNotMatch(workflow, /secrets\.[A-Z0-9_]*(GOOGLE|DRIVE|OAUTH)/);
