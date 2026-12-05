@@ -347,3 +347,9 @@
 - 「修正後は常に最新の読み込みにする」要望に対応。Avatar Studio v3のGLB取得はIndexedDBを先に返す方式を廃止し、モデル読み込み操作のたびにネットワークから最新版を取得してIndexedDBを更新する。通信できない場合だけ保存済みデータへフォールバックするため、オフライン利用も維持。
 - Cloudflare Pages `_headers` で `/tools/avatar-studio-v3.html` に `Cache-Control: no-store, no-cache, must-revalidate, max-age=0` とCDN no-storeを指定し、HTML本体も古いキャッシュを再利用しない。
 - HTML commit 1e32067daf2a386f7686bbd5bf5ce5ec8d68560a、`_headers` commit 5a9d0647a9eb4f47a54fe6f41877451e2b01aaa6。最新版先行ロードのテストを追加。Cloudflare Pages配信後のブラウザ確認は未完了。
+
+
+## 2026-12-05 — 最新版取得テスト修正
+- 最新モデル取得後のIndexedDB保存は `cachedPut(key,fresh)` が正しいため、旧実装の `cachedPut(key,data)` を前提としていたテストを修正。さらに「最新版を取得・保存」の状態表示も検証対象に追加。
+- テストコードの改行を誤ってリテラル文字列として挿入した問題も修正。修正コミット cf51fea604190dae6416738c7bee5df96d08fa56。
+- このコミット時点で新しいAvatar Studio unit test / browser smokeはGitHub Actions待機中。成功を確認するまで合格扱いにしない。見た目の体型改善も未確認。
