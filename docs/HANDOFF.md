@@ -1,3 +1,10 @@
+## 2026-12-05 — v386 ALVIS RESPONSE欄内スクロールへ修正
+- v385の実装は履歴をALVIS RESPONSEカードの外に表示しており、ユーザーが求めた「チャット欄そのもののスクロール」になっていなかった。v386でDOMを修正し、`#chatLog` を `#alvisLatestReply` 内へ移動。
+- 見た目のALVIS RESPONSEカードを質問・回答両方の会話欄として使用。カードの外枠と入力欄の高さは固定し、内側の会話履歴だけを最大22vhでスクロール。iOS慣性スクロール対応。
+- build/cache v386。履歴データ形式、Qwen/Kokoro、写真、記憶、同期、暗号化バックアップは変更なし。
+- 静的テストとPlaywrightで「chatLogが実際のALVIS RESPONSEカード内にあること」「内側だけoverflow-y:autoでスクロールできること」を確認するテストを追加。実機iPhone/iPadでのタッチ確認は未実施。
+- development only。main/productionは変更しない。
+
 ## 2026-12-05 — v385 会話履歴の独立スクロール表示
 - `#chatLog` を再表示し、ユーザーの質問とALVISの回答を同じ会話履歴内で確認できるようにした。v174で非表示化されていた履歴表示を解除。
 - 会話履歴のみ最大22vhの独立スクロール領域とし、iOS Safariの慣性スクロール/縦方向overscroll制御を追加。チャット外枠・入力欄は会話量に応じて拡張しない。
