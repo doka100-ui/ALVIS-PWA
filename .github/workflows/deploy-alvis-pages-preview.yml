@@ -74,12 +74,12 @@ jobs:
           # Resolve the Pages project from the authenticated account instead of
           # assuming its internal project name. This also distinguishes a bad
           # account ID/permission from a missing project.
-          projects_response="$(curl --silent --show-error --write-out $'\\n%{http_code}' \
+          projects_response="$(curl --silent --show-error --write-out '%{http_code}' \
             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects" \
             --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             --header "Content-Type: application/json")"
-          projects_status="${projects_response##*$'\\n'}"
-          projects_body="${projects_response%$'\\n'*}"
+          projects_status="${projects_response: -3}"
+          projects_body="${projects_response:0:${#projects_response}-3}"
           if [ "$projects_status" != "200" ]; then
             echo "::error::Cloudflare Pages project discovery failed (HTTP $projects_status). Check the Account ID and token account scope/Pages Edit permission."
             printf '%s\\n' "$projects_body"
@@ -106,14 +106,14 @@ jobs:
           ')"
 
           echo "Resolved Cloudflare Pages project: $project_name"
-          deployment_response="$(curl --silent --show-error --write-out $'\\n%{http_code}' \
+          deployment_response="$(curl --silent --show-error --write-out '%{http_code}' \
             --request POST "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$project_name/deployments" \
             --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             --form "branch=development" \
             --form "commit_hash=$GH_SHA" \
             --form "commit_message=ALVIS development deployment $GH_SHA")"
-          deployment_status="${deployment_response##*$'\\n'}"
-          deployment_body="${deployment_response%$'\\n'*}"
+          deployment_status="${deployment_response: -3}"
+          deployment_body="${deployment_response:0:${#deployment_response}-3}"
           if [ "$deployment_status" != "200" ] && [ "$deployment_status" != "201" ]; then
             echo "::error::Cloudflare Pages deployment request failed (HTTP $deployment_status)."
             printf '%s\\n' "$deployment_body"
