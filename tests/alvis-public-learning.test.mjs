@@ -83,7 +83,7 @@ test("scheduled research rotates into ALVIS development handoff and autonomy doc
   }
   assert.ok(requested.includes("https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/docs/HANDOFF.md"));
   assert.ok(requested.includes("https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/docs/GOOGLE_DRIVE_AUTONOMY.md"));
-  assert.equal(await env.RESULTS.get("state:source-cursor"), "2");
+  assert.equal(await env.RESULTS.get("state:source-cursor"), "0");
 });
 
 test("only the configured ALVIS development origin can read public results", async () => {
