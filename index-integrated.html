@@ -4035,7 +4035,7 @@ function resolveExplicitMemorySaveCommand(command,history){
   const suffix=/(?:これを|今の内容を|この内容を|このことを)?(?:長期記憶に)?(?:記録|保存|覚えて)(?:しておいて|してね|してください|して|おいてね|おいて|ください)?[。！!\s　]*$/u;
   if(!suffix.test(raw))return {handled:false,text:""};
   const ownContent=raw.replace(suffix,"").replace(/[、,：:\s　]+$/u,"").trim();
-  if(ownContent && !/^(?:これ|今の内容|この内容|このこと|それ|それを)$/u.test(ownContent)){
+  if(ownContent && !/^(?:これを?|今の内容を?|この内容を?|このことを?|それを?)$/u.test(ownContent)){
     return {handled:true,text:ownContent};
   }
   const previous=[...(Array.isArray(history)?history:[])].reverse().find(item=>item?.role==="user"&&String(item.text||"").trim());
