@@ -12,6 +12,7 @@ Personal offline-first AI memory system
 - [Google Drive連携・アプリ終了中の公開学習設計](docs/GOOGLE_DRIVE_AUTONOMY.md)
 - [公開学習WorkerのCloudflare配置手順](docs/PUBLIC_LEARNING_DEPLOY.md)
 - [3段階の緊急復旧手順](docs/RECOVERY.md)
+- [チャット連携・自律開発エージェント初回設定](docs/DEVELOPMENT_AGENT_SETUP.md)
 
 通常の開発対象ブランチは `development` です。`main` は本番用のため、明示的な許可なしに変更しないでください。
 
