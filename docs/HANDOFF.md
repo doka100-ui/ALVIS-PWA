@@ -1,3 +1,9 @@
+## v398 iOSパスワード自動入力の意味的手掛かりを除去
+- v397でもChatGPTアプリ内でFace ID/パスワード自動入力を開くとクラッシュするとの報告。v397の入力欄にはtype=text/autocomplete=offに加え、password managerが推測し得るname属性、passwordを示すlabel/placeholder、CSSの-webkit-text-securityが残っていた。
+- ログイン欄を意味的に「アクセスコード」の通常text inputへ変更。passwordというid/name/autocomplete/current-password/label/placeholderを除去し、ブラウザ固有のtext-securityも使用しない。
+- 入力値そのものはinput.valueに保持し、画面上の黒丸は別overlayで描画。貼り付け・日本語入力・Enter送信・既存のPBKDF2/AES-GCM認証は従来の値をそのまま利用する。暗号化形式、既存パスワード、IndexedDB/localStorage/写真/履歴/Driveバックアップは変更しない。
+- build/cache ID v398。developmentのみ。OS自動入力を抑制する設計変更であり、Face ID候補が実機で消えるか・ChatGPTアプリのクラッシュが解消するかはiPhone実機確認が必要。
+
 ## v397 iOS自動入力の初期HTML判定を回避
 - v396でもChatGPT内蔵ブラウザでクラッシュが再発。原因候補は、HTML初期解析時に type=password/autocomplete=current-password が存在し、DOMContentLoaded後にtype=textへ変更してもiOSが既にパスワード欄として認識していたこと。
 - 初期HTMLからログイン欄をtype=text/inputmode=text/autocomplete=offに変更し、CSSのwebkit-text-securityで入力文字を黒丸表示。passwordタイプを後から変更する処理を削除。パスワード値の取得、PBKDF2/AES-GCM認証、保管庫データ形式は不変更。
