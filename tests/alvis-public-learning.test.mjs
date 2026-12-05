@@ -72,7 +72,7 @@ test("scheduled research reads only a fixed public source and stores a pending p
 test("scheduled research rotates into ALVIS development handoff and autonomy documents", async () => {
   const env = makeEnv();
   const requested = [];
-  for (let i = 0; i < 6; i += 1) {
+  for (let i = 0; i < 9; i += 1) {
     await runOneResearchJob(env, {
       now: () => Date.parse("2026-12-05T00:00:00.000Z") + i * 1000,
       fetchImpl: async url => {
@@ -83,6 +83,9 @@ test("scheduled research rotates into ALVIS development handoff and autonomy doc
   }
   assert.ok(requested.includes("https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/docs/HANDOFF.md"));
   assert.ok(requested.includes("https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/docs/GOOGLE_DRIVE_AUTONOMY.md"));
+  assert.ok(requested.includes("https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/workers/alvis-self-update-policy.mjs"));
+  assert.ok(requested.includes("https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/tests/alvis-self-update-policy.test.mjs"));
+  assert.ok(requested.includes("https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/.github/workflows/alvis-public-learning-tests.yml"));
   assert.equal(await env.RESULTS.get("state:source-cursor"), "0");
 });
 
@@ -198,4 +201,20 @@ test("scheduled handler records a sanitized failure state without hiding the ori
   assert.equal(stored.status, "error");
   assert.equal(stored.topicId, null);
   assert.equal(Object.hasOwn(stored, "error"), false);
+});
+
+
+test("self-audit prompts distinguish implemented work from pending automation", async () => {
+  const env = makeEnv();
+  let prompt = "";
+  env.AI.run = async (_model, input) => {
+    prompt = input.messages.map(message => message.content).join("\\n");
+    return { response: JSON.stringify({ summary: "安全ゲートを確認", confidence: "medium" }) };
+  };
+  await runOneResearchJob(env, {
+    fetchImpl: async () => sourceResponse("export function evaluateAutonomousUpdate() {}")
+  });
+  assert.match(prompt, /自己点検/);
+  assert.match(prompt, /実装済み・未実装・CIで確認済み/);
+  assert.match(prompt, /コード変更を実行したと主張しない/);
 });
