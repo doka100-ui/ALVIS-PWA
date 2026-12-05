@@ -98,7 +98,7 @@ test("scheduled research rotates into ALVIS development handoff and autonomy doc
 });
 
 
-test("hard-stops AI usage after one call per UTC day before fetching or spending again", async () => {
+test("hard-stops AI usage after four calls per UTC day before fetching or spending again", async () => {
   const env = makeEnv();
   let aiCalls = 0;
   let fetchCalls = 0;
@@ -113,12 +113,12 @@ test("hard-stops AI usage after one call per UTC day before fetching or spending
       return sourceResponse("# Public\\nBudget test.");
     }
   };
-  await runOneResearchJob(env, options);
+  for (let i = 0; i < 4; i += 1) await runOneResearchJob(env, options);
   await assert.rejects(runOneResearchJob(env, options), /budget limit reached/);
-  assert.equal(aiCalls, 1);
-  assert.equal(fetchCalls, 1);
-  assert.equal(await env.RESULTS.get("usage:daily:2026-12-06"), "1");
-  assert.equal(await env.RESULTS.get("usage:monthly:2026-12"), "1");
+  assert.equal(aiCalls, 4);
+  assert.equal(fetchCalls, 4);
+  assert.equal(await env.RESULTS.get("usage:daily:2026-12-06"), "4");
+  assert.equal(await env.RESULTS.get("usage:monthly:2026-12"), "4");
 });
 
 test("Japanese naturalness research uses conversational rather than bureaucratic criteria", async () => {
