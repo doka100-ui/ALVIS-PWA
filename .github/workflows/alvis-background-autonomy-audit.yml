@@ -1,0 +1,80 @@
+name: ALVIS background autonomy audit
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alvis-background-autonomy-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Development-only self audit
+    if: github.ref == 'refs/heads/development' || github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out development only
+        uses: actions/checkout@v4
+        with:
+          ref: development
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verify development branch and autonomy source inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git branch --show-current)" = "development"
+          node --input-type=module <<'NODE'
+          import { readFile } from 'node:fs/promises';
+          const source = await readFile('workers/alvis-public-learning.js', 'utf8');
+          const ids = [...source.matchAll(/id: "([a-z0-9-]+)"/gu)].map(match => match[1]);
+          if (ids.length !== 11 || new Set(ids).size !== ids.length) {
+            throw new Error(`Expected 11 unique fixed public sources; found ${ids.length}`);
+          }
+          for (const required of [
+            'alvis-handoff', 'alvis-autonomy', 'alvis-update-policy',
+            'alvis-update-tests', 'alvis-update-ci',
+            'alvis-output-normalizer', 'alvis-output-tests'
+          ]) {
+            if (!ids.includes(required)) throw new Error(`Missing self-audit source: ${required}`);
+          }
+          console.log(`Verified ${ids.length} fixed public sources.`);
+          NODE
+
+      - name: Run autonomous-maintenance safety and Worker tests
+        run: >-
+          node --test
+          tests/alvis-research-output.test.mjs
+          tests/alvis-public-learning.test.mjs
+          tests/alvis-public-learning-client.test.mjs
+          tests/alvis-public-learning-deploy-config.test.mjs
+          tests/alvis-public-learning-deploy-workflow.test.mjs
+          tests/alvis-self-update-policy.test.mjs
+
+      - name: Publish audit summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## ALVIS background autonomy audit"
+            echo
+            echo "- Target: development only"
+            echo "- Personal conversations, memory, history and encrypted backups: not accessed"
+            echo "- Checks: fixed public-source inventory and Node.js safety/regression tests"
+            echo "- This workflow audits and tests; it does not generate or merge application-code changes"
+            echo "- Cloudflare Worker deployment and Cron execution remain dependent on configured Cloudflare credentials and KV namespace"
+            echo
+            echo "Commit: $GITHUB_SHA"
+            echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          } >> "$GITHUB_STEP_SUMMARY"
