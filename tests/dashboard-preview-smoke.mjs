@@ -97,7 +97,7 @@ async function verifyBrowser(browserType, verifyOffline) {
       return !!link && link.rel === "stylesheet" && !!link.sheet;
     }, null, { timeout: 15000 });
     await page.waitForFunction(() => typeof window.ALVISUnlock === "function", null, { timeout: 15000 });
-    await page.locator("#password").fill("alvis-smoke-password-394");
+    await page.locator("#accessCodeInput").fill("alvis-smoke-password-394");
     await page.locator("#unlockButton").click();
     await page.waitForFunction(() => {
       const app = document.getElementById("appPanel");
@@ -599,7 +599,7 @@ async function verifyLoginFlow(browserType) {
   try {
     await page.goto(previewUrl, { waitUntil: "domcontentloaded", timeout: 120000 });
     await page.waitForSelector("#unlockButton", { state: "visible", timeout: 30000 });
-    await page.locator("#password").fill("ALVIS-smoke-test-password-2026");
+    await page.locator("#accessCodeInput").fill("ALVIS-smoke-test-password-2026");
     await page.locator("#unlockButton").click();
     try {
       await page.waitForFunction(() => !document.getElementById("appPanel")?.classList.contains("hidden"), null, { timeout: 15000 });
@@ -617,7 +617,7 @@ async function verifyLoginFlow(browserType) {
     assert.deepEqual(pageErrors, [], browserName + ": login must not produce uncaught JavaScript errors");
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForSelector("#unlockButton", { state: "visible", timeout: 30000 });
-    await page.locator("#password").fill("ALVIS-smoke-test-password-2026");
+    await page.locator("#accessCodeInput").fill("ALVIS-smoke-test-password-2026");
     await page.locator("#unlockButton").click();
     await page.waitForFunction(() => !document.getElementById("appPanel")?.classList.contains("hidden"), null, { timeout: 15000 });
     assert.equal(await page.locator("#appPanel").isVisible(), true, browserName + ": existing encrypted vault must unlock with its password");
