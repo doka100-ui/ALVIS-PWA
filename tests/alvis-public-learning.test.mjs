@@ -69,6 +69,23 @@ test("scheduled research reads only a fixed public source and stores a pending p
   assert.equal((await env.RESULTS.get(latest[0], "json")).id, record.id);
 });
 
+test("scheduled research rotates into ALVIS development handoff and autonomy documents", async () => {
+  const env = makeEnv();
+  const requested = [];
+  for (let i = 0; i < 6; i += 1) {
+    await runOneResearchJob(env, {
+      now: () => Date.parse("2026-12-05T00:00:00.000Z") + i * 1000,
+      fetchImpl: async url => {
+        requested.push(String(url));
+        return sourceResponse("# Public source\\nBounded test content.");
+      }
+    });
+  }
+  assert.ok(requested.includes("https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/docs/HANDOFF.md"));
+  assert.ok(requested.includes("https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/docs/GOOGLE_DRIVE_AUTONOMY.md"));
+  assert.equal(await env.RESULTS.get("state:source-cursor"), "2");
+});
+
 test("only the configured ALVIS development origin can read public results", async () => {
   const env = makeEnv();
   const request = new Request("https://worker.example/results", {
