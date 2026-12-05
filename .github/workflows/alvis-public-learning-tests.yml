@@ -7,6 +7,8 @@ on:
     paths:
       - "assets/alvis-public-learning-client.mjs"
       - "workers/alvis-public-learning.js"
+      - "workers/alvis-research-output.mjs"
+      - "tests/alvis-research-output.test.mjs"
       - "workers/wrangler.toml"
       - "workers/prepare-wrangler.mjs"
       - "workers/.gitignore"
