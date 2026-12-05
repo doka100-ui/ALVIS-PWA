@@ -129,7 +129,7 @@ console.log(checks.length + "/" + checks.length + " dashboard-image checks passe
 
  // v384: deterministic Japanese-era age calculation must bypass Qwen generation.
 check("Japanese-era age calculation is imported into the chat runtime", app.includes('await import("./assets/alvis-age-calculator.mjs")'));
-check("Japanese-era age inputs are recognized before the Qwen model readiness gate", app.includes("const ageResult=calculateAlvisAge(text)") && app.includes("!ageResult.handled&&!aiEngine"));
+check("Japanese-era age inputs are recognized before the Qwen model readiness gate", app.includes("const ageResult=calculateAlvisAge(text)") && app.includes("!ageResult.handled&&!memorySaveCommand.handled&&!aiEngine"));
 check("age results are stored and returned locally without invoking Qwen generation", app.includes("if(ageResult.handled){") && app.includes("元号年齢計算エンジンで計算しました（Qwen3未使用・オフライン対応）。"));
 check("ALVIS integrated build is v403", app.includes('const ALVIS_APP_BUILD_ID="v403"'));
 
