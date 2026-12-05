@@ -1,3 +1,10 @@
+
+
+## 2026-12-05 — 公開学習AI出力の厳格な正規化
+- 公開ソースを読んだAIの応答を、そのままKVへ保存しないよう独立モジュール \`workers/alvis-research-output.mjs\` を追加。JSON形式/型を検証し、文字列以外の配列要素を破棄、制御文字と長さを制限。秘密鍵/API token/client_secret/refresh_tokenらしき文字列は保存前にマスクし、confidenceをlowへ強制する。
+- Workerは正規化後の値だけをpendingへ保存。出典URLはWorker側の固定ソース定義を使い、AI応答から出典を採用しない。既存のpublic-only・承認待ち・個人データ非送信の境界は維持。
+- 専用テストを追加し、Worker CIへ組み込み。これはAI出力の安全な取り込み改善であり、コード生成・GitHub書き込み・自動デプロイを実装するものではない。
+- developmentのみ。main/production・ALVIS本体・個人データ・Drive/暗号化バックアップは変更しない。
 ## 2026-12-05
 - Avatar Studio v3: latest-first GLB fetch test updated to assert the current `cachedPut(key,fresh)` implementation and visible latest-save status. Fixed a malformed literal newline in the test. Commit cf51fea604190dae6416738c7bee5df96d08fa56; CI pending at handoff.
 
