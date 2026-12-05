@@ -1,3 +1,9 @@
+## v397 iOS自動入力の初期HTML判定を回避
+- v396でもChatGPT内蔵ブラウザでクラッシュが再発。原因候補は、HTML初期解析時に type=password/autocomplete=current-password が存在し、DOMContentLoaded後にtype=textへ変更してもiOSが既にパスワード欄として認識していたこと。
+- 初期HTMLからログイン欄をtype=text/inputmode=text/autocomplete=offに変更し、CSSのwebkit-text-securityで入力文字を黒丸表示。passwordタイプを後から変更する処理を削除。パスワード値の取得、PBKDF2/AES-GCM認証、保管庫データ形式は不変更。
+- Safariを含め初期ログイン欄のOSパスワード自動入力は利用しない設計。手入力ログインを優先。端末実機でFace ID候補が消えるか未確認。
+- build/cache ID v397。developmentのみ。main/productionと保存データは変更しない。
+
 ## v396 ChatGPT内蔵ブラウザのFace ID自動入力を根本回避
 - v394/v395では autocomplete="off" のみで、入力欄が type="password" のまま残っていた。iOSのWKWebView/パスワードマネージャーが autocomplete 指定を無視してFace ID/iCloud Keychainを起動する余地があった。
 - ChatGPT/OpenAIを含むiOS内蔵WebViewに限り、ログイン入力欄を type="text" に切り替え、webkitTextSecurity/textSecurityで黒丸表示。autocomplete/autocorrect/autocapitalize/inputmodeを抑制し、name属性も除去。値の取得・既存PBKDF2/AES-GCM認証は従来どおり。Safari通常表示は変更しない。
