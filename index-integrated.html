@@ -624,6 +624,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 }
 </script>
 <script type="module">
+import { calculateAlvisAge } from "./assets/alvis-age-calculator.mjs";
 // WebLLMはService Worker登録後に遅延importし、依存コードを端末キャッシュへ保存できるようにする。
 
 "use strict";
@@ -644,7 +645,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v379";
+const ALVIS_APP_BUILD_ID="v380";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -3844,6 +3845,7 @@ async function sendToAlvis(){
   if(alvisResponseInProgress)return;
   const input=$("chatInput");
   const text=input.value.trim();
+  const ageResult=calculateAlvisAge(text);
   const imageAttachment=pendingChatImage;
   if(!text&&!imageAttachment)return;
   const requestSessionGeneration=alvisSessionGeneration;
@@ -3862,7 +3864,7 @@ async function sendToAlvis(){
   const userIsDateQuestion=isDateQuestion(text);
   const userIsTimeQuestion=isTimeQuestion(text);
   const userIsCountryTimeFollowup=isCountryTimeFollowup(text,data.history);
-  if(!imageAttachment&&!aiEngine&&!userIsDateQuestion&&!userIsTimeQuestion&&!userIsCountryTimeFollowup&&!userIsGreeting&&!userIsAssistantActivityQuestion&&!userIsAlvisNameQuestion){
+  if(!imageAttachment&&!ageResult.handled&&!aiEngine&&!userIsDateQuestion&&!userIsTimeQuestion&&!userIsCountryTimeFollowup&&!userIsGreeting&&!userIsAssistantActivityQuestion&&!userIsAlvisNameQuestion){
     setStatus("aiStatus","先にQwen3-4Bを読み込んでください。");
     return;
   }
@@ -3891,6 +3893,15 @@ async function sendToAlvis(){
       data.history.push({role:"alvis",text:imageReply,createdAt:new Date().toISOString()});
       await saveLocal();if(!isCurrentSession())return;
       setStatus("aiStatus","写真を暗号化して端末内に保存しました。画像認識は未対応です。");
+      return;
+    }
+    // Japanese-era age questions use deterministic local code, never Qwen generation.
+    if(ageResult.handled){
+      const instantReply=ageResult.reply;
+      data.history.push({role:"alvis",text:instantReply,createdAt:new Date().toISOString()});
+      await saveLocal();
+      if(!isCurrentSession())return;
+      setStatus("aiStatus","元号年齢計算エンジンで計算しました（Qwen3未使用・オフライン対応）。");
       return;
     }
     // ALVIS自身の固定情報は推論モデルを呼ばず、端末内で即答する。
