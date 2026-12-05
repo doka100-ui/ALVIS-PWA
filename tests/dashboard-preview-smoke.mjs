@@ -574,6 +574,48 @@ async function verifyMobileWebKit() {
   }
 }
 
+
+async function verifyLoginFlow(browserType) {
+  const browserName = browserType.name();
+  const browser = await browserType.launch({ headless: true });
+  const context = await browser.newContext({ serviceWorkers: "allow", viewport: { width: 390, height: 844 }, isMobile: browserName === "webkit", hasTouch: browserName === "webkit" });
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push({ name: error.name, message: error.message, stack: error.stack || "" }));
+  try {
+    await page.goto(previewUrl, { waitUntil: "domcontentloaded", timeout: 120000 });
+    await page.waitForSelector("#unlockButton", { state: "visible", timeout: 30000 });
+    await page.locator("#password").fill("ALVIS-smoke-test-password-2026");
+    await page.locator("#unlockButton").click();
+    try {
+      await page.waitForFunction(() => !document.getElementById("appPanel")?.classList.contains("hidden"), null, { timeout: 15000 });
+    } catch (error) {
+      const state = await page.evaluate(() => ({
+        lockVisible: !document.getElementById("lockPanel")?.classList.contains("hidden"),
+        appHidden: document.getElementById("appPanel")?.classList.contains("hidden"),
+        lockStatus: document.getElementById("lockStatus")?.textContent || "",
+        buttonDisabled: document.getElementById("unlockButton")?.disabled
+      }));
+      throw new Error(browserName + ": password unlock did not open the app: " + JSON.stringify({ state, pageErrors }));
+    }
+    await page.waitForFunction(() => document.getElementById("lockPanel")?.classList.contains("hidden"), null, { timeout: 5000 });
+    assert.equal(await page.locator("#appPanel").isVisible(), true, browserName + ": successful first-time vault creation must open ALVIS");
+    assert.deepEqual(pageErrors, [], browserName + ": login must not produce uncaught JavaScript errors");
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await page.waitForSelector("#unlockButton", { state: "visible", timeout: 30000 });
+    await page.locator("#password").fill("ALVIS-smoke-test-password-2026");
+    await page.locator("#unlockButton").click();
+    await page.waitForFunction(() => !document.getElementById("appPanel")?.classList.contains("hidden"), null, { timeout: 15000 });
+    assert.equal(await page.locator("#appPanel").isVisible(), true, browserName + ": existing encrypted vault must unlock with its password");
+    assert.deepEqual(pageErrors, [], browserName + ": repeat login must not produce uncaught JavaScript errors");
+    console.log("PASS " + browserName + ": first-time vault creation and existing encrypted vault password login");
+  } finally {
+    await browser.close();
+  }
+}
+
+await verifyLoginFlow(chromium);
+await verifyLoginFlow(webkit);
 await verifyRefreshFlow(chromium);
 await verifyRefreshFlow(webkit);
 await verifyBrowser(chromium, true);
