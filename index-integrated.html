@@ -111,7 +111,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <h2>SECURE ACCESS</h2>
 <p class="login-subtitle">あなた専用のAIシステムへ接続</p>
 <label for="password">ACCESS PASSWORD</label>
-<input id="password" type="password" autocomplete="current-password" placeholder="パスワードを入力" onkeydown="if(event.key='Enter'){event.preventDefault();window.ALVISUnlock?.()}">
+<input id="password" type="password" autocomplete="current-password" placeholder="パスワードを入力" onkeydown="if(event.key==='Enter'){event.preventDefault();window.ALVISUnlock?.()}">
 <button id="unlockButton" type="button" onclick="window.ALVISUnlock?.()">認証して接続</button>
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
