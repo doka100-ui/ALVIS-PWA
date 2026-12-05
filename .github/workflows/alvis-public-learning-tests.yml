@@ -31,6 +31,8 @@ on:
       - "tests/alvis-public-learning-client.test.mjs"
       - "tests/alvis-public-learning-deploy-config.test.mjs"
       - "tests/alvis-public-learning-deploy-workflow.test.mjs"
+      - "tests/alvis-self-update-policy.test.mjs"
+      - "workers/alvis-self-update-policy.mjs"
       - ".github/workflows/deploy-alvis-public-learning.yml"
       - ".github/workflows/alvis-public-learning-tests.yml"
 
