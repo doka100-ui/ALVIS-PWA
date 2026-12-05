@@ -12,7 +12,8 @@ test("v3 loads a CC0 human mesh and caches downloaded GLBs locally", () => {
   assert.match(html, /hair_bob02\.glb/);
   assert.match(html, /indexedDB\.open\(DB,1\)/);
   assert.match(html, /alvis-avatar-assets-v1/);
-  assert.match(html, /await cachedPut\(key,fresh\)/);\n  assert.match(html, /最新版を取得・保存/);
+  assert.match(html, /await cachedPut\(key,fresh\)/);
+  assert.match(html, /最新版を取得・保存/);
 });
 
 test("v3 exposes human face morphs and separate hair and eye color controls", () => {
