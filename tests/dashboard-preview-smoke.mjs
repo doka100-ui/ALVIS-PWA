@@ -97,7 +97,7 @@ async function verifyBrowser(browserType, verifyOffline) {
       return !!link && link.rel === "stylesheet" && !!link.sheet;
     }, null, { timeout: 15000 });
     await page.waitForFunction(() => typeof window.ALVISUnlock === "function", null, { timeout: 15000 });
-    await page.locator("#password").fill("alvis-smoke-password-389");
+    await page.locator("#password").fill("alvis-smoke-password-390");
     await page.locator("#unlockButton").click();
     await page.waitForFunction(() => {
       const app = document.getElementById("appPanel");
