@@ -1992,7 +1992,7 @@ header .status{margin-top:2px}
 }
 
 
-/* v383: refined, integrated chat composer with crisp icon controls. */
+/* v384: refined, integrated chat composer with crisp icon controls. */
 #chatPage .alvis-chat-area .alvis-chat-composer,
 #chatPage .alvis-chat-composer{
   display:flex!important;align-items:center!important;flex-wrap:nowrap!important;
