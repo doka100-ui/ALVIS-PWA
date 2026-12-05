@@ -290,10 +290,10 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
   </section>
   <div id="chatImagePreview" class="alvis-chat-image-preview" hidden aria-live="polite"></div>
   <div class="alvis-chat-composer" role="group" aria-label="ALVISチャット入力">
-    <button id="attachChatImage" type="button" class="alvis-chat-attach" aria-label="写真や画像を追加" title="写真や画像を追加">+</button>
+    <button id="attachChatImage" type="button" class="alvis-chat-attach" aria-label="写真や画像を追加" title="写真や画像を追加"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>
     <input id="chatImageInput" type="file" accept="image/*" hidden>
     <textarea id="chatInput" rows="2" placeholder="ALVISにメッセージを送る" aria-label="ALVISにメッセージを入力"></textarea>
-    <button id="sendChat" type="button" disabled aria-label="メッセージを送信" title="送信">↑</button>
+    <button id="sendChat" type="button" disabled aria-label="メッセージを送信" title="送信"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
   </div>
 </div>
 </div>
@@ -645,7 +645,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v382";
+const ALVIS_APP_BUILD_ID="v383";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -4192,11 +4192,14 @@ async function sendToAlvis(){
     if(!isCurrentSession())return;
     setStatus("aiStatus",engineStateLost?"モデルの実行状態が失われました。"+ALVIS_MODEL_LABEL+"を再読み込みしてください。":message);
   }finally{
-    if(isCurrentSession()){
-      const elapsed=alvisResponseStartedAt?Math.max(0,(performance.now()-alvisResponseStartedAt)/1000):0;
+    // セッション切替・ログアウト後の古い応答でも、送信ロック自体は必ず解除する。
+    // ロック解除をセッション判定の内側に置くと、古い応答の終了時に次の会話まで永久停止する。
+    const responseBelongedToCurrentSession=isCurrentSession();
+    const elapsed=alvisResponseStartedAt?Math.max(0,(performance.now()-alvisResponseStartedAt)/1000):0;
+    alvisResponseStartedAt=0;
+    alvisResponseInProgress=false;
+    if(responseBelongedToCurrentSession){
       updateHudConversationState("ready",elapsed);
-      alvisResponseStartedAt=0;
-      alvisResponseInProgress=false;
       // 描画が失敗しても、入力内容に応じた送信ボタン状態を必ず再計算する。
       try{renderAll();}finally{updateChatSendButton();}
     }
