@@ -49,3 +49,19 @@ test("bounds output lengths and strips control characters", () => {
   assert.equal(result.findings[0].length, 400);
   assert.doesNotMatch(JSON.stringify(result), /\u0000/);
 });
+
+
+test("redacts PEM private keys and limits list cardinality", () => {
+  const privateKey = "-----BEGIN PRIVATE KEY-----abc123-----END PRIVATE KEY-----";
+  const result = normalizeResearchOutput(JSON.stringify({
+    summary: "資料確認",
+    findings: [privateKey, "one", "two", "three", "four", "five", "six"],
+    nextExperiments: ["a", "b", "c", "d"],
+    caveats: "",
+    confidence: "high"
+  }));
+  assert.equal(result.findings.length, 5);
+  assert.equal(result.nextExperiments.length, 3);
+  assert.equal(result.confidence, "low");
+  assert.doesNotMatch(JSON.stringify(result), /BEGIN PRIVATE KEY|abc123|END PRIVATE KEY/);
+});
