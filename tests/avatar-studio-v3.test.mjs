@@ -119,8 +119,8 @@ test("v3 target preset uses the model's authored height and proportion morphs", 
 test("v3 exposes independent shoulder, bust, waist, hip, thigh and calf silhouette controls", () => {
   for (const id of ["shoulders","bust","waist","hips","thighs","calves"]) assert.ok(html.includes('id:"'+id+'"'));
   assert.ok(html.includes("applyLocalShapeValue(spec.id,value)"));
-  assert.ok(html.includes('id:"shoulders",label:"肩幅",default:-.12'));
-  assert.ok(html.includes('id:"waist",label:"ウエスト",default:-.48'));
+  assert.ok(html.includes('id:"shoulders",label:"肩幅",default:-.30'));
+  assert.ok(html.includes('id:"waist",label:"ウエスト",default:-.72'));
   assert.ok(html.includes("localShapeValues:{...localShapeValues}"));
 });
 
