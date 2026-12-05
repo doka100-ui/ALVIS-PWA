@@ -72,7 +72,7 @@ async function getAsset(key,url){
  const cached=await cachedGet(key);
  status.textContent=key+"：最新版を確認中…";
  try{
-  const response=await fetch(url,{mode:"cors",cache:"no-store",headers:{"Cache-Control":"no-cache"},signal:AbortSignal.timeout(30000)});
+  const response=await fetch(url,{mode:"cors",cache:"no-store",signal:AbortSignal.timeout(30000)});
   if(!response.ok)throw new Error("モデル取得失敗: "+response.status);
   const fresh=await response.arrayBuffer();
   await cachedPut(key,fresh);
