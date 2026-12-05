@@ -1933,3 +1933,16 @@ header .status{margin-top:2px}
 .alvis-photo-archive-card .small{overflow-wrap:anywhere;font-size:11px}
 #historyPage .actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 #historyPage .actions button{flex:1 1 150px}
+
+
+/* v381: ChatGPT-style compact plus button for image attachments. */
+.alvis-chat-composer button.alvis-chat-attach{
+  display:inline-flex;align-items:center;justify-content:center;
+  flex:0 0 44px;width:44px;min-width:44px;height:44px;min-height:44px;
+  align-self:center;padding:0;border:1px solid #67e8f9;border-radius:50%;
+  background:linear-gradient(145deg,#123b59,#0b2940);color:#e6fbff;
+  font-family:Arial,sans-serif;font-size:29px;font-weight:400;line-height:1;
+  box-shadow:inset 0 1px 0 #d9fbff30,0 0 12px #0284c733;
+}
+.alvis-chat-composer button.alvis-chat-attach:focus-visible{outline:2px solid #a5f3fc;outline-offset:3px}
+.alvis-chat-composer button.alvis-chat-attach:active{transform:scale(.96)}
