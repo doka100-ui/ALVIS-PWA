@@ -97,6 +97,14 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
   }
 }
 </script>
+<script>
+(()=>{try{
+ const ua=navigator.userAgent||"";
+ const ios=/iPhone|iPad|iPod/i.test(ua)||(/MacIntel/i.test(navigator.platform||"")&&navigator.maxTouchPoints>1);
+ const safari=/Safari/i.test(ua)&&!/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/i.test(ua);
+ if(ios&&!safari)document.documentElement.classList.add("alvis-embedded-ios");
+}catch(error){}})();
+</script>
 </head>
 <body>
 <!-- v385: display user questions and ALVIS answers in a compact scrollable conversation pane. -->
@@ -662,7 +670,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v389";
+const ALVIS_APP_BUILD_ID="v390";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -979,6 +987,11 @@ function requestAlvisStoragePersistence(){
 }
 
 const $ = id => document.getElementById(id);
+// Publish the password-unlock entry point before optional UI/GPU setup runs.
+// Function declarations are hoisted within this module; the actual action still
+// runs only after the module has completed its normal initialization.
+window.ALVISUnlock=unlock;
+
 
 // 端末判定とモデル設定を一か所に集約する。iPadOSのデスクトップUAもタッチ情報で識別する。
 // WebLLM v0.2.87の公式モデル定義: 1.7B 約2037MB / 4B 約3432MB。
@@ -2776,8 +2789,6 @@ async function unlock(){
     setStatus("lockStatus","解除できませんでした。パスワードを確認してください。\n"+error.message);
   }
 }
-window.ALVISUnlock=unlock;
-
 async function api(path,options={}){
   const token=$("syncToken").value.trim();
   if(!token)throw new Error("同期トークンを入力してください。");
