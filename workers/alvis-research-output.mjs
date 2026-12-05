@@ -57,11 +57,30 @@ export function normalizeResearchOutput(raw) {
   const findings = cleanStringArray(parsed.findings, 5, 400);
   const nextExperiments = cleanStringArray(parsed.nextExperiments, 3, 300);
   const caveats = cleanText(parsed.caveats, 600);
-  const redacted = summary.redacted || findings.redacted || nextExperiments.redacted || caveats.redacted;
+  const proposalRaw = parsed.improvementProposal && typeof parsed.improvementProposal === "object" &&
+    !Array.isArray(parsed.improvementProposal) ? parsed.improvementProposal : {};
+  const proposalTitle = cleanText(proposalRaw.title, 100);
+  const proposalGoal = cleanText(proposalRaw.goal, 240);
+  const proposalRationale = cleanText(proposalRaw.rationale, 300);
+  const proposalValidation = cleanText(proposalRaw.validation, 240);
+  const allowedAreas = new Set(["documentation", "tests", "worker-reliability", "privacy", "offline-first", "performance", "accessibility"]);
+  const areas = Array.isArray(proposalRaw.areas)
+    ? [...new Set(proposalRaw.areas.filter(area => typeof area === "string" && allowedAreas.has(area)))]
+    : [];
+  const hasProposal = Boolean(proposalTitle.value && proposalGoal.value && proposalRationale.value && proposalValidation.value);
+  const redacted = summary.redacted || findings.redacted || nextExperiments.redacted || caveats.redacted ||
+    proposalTitle.redacted || proposalGoal.redacted || proposalRationale.redacted || proposalValidation.redacted;
   return {
     summary: summary.value || "要約が空のため内容確認が必要です。",
     findings: findings.value,
     nextExperiments: nextExperiments.value,
+    improvementProposal: hasProposal ? {
+      title: proposalTitle.value,
+      goal: proposalGoal.value,
+      rationale: proposalRationale.value,
+      validation: proposalValidation.value,
+      areas
+    } : null,
     caveats: [caveats.value, redacted ? "機密情報らしき文字列を除去しました。原文を確認してください。" : ""].filter(Boolean).join(" ").slice(0, 600),
     confidence: redacted ? "low" : (["high", "medium", "low"].includes(parsed.confidence) ? parsed.confidence : "low")
   };
