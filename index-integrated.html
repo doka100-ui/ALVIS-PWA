@@ -646,7 +646,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v386";
+const ALVIS_APP_BUILD_ID="v387";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -3411,11 +3411,12 @@ function extractApprovedResearchCitations(value,sources){
   return {text,sources:cited};
 }
 
-function getJapanDateTime(){
+function getJapanDateTime(offsetDays=0){
+  const targetDate=new Date(Date.now()+offsetDays*86400000);
   const parts=new Intl.DateTimeFormat("ja-JP",{
     timeZone:"Asia/Tokyo",year:"numeric",month:"numeric",day:"numeric",
     weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"
-  }).formatToParts(new Date());
+  }).formatToParts(targetDate);
   const values=Object.fromEntries(parts.map(part=>[part.type,part.value]));
   return {
     date:values.year+"年"+values.month+"月"+values.day+"日（"+values.weekday+"）",
@@ -3423,9 +3424,9 @@ function getJapanDateTime(){
   };
 }
 function isDateQuestion(text){
-  const value=String(text||"").normalize("NFKC").replace(/[\s　]/g,"");
-  // 複数の話題を含む発言はモデルへ渡し、日付だけの固定応答で他の質問を落とさない。
-  return /^(?:(?:今日|きょう|本日)(?:の日付(?:は)?(?:何日)?|は何年何月何日|は何年|は何月|は何日|何日|何月何日)|(?:現在|今日|本日)の日付|西暦は?何年)(?:は)?(?:ですか|でしょうか|を教えて|教えて)?[?？。!！]*$/i.test(value);
+  const value=String(text||"").normalize("NFKC").replace(/[\\s　]/g,"");
+  // 今日・明日の日付だけを端末内で処理し、複数の話題はモデルへ渡す。
+  return /^(?:(?:今日|きょう|本日|明日|あした|翌日)(?:の日付(?:は)?(?:何日)?|は何年何月何日|は何年|は何月|は何日|何日|何月何日)|(?:現在|今日|本日|明日|あした)の日付|西暦は?何年)(?:は)?(?:ですか|でしょうか|を教えて|教えて)?[?？。!！]*$/i.test(value);
 }
 function isTimeQuestion(text){
   const value=String(text||"").normalize("NFKC").replace(/[\s　]/g,"");
@@ -3864,7 +3865,7 @@ async function sendToAlvis(){
   const userIsAssistantActivityQuestion=/^(?:今日は|今日|今は|今)\s*(?:何してた|何をしてた|何している|何してる|何をしている|何をしてる)(?:の|ん)?[？?。！!\s]*$/u.test(text);
   const userIsAlvisNameQuestion=isAlvisNameQuestion(text);
   const japanDateTime=getJapanDateTime();
-  const userIsDateQuestion=isDateQuestion(text);
+  const userIsDateQuestion=isDateQuestion(text);\n  const userIsTomorrowDateQuestion=/^(?:明日|あした|翌日)/u.test(text.normalize("NFKC").replace(/[\\s　]/g,""));
   const userIsTimeQuestion=isTimeQuestion(text);
   const userIsCountryTimeFollowup=isCountryTimeFollowup(text,data.history);
   if(!imageAttachment&&!ageResult.handled&&!aiEngine&&!userIsDateQuestion&&!userIsTimeQuestion&&!userIsCountryTimeFollowup&&!userIsGreeting&&!userIsAssistantActivityQuestion&&!userIsAlvisNameQuestion){
@@ -3988,7 +3989,7 @@ async function sendToAlvis(){
         "はじめまして":"はじめまして。"
       })[greeting]||"こんにちは。";
     }else if(userIsDateQuestion){
-      reply="今日は"+japanDateTime.date+"です。";
+      reply=(userIsTomorrowDateQuestion?"明日は":"今日は")+getJapanDateTime(userIsTomorrowDateQuestion?1:0).date+"です。";
       setStatus("aiStatus","日本時間の日付を端末で取得しました。");
     }else if(userIsTimeQuestion){
       reply="現在の日本時間は"+japanDateTime.time+"です。";
