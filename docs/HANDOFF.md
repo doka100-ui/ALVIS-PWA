@@ -1,3 +1,8 @@
+## v390 CI修正メモ
+- v388固定だったdashboard testとログイン入口の旧assertionをv390仕様に更新。
+- Playwright smoke testのログイン試験用パスワード表記もv390に統一。
+- CIを再実行し、結果を確認する。
+
 ## 2026-12-05 — v390 ログイン入口の早期公開・iOS内蔵ブラウザ軽量化
 - メインmoduleのDOMヘルパー定義直後にログイン関数をwindowへ公開し、GPU診断・表示初期化など後続セットアップより前に呼び出し口を確保。
 - iOSでSafari以外のWebViewを判定し、ALVISの画面構成・操作性は維持したまま、重いCSSアニメーション、backdrop-filter、shadow、HUD粒子・軌道演出を抑制。WebGPUモデルの起動は引き続きユーザー操作時のみ。
