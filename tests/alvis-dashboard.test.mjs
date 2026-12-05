@@ -132,5 +132,5 @@ check("Japanese-era age inputs are recognized before the Qwen model readiness ga
 check("age results are stored and returned locally without invoking Qwen generation", app.includes("if(ageResult.handled){") && app.includes("元号年齢計算エンジンで計算しました（Qwen3未使用・オフライン対応）。"));
 check("ALVIS integrated build is v393", app.includes('const ALVIS_APP_BUILD_ID="v393"'));
 
-check("the password unlock control remains wired to the vault unlock handler", app.includes('id="unlockButton"') && app.includes('onclick="window.ALVISUnlock?.()"') && app.includes('onkeydown="if(event.key===\'Enter\'){event.preventDefault();window.ALVISUnlock?.()}")'));
+check("the password unlock control remains wired to the vault unlock handler", app.includes('id="unlockButton"') && app.includes('onclick="window.ALVISUnlock?.()"') && app.includes("onkeydown=\"if(event.key==='Enter'){event.preventDefault();window.ALVISUnlock?.()}\""));
 check("the login failure is caused by no literal escaped newline splitting the date-question declaration", !app.includes('const userIsDateQuestion=isDateQuestion(text);\\n  const userIsTomorrowDateQuestion=') && app.includes('const userIsDateQuestion=isDateQuestion(text);\n  const userIsTomorrowDateQuestion='));
