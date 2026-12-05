@@ -114,22 +114,27 @@ jobs:
             --form "commit_message=ALVIS development deployment $GH_SHA")"
           deployment_status="${deployment_response: -3}"
           deployment_body="${deployment_response:0:${#deployment_response}-3}"
-          if [ "$deployment_status" != "200" ] && [ "$deployment_status" != "201" ]; then
+          if [ "$deployment_status" = "304" ]; then
+            # Cloudflare may report that this exact branch deployment is already current.
+            # Do not assume success here: the following alias check must verify the build ID.
+            echo "Cloudflare returned HTTP 304; proceeding to verify the development alias."
+          elif [ "$deployment_status" = "200" ] || [ "$deployment_status" = "201" ]; then
+            printf '%s' "$deployment_body" | node --input-type=module -e '
+              let body = "";
+              for await (const chunk of process.stdin) body += chunk;
+              const result = JSON.parse(body);
+              if (!result.success) {
+                console.error(JSON.stringify(result.errors || result, null, 2));
+                process.exit(1);
+              }
+              console.log("Cloudflare Pages deployment accepted:", result.result?.id || "deployment created");
+              if (result.result?.url) console.log("Deployment URL:", result.result.url);
+            '
+          else
             echo "::error::Cloudflare Pages deployment request failed (HTTP $deployment_status)."
             printf '%s\\n' "$deployment_body"
             exit 1
           fi
-          printf '%s' "$deployment_body" | node --input-type=module -e '
-            let body = "";
-            for await (const chunk of process.stdin) body += chunk;
-            const result = JSON.parse(body);
-            if (!result.success) {
-              console.error(JSON.stringify(result.errors || result, null, 2));
-              process.exit(1);
-            }
-            console.log("Cloudflare Pages deployment accepted:", result.result?.id || "deployment created");
-            if (result.result?.url) console.log("Deployment URL:", result.result.url);
-          '
 
       - name: Verify the development alias serves this ALVIS build
         env:
