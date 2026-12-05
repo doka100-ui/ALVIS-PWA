@@ -107,8 +107,11 @@ export async function runOneResearchJob(env, options = {}) {
 
   const fetchImpl = options.fetchImpl || fetch;
   const now = typeof options.now === "function" ? options.now() : Date.now();
-  const cursor = Math.max(0, Number(await env.RESULTS.get(CURSOR_KEY) || 0) || 0);
-  const source = SOURCES[cursor % SOURCES.length];
+  const storedCursor = Number(await env.RESULTS.get(CURSOR_KEY) || 0);
+  const cursor = Number.isSafeInteger(storedCursor) && storedCursor >= 0
+    ? storedCursor % SOURCES.length
+    : 0;
+  const source = SOURCES[cursor];
   const response = await fetchImpl(source.url, {
     method: "GET",
     redirect: "error",
