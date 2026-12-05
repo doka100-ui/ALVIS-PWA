@@ -1,3 +1,8 @@
+## v400 — ALVIS学習履歴
+- 成長計画画面に「ALVISの学習履歴」を追加。公開学習・外部AI参考・自律タスクの振り返りで保存した学びを新しい順に表示し、承認済み/確認待ち、記録日時、学習元、内容を確認できる。
+- 履歴は既存の暗号化保管庫 `data.learnings` を読み取り表示するだけ。新しい保存先や送信先は追加せず、承認状態・会話への反映ルール・既存データ形式を変更しない。
+- app build / Service Worker cache v400。developmentのみ。既存のローカルAI、音声、記憶、同期、バックアップ、Avatarは変更しない。
+
 ## v399 iOS自動入力クラッシュ対策：ネイティブ入力要素を廃止
 - v398でもChatGPT iOSアプリ内でアクセスコード欄をタップするとFace ID/自動入力が起動してクラッシュするとの実機報告。type=text/autocomplete=offでもiOS/ホストWebView側の自動入力介入が残る可能性。
 - ログイン欄をHTML input要素からcontenteditable=trueの単一行textboxへ変更。ネイティブinput/password/autocomplete/nameを使わず、OSパスワード自動入力の対象になりにくい構造にした。
