@@ -148,31 +148,14 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <script>
 (()=>{
   const input=document.getElementById("accessCodeInput");
-  if(input){
-    // Keep the existing authentication code's .value contract without a native input.
-    Object.defineProperty(input,"value",{
-      configurable:false,
-      get(){return String(input.textContent||"").replace(/[\\r\\n]/g,"");},
-      set(value){input.textContent=String(value??"");input.dataset.empty=input.textContent?"false":"true";}
-    });
+  // Safari/iCloud Keychain can recognize the native current-password field.
+  // Avoid invoking iOS AutoFill inside embedded host-app WebViews where the
+  // native Face ID handoff has previously crashed; normal Safari keeps it.
+  if(input&&document.documentElement.classList.contains("alvis-embedded-ios")){
+    input.setAttribute("autocomplete","off");
   }
 })();
-window.ALVISUpdateAccessMask=()=>{
-  const input=document.getElementById("accessCodeInput");
-  const mask=document.getElementById("accessCodeMask");
-  if(input){
-    const value=String(input.textContent||"").replace(/[\\r\\n]/g,"");
-    if(input.textContent!==value){
-      input.textContent=value;
-      const selection=window.getSelection();
-      const range=document.createRange();
-      range.selectNodeContents(input);range.collapse(false);
-      selection?.removeAllRanges();selection?.addRange(range);
-    }
-    input.dataset.empty=value?"false":"true";
-    if(mask)mask.textContent="•".repeat(Array.from(value).length);
-  }else if(mask){mask.textContent="";}
-};
+window.ALVISUpdateAccessMask=()=>{};
 // Keep login diagnostics available even if a later module fails during startup.
 (()=>{
   const report=message=>{
@@ -752,7 +735,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v400";
+const ALVIS_APP_BUILD_ID="v401";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
