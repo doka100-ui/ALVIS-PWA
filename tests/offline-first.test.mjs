@@ -31,7 +31,7 @@ assert.match(app,/split\("\+"\)\.join\("-"\)\.split\("\/"\)\.join\("_"\)/);
 assert.match(app,/function unlockWithFaceId\(\)/);
 assert.match(app,/function deriveKey\(password,salt\)/);
 assert.match(app,/async function decryptRecord\(record,password\)/);
-assert.match(app,/window\.ALVISUnlock=unlock/,"login must be exposed before later UI initialization");
+assert.match(app,/window\.ALVISUnlock=\(\)=>/,"guarded login must be exposed before later UI initialization");
 assert.ok(app.indexOf("window.ALVISUnlock=()=>") < app.indexOf("installAlvisWebGpuDiagnostics();"),"guarded login entry point must be published before GPU diagnostics setup");
 assert.match(app,/alvis-embedded-ios/,"embedded iOS detection must be available before app initialization");
 assert.match(app,/onclick="window\.ALVISUnlock\?\.\(\)"/,"login button must not depend on a late event-listener registration");
