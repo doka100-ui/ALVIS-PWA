@@ -209,7 +209,12 @@ test("fetches safe public Worker health and sanitizes the last scheduled run", a
           completedAt: "2026-12-04T00:00:02.000Z",
           topicId: "workers-limits",
           error: "must not pass through"
-        }
+        },
+        recentRuns: [
+          { status: "success", startedAt: "2026-12-04T00:00:00.000Z", completedAt: "2026-12-04T00:00:02.000Z", topicId: "workers-limits", resultCount: 1, modelId: "@cf/google/gemma-4-26b-a4b-it", reason: "must not pass through" },
+          { status: "error", startedAt: "2026-12-03T18:00:00.000Z", completedAt: "2026-12-03T18:00:01.000Z", topicId: null, resultCount: 1, modelId: "@cf/google/gemma-4-26b-a4b-it" },
+          { status: "fake", startedAt: "bad", completedAt: "bad" }
+        ]
       });
     }
   });
@@ -219,6 +224,10 @@ test("fetches safe public Worker health and sanitizes the last scheduled run", a
   assert.equal(health.lastRun.status, "success");
   assert.equal(health.lastRun.topicId, "workers-limits");
   assert.equal("error" in health.lastRun, false);
+  assert.equal(health.recentRuns.length, 2);
+  assert.equal(health.recentRuns[0].modelId, "@cf/google/gemma-4-26b-a4b-it");
+  assert.equal(health.recentRuns[1].resultCount, 0);
+  assert.equal("reason" in health.recentRuns[0], false);
 });
 
 test("rejects invalid Worker health envelopes and safely handles an empty run state", async () => {
