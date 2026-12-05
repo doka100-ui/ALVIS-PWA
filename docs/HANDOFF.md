@@ -1,3 +1,12 @@
+## 2026-12-05 — v379 写真の暗号化長期保管・履歴の選択削除
+- チャット写真を専用IndexedDB `ALVIS_PHOTO_VAULT_V1` へ保存。写真バイナリは既存の `cryptoKey`（AES-GCM）で暗号化してから保存し、メインのlocalStorage暗号化JSONにはID/名前/容量/日時のみを持つ。
+- 履歴ページに写真保管庫ギャラリー、写真全選択/選択削除を追加。写真単独削除では会話テキストを残し、該当メッセージの画像参照を解除する。
+- 履歴一覧に選択チェックボックス、全選択、選択した履歴の一括削除を追加。写真付き履歴を削除した場合は関連写真もIDBから削除する。
+- v378の旧形式 `imageDataUrl` 写真は、ログイン時にAES-GCM暗号化してIDBへ自動移行。移行できない写真は旧形式のまま残して消失を避ける。
+- 旧バックアップ互換: `photoArchive` がない場合は空配列へ補完。build/cache v379。
+- **重要な制限**: 写真本体は現在この端末のIndexedDBにのみ保存。既存のクラウド同期と暗号化JSONバックアップは写真blobを含まないため、別端末復元・端末紛失時の写真復旧は未対応。次工程で写真保管庫専用の暗号化エクスポート/インポートとDrive同期を設計する。メインの会話履歴/記憶は従来通り暗号化保管庫で同期/バックアップ。
+- tests: offline-first assertions for AES-GCM IndexedDB, archive metadata, gallery and bulk delete; browser smoke verifies history/archive controls. iOS実機で長期保存・容量/復元を確認する必要あり。
+
 ## 2026-12-05 — v378 チャット写真添付
 - チャットコンポーザーへ写真選択ボタンとプレビュー/取り消しを追加。iOSの `accept=image/*` ファイルピッカーを利用し、写真ライブラリ/カメラから選択できる。
 - 元画像12MB上限、端末内JPEG変換、長辺1280px以下、1枚400KB以下。data URLはJPEG/base64の形式・長さを検査してから履歴へ格納。
