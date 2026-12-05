@@ -1,3 +1,12 @@
+## 2026-12-05 — Avatar Studio v3 最新ブラウザ検証・現物画像確認
+- development HEAD `95d7b5bd2248b044a6157fb2799043f2f71a12b2`。Avatar Studio prototype tests run `47457032212` completed/success（20件）。Dashboard preview browser smoke run `47457035738` completed/success。
+- Browser smokeはCloudflare Pagesの当該commit previewへ実アクセスし、Chromium/WebKitのALVIS表示、iPhone幅WebKit、offline reload、Avatar Studio描画、GLB morph export/runtime import、v3人体メッシュを検証。
+- v3の実測: Body 14,517頂点、8 SkinnedMesh各53 bones/92 morphs、女性macro有効、細身macro weight_min 0.35、height_tall 0.1575、proportions_ideal 0.25。局所プリセット shoulders -0.30 / waist -0.72 / hips -0.30 / thighs -0.32 / calves -0.24。局所変形の最大頂点変位0.10524、ウエストスライダー操作後0.11903。これはコード上の頂点変位確認であり、実寸170cm/50kgへの校正や造形品質の保証ではない。
+- CI artifact `15904833954` の `avatar-studio-v3-human-mesh.png` を実際に目視。全身表示と細身シルエットは描画されるが、まだ静止Aポーズの素体で、ユーザーが求める完成したモデル体型/自然な胸・胴体の造形とは差が残る。よって「体型完成」とは扱わず、次工程は人体形状の改善を継続。ユーザー端末での同一表示は未確認。
+- 直近のCI失敗は旧期待値（shoulders -0.12 / waist -0.48）と新プリセット値の不一致。テスト期待値のみ現行設定へ同期し、最新のunit/browser CIが成功。人体メッシュ本体はこのテスト修正で変更していない。
+- ユーザー提供 `blonde_woman_black_bikini_blue_eyes.glb` は約80MB、座位、26 mesh、skinning/animationなし。立ち姿勢の現行素体へそのまま差し替えない。外部アップロード/変換/公開はしていない。
+- 最新変更はdevelopmentのみ。ALVIS本体v377、既存Avatar Studio、記憶/履歴/Drive/暗号化バックアップは変更なし。
+
 ## 2026-12-05 — Avatar Studio v3 衣装の体型追従を追加
 - ユーザー依頼により独立試作 `tools/avatar-studio-v3.html` のみを更新。人体の局所シルエット（肩・胸まわり・ウエスト・ヒップ・太もも・ふくらはぎ）を変更したとき、試着用白トップスも人体メッシュの座標系へ変換して同じ滑らかな幅変形を適用する処理を追加。
 - 衣装geometryは専用cloneと基準頂点を保持し、操作のたびに基準頂点から再計算。元GLB/キャッシュを破壊せず、変形の累積を防止。服なし表示は従来どおり初期状態として維持。
