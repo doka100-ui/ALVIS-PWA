@@ -219,12 +219,12 @@ function applyLocalBodyShapes(){
  localShapeMesh.geometry.computeBoundingBox();
  localShapeMesh.geometry.computeBoundingSphere();
 }
-function applyLocalShapeValue(id,value){if(!(id in localShapeValues))return;localShapeValues[id]=value;applyLocalBodyShapes();}
+function applyLocalShapeValue(id,value){if(!(id in localShapeValues))return;localShapeValues[id]=value;applyLocalBodyShapes();applyOutfitLocalShapes();}
 function applyTargetPreset(){
  const target={weight:-.35,muscle:-.08,height:.35,proportions:.25,breastSize:0,breastFirmness:0,breastHeight:0,breastSpacing:0,breastProjection:0};
  for(const [id,value] of Object.entries(target)){applyBodyMorph(id,value);const c=bodyControls.find(x=>x.spec.id===id);if(c){c.input.value=String(value);c.out.textContent=value.toFixed(2)}}
  for(const spec of LOCAL_SHAPE_SPECS){localShapeValues[spec.id]=spec.default;const c=bodyControls.find(x=>x.spec.id===spec.id);if(c){c.input.value=String(spec.default);c.out.textContent=spec.default.toFixed(2)}}
- applyLocalBodyShapes();
+ applyLocalBodyShapes();applyOutfitLocalShapes();
 }
 function buildBodyControls(){
  const root=document.querySelector("#bodyMorphs");root.innerHTML="";bodyControls=[];
@@ -275,7 +275,43 @@ function listMorphs(){
  window.__ALVIS_AVATAR_DEBUG__.lastMorphResetCount=resetCount;
 }
 async function loadHair(style){if(hairRoot){scene.remove(hairRoot);hairRoot=null;hairMeshes=[]}const data=await getAsset(style,ASSETS[style]);const gltf=await parseGLB(data);hairRoot=gltf.scene;hairMeshes=collectMeshes(hairRoot);scene.add(hairRoot);recolor(hairMeshes,"hair",document.querySelector("#hairColor").value)}
-async function loadOutfit(style){if(outfitRoot){scene.remove(outfitRoot);outfitRoot=null;outfitMeshes=[]}if(style==="none")return;const data=await getAsset(style,ASSETS[style]);const gltf=await parseGLB(data);outfitRoot=gltf.scene;outfitMeshes=collectMeshes(outfitRoot);scene.add(outfitRoot);recolor(outfitMeshes,"shirt","#f4f2ed")}
+let outfitShapeBases=[];
+function prepareOutfitShapeBases(){
+ outfitShapeBases=[];
+ if(!outfitRoot||!localShapeBounds||!bodyRoot)return;
+ bodyRoot.updateMatrixWorld(true);outfitRoot.updateMatrixWorld(true);
+ for(const mesh of outfitMeshes){
+  if(mesh.isSkinnedMesh||!mesh.geometry?.attributes?.position)continue;
+  mesh.geometry=mesh.geometry.clone();
+  outfitShapeBases.push({mesh,base:mesh.geometry.attributes.position.array.slice()});
+ }
+}
+function applyOutfitLocalShapes(){
+ if(!outfitShapeBases.length||!localShapeBounds||!bodyRoot)return;
+ bodyRoot.updateMatrixWorld(true);outfitRoot.updateMatrixWorld(true);
+ const b=localShapeBounds,height=Math.max(1e-5,b.max.y-b.min.y),cx=(b.min.x+b.max.x)*.5,halfWidth=Math.max(1e-5,(b.max.x-b.min.x)*.5);
+ const p=new THREE.Vector3(),world=new THREE.Vector3();
+ for(const item of outfitShapeBases){
+  const {mesh,base}=item,attr=mesh.geometry.attributes.position;
+  for(let i=0;i<attr.count;i++){
+   const k=i*3;p.set(base[k],base[k+1],base[k+2]).applyMatrix4(mesh.matrixWorld);bodyRoot.worldToLocal(p);
+   const x=p.x,y=p.y,z=p.z,yn=(y-b.min.y)/height;
+   const shoulder=regionWeight(yn,.84,.075),bust=regionWeight(yn,.72,.065),waist=regionWeight(yn,.60,.055),hips=regionWeight(yn,.50,.075),thigh=regionWeight(yn,.37,.085),calf=regionWeight(yn,.17,.065);
+   const side=Math.abs(x-cx)/halfWidth,sideWeight=.35+.65*Math.min(1,side*1.8);
+   const widthDelta=shoulder*localShapeValues.shoulders*.20+bust*localShapeValues.bust*.16+waist*localShapeValues.waist*.30+hips*localShapeValues.hips*.22+thigh*localShapeValues.thighs*.18+calf*localShapeValues.calves*.16;
+   p.set(cx+(x-cx)*(1+widthDelta*sideWeight),y,z+(bust*localShapeValues.bust*.045)*(1-side*.25)+(waist*localShapeValues.waist*.012));
+   world.copy(p).applyMatrix4(bodyRoot.matrixWorld);mesh.worldToLocal(world);attr.setXYZ(i,world.x,world.y,world.z);
+  }
+  attr.needsUpdate=true;mesh.geometry.computeVertexNormals();mesh.geometry.computeBoundingBox();mesh.geometry.computeBoundingSphere();
+ }
+}
+async function loadOutfit(style){
+ if(outfitRoot){scene.remove(outfitRoot);outfitRoot=null;outfitMeshes=[];outfitShapeBases=[]}
+ if(style==="none")return;
+ const data=await getAsset(style,ASSETS[style]),gltf=await parseGLB(data);
+ outfitRoot=gltf.scene;outfitMeshes=collectMeshes(outfitRoot);scene.add(outfitRoot);
+ prepareOutfitShapeBases();applyOutfitLocalShapes();recolor(outfitMeshes,"shirt","#f4f2ed");
+}
 function frameFullBody(){if(!bodyRoot)return;bodyRoot.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(bodyRoot),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());const vertical=Math.max(size.y,1.7),horizontal=Math.max(size.x,0.6);const vfov=THREE.MathUtils.degToRad(camera.fov),hfov=2*Math.atan(Math.tan(vfov/2)*Math.max(camera.aspect,.65));const distance=Math.max(vertical/(2*Math.tan(vfov/2)),horizontal/(2*Math.tan(hfov/2)))*1.32;controls.target.copy(center);camera.position.set(center.x,center.y,center.z+distance);camera.near=.01;camera.far=100;camera.updateProjectionMatrix();controls.minDistance=Math.max(1.1,distance*.48);controls.maxDistance=Math.max(8,distance*3);controls.update()}
 window.__ALVIS_AVATAR_DEBUG__={getReport:()=>{let maxDelta=0;if(localShapeMesh&&localShapeBase){const a=localShapeMesh.geometry.attributes.position.array;for(let i=0;i<a.length;i++)maxDelta=Math.max(maxDelta,Math.abs(a[i]-localShapeBase[i]));}return {...sharedRigReport,lastMorphResetCount:window.__ALVIS_AVATAR_DEBUG__.lastMorphResetCount??0,meshNames:bodyMeshes.map(m=>m.name),skinnedMeshes:bodyMeshes.filter(m=>m.isSkinnedMesh).map(m=>({name:m.name,bones:m.skeleton?.bones?.length||0,morphs:Object.keys(m.morphTargetDictionary||{}).length})),bodyValues:{...bodyValues},localShapeValues:{...localShapeValues},localShapeMesh:localShapeMesh?.name||null,localShapeVertexCount:localShapeMesh?.geometry?.attributes?.position?.count||0,localShapeMaxVertexDelta:maxDelta,morphWeights:Object.fromEntries(["gender_female","gender_male","weight_min","weight_max","muscle_min","muscle_max","height_tall","proportions_ideal","breast_cup_min","breast_cup_max","breast_firm_min","breast_firm_max"].map(name=>[name,bodyMeshes.find(m=>m.morphTargetDictionary?.[name]!==undefined)?.morphTargetInfluences?.[bodyMeshes.find(m=>m.morphTargetDictionary?.[name]!==undefined)?.morphTargetDictionary?.[name]]??null]))}}};
 async function load(){const button=document.querySelector("#load");button.disabled=true;try{if(!bodyRoot){const data=await getAsset("body",ASSETS.body);const gltf=await parseGLB(data);bodyRoot=gltf.scene;bodyMeshes=collectMeshes(bodyRoot);scene.add(bodyRoot);prepareLocalShapeMesh();sharedRigReport={bound:0,unbound:0,reason:"joint offsets and skeleton rebinding disabled for clean baseline",bones:0};listMorphs();buildAccessories();}await loadHair(document.querySelector("#hair").value);await loadOutfit(document.querySelector("#outfit").value);recolor(bodyMeshes,"eye",document.querySelector("#eyeColor").value);frameFullBody();status.textContent="読み込み完了。人体メッシュ "+bodyMeshes.length+"個 / 服装 "+(outfitMeshes.length?"適用":"なし")+" / 骨格補正:停止中（基準形状の検証） / 顔変形 "+morphControls.length+"項目。全身が画面内に収まるよう自動調整しました。"+(sharedRigReport.reason?"\n骨格診断: "+sharedRigReport.reason:"")+" 次回は端末内キャッシュから起動できます。"}catch(e){status.textContent="読み込みエラー: "+e.message+"\n通信状態を確認して再試行してください。"}finally{button.disabled=false}}
