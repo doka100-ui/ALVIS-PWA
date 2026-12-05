@@ -62,13 +62,31 @@ jobs:
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::GitHub Actions secret CLOUDFLARE_API_TOKEN is missing."; exit 1; }
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::GitHub Actions secret CLOUDFLARE_ACCOUNT_ID is missing."; exit 1; }
 
-      - name: Deploy only the development Pages branch
+      - name: Trigger the Git-connected Cloudflare Pages deployment
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GH_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          npx --yes wrangler@4.170.0 pages deploy . --project-name=alvis-pwa --branch=development
+          response="$(curl --fail-with-body --silent --show-error \\
+            --request POST \\
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/alvis-pwa/deployments" \\
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \\
+            --form "branch=development" \\
+            --form "commit_hash=$GH_SHA" \\
+            --form "commit_message=ALVIS development deployment $GH_SHA")"
+          printf '%s' "$response" | node --input-type=module -e '
+          let body = "";
+          for await (const chunk of process.stdin) body += chunk;
+          const result = JSON.parse(body);
+          if (!result.success) {
+            console.error(JSON.stringify(result.errors || result, null, 2));
+            process.exit(1);
+          }
+          console.log("Cloudflare Pages deployment accepted:", result.result?.id || "deployment created");
+          if (result.result?.url) console.log("Deployment URL:", result.result.url);
+          '
 
       - name: Verify the development alias serves this ALVIS build
         env:
