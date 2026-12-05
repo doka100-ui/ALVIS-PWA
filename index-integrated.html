@@ -387,9 +387,25 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <section id="historyPage" class="hidden">
 <div class="panel">
 <h2>会話・作業履歴</h2>
+<p class="small">会話履歴は暗号化保管庫に保存されます。必要な項目だけ選択して削除できます。</p>
+<div class="actions">
+<button id="selectAllHistory" class="secondary" type="button">履歴をすべて選択</button>
+<button id="deleteSelectedHistory" class="danger" type="button">選択した履歴を削除</button>
+</div>
+<div id="historySelectionStatus" class="small" aria-live="polite"></div>
 <textarea id="historyInput" placeholder="会話や作業の履歴"></textarea>
 <button id="addHistory">履歴に追加</button>
 <div id="historyList"></div>
+</div>
+<div class="panel">
+<h2>写真の長期保管庫</h2>
+<p class="small">写真は端末内でAES-GCM暗号化して保存します。会話履歴とは別に見返したり、選択して削除できます。端末を変更する場合は写真保管庫のバックアップ機能が必要です（現在はこの端末内での保存）。</p>
+<div class="actions">
+<button id="selectAllPhotos" class="secondary" type="button">写真をすべて選択</button>
+<button id="deleteSelectedPhotos" class="danger" type="button">選択した写真を削除</button>
+</div>
+<div id="photoArchiveStatus" class="small" aria-live="polite"></div>
+<div id="photoArchiveList" class="alvis-photo-archive-grid"></div>
 </div>
 </section>
 
@@ -624,11 +640,11 @@ const ITERATIONS = 310000;
 const AUTO_SAVE_DELAY = 3000;
 const POLL_INTERVAL = 30000;
 
-let data = {memories:[],candidates:[],history:[],improvements:[],autonomyTasks:[],learnings:[],autonomyIssues:[]};
+let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[],autonomyTasks:[],learnings:[],autonomyIssues:[]};
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v378";
+const ALVIS_APP_BUILD_ID="v379";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -646,6 +662,7 @@ let aiLoadProgress = 0;
 let alvisResponseInProgress = false;
 let alvisResponseStartedAt = 0;
 let pendingChatImage=null;
+let alvisPhotoDbPromise=null;
 // Ignore async chat work that belongs to a session closed by logout.
 let alvisSessionGeneration=0;
 let alvisFaceIdSetup={phase:"password",password:"",credentialId:"",salt:null,expiresAt:0};
@@ -1206,6 +1223,64 @@ async function encryptData(){
     encrypted:Array.from(new Uint8Array(encrypted))
   };
 }
+
+const ALVIS_PHOTO_DB_NAME="ALVIS_PHOTO_VAULT_V1";
+const ALVIS_PHOTO_STORE="encryptedPhotos";
+function openAlvisPhotoVault(){
+  if(alvisPhotoDbPromise)return alvisPhotoDbPromise;
+  alvisPhotoDbPromise=new Promise((resolve,reject)=>{
+    if(!("indexedDB" in window)){reject(new Error("このブラウザは写真の長期保管に対応していません。"));return;}
+    const request=indexedDB.open(ALVIS_PHOTO_DB_NAME,1);
+    request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains(ALVIS_PHOTO_STORE))db.createObjectStore(ALVIS_PHOTO_STORE,{keyPath:"id"});};
+    request.onsuccess=()=>{const db=request.result;db.onversionchange=()=>{db.close();alvisPhotoDbPromise=null;};resolve(db);};
+    request.onerror=()=>{alvisPhotoDbPromise=null;reject(request.error||new Error("写真保管庫を開けませんでした。"));};
+    request.onblocked=()=>{alvisPhotoDbPromise=null;reject(new Error("写真保管庫が別画面で使用中です。"));};
+  });
+  return alvisPhotoDbPromise;
+}
+function alvisPhotoTransaction(db,mode,operation){
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(ALVIS_PHOTO_STORE,mode),store=tx.objectStore(ALVIS_PHOTO_STORE);
+    let result;
+    try{result=operation(store);}catch(error){reject(error);return;}
+    tx.oncomplete=()=>resolve(result?.result);
+    tx.onerror=()=>reject(tx.error||new Error("写真保管庫の保存に失敗しました。"));
+    tx.onabort=()=>reject(tx.error||new Error("写真保管庫の処理が中断されました。"));
+  });
+}
+async function saveEncryptedPhoto(photo){
+  if(!unlocked||!cryptoKey)throw new Error("写真を保存するにはALVISのロックを解除してください。");
+  const blob=await (await fetch(photo.dataUrl)).blob();
+  if(blob.type!=="image/jpeg"||blob.size>400*1024)throw new Error("写真の形式または容量が対応範囲外です。");
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv},cryptoKey,await blob.arrayBuffer());
+  const id=crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,"0")).join("");
+  const record={id,iv:iv.buffer,encrypted,mime:"image/jpeg",size:blob.size,name:String(photo.name||"写真").slice(0,120),createdAt:new Date().toISOString()};
+  const db=await openAlvisPhotoVault();
+  await alvisPhotoTransaction(db,"readwrite",store=>store.put(record));
+  return {id,name:record.name,size:record.size,createdAt:record.createdAt};
+}
+async function loadEncryptedPhoto(id){
+  if(!unlocked||!cryptoKey||!id)return null;
+  const db=await openAlvisPhotoVault();
+  const record=await new Promise((resolve,reject)=>{
+    const tx=db.transaction(ALVIS_PHOTO_STORE,"readonly"),request=tx.objectStore(ALVIS_PHOTO_STORE).get(id);
+    request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error);
+  });
+  if(!record)return null;
+  const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:new Uint8Array(record.iv)},cryptoKey,record.encrypted);
+  return new Blob([plain],{type:"image/jpeg"});
+}
+async function removeEncryptedPhoto(id){
+  if(!id)return;
+  const db=await openAlvisPhotoVault();
+  await alvisPhotoTransaction(db,"readwrite",store=>store.delete(id));
+}
+function revokePhotoUrls(container){
+  container?.querySelectorAll("img[data-alvis-object-url]").forEach(image=>{
+    try{URL.revokeObjectURL(image.dataset.alvisObjectUrl);}catch{}
+  });
+}
 function randomWebAuthnBytes(length=32){
   return crypto.getRandomValues(new Uint8Array(length));
 }
@@ -1528,9 +1603,19 @@ function renderList(containerId,items,type){
       category.textContent=classifyMemory(item);
       div.appendChild(category);
     }
+    if(type==="history"){
+      const select=document.createElement("input");select.type="checkbox";select.className="alvis-history-select";select.dataset.historyIndex=String(index);select.setAttribute("aria-label","この履歴を選択");
+      div.appendChild(select);
+    }
     const strong=document.createElement("strong");
     strong.textContent=item.title||item.text||"記録";
     const body=document.createElement("div");body.textContent=item.body||"";body.className="small";
+    if(type==="history"){
+      const meta=document.createElement("div");meta.className="small";
+      const date=item.createdAt?new Date(item.createdAt):null;
+      meta.textContent=(date&&!Number.isNaN(date.getTime())?date.toLocaleString("ja-JP")+" ・ ":"")+(item.photoId||item.imageDataUrl?"📷 写真あり":"");
+      div.appendChild(meta);
+    }
     if(type==="memory"){
       const editButton=document.createElement("button");
       editButton.className="secondary";editButton.textContent="編集";
@@ -1589,6 +1674,54 @@ function renderList(containerId,items,type){
     }
   });
 }
+function renderPhotoArchive(){
+  const box=$("photoArchiveList");if(!box)return;
+  revokePhotoUrls(box);box.replaceChildren();
+  const photos=Array.isArray(data.photoArchive)?[...data.photoArchive].sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||""))):[];
+  $("photoArchiveStatus").textContent=photos.length+"枚を端末内の暗号化保管庫に保存中";
+  if(!photos.length){const empty=document.createElement("p");empty.className="small";empty.textContent="まだ保存された写真はありません。チャットから写真を送ると、ここに長期保存されます。";box.appendChild(empty);return;}
+  photos.forEach(photo=>{
+    const card=document.createElement("article");card.className="alvis-photo-archive-card";
+    const select=document.createElement("input");select.type="checkbox";select.className="alvis-photo-select";select.dataset.photoId=photo.id;select.setAttribute("aria-label","この写真を選択");
+    const image=document.createElement("img");image.className="alvis-photo-archive-image";image.alt=photo.name||"保存した写真";image.loading="lazy";image.decoding="async";
+    const caption=document.createElement("div");caption.className="small";caption.textContent=photo.name||"写真";
+    const date=document.createElement("div");date.className="small";const parsed=new Date(photo.createdAt||"");date.textContent=Number.isNaN(parsed.getTime())?"":parsed.toLocaleString("ja-JP");
+    card.append(select,image,caption,date);box.appendChild(card);
+    loadEncryptedPhoto(photo.id).then(blob=>{
+      if(!blob||!unlocked||!image.isConnected)return;
+      const url=URL.createObjectURL(blob);image.src=url;image.dataset.alvisObjectUrl=url;
+    }).catch(()=>{if(image.isConnected)image.alt="写真を読み込めませんでした。";});
+  });
+}
+async function deleteSelectedHistoryItems(){
+  const indexes=Array.from(document.querySelectorAll("#historyList .alvis-history-select:checked")).map(input=>Number(input.dataset.historyIndex)).filter(Number.isInteger);
+  if(!indexes.length){alert("削除する履歴を選択してください。");return;}
+  if(!confirm("選択した"+indexes.length+"件の履歴を削除しますか？写真が添付された履歴では、その写真も保管庫から削除します。"))return;
+  const selected=indexes.sort((a,b)=>b-a);
+  const photoIds=[];
+  for(const index of selected){
+    const item=data.history[index];
+    if(item?.photoId)photoIds.push(item.photoId);
+    if(typeof item?.imageDataUrl==="string")item.imageUnavailable=true;
+    delete item?.imageDataUrl;
+    data.history.splice(index,1);
+  }
+  for(const id of photoIds){
+    await removeEncryptedPhoto(id);
+    data.photoArchive=data.photoArchive.filter(photo=>photo.id!==id);
+  }
+  await saveLocal();renderAll();
+}
+async function deleteSelectedPhotoItems(){
+  const ids=Array.from(document.querySelectorAll("#photoArchiveList .alvis-photo-select:checked")).map(input=>input.dataset.photoId).filter(Boolean);
+  if(!ids.length){alert("削除する写真を選択してください。");return;}
+  if(!confirm("選択した"+ids.length+"枚の写真を長期保管庫から削除しますか？会話の文章履歴は残ります。"))return;
+  for(const id of ids)await removeEncryptedPhoto(id);
+  data.photoArchive=data.photoArchive.filter(photo=>!ids.includes(photo.id));
+  data.history.forEach(item=>{if(ids.includes(item.photoId)){delete item.photoId;item.imageUnavailable=true;}});
+  await saveLocal();renderAll();
+}
+
 function renderGrowthPlans(){
   const container=$("growthList");if(!container)return;
   container.replaceChildren();
@@ -2069,7 +2202,7 @@ function renderExternalAiResponses(){
 }
 
 function renderAll(){
-  updateMemoryCategorySummary();renderList("memoryList",data.memories,"memory");renderList("candidateList",data.candidates,"candidate");renderList("historyList",data.history,"history");renderGrowthPlans();renderAutonomy();renderAutonomyIssues();renderChat();
+  updateMemoryCategorySummary();renderList("memoryList",data.memories,"memory");renderList("candidateList",data.candidates,"candidate");renderList("historyList",data.history,"history");renderPhotoArchive();renderGrowthPlans();renderAutonomy();renderAutonomyIssues();renderChat();
 }
 function normalizeData(value){
   if(!value || !Array.isArray(value.memories)||!Array.isArray(value.candidates)||!Array.isArray(value.history)){
@@ -2083,6 +2216,8 @@ function normalizeData(value){
   if(!Array.isArray(value.autonomyTasks))value.autonomyTasks=[];
   if(!Array.isArray(value.learnings))value.learnings=[];
   if(!Array.isArray(value.autonomyIssues))value.autonomyIssues=[];
+  if(!Array.isArray(value.photoArchive))value.photoArchive=[];
+  value.photoArchive=value.photoArchive.filter(item=>item&&typeof item.id==="string"&&typeof item.name==="string").slice(-500);
   // オンラインAIゲートウェイ設定も保管庫内で暗号化し、端末間で引き継ぐ。
   if(!value.onlineAiSettings||typeof value.onlineAiSettings!=="object")value.onlineAiSettings={gatewayUrl:"",gatewayToken:""};
   value.onlineAiSettings={
@@ -2483,6 +2618,7 @@ function stopAlvisSpeech(){
 
 function renderChat(){
   const box=$("chatLog");
+  revokePhotoUrls(box);
   box.replaceChildren();
   const entries=data.history.length?data.history:[{role:"alvis",text:"こんにちは。ALVISだよ。記憶庫を開けたね。今日は何を一緒に進めようか？"}];
   const latestReply=[...data.history].reverse().find(item=>item.role==="alvis"&&(item.text||item.body||item.title));
@@ -2503,7 +2639,13 @@ function renderChat(){
     body.className="message-body";
     body.textContent=item.text||item.body||item.title||"";
     line.appendChild(body);
-    if(item.role==="user"&&typeof item.imageDataUrl==="string"&&item.imageDataUrl.startsWith("data:image/jpeg;base64,")&&item.imageDataUrl.length<=560000){
+    if(item.role==="user"&&item.photoId){
+      const photo=document.createElement("img");photo.className="alvis-chat-message-image";photo.alt="暗号化保管庫に保存された写真";photo.loading="lazy";photo.decoding="async";line.appendChild(photo);
+      loadEncryptedPhoto(item.photoId).then(blob=>{
+        if(!blob||!unlocked||!photo.isConnected)return;
+        const url=URL.createObjectURL(blob);photo.src=url;photo.dataset.alvisObjectUrl=url;
+      }).catch(()=>{if(photo.isConnected)photo.alt="写真を読み込めません。保管庫または暗号化キーを確認してください。";});
+    }else if(item.role==="user"&&typeof item.imageDataUrl==="string"&&item.imageDataUrl.startsWith("data:image/jpeg;base64,")&&item.imageDataUrl.length<=560000){
       const photo=document.createElement("img");photo.className="alvis-chat-message-image";photo.src=item.imageDataUrl;photo.alt="送信された写真";photo.loading="lazy";photo.decoding="async";line.appendChild(photo);
     }else if(item.role==="user"&&item.imageUnavailable){
       const note=document.createElement("div");note.className="small";note.textContent="以前送信した写真は容量節約のため、この端末には保存されていません。";line.appendChild(note);
@@ -3718,12 +3860,16 @@ async function sendToAlvis(){
     input.value="";
     pendingChatImage=null;$("chatImageInput").value="";renderChatImagePreview();
     const userEntry={role:"user",text,createdAt:new Date().toISOString()};
-    if(imageAttachment){userEntry.imageDataUrl=imageAttachment.dataUrl;userEntry.imageName=imageAttachment.name;}
+    if(imageAttachment){
+      const archivedPhoto=await saveEncryptedPhoto(imageAttachment);
+      if(!isCurrentSession()){await removeEncryptedPhoto(archivedPhoto.id);return;}
+      data.photoArchive.push(archivedPhoto);
+      userEntry.photoId=archivedPhoto.id;userEntry.imageName=archivedPhoto.name;
+    }
     data.history.push(userEntry);
-    const retainedImages=data.history.filter(item=>item?.imageDataUrl);
-    retainedImages.slice(0,Math.max(0,retainedImages.length-4)).forEach(item=>{delete item.imageDataUrl;item.imageUnavailable=true;});
     renderAll();
-    await saveLocal();
+    const saved=await saveLocal();
+    if(!saved)throw new Error("写真または履歴を暗号化保管庫へ保存できませんでした。");
     if(!isCurrentSession())return;
     if(imageAttachment){
       const imageReply="写真を受け取ったよ。画像は端末内の暗号化保管庫に保存したよ。今のQwen3-4Bは画像の中身を直接読み取れないので、写っている内容を文章で教えてくれたら一緒に確認できるよ。";
@@ -4331,6 +4477,26 @@ $("addHistory").addEventListener("click",async()=>{
   const text=$("historyInput").value.trim();if(!text)return;
   data.history.push({text,createdAt:new Date().toISOString()});
   $("historyInput").value="";await saveLocal();renderAll();
+});
+$("selectAllHistory").addEventListener("click",()=>{
+  const boxes=Array.from(document.querySelectorAll("#historyList .alvis-history-select"));
+  const shouldCheck=boxes.some(box=>!box.checked);boxes.forEach(box=>box.checked=shouldCheck);
+  $("historySelectionStatus").textContent=boxes.filter(box=>box.checked).length+"件を選択中";
+});
+$("deleteSelectedHistory").addEventListener("click",deleteSelectedHistoryItems);
+$("selectAllPhotos").addEventListener("click",()=>{
+  const boxes=Array.from(document.querySelectorAll("#photoArchiveList .alvis-photo-select"));
+  const shouldCheck=boxes.some(box=>!box.checked);boxes.forEach(box=>box.checked=shouldCheck);
+  $("photoArchiveStatus").textContent=boxes.filter(box=>box.checked).length+"枚を選択中";
+});
+$("deleteSelectedPhotos").addEventListener("click",deleteSelectedPhotoItems);
+$("historyList").addEventListener("change",()=>{
+  const count=document.querySelectorAll("#historyList .alvis-history-select:checked").length;
+  $("historySelectionStatus").textContent=count+"件を選択中";
+});
+$("photoArchiveList").addEventListener("change",()=>{
+  const count=document.querySelectorAll("#photoArchiveList .alvis-photo-select:checked").length;
+  $("photoArchiveStatus").textContent=count+"枚を選択中";
 });
 
 $("rememberSyncToken").addEventListener("change",()=>{
