@@ -102,7 +102,23 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
  const ua=navigator.userAgent||"";
  const ios=/iPhone|iPad|iPod/i.test(ua)||(/MacIntel/i.test(navigator.platform||"")&&navigator.maxTouchPoints>1);
  const safari=/Safari/i.test(ua)&&!/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/i.test(ua);
- if(ios&&!safari)document.documentElement.classList.add("alvis-embedded-ios");
+ const chatGptWebView=/ChatGPT|OpenAI/i.test(ua);
+ const embeddedIos=ios&&(!safari||chatGptWebView);
+ if(embeddedIos){
+   document.documentElement.classList.add("alvis-embedded-ios");
+   // iOS password AutoFill can hand control to Face ID/iCloud Keychain.
+   // Some host-app WKWebViews crash during that native handoff; keep manual
+   // password entry available here while preserving Safari's normal AutoFill.
+   document.addEventListener("DOMContentLoaded",()=>{
+     const passwordField=document.getElementById("password");
+     if(passwordField){
+       passwordField.setAttribute("autocomplete","off");
+       passwordField.setAttribute("autocorrect","off");
+       passwordField.setAttribute("autocapitalize","none");
+       passwordField.spellcheck=false;
+     }
+   },{once:true});
+ }
 }catch(error){}})();
 </script>
 </head>
@@ -700,7 +716,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v393";
+const ALVIS_APP_BUILD_ID="v394";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
