@@ -14,8 +14,6 @@ on:
       - "tests/alvis-dashboard.test.mjs"
       - "assets/alvis-age-calculator.mjs"
       - "tests/alvis-age-calculator.test.mjs"
-      - "assets/alvis-age-calculator.mjs"
-      - "tests/alvis-age-calculator.test.mjs"
       - "tools/avatar-studio.html"
       - "tests/avatar-studio.test.mjs"
       - "assets/alvis-dashboard-reference.avif"
