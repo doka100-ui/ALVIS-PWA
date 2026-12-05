@@ -2054,13 +2054,13 @@ header .status{margin-top:2px}
 }
 
 
-/* v387: the visible response card itself is a compact, touch-scrollable chat history.
+/* v388: tighten the response card's top and bottom padding while retaining internal scrolling.
    Do not depend on a dashboard wrapper class: the card is directly inside .alvis-chat-area. */
 #chatPage .alvis-chat-area>#alvisLatestReply{
   display:flex!important;flex-direction:column!important;
   box-sizing:border-box!important;min-width:0!important;
-  height:clamp(140px,calc(22vh + 42px),250px)!important;
-  min-height:140px!important;max-height:250px!important;
+  height:clamp(132px,calc(20vh + 34px),220px)!important;
+  min-height:132px!important;max-height:220px!important;
   overflow:hidden!important;
 }
 #chatPage .alvis-chat-area>#alvisLatestReply .alvis-latest-heading{flex:0 0 auto!important}
@@ -2069,7 +2069,7 @@ header .status{margin-top:2px}
   display:block!important;visibility:visible!important;
   box-sizing:border-box!important;width:100%!important;min-width:0!important;
   flex:1 1 auto!important;height:0!important;min-height:0!important;
-  max-height:none!important;margin:0!important;padding:6px 9px!important;
+  max-height:none!important;margin:0!important;padding:2px 9px!important;
   overflow-x:hidden!important;overflow-y:auto!important;
   -webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;
   scrollbar-width:thin;scrollbar-color:rgba(125,211,252,.58) rgba(15,23,42,.35);
@@ -2079,8 +2079,12 @@ header .status{margin-top:2px}
 }
 @media(max-width:600px){
   #chatPage .alvis-chat-area>#alvisLatestReply{
-    height:clamp(140px,calc(22vh + 42px),230px)!important;
-    min-height:140px!important;max-height:230px!important;
+    height:clamp(132px,calc(20vh + 34px),210px)!important;
+    min-height:132px!important;max-height:210px!important;
   }
-  #chatPage .alvis-chat-area>#alvisLatestReply>#chatLog{padding:5px 7px!important}
+  #chatPage .alvis-chat-area>#alvisLatestReply>#chatLog{padding:2px 7px!important}
 }
+
+/* v388: reduce vertical breathing room inside the ALVIS RESPONSE frame. */
+#chatPage .alvis-chat-area>#alvisLatestReply{padding-top:3px!important;padding-bottom:4px!important}
+#chatPage .alvis-chat-area>#alvisLatestReply .alvis-latest-heading{margin-bottom:2px!important}
