@@ -38,12 +38,11 @@ assert.doesNotMatch(app,/^import \{ calculateAlvisAge \} from/m,"age calculator 
 assert.match(app,/await import\("\.\/assets\/alvis-age-calculator\.mjs"\)/,"age calculator must load only when an age calculation is requested");
 assert.match(app,/alvis-embedded-ios/,"embedded iOS detection must be available before app initialization");
 assert.match(app,/ChatGPT|OpenAI/,"ChatGPT iOS WebView must be identified even if its UA includes Safari");
-assert.match(app,/<div id="accessCodeInput" contenteditable="true" role="textbox"/,"login field must be a contenteditable textbox, not a native input");
-assert.match(app,/<span id="accessCodeMask" aria-hidden="true"><\/span>/,"custom visual masking overlay must be present");
-assert.match(app,/ALVISUpdateAccessMask/,"custom mask must track typed and pasted input");
-assert.doesNotMatch(app,/<input[^>]*id="accessCodeInput"/i,"login field must not be a native input element");
-assert.match(app,/Object\.defineProperty\(input,"value"/,"contenteditable login field must preserve the .value authentication interface");
-assert.match(app,/accessCodeMask/,"custom visual password mask must remain available");
+assert.match(app,/<input id="accessCodeInput" name="access-code" type="password" autocomplete="current-password"/,"login field must be a native password input recognized by Safari AutoFill");
+assert.match(app,/input\.setAttribute\("autocomplete","off"\)/,"embedded iOS WebViews must avoid the known crashing native AutoFill handoff");
+assert.match(app,/ALVISUpdateAccessMask/,"legacy mask update hook remains harmless for compatibility");
+assert.doesNotMatch(app,/id="accessCodeInput"[^>]*contenteditable/,"login field must not use a contenteditable surface");
+assert.match(app,/\$\("accessCodeInput"\)\?\.value/,"existing password authentication must read the native input value");
 assert.match(app,/\$\("accessCodeInput"\)\?\.value/,"existing password authentication must read the renamed input value");
 
 
