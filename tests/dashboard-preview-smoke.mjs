@@ -322,7 +322,7 @@ async function verifyBrowser(browserType, verifyOffline) {
     assert.equal(await page.locator("#sendChat").count(), 1, browserName + ": existing send control must remain in the DOM");
     assert.equal(await page.locator("#attachChatImage").count(), 1, browserName + ": photo attachment control must be available");
     assert.equal(await page.locator("#chatImageInput").getAttribute("accept"), "image/*", browserName + ": photo picker must accept images");
-    const tinyPng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=", "base64");
+    const tinyPng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC", "base64");
     await page.locator("#chatImageInput").setInputFiles({ name: "alvis-photo-test.png", mimeType: "image/png", buffer: tinyPng });
     await page.waitForFunction(() => {
       const preview = document.querySelector("#chatImagePreview");
