@@ -1,3 +1,10 @@
+## 2026-12-06 — 復旧コンソールの安全性とChatGPT退避経路を改善
+- キャッシュ修復を確認操作付きにし、ALVISの `/service-worker.js` のみ解除。ALVIS専用 `alvis-cache-*` のみ削除し、他アプリのService Workerに触れない。
+- 復旧ページが使えない場合に備え、GitHub上の復旧手順リンクとChatGPT向け復旧依頼文コピーを追加。
+- 診断ではService Worker登録とALVIS専用キャッシュの情報を表示。個人データ内容は読み取らない。
+- `tests/recovery-page.test.mjs` と専用GitHub Actionsワークフローを追加。初回CIでテストコードの問題を検出し修正。最終版のCI結果は別途確認が必要。
+- main/production、長期記憶、履歴、写真、暗号化バックアップには変更なし。
+
 ## 2026-12-06 — 3段階の緊急復旧ルールを正式化
 - ALVIS本体の自己復旧、ALVIS認証に依存しない復旧ページ、ChatGPTからGitHub `development` を直接修復する3段階を定義。
 - 復旧ページ自体が開けない場合は第3段階へ進む。GitHub/Cloudflare接続が利用不能なら、未完了を明示し手動手順を案内する。
