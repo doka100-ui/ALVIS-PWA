@@ -1623,9 +1623,9 @@ assert.ok(appStyles.includes(".alvis-history-select"),"history items need select
 // compact, touch-scrollable history pane; the composer remains a separate control.
 assert.match(app,/const ALVIS_APP_BUILD_ID="v393"/);
 assert.match(sw,/alvis-cache-v393-integrated/);
-assert.match(app,/id="alvisLatestReply"[\s\\S]*?id="chatLog"/,"the conversation history must live inside the visible ALVIS RESPONSE chat box");
-assert.match(appStyles,/#chatPage \.alvis-chat-area>#alvisLatestReply>#chatLog\{[\s\\S]*?overflow-y:auto!important/,"the actual response box must contain the scrollable conversation history");
-assert.match(appStyles,/#chatPage \.alvis-chat-area>#alvisLatestReply\{[\s\\S]*?overflow:hidden!important/,"the response card keeps its fixed outer frame");
+assert.match(app,/id="alvisLatestReply"[\s\S]*?id="chatLog"/,"the conversation history must live inside the visible ALVIS RESPONSE chat box");
+assert.match(appStyles,/#chatPage \.alvis-chat-area>#alvisLatestReply>#chatLog\{[\s\S]*?overflow-y:auto!important/,"the actual response box must contain the scrollable conversation history");
+assert.match(appStyles,/#chatPage \.alvis-chat-area>#alvisLatestReply\{[\s\S]*?overflow:hidden!important/,"the response card keeps its fixed outer frame");
 
 // v388: tomorrow date questions must be handled locally without a Qwen model.
 assert.match(app,/明日\|あした\|翌日/);
