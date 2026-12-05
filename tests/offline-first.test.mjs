@@ -607,7 +607,7 @@ assert.match(app, /関連する承認済み資料：/);
 assert.match(app, /const attachedResearchSources=citationResult\.sources\.length\?citationResult\.sources:numberedResearchSources/);
 assert.match(app, /sources:attachedResearchSources,sourceLabel/);
 const citationStart=app.indexOf("function extractApprovedResearchCitations(");
-const citationEnd=app.indexOf("\nfunction getJapanDateTime()",citationStart);
+const citationEnd=app.indexOf("\nfunction getJapanDateTime(",citationStart);
 assert.ok(citationStart>=0&&citationEnd>citationStart,"citation extraction helper must exist");
 const extractCitations=new Function(app.slice(citationStart,citationEnd)+"; return extractApprovedResearchCitations;")();
 const citationSources=[{title:"富士山",url:"https://ja.wikipedia.org/wiki/富士山"},{title:"登山道",url:"https://ja.wikipedia.org/wiki/登山道"}];
