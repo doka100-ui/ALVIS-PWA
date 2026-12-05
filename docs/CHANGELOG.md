@@ -2260,3 +2260,11 @@
 - アプリ終了中の公開研究Workerとは独立して、無人更新候補の差分を判定する安全ゲートを追加。
 - 初期許可は小規模なMarkdown文書更新と新規テスト追加のみ。development限定、HEAD一致、全テスト成功、最大3ファイル/200行、秘密情報検知を必須化。アプリ本体/認証/暗号化/記憶/同期/バックアップ/Service Workerなどは拒否。
 - 専用ユニットテストを既存公開学習Worker CIへ統合。自動生成・GitHub書込・定期実行・自動反映機能はまだ無効/未実装。
+
+
+## 2026-12-05 — 自律成長Workerの調査対象をALVIS自身の開発資料へ拡張
+- 既存のCloudflare Cron公開学習Workerの固定ソース一覧へ、developmentブランチの `docs/HANDOFF.md` と `docs/GOOGLE_DRIVE_AUTONOMY.md` を追加。
+- 6時間ごとの既存スケジュールを使い、Cloudflare公式資料だけでなくALVIS自身の現行構成・未解決課題・オフライン優先設計も順番に調査する。任意URL巡回やユーザーデータ送信は追加していない。
+- 公開情報の要約は引き続き `public/pending` として保存し、ユーザー承認前に長期記憶やコードへ反映しない。
+- 6ソース分の巡回テストを追加。Workerの自動デプロイにはCloudflare API Token / Account ID / KV IDのGitHub設定が必要で、設定・稼働状態は未確認。iOSアプリ終了中の実行はCloudflare Cron側が担う。
+- developmentのみ。アプリ本体、main/production、個人データ、暗号化バックアップは変更なし。
