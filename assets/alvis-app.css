@@ -2088,3 +2088,31 @@ header .status{margin-top:2px}
 /* v388: reduce vertical breathing room inside the ALVIS RESPONSE frame. */
 #chatPage .alvis-chat-area>#alvisLatestReply{padding-top:3px!important;padding-bottom:4px!important}
 #chatPage .alvis-chat-area>#alvisLatestReply .alvis-latest-heading{margin-bottom:2px!important}
+
+
+/* Embedded iOS webviews have a smaller compositing budget than Safari.
+   Keep the same layout and controls while removing expensive visual effects. */
+.alvis-embedded-ios *,
+.alvis-embedded-ios *::before,
+.alvis-embedded-ios *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+.alvis-embedded-ios .jarvis-stage,
+.alvis-embedded-ios .alvis-hud,
+.alvis-embedded-ios .display-dock,
+.alvis-embedded-ios .auth-enter,
+.alvis-embedded-ios .auth-exit {
+  filter: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+.alvis-embedded-ios .jarvis-orbit,
+.alvis-embedded-ios .jarvis-ring,
+.alvis-embedded-ios .jarvis-particle,
+.alvis-embedded-ios .alvis-hud-particle {
+  display: none !important;
+}
