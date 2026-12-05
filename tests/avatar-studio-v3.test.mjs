@@ -145,3 +145,12 @@ test("v3 clears GLB-authored default morph weights before applying the female ba
   assert.ok(html.includes("const resetCount=resetAuthoredMorphWeights()"));
   assert.ok(html.includes("setMorph(\"gender_female\",1);setMorph(\"gender_male\",0)"));
 });
+
+test("v3 applies silhouette deformation to every skinned body part in a shared root coordinate space", () => {
+  assert.match(html, /let localShapeMesh=null,localShapeBase=null,localShapeBounds=null,localShapeEntries=\[\]/);
+  assert.match(html, /for\(const mesh of candidates\)/);
+  assert.match(html, /applyMatrix4\(mesh\.matrixWorld\)\.applyMatrix4\(worldToRoot\)/);
+  assert.match(html, /for\(const entry of localShapeEntries\)/);
+  assert.match(html, /localShapeMeshCount:localShapeEntries\.length/);
+  assert.match(html, /const torsoMask=smoothMask\(absX/);
+});
