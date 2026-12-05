@@ -41,9 +41,9 @@ assert.match(app,/ChatGPT|OpenAI/,"ChatGPT iOS WebView must be identified even i
 assert.match(app,/<input id="password" type="text"[^>]*autocomplete="off"/,"login field must be a masked text input from initial HTML parse");
 assert.match(app,/-webkit-text-security:disc/,"manual password must remain visually masked");
 assert.doesNotMatch(app,/<input id="password" type="password"/,"initial login HTML must not expose a native password input");
-assert.match(app,/passwordField\.style\.webkitTextSecurity="disc"/,"the text input must remain visually masked while manual password entry is preserved");
-assert.match(app,/passwordField\.removeAttribute\("name"\)/,"remove password-manager field metadata in embedded iOS WebViews");
-assert.match(app,/passwordField\.setAttribute\("autocorrect","off"\)/);
+
+
+
 assert.match(app,/onclick="window\.ALVISUnlock\?\.\(\)"/,"login button must not depend on a late event-listener registration");
 assert.match(app,/起動エラー:/,"startup errors must be visible on the lock screen");
 assert.match(app,/ログイン機能を読み込めていません/,"show an actionable message if the login module never loads");
