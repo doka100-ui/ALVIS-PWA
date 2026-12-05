@@ -1,3 +1,10 @@
+## 2026-12-05 — v389 ログイン初期化の独立化・起動エラー表示
+- ログインボタン/Enter操作を、巨大な初期化処理の後半にあるイベント登録へ依存させないよう変更。ロック画面の軽量なインラインブリッジから `window.ALVISUnlock` を呼び出し、解除関数定義後すぐに公開する。
+- AudioContextの生成・resume失敗が認証を妨げないよう、音声解放を認証try/catch内で独立処理。既存のPBKDF2/AES-GCM形式、localStorage/IndexedDB、同期/バックアップのデータ形式は変更しない。
+- ロック画面が表示中にJavaScript例外・未処理Promise拒否・スクリプト読込失敗が発生した場合、エラー概要を画面へ表示する。
+- Service Worker cache/build IDをv389へ更新。回帰テストにログインブリッジと、Playwright Chromium/WebKitのパスワード解除確認を追加。CI/Cloudflare Pages実行結果は別途確認する。iOS実機Safari/ChatGPT内蔵ブラウザの実機確認は未実施。
+- developmentのみ。main/productionは変更しない。
+
 ## 2026-12-05 — v386 ALVIS RESPONSE欄内スクロールへ修正
 - v385の実装は履歴をALVIS RESPONSEカードの外に表示しており、ユーザーが求めた「チャット欄そのもののスクロール」になっていなかった。v386でDOMを修正し、`#chatLog` を `#alvisLatestReply` 内へ移動。
 - 見た目のALVIS RESPONSEカードを質問・回答両方の会話欄として使用。カードの外枠と入力欄の高さは固定し、内側の会話履歴だけを最大22vhでスクロール。iOS慣性スクロール対応。
