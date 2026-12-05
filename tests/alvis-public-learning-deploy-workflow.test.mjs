@@ -34,3 +34,14 @@ test("deployment targets only the isolated public learning Worker", () => {
   assert.match(workflow, /npx --yes wrangler@4\.170\.0 deploy/);
   assert.doesNotMatch(workflow, /--env\s+production/);
 });
+
+
+const learningTestsWorkflow = await readFile(new URL("../.github/workflows/alvis-public-learning-tests.yml", import.meta.url), "utf8");
+
+test("autonomous update policy is tested on both pushes and pull requests to development", () => {
+  const pullRequestSection = learningTestsWorkflow.split("  pull_request:")[1]?.split("\npermissions:")[0] || "";
+  assert.match(learningTestsWorkflow, /  push:[\s\S]*?tests\/alvis-self-update-policy\.test\.mjs/);
+  assert.match(pullRequestSection, /tests\/alvis-self-update-policy\.test\.mjs/);
+  assert.match(pullRequestSection, /workers\/alvis-self-update-policy\.mjs/);
+  assert.match(learningTestsWorkflow, /node --test[\s\S]*tests\/alvis-self-update-policy\.test\.mjs/);
+});
