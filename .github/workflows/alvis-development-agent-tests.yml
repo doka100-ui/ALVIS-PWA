@@ -1,0 +1,35 @@
+name: ALVIS development agent tests
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - "agents/alvis-development-agent/**"
+      - "tests/alvis-development-agent.test.mjs"
+      - ".github/workflows/alvis-development-agent-tests.yml"
+  pull_request:
+    branches:
+      - development
+    paths:
+      - "agents/alvis-development-agent/**"
+      - "tests/alvis-development-agent.test.mjs"
+      - ".github/workflows/alvis-development-agent-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref || 'development' }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check agents/alvis-development-agent/worker.js
+      - run: node --test tests/alvis-development-agent.test.mjs
