@@ -1,0 +1,36 @@
+name: ALVIS recovery console tests
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - "recovery/**"
+      - "tests/recovery-page.test.mjs"
+      - ".github/workflows/recovery-console-tests.yml"
+  pull_request:
+    paths:
+      - "recovery/**"
+      - "tests/recovery-page.test.mjs"
+      - ".github/workflows/recovery-console-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recovery-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.head_ref || 'development' }}
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run recovery console safety tests
+        run: node --test tests/recovery-page.test.mjs
