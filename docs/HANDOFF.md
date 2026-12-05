@@ -1,3 +1,10 @@
+## 2026-12-05 — v390 ログイン入口の早期公開・iOS内蔵ブラウザ軽量化
+- メインmoduleのDOMヘルパー定義直後にログイン関数をwindowへ公開し、GPU診断・表示初期化など後続セットアップより前に呼び出し口を確保。
+- iOSでSafari以外のWebViewを判定し、ALVISの画面構成・操作性は維持したまま、重いCSSアニメーション、backdrop-filter、shadow、HUD粒子・軌道演出を抑制。WebGPUモデルの起動は引き続きユーザー操作時のみ。
+- Service Worker cache/build IDをv390へ更新し、早期ログイン公開順と内蔵ブラウザ判定をテストへ追加。
+- 既存の暗号化保管庫、localStorage/IndexedDB、Qwenモデルキャッシュ、Driveバックアップ形式は変更なし。実機Safari/ChatGPT内蔵ブラウザとCIの実行結果は未確認。
+- developmentのみ。main/productionは変更しない。
+
 ## 2026-12-05 — v389 ログイン初期化の独立化・起動エラー表示
 - ログインボタン/Enter操作を、巨大な初期化処理の後半にあるイベント登録へ依存させないよう変更。ロック画面の軽量なインラインブリッジから `window.ALVISUnlock` を呼び出し、解除関数定義後すぐに公開する。
 - AudioContextの生成・resume失敗が認証を妨げないよう、音声解放を認証try/catch内で独立処理。既存のPBKDF2/AES-GCM形式、localStorage/IndexedDB、同期/バックアップのデータ形式は変更しない。
