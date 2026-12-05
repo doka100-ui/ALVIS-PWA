@@ -1,3 +1,6 @@
+## 2026-12-05
+- Avatar Studio v3 only: add reversible outfit geometry deformation so the optional shirt follows the body-region silhouette controls in the same body-local coordinate space. Clone and preserve base vertices to avoid cumulative deformation; no changes to ALVIS core or user data. Visual fit still requires browser screenshot and iPad/iPhone verification. development only.
+
 ## 2026-12-04
 - Avatar Studio v3: deployed browser smoke run `47320036219` passed on Chromium and WebKit, including iPhone WebKit dashboard, 3D mesh rendering, morph deformation, shared skeleton and GLB checks. Inspected the full-body screenshot; silhouette deformation is active, but exact 170cm/50kg calibration, natural facial/hair presentation and shirt fitting remain unfinished. Keep no-outfit as diagnostic default until clothing follows body morphs. ALVIS core v377 and user data unchanged; development only.
 
