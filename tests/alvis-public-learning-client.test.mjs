@@ -85,6 +85,41 @@ test("rejects non-public or already-reviewed result envelopes", async () => {
   }
 });
 
+test("accepts only the fixed public research source hosts", async () => {
+  for (const allowedUrl of [
+    "https://developers.cloudflare.com/workers/platform/limits/index.md",
+    "https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/docs/HANDOFF.md",
+    "https://www.bunka.go.jp/seisaku/bunkashingikai/kokugo/hokoku/93657201.html"
+  ]) {
+    const results = await fetchPendingPublicLearning({
+      workerUrl,
+      fetchImpl: async () => response({
+        schemaVersion: 1, privacyClass: "public", reviewStatus: "pending",
+        results: [record({
+          sources: [{ url: allowedUrl, title: "Allowed source" }],
+          findings: [{ claim: "確認対象の主張です。", evidenceUrl: allowedUrl }]
+        })]
+      })
+    });
+    assert.equal(results.length, 1);
+    assert.equal(results[0].sources[0].url, allowedUrl);
+  }
+  for (const blockedUrl of [
+    "https://evil.example/developers.cloudflare.com",
+    "https://developers.cloudflare.com.evil.example/fake",
+    "https://github.com/doka100-ui/ALVIS-PWA",
+    "http://raw.githubusercontent.com/doka100-ui/ALVIS-PWA"
+  ]) {
+    await assert.rejects(fetchPendingPublicLearning({
+      workerUrl,
+      fetchImpl: async () => response({
+        schemaVersion: 1, privacyClass: "public", reviewStatus: "pending",
+        results: [record({ sources: [{ url: blockedUrl, title: "Blocked source" }] })]
+      })
+    }));
+  }
+});
+
 test("rejects untrusted source hosts and invalid timestamps", async () => {
   for (const item of [
     record({ sources: [{ url: "https://example.com/evil.md" }] }),
