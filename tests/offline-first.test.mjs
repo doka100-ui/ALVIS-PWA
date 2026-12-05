@@ -37,6 +37,9 @@ assert.ok(app.indexOf("window.ALVISUnlock=()=>") < app.indexOf('const DB_KEY = "
 assert.doesNotMatch(app,/^import \{ calculateAlvisAge \} from/m,"age calculator must not be a static dependency that can block login module startup");
 assert.match(app,/await import\("\.\/assets\/alvis-age-calculator\.mjs"\)/,"age calculator must load only when an age calculation is requested");
 assert.match(app,/alvis-embedded-ios/,"embedded iOS detection must be available before app initialization");
+assert.match(app,/ChatGPT\\|OpenAI/,"ChatGPT iOS WebView must be identified even if its UA includes Safari");
+assert.match(app,/passwordField\\.setAttribute\\("autocomplete","off"\\)/,"disable native password AutoFill in embedded iOS WebViews to avoid Face ID handoff crashes");
+assert.match(app,/passwordField\\.setAttribute\\("autocorrect","off"\\)/);
 assert.match(app,/onclick="window\.ALVISUnlock\?\.\(\)"/,"login button must not depend on a late event-listener registration");
 assert.match(app,/起動エラー:/,"startup errors must be visible on the lock screen");
 assert.match(app,/ログイン機能を読み込めていません/,"show an actionable message if the login module never loads");
@@ -45,8 +48,8 @@ assert.match(app,/ログイン処理を開始しています/,"show progress whe
 assert.match(app,/ログイン失敗（/,"report the precise failing login stage");
 assert.match(app,/globalThis\.crypto\?\.subtle/,"check secure crypto support before decrypting the vault");
 assert.ok(app.indexOf("resetFaceIdSetup();",app.indexOf("function lockApp(){"))>app.indexOf("function lockApp(){"));
-assert.match(sw,/alvis-cache-v393-integrated/);
-assert.match(app,/const ALVIS_APP_BUILD_ID="v393"/);
+assert.match(sw,/alvis-cache-v394-integrated/);
+assert.match(app,/const ALVIS_APP_BUILD_ID="v394"/);
 assert.match(app,/const BACKUP_LIST_PAGE_SIZE = 100/);
 assert.match(app,/const MAX_BACKUP_LIST_PAGES = 5/);
 assert.match(app,/nextPageToken/);
