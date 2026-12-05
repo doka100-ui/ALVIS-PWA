@@ -77,7 +77,7 @@ test("normalizes a bounded, review-only improvement proposal", () => {
       goal: "失敗原因を安全に把握できるようにする",
       rationale: "現行の状態表示だけでは詳細が不足する",
       validation: "既存テストと新規ユニットテストを実行する",
-      areas: ["documentation", "tests", "arbitrary-code", "privacy"]
+      areas: ["documentation", "tests", "arbitrary-code", "privacy", "japanese-language"]
     },
     caveats: "",
     confidence: "medium"
@@ -87,7 +87,7 @@ test("normalizes a bounded, review-only improvement proposal", () => {
     goal: "失敗原因を安全に把握できるようにする",
     rationale: "現行の状態表示だけでは詳細が不足する",
     validation: "既存テストと新規ユニットテストを実行する",
-    areas: ["documentation", "tests", "privacy"]
+    areas: ["documentation", "tests", "privacy", "japanese-language"]
   });
 });
 
