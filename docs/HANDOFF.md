@@ -1,3 +1,9 @@
+## 2026-12-05 — Avatar Studio v3 衣装の体型追従を追加
+- ユーザー依頼により独立試作 `tools/avatar-studio-v3.html` のみを更新。人体の局所シルエット（肩・胸まわり・ウエスト・ヒップ・太もも・ふくらはぎ）を変更したとき、試着用白トップスも人体メッシュの座標系へ変換して同じ滑らかな幅変形を適用する処理を追加。
+- 衣装geometryは専用cloneと基準頂点を保持し、操作のたびに基準頂点から再計算。元GLB/キャッシュを破壊せず、変形の累積を防止。服なし表示は従来どおり初期状態として維持。
+- 変更commit: 4aba187a1b8a130f706241b38ffabdbbf48900be。developmentのみ。ALVIS本体v377、既存Avatar Studio、記憶/履歴/Drive/暗号化バックアップには変更なし。
+- この変更はコード上の追従処理追加であり、白トップスの見た目が完全にフィットすることは未確認。次にAvatar Studio v3のCIスクリーンショットと実機iPad/iPhoneで、胸/脇/腰の貫通・浮きを確認する。問題が残る場合は衣装専用のフィット/再生成が必要。アップロードされた76MB GLBは未導入（骨格/アニメーションなしのため現時点では置換素材にしない）。
+
 ## 2026-12-04 — Avatar Studio v3 ブラウザ検証完了・次工程
 - development HEAD `db94a679fe5c8d580a1fb01eed78a6156faa8f92` のPreview Browser Smoke run `47320036219` がsuccess。Playwright/Chromium/WebKitでALVISダッシュボード、iPhone WebKit初期画面、Avatar Studio、v3人型メッシュ、共通スケルトン/GLBモーフ出力を検証。v3診断ではBodyメッシュ14,517頂点、初期プリセットの最大頂点変位0.0403、ウエスト操作後0.0663。描画エラーなし。
 - 成果物 `alvis-dashboard-preview-db94a679fe5c8d580a1fb01eed78a6156faa8f92`（artifact ID `15833885752`）の `avatar-studio-v3-human-mesh.png` を実見。正面全身は連続した人体メッシュで、以前の衣装穴による錯視は除去。細身方向の変形は実際に反映されている。ただし170cm/50kgの実寸再現を確認したものではなく、顔/前髪の見え方と胸・胴体の自然さ、衣装フィットは未完成。
