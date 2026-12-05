@@ -33,7 +33,7 @@ assert.match(app,/function deriveKey\(password,salt\)/);
 assert.match(app,/async function decryptRecord\(record,password\)/);
 assert.ok(app.indexOf("resetFaceIdSetup();",app.indexOf("function lockApp(){"))>app.indexOf("function lockApp(){"));
 assert.match(sw,/alvis-cache-v382-integrated/);
-assert.match(app,/const ALVIS_APP_BUILD_ID="v381"/);
+assert.match(app,/const ALVIS_APP_BUILD_ID="v382"/);
 assert.match(app,/const BACKUP_LIST_PAGE_SIZE = 100/);
 assert.match(app,/const MAX_BACKUP_LIST_PAGES = 5/);
 assert.match(app,/nextPageToken/);
@@ -1569,7 +1569,7 @@ assert.match(app,/if\(aiEngine\|\|aiLoading\)\{[\s\S]*?Kokoroを同時に起動�
 }
 
 
-// v381: image attachments are compressed, encrypted with the existing vault, and kept local to chat history.
+// v382: image attachments are compressed, encrypted with the existing vault, and kept local to chat history.
 assert.match(app,/id="attachChatImage"/);
 assert.match(app,/id="attachChatImage"[^>]*aria-label="写真や画像を追加"[^>]*>\+/);
 assert.match(app,/id="chatImageInput" type="file" accept="image\/\*"/);
@@ -1582,7 +1582,7 @@ assert.match(app,/data:image\/jpeg;base64,/,"only normalized JPEG data URLs may 
 assert.ok(app.includes("data.photoArchive.push(archivedPhoto)") && app.includes("photoId=archivedPhoto.id"),"new photos must be retained in the separate encrypted archive rather than capped in chat history");
 assert.match(app,/if\(imageAttachment\)\{[\s\S]*?画像の中身を直接読み取れない/,"the text-only local model must not pretend to understand an attached photo");
 assert.match(app,/item\.imageDataUrl\.startsWith\("data:image\/jpeg;base64,"\)/,"chat rendering must validate stored image data before display");
-assert.match(app,/const ALVIS_APP_BUILD_ID="v381"/);
+assert.match(app,/const ALVIS_APP_BUILD_ID="v382"/);
 assert.match(sw,/alvis-cache-v382-integrated/);
 assert.ok(appStyles.includes(".alvis-chat-message-image"),"photo messages need responsive image styling");
 assert.match(app,/const ALVIS_PHOTO_DB_NAME="ALVIS_PHOTO_VAULT_V1"/,"photo archive must use a separate persistent IndexedDB store");
