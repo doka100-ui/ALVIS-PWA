@@ -324,6 +324,8 @@ async function verifyBrowser(browserType, verifyOffline) {
     assert.equal(await page.locator("#attachChatImage svg path").getAttribute("d"), "M12 5v14M5 12h14", browserName + ": attachment control must use the SVG plus icon");
     const chatScroll = await page.locator("#chatLog").evaluate(box => {
       const original = box.innerHTML;
+      const responseCard = box.parentElement;
+      const responseCardIsActualChatBox = responseCard?.id === "alvisLatestReply";
       box.replaceChildren();
       for (let i = 0; i < 14; i++) {
         const message = document.createElement("div");
@@ -337,6 +339,7 @@ async function verifyBrowser(browserType, verifyOffline) {
       const result = {
         display: style.display,
         overflowY: style.overflowY,
+        responseCardIsActualChatBox,
         clientHeight: box.clientHeight,
         scrollHeight: box.scrollHeight,
         moved: box.scrollTop > before,
@@ -347,6 +350,7 @@ async function verifyBrowser(browserType, verifyOffline) {
       box.scrollTop = box.scrollHeight;
       return result;
     });
+    assert.equal(chatScroll.responseCardIsActualChatBox, true, browserName + ": questions and answers must be inside the visible ALVIS RESPONSE chat box");
     assert.equal(chatScroll.display, "block", browserName + ": conversation history must be visible");
     assert.equal(chatScroll.overflowY, "auto", browserName + ": conversation history must scroll vertically");
     assert.ok(chatScroll.clientHeight > 0 && chatScroll.scrollHeight > chatScroll.clientHeight && chatScroll.moved, browserName + ": conversation history must scroll within its fixed pane");
