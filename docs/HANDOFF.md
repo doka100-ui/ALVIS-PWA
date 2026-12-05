@@ -1,3 +1,10 @@
+## v391 ログイン初期化の依存関係をさらに縮小
+- メインmoduleの先頭（アプリ状態・暗号鍵関連constの初期化より前）で `window.ALVISUnlock` を公開するよう移動。ログイン入口が後続初期化やGPU診断の実行に依存しないようにした。
+- 年齢計算モジュールの静的importを削除し、年齢形式のメッセージを送信した時だけ動的importする。ローカルの年齢計算ファイルの読込失敗がログイン画面全体を停止させる依存を除去。
+- Service Worker cache/build IDをv391へ更新し、ログイン入口がメインmoduleの最初の処理であること、年齢計算が遅延読込であることを回帰テストへ追加。
+- 暗号化保管庫、localStorage/IndexedDB、Qwenモデルキャッシュ、写真、履歴、Driveバックアップ形式は変更なし。コード上の依存縮小であり、実機Safari/ChatGPT内蔵ブラウザの動作改善は未確認。CIも未確認。
+- developmentのみ。main/productionは変更しない。
+
 ## v390 CI修正メモ
 - v388固定だったdashboard testとログイン入口の旧assertionをv390仕様に更新。
 - Playwright smoke testのログイン試験用パスワード表記もv390に統一。
