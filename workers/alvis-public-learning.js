@@ -20,8 +20,9 @@ const SOURCES = Object.freeze([
   { id: "alvis-autonomy", topic: "ALVISのオフライン優先と自律成長・バックグラウンド学習設計", url: "https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/docs/GOOGLE_DRIVE_AUTONOMY.md" },
   { id: "alvis-update-policy", topic: "ALVIS自律アップデート安全ゲートの自己点検", url: "https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/workers/alvis-self-update-policy.mjs" },
   { id: "alvis-update-tests", topic: "ALVIS自律アップデートのテスト・失敗条件の自己点検", url: "https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/tests/alvis-self-update-policy.test.mjs" },
-  { id: "alvis-update-ci", topic: "ALVIS自律アップデートのCI・development限定実行の自己点検", url: "https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/.github/workflows/alvis-public-learning-tests.yml" }
-]);
+  { id: "alvis-update-ci", topic: "ALVIS自律アップデートのCI・development限定実行の自己点検", url: "https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/.github/workflows/alvis-public-learning-tests.yml" },
+  { id: "alvis-output-normalizer", topic: "ALVIS公開学習AI出力の検証・機密情報除去の自己点検", url: "https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/workers/alvis-research-output.mjs" },
+  { id: "alvis-output-tests", topic: "ALVIS公開学習AI出力の安全性テストの自己点検", url: "https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/tests/alvis-research-output.test.mjs" }]);
 
 function jsonResponse(value, status = 200, origin = ALLOWED_ORIGIN) {
   return new Response(JSON.stringify(value), {
