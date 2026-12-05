@@ -284,10 +284,10 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 </div>
 
 <div class="alvis-chat-area" aria-label="ALVISチャットエリア">
-  <div id="chatLog"></div>
-  <section id="alvisLatestReply" aria-live="polite" aria-label="ALVISの最新の返答">
+  <section id="alvisLatestReply" aria-live="polite" aria-label="ALVISとのチャット">
     <div class="alvis-latest-heading"><span class="alvis-latest-indicator"></span> ALVIS RESPONSE</div>
-    <div id="alvisLatestReplyText">こんにちは。ALVISだよ。記憶庫を開けたね。今日は何を一緒に進めようか？</div>
+    <div id="alvisLatestReplyText" hidden>こんにちは。ALVISだよ。記憶庫を開けたね。今日は何を一緒に進めようか？</div>
+    <div id="chatLog" aria-label="質問と回答の会話履歴"></div>
   </section>
   <div id="chatImagePreview" class="alvis-chat-image-preview" hidden aria-live="polite"></div>
   <div class="alvis-chat-composer" role="group" aria-label="ALVISチャット入力">
@@ -646,7 +646,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v385";
+const ALVIS_APP_BUILD_ID="v386";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
