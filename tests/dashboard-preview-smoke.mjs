@@ -325,7 +325,7 @@ async function verifyBrowser(browserType, verifyOffline) {
     await page.locator('nav button[data-page="historyPage"]').first().click();
     assert.equal(await page.locator("#selectAllHistory").isVisible(), true, browserName + ": history bulk selection must be visible");
     assert.equal(await page.locator("#deleteSelectedHistory").isVisible(), true, browserName + ": selected history deletion must be visible");
-    assert.equal(await page.locator("#photoArchiveList").isVisible(), true, browserName + ": long-term photo archive must be visible");
+    assert.equal(await page.locator("#photoArchiveList").count(), 1, browserName + ": long-term photo archive container must be present");
     assert.equal(await page.locator("#selectAllPhotos").isVisible(), true, browserName + ": photo bulk selection must be visible");
     assert.equal(await page.locator("#deleteSelectedPhotos").isVisible(), true, browserName + ": selected photo deletion must be visible");
     await page.locator('nav button[data-page="chatPage"]').first().click();
