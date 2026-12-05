@@ -191,10 +191,19 @@ export default {
               : null
           }
         : null;
+      let sourceCursor = 0;
+      try {
+        const storedCursor = Number(await env.RESULTS.get(CURSOR_KEY) || 0);
+        if (Number.isInteger(storedCursor) && storedCursor >= 0) sourceCursor = storedCursor % SOURCES.length;
+      } catch (_) {}
       return jsonResponse({
         ok: true,
         service: "alvis-public-learning",
         dataClass: "public-only",
+        schedule: "0 */6 * * *",
+        sourceCount: SOURCES.length,
+        sourceCursor,
+        nextTopicId: SOURCES[sourceCursor].id,
         lastRun
       });
     }
