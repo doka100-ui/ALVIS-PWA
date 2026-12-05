@@ -73,7 +73,7 @@ test("scheduled research reads only a fixed public source and stores a pending p
 test("scheduled research rotates into ALVIS development handoff and autonomy documents", async () => {
   const env = makeEnv();
   const requested = [];
-  for (let i = 0; i < 9; i += 1) {
+  for (let i = 0; i < 11; i += 1) {
     await runOneResearchJob(env, {
       now: () => Date.parse("2026-12-05T00:00:00.000Z") + i * 1000,
       fetchImpl: async url => {
@@ -87,6 +87,8 @@ test("scheduled research rotates into ALVIS development handoff and autonomy doc
   assert.ok(requested.includes("https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/workers/alvis-self-update-policy.mjs"));
   assert.ok(requested.includes("https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/tests/alvis-self-update-policy.test.mjs"));
   assert.ok(requested.includes("https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/.github/workflows/alvis-public-learning-tests.yml"));
+  assert.ok(requested.includes("https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/workers/alvis-research-output.mjs"));
+  assert.ok(requested.includes("https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/tests/alvis-research-output.test.mjs"));
   assert.equal(await env.RESULTS.get("state:source-cursor"), "0");
 });
 
