@@ -1,5 +1,11 @@
 
 
+## 2026-12-05 — 自律学習Workerの稼働診断を拡張
+- \`/health\` に固定調査ソース数、現在の巡回位置、次回調査テーマID、Cron設定を追加。秘密情報・個人データ・調査本文は返さず、Workerが配置された後に巡回状態を確認できるようにした。
+- KV読取に失敗してもhealth応答全体は落とさず、安全な既定値を返す。
+- health応答のテストを追加。Cloudflareへの実配置・Cron実行確認とは区別する。
+
+
 ## 2026-12-05 — 正規化テストのCI実行漏れを修正
 - 新規の \`tests/alvis-research-output.test.mjs\` がpush時の変更検知には含まれていた一方、Nodeテスト実行コマンドとpull_request側のpathsには含まれていなかったため修正。
 - PEM秘密鍵の除去と、findings/nextExperimentsの件数上限テストを追加。
