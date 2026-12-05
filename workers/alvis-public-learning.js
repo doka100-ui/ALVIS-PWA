@@ -23,7 +23,8 @@ const SOURCES = Object.freeze([
   { id: "alvis-update-ci", topic: "ALVIS自律アップデートのCI・development限定実行の自己点検", url: "https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/.github/workflows/alvis-public-learning-tests.yml" },
   { id: "alvis-output-normalizer", topic: "ALVIS公開学習AI出力の検証・機密情報除去の自己点検", url: "https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/workers/alvis-research-output.mjs" },
   { id: "alvis-output-tests", topic: "ALVIS公開学習AI出力の安全性テストの自己点検", url: "https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/tests/alvis-research-output.test.mjs" },
-  { id: "japanese-naturalness", topic: "自然な日本語の会話表現・分かりやすさ・相手に合わせた言葉遣い", url: "https://www.bunka.go.jp/seisaku/bunkashingikai/kokugo/hokoku/93657201.html" }]);
+  { id: "japanese-naturalness", topic: "自然な日本語の会話表現・分かりやすさ・相手に合わせた言葉遣い", url: "https://www.bunka.go.jp/seisaku/bunkashingikai/kokugo/hokoku/93657201.html" },
+  { id: "alvis-japanese-quality", topic: "ALVIS自身の日本語会話品質基準・既存ローカル品質機能の自己点検", url: "https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/docs/JAPANESE_LANGUAGE_QUALITY.md" }]);
 
 function jsonResponse(value, status = 200, origin = ALLOWED_ORIGIN) {
   return new Response(JSON.stringify(value), {
