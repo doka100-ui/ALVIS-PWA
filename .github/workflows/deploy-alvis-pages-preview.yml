@@ -69,13 +69,7 @@ jobs:
           GH_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          response="$(curl --fail-with-body --silent --show-error \\
-            --request POST \\
-            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/alvis-pwa/deployments" \\
-            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \\
-            --form "branch=development" \\
-            --form "commit_hash=$GH_SHA" \\
-            --form "commit_message=ALVIS development deployment $GH_SHA")"
+          response="$(curl --fail-with-body --silent --show-error --request POST "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/alvis-pwa/deployments" --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" --form "branch=development" --form "commit_hash=$GH_SHA" --form "commit_message=ALVIS development deployment $GH_SHA")"
           printf '%s' "$response" | node --input-type=module -e '
           let body = "";
           for await (const chunk of process.stdin) body += chunk;
