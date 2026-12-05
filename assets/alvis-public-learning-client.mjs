@@ -1,5 +1,5 @@
 const MAX_RESPONSE_BYTES = 256 * 1024;
-const SOURCE_HOST = "developers.cloudflare.com";
+const SOURCE_HOSTS = new Set(["developers.cloudflare.com", "raw.githubusercontent.com", "www.bunka.go.jp"]);
 
 function boundedText(value, max, label) {
   if (typeof value !== "string" || !value.trim() || value.length > max) {
@@ -11,7 +11,7 @@ function boundedText(value, max, label) {
 function validSourceUrl(value) {
   try {
     const url = new URL(value);
-    return url.protocol === "https:" && url.hostname === SOURCE_HOST && !url.username && !url.password;
+    return url.protocol === "https:" && SOURCE_HOSTS.has(url.hostname) && !url.username && !url.password;
   } catch (_) {
     return false;
   }
