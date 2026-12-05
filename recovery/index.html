@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101827">
+<meta name="robots" content="noindex,nofollow">
 <title>ALVIS 緊急復旧</title>
 <style>
 *{box-sizing:border-box}body{margin:0;padding:20px;background:#101827;color:#e5edf8;font-family:-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.65}
@@ -18,36 +19,46 @@ small,.muted{color:#aebed1}.status{white-space:pre-wrap;overflow-wrap:anywhere;b
 <main>
 <p class="muted">ALVIS / INDEPENDENT RECOVERY CONSOLE</p>
 <h1>緊急復旧モード</h1>
-<p>ALVIS本体にログインできない、画面が真っ白になる、更新後に起動しない場合はこちらを使用してください。この画面はALVISのログイン処理・チャット処理に依存しません。</p>
+<p>ALVIS本体にログインできない、画面が真っ白になる、更新後に起動しない場合に使用します。ALVISのログイン処理・チャット・Qwen初期化には依存しません。</p>
 <section class="panel">
 <h2>1. ALVISを別の画面で開く</h2>
-<p>まずは通常の開発版を開きます。起動できない場合は、固定された直近の配信版を試してください。</p>
+<p>まずは現在の開発版を試します。起動できない場合のみ、固定された過去の配信版を試してください。</p>
 <a class="button" href="https://development.alvis-pwa.pages.dev/index-integrated.html">通常の開発版を開く</a>
 <a class="button secondary" href="https://b052500b.alvis-pwa.pages.dev/index-integrated.html">固定版 v403 を開く</a>
-<p class="muted">固定版は特定の配信に紐づくURLです。最新の修正は含まれない場合があります。</p>
+<p class="muted">固定版は過去の特定デプロイです。最新の修正は含まれず、現在も正常に動く保証はありません。通常版の代わりに常用しないでください。</p>
 </section>
 <section class="panel">
 <h2>2. 端末・ブラウザーの診断</h2>
-<p>下のボタンで、このページから確認できる範囲の状態を調べます。個人データや長期記憶の内容は読み取りません。</p>
+<p>診断ではブラウザー状態のみを確認します。個人データ、長期記憶、会話履歴の内容は読み取りません。</p>
 <button id="diagnose">診断する</button>
-<pre id="report" class="status" aria-live="polite">未診断</pre>
+<pre id="report" class="status" aria-live="polite">診断中...</pre>
 </section>
 <section class="panel">
 <h2>3. 起動キャッシュだけを修復</h2>
-<p>古いService Workerやキャッシュが起動を妨げている場合に使用します。**長期記憶・会話履歴・暗号化バックアップは削除しません。** 実行後、ALVISを再読み込みしてください。</p>
-<button id="repair" class="danger">起動キャッシュを修復</button>
+<p>ALVISのService Workerと <code>alvis-cache-*</code> キャッシュだけを対象にします。localStorage、IndexedDB、長期記憶、会話履歴、写真、暗号化バックアップには触れません。</p>
+<button id="repair" class="danger">ALVISの起動キャッシュを修復</button>
 <pre id="repairResult" class="status" aria-live="polite">未実行</pre>
+<p class="muted">実行前に確認画面が表示されます。ALVIS以外のService Workerは解除しません。</p>
 </section>
 <section class="panel">
-<h2>4. それでも起動しない場合</h2>
-<p>この画面を閉じず、診断結果をコピーして保管してください。ALVIS本体の保存データを消す「全データ削除」や、ブラウザーのサイトデータ全消去は、長期記憶を失う可能性があるため最後まで実行しないでください。</p>
-<button id="copy" class="secondary">診断結果をコピー</button>
-<p><a href="https://github.com/doka100-ui/ALVIS-PWA/tree/development">developmentの修正履歴を確認</a></p>
+<h2>4. この復旧ページも開けない場合</h2>
+<p>ChatGPTを開いて、下の依頼文を送ってください。GitHub上のdevelopmentを直接調査するための引き継ぎ情報です。</p>
+<button id="copyPrompt">ChatGPTへの復旧依頼文をコピー</button>
+<p><a class="button secondary" href="https://github.com/doka100-ui/ALVIS-PWA/blob/development/docs/RECOVERY.md">GitHub上の復旧手順</a>
+<a class="button secondary" href="https://github.com/doka100-ui/ALVIS-PWA/tree/development">developmentのソース</a></p>
+<p class="muted">ChatGPTからGitHub接続が利用できない場合は、手動手順の案内に切り替えます。トークン・パスワード・復号鍵はチャットに貼らないでください。</p>
 </section>
-<p class="muted">復旧画面は独立した静的ページです。ALVISの認証情報やGitHubトークンを入力しないでください。</p>
+<section class="panel">
+<h2>5. 診断結果を保存</h2>
+<button id="copy" class="secondary">診断結果をコピー</button>
+<p class="muted">自動コピーできない場合は、結果欄を長押ししてコピーしてください。「サイトデータをすべて消去」「全データ削除」は実行しないでください。</p>
+</section>
+<p class="muted">復旧ページは静的ページです。ただしCloudflare Pages上にあるため、Cloudflare全体の障害時には開けない場合があります。その場合はGitHubまたはChatGPT経由の第3段階へ進んでください。</p>
 </main>
 <script>
 const report=document.getElementById("report");
+const repairResult=document.getElementById("repairResult");
+const promptText="ALVISが起動できません。3段階復旧の第3段階として、GitHubコネクターで doka100-ui/ALVIS-PWA の development ブランチを直接調査・修復してください。まず docs/HANDOFF.md と docs/RECOVERY.md を読み、最新HEADを確認してください。main、本番環境、本番Workerは変更禁止。localStorage、IndexedDB、暗号化保管庫、長期記憶、会話履歴、写真、Google Driveバックアップは削除・初期化しないでください。無料枠を維持し、秘密情報をチャットに要求しないでください。修正後はテストとCloudflare development previewの配信を個別に検証し、未確認事項を明記してください。";
 function diagnose(){
  const lines=[
   "診断時刻: "+new Date().toISOString(),
@@ -58,22 +69,31 @@ function diagnose(){
   "ストレージAPI: "+(!!navigator.storage?"利用可能":"不明"),
   "画面サイズ: "+screen.width+" x "+screen.height
  ];
- if(navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(items=>{
+ const finish=()=>{report.textContent=lines.join("\n");};
+ const tasks=[];
+ if(navigator.serviceWorker) tasks.push(navigator.serviceWorker.getRegistrations().then(items=>{
   lines.push("Service Worker登録数: "+items.length);
-  report.textContent=lines.join("\n");
- });
- else report.textContent=lines.join("\n");
- return lines;
+  for(const reg of items){
+   const worker=reg.active||reg.waiting||reg.installing;
+   lines.push("登録: "+reg.scope+" / "+(worker?.scriptURL||"script不明"));
+  }
+ }).catch(error=>lines.push("Service Worker診断失敗: "+error.message)));
+ if("caches" in window) tasks.push(caches.keys().then(keys=>lines.push("キャッシュ一覧: "+(keys.filter(key=>/^alvis-cache-/i.test(key)).join(", ")||"ALVIS専用キャッシュなし"))).catch(error=>lines.push("Cache診断失敗: "+error.message)));
+ Promise.all(tasks).finally(finish);
 }
 document.getElementById("diagnose").addEventListener("click",diagnose);
 document.getElementById("repair").addEventListener("click",async()=>{
- const out=document.getElementById("repairResult");
- out.textContent="処理中...";
+ if(!confirm("ALVISのService Workerと alvis-cache-* キャッシュだけを修復します。長期記憶・履歴・写真・暗号化バックアップは削除しません。続けますか？")) return;
+ repairResult.textContent="処理中...";
  const results=[];
  try{
   if("serviceWorker" in navigator){
    const regs=await navigator.serviceWorker.getRegistrations();
-   for(const reg of regs) results.push("Service Worker解除: "+(await reg.unregister()?"完了":"対象なし"));
+   for(const reg of regs){
+    const workers=[reg.active,reg.waiting,reg.installing].filter(Boolean);
+    const isAlvis=workers.some(worker=>new URL(worker.scriptURL).pathname.endsWith("/service-worker.js"));
+    if(isAlvis) results.push("ALVIS Service Worker解除: "+(await reg.unregister()?"完了":"対象なし"));
+   }
   }
   if("caches" in window){
    const keys=await caches.keys();
@@ -81,13 +101,18 @@ document.getElementById("repair").addEventListener("click",async()=>{
     if(/^alvis-cache-/i.test(key)) results.push("キャッシュ "+key+": "+(await caches.delete(key)?"削除":"対象なし"));
    }
   }
-  out.textContent=(results.length?results.join("\n"):"対象となる起動キャッシュはありません。")+"\n\nALVISを再読み込みしてください。長期記憶・会話履歴は操作していません。";
- }catch(error){out.textContent="一部の処理に失敗しました: "+String(error?.message||error);}
+  repairResult.textContent=(results.length?results.join("\n"):"対象となるALVISの起動キャッシュはありません。")+"\n\nALVISを再読み込みしてください。個人データ領域には触れていません。";
+  diagnose();
+ }catch(error){repairResult.textContent="一部の処理に失敗しました: "+String(error?.message||error);}
 });
 document.getElementById("copy").addEventListener("click",async()=>{
- const text=report.textContent+"\n"+document.getElementById("repairResult").textContent;
+ const text=report.textContent+"\n修復結果:\n"+repairResult.textContent;
  try{await navigator.clipboard.writeText(text);alert("診断結果をコピーしました。");}
  catch(_){report.textContent=text+"\n\n自動コピーできませんでした。長押ししてコピーしてください。";}
+});
+document.getElementById("copyPrompt").addEventListener("click",async()=>{
+ try{await navigator.clipboard.writeText(promptText);alert("ChatGPTへの復旧依頼文をコピーしました。");}
+ catch(_){repairResult.textContent=promptText+"\n\n自動コピーできませんでした。長押ししてコピーしてください。";}
 });
 diagnose();
 </script>
