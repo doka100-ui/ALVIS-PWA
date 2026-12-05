@@ -734,7 +734,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v402";
+const ALVIS_APP_BUILD_ID="v403";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -4030,6 +4030,18 @@ function updateChatSendButton(){
   button.disabled=(!input.value.trim()&&!pendingChatImage)||alvisResponseInProgress||aiLoading;
 }
 
+function resolveExplicitMemorySaveCommand(command,history){
+  const raw=String(command||"").normalize("NFKC").trim();
+  const suffix=/(?:これを|今の内容を|この内容を|このことを)?(?:長期記憶に)?(?:記録|保存|覚えて)(?:しておいて|してね|してください|して|おいてね|おいて|ください)?[。！!\s　]*$/u;
+  if(!suffix.test(raw))return {handled:false,text:""};
+  const ownContent=raw.replace(suffix,"").replace(/[、,：:\s　]+$/u,"").trim();
+  if(ownContent && !/^(?:これ|今の内容|この内容|このこと|それ|それを)$/u.test(ownContent)){
+    return {handled:true,text:ownContent};
+  }
+  const previous=[...(Array.isArray(history)?history:[])].reverse().find(item=>item?.role==="user"&&String(item.text||"").trim());
+  return {handled:true,text:String(previous?.text||"").trim()};
+}
+
 async function sendToAlvis(){
   // Enterキー連打などによる複数ターンの重複開始を防ぐ。
   if(alvisResponseInProgress)return;
@@ -4081,6 +4093,29 @@ async function sendToAlvis(){
     const saved=await saveLocal();
     if(!saved)throw new Error("写真または履歴を暗号化保管庫へ保存できませんでした。");
     if(!isCurrentSession())return;
+    const memorySaveCommand=resolveExplicitMemorySaveCommand(text,data.history.slice(0,-1));
+    if(memorySaveCommand.handled){
+      const memoryText=memorySaveCommand.text.slice(0,1200);
+      let saveReply="";
+      if(!memoryText){
+        saveReply="保存する内容が見つからなかったよ。覚えておきたい内容を一緒に送ってね。";
+      }else{
+        const memory={title:memoryText.slice(0,48),body:memoryText,source:"chat_explicit",createdAt:new Date().toISOString()};
+        if(findDuplicateMemory(memory,data.memories)!==-1){
+          saveReply="その内容はすでに長期記憶に保存されているよ。会話履歴とは別に残っているよ。";
+        }else{
+          data.memories.push(memory);
+          saveReply="長期記憶に保存したよ。会話履歴を削除しても、この記憶は残るよ。";
+        }
+      }
+      data.history.push({role:"alvis",text:saveReply,createdAt:new Date().toISOString()});
+      const stored=await saveLocal();
+      if(!isCurrentSession())return;
+      if(!stored)throw new Error("長期記憶を暗号化保管庫へ保存できませんでした。");
+      renderAll();
+      setStatus("aiStatus",memoryText?"明示的な保存指示を受け、端末内の暗号化長期記憶へ保存しました。":"保存対象が特定できませんでした。");
+      return;
+    }
     if(imageAttachment){
       const imageReply="写真を受け取ったよ。画像は端末内の暗号化保管庫に保存したよ。今のQwen3-4Bは画像の中身を直接読み取れないので、写っている内容を文章で教えてくれたら一緒に確認できるよ。";
       data.history.push({role:"alvis",text:imageReply,createdAt:new Date().toISOString()});
