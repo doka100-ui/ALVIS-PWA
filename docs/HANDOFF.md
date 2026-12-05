@@ -1,3 +1,9 @@
+## v399 iOS自動入力クラッシュ対策：ネイティブ入力要素を廃止
+- v398でもChatGPT iOSアプリ内でアクセスコード欄をタップするとFace ID/自動入力が起動してクラッシュするとの実機報告。type=text/autocomplete=offでもiOS/ホストWebView側の自動入力介入が残る可能性。
+- ログイン欄をHTML input要素からcontenteditable=trueの単一行textboxへ変更。ネイティブinput/password/autocomplete/nameを使わず、OSパスワード自動入力の対象になりにくい構造にした。
+- Object.definePropertyで既存認証処理が使う .value getter/setterを維持。文字は別overlayで黒丸表示。Enter送信、貼り付け、Face ID解除後の値セット、ログイン後のクリアを維持する。PBKDF2/AES-GCM、既存保管庫データ、IndexedDB/localStorage、写真、履歴、Driveバックアップは変更しない。
+- build/cache ID v399。developmentのみ。CIで認証回帰を確認後、Cloudflare配信を待って実機確認する。contenteditableでもホストアプリ自体の不具合を完全に制御できる保証はなく、実機で再確認が必要。
+
 ## v398 iOSパスワード自動入力の意味的手掛かりを除去
 - v397でもChatGPTアプリ内でFace ID/パスワード自動入力を開くとクラッシュするとの報告。v397の入力欄にはtype=text/autocomplete=offに加え、password managerが推測し得るname属性、passwordを示すlabel/placeholder、CSSの-webkit-text-securityが残っていた。
 - ログイン欄を意味的に「アクセスコード」の通常text inputへ変更。passwordというid/name/autocomplete/current-password/label/placeholderを除去し、ブラウザ固有のtext-securityも使用しない。
