@@ -24,6 +24,7 @@ try{
  assert.ok(report,"v3 must expose its local diagnostic report for smoke testing");
  assert.ok(report.meshNames.length>0,"human mesh parts must be loaded");
  assert.ok(report.skinnedMeshes.length>0,"CC0 body GLB must contain skinned meshes");
+ assert.equal(report.localShapeMeshCount,report.skinnedMeshes.length,"regional silhouette deformation must cover every skinned body part");
  assert.equal(report.bound,0,"experimental shared-skeleton rebinding must remain disabled");
  assert.equal(report.unbound,0,"no attempted rebind should be reported during baseline isolation");
  assert.match(report.reason,/disabled for clean baseline/,"diagnostics must identify the clean-mesh isolation mode");
