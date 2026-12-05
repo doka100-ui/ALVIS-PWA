@@ -78,7 +78,7 @@ test("scheduled research rotates into ALVIS development handoff and autonomy doc
   const requested = [];
   for (let i = 0; i < 13; i += 1) {
     await runOneResearchJob(env, {
-      now: () => Date.parse("2026-12-05T00:00:00.000Z") + i * 1000,
+      now: () => Date.parse("2026-12-05T00:00:00.000Z") + i * 24 * 60 * 60 * 1000,
       fetchImpl: async url => {
         requested.push(String(url));
         return sourceResponse("# Public source\\nBounded test content.");
@@ -95,6 +95,30 @@ test("scheduled research rotates into ALVIS development handoff and autonomy doc
   assert.ok(requested.includes("https://www.bunka.go.jp/seisaku/bunkashingikai/kokugo/hokoku/93657201.html"));
   assert.ok(requested.includes("https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/docs/JAPANESE_LANGUAGE_QUALITY.md"));
   assert.equal(await env.RESULTS.get("state:source-cursor"), "0");
+});
+
+
+test("hard-stops AI usage after one call per UTC day before fetching or spending again", async () => {
+  const env = makeEnv();
+  let aiCalls = 0;
+  let fetchCalls = 0;
+  env.AI.run = async () => {
+    aiCalls += 1;
+    return { response: JSON.stringify({ summary: "確認", confidence: "medium" }) };
+  };
+  const options = {
+    now: () => Date.parse("2026-12-06T00:00:00.000Z"),
+    fetchImpl: async () => {
+      fetchCalls += 1;
+      return sourceResponse("# Public\\nBudget test.");
+    }
+  };
+  await runOneResearchJob(env, options);
+  await assert.rejects(runOneResearchJob(env, options), /budget limit reached/);
+  assert.equal(aiCalls, 1);
+  assert.equal(fetchCalls, 1);
+  assert.equal(await env.RESULTS.get("usage:daily:2026-12-06"), "1");
+  assert.equal(await env.RESULTS.get("usage:monthly:2026-12"), "1");
 });
 
 test("Japanese naturalness research uses conversational rather than bureaucratic criteria", async () => {
