@@ -1873,3 +1873,38 @@ header .status{margin-top:2px}
 #chatPage[data-display-mode="jarvis"] .display-dock .hud-center>.hud-orbit-c>.hud-gear-teeth .gear-tick{fill:none;stroke:#82c8df;stroke-opacity:.52;stroke-width:1.05;stroke-linecap:round;vector-effect:non-scaling-stroke;}
 #chatPage[data-display-mode="jarvis"] .display-dock .hud-center>.hud-orbit-c>.hud-gear-teeth .gear-tick-major{stroke:#d8f4ff;stroke-opacity:.72;stroke-width:1.45;}
 /* end v308 */
+
+
+/* v378: private image attachments in the offline-first chat composer. */
+.alvis-chat-composer{flex-wrap:wrap}
+.alvis-chat-composer button.alvis-chat-attach{
+  flex:0 0 auto;min-width:82px;min-height:66px;padding:10px 12px;
+  border:1px solid #38bdf899;border-radius:9px;background:#0b2940;color:#d9f6ff;
+  font:inherit;font-size:14px;font-weight:700;cursor:pointer
+}
+.alvis-chat-composer button.alvis-chat-attach:active{transform:translateY(1px)}
+.alvis-chat-image-preview{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  margin:8px 0;padding:10px;border:1px solid #38bdf866;border-radius:12px;
+  background:#071a2ceF;color:#d9f6ff;font-size:12px
+}
+.alvis-chat-image-preview[hidden]{display:none}
+.alvis-chat-image-preview img{
+  width:76px;height:76px;object-fit:cover;border-radius:8px;border:1px solid #67e8f9
+}
+.alvis-chat-image-preview span{flex:1;min-width:100px;overflow-wrap:anywhere}
+.alvis-chat-image-preview button{
+  min-height:36px;padding:7px 10px;border:1px solid #7dd3fc88;border-radius:8px;
+  background:#102b45;color:#e0f2fe;font:inherit;font-size:12px
+}
+.alvis-chat-message-image{
+  display:block;width:auto;max-width:min(100%,420px);max-height:420px;
+  object-fit:contain;margin:10px 0 2px;border:1px solid #8bdcff88;border-radius:12px;
+  background:#071426
+}
+@media(max-width:600px){
+  .alvis-chat-composer{gap:7px}
+  .alvis-chat-composer button.alvis-chat-attach{min-width:68px;min-height:66px;padding:8px;font-size:12px}
+  .alvis-chat-composer textarea#chatInput{flex:1 1 140px}
+  .alvis-chat-composer button#sendChat{flex:0 0 70px;min-width:70px}
+}
