@@ -367,3 +367,11 @@
 - 専用テスト `tests/alvis-self-update-policy.test.mjs` を追加し、既存公開学習WorkerテストWorkflowへ組み込んだ。
 - これは候補を判定する安全ゲートのみ。GitHubへの自動書き込み、コード生成、定期実行、Cloudflare Worker配置、実際の自動反映は未実装。外部実行権限/Secretsの設定前に有効化しない。
 - developmentのみ。既存ALVIS本体/個人データ/Drive/暗号化バックアップに変更なし。
+
+
+## 2026-12-05 — 自律成長Workerの調査対象をALVIS自身の開発資料へ拡張
+- 既存のCloudflare Cron公開学習Workerの固定ソース一覧へ、developmentブランチの `docs/HANDOFF.md` と `docs/GOOGLE_DRIVE_AUTONOMY.md` を追加。
+- 6時間ごとの既存スケジュールを使い、Cloudflare公式資料だけでなくALVIS自身の現行構成・未解決課題・オフライン優先設計も順番に調査する。任意URL巡回やユーザーデータ送信は追加していない。
+- 公開情報の要約は引き続き `public/pending` として保存し、ユーザー承認前に長期記憶やコードへ反映しない。
+- 6ソース分の巡回テストを追加。Workerの自動デプロイにはCloudflare API Token / Account ID / KV IDのGitHub設定が必要で、設定・稼働状態は未確認。iOSアプリ終了中の実行はCloudflare Cron側が担う。
+- developmentのみ。アプリ本体、main/production、個人データ、暗号化バックアップは変更なし。
