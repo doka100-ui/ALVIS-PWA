@@ -72,8 +72,10 @@ export function evaluateAutonomousUpdate(candidate) {
     }
 
     const patch = String(change.patch || "");
-    const lineCount = Number.isFinite(change.diffLines) ? change.diffLines : patch.split("\n").length;
-    if (lineCount < 0) reasons.push("invalid-diff-size");
+    const hasDiffCount = Number.isInteger(change.diffLines) && change.diffLines >= 0;
+    if (!hasDiffCount && !patch.trim()) reasons.push("invalid-diff-size");
+    const lineCount = hasDiffCount ? change.diffLines : patch.split("\n").length;
+    if (!Number.isInteger(lineCount) || lineCount < 0) reasons.push("invalid-diff-size");
     else totalDiffLines += lineCount;
     if (containsSecretMaterial(patch)) reasons.push("secret-like-content");
   }
