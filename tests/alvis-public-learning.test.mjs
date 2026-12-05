@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker, { runOneResearchJob } from "../workers/alvis-public-learning.js";
+import { normalizeResearchOutput } from "../workers/alvis-research-output.mjs";
 
 class MemoryKV {
   constructor() { this.values = new Map(); }
