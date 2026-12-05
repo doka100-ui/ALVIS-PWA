@@ -1,3 +1,10 @@
+## v402 — 6時間ごとのAI定期学習履歴を追加
+- Workerは成功・失敗の安全な実行記録を最大40件KVへ保存し、/healthで公開。
+- 成功時は調査テーマ、実行時刻、Gemma 4モデル、公開結果1件を表示。失敗は学習結果なしとして区別。
+- 成功記録はAI推論と公開結果の保存が完了した場合のみ。個人データは記録・送信しない。
+- 成長計画の「ALVISの学習履歴」に定期学習欄を追加。状態取得ボタンで更新。
+- developmentのみ。Workers AI無料枠とWorker Freeを維持。
+
 ## v401 — iOS Safariパスワード自動入力を復旧
 - ログイン欄をネイティブ `input type="password"` に戻し、`autocomplete="current-password"` を指定。Safari/iCloudキーチェーンが保存済みログイン情報を認識できるようにする。
 - ChatGPT等のiOS内蔵WebViewでは既知のFace ID自動入力クラッシュを避けるため `autocomplete="off"` に切り替える。通常Safariの自動入力は維持。
