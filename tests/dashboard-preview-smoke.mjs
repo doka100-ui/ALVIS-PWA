@@ -320,7 +320,9 @@ async function verifyBrowser(browserType, verifyOffline) {
     assert.equal(aiHitArea.pointerEvents, "auto", browserName + ": local AI hit area must accept taps");
     assert.equal(await page.locator("#chatInput").isVisible(), true, browserName + ": chat composer must remain available");
     assert.equal(await page.locator("#sendChat").count(), 1, browserName + ": existing send control must remain in the DOM");
-    assert.equal(await page.locator("#attachChatImage").count(), 1, browserName + ": photo attachment control must be available");\n    assert.equal((await page.locator("#attachChatImage").textContent()).trim(), "+", browserName + ": attachment control must use a plus icon");\n    assert.equal(await page.locator("#attachChatImage").getAttribute("aria-label"), "写真や画像を追加", browserName + ": plus control must have an accessible label");
+    assert.equal(await page.locator("#attachChatImage").count(), 1, browserName + ": photo attachment control must be available");
+    assert.equal((await page.locator("#attachChatImage").textContent()).trim(), "+", browserName + ": attachment control must use a plus icon");
+    assert.equal(await page.locator("#attachChatImage").getAttribute("aria-label"), "写真や画像を追加", browserName + ": plus control must have an accessible label");
     assert.equal(await page.locator("#chatImageInput").getAttribute("accept"), "image/*", browserName + ": photo picker must accept images");
     await page.locator('nav button[data-page="historyPage"]').first().click();
     assert.equal(await page.locator("#selectAllHistory").isVisible(), true, browserName + ": history bulk selection must be visible");
