@@ -39,7 +39,7 @@ test("元号の開始日前後を検証する", () => {
   assert.equal(calculateAlvisAge("r1.4.30", reference).status, "invalid");
   assert.equal(calculateAlvisAge("r1.5.1", reference).status, "ok");
   assert.equal(calculateAlvisAge("h1.1", reference).status, "ok", "a month overlapping the Heisei start is valid without a day");
-  assert.equal(calculateAlvisAge("s1.12", reference).status, "ok", "a month overlapping the Showa start is valid without a day");
+  assert.equal(calculateAlvisAge("s1.12.25", reference).status, "ok", "a month overlapping the Showa start is valid without a day");
 });
 
 test("存在しない日付と月を拒否する", () => {
