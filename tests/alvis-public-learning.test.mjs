@@ -19,7 +19,8 @@ function makeEnv(aiOutput = {
     findings: ["無料枠とCPU上限を確認する必要があります。"],
     nextExperiments: ["小さなCronジョブで実測する。"],
     caveats: "実アカウントでの再確認が必要です。",
-    confidence: "medium"
+    confidence: "medium",
+    improvementProposal: { title: "テスト", goal: "安全性向上", rationale: "根拠", validation: "Nodeテスト", areas: ["tests"] }
   })
 }) {
   return { RESULTS: new MemoryKV(), AI: { run: async () => aiOutput } };
