@@ -2054,25 +2054,37 @@ header .status{margin-top:2px}
 }
 
 
-/* v385: show the complete question/answer history in a compact, independently scrollable pane.
-   Keep the composer and surrounding frame dimensions unchanged. */
-#chatPage .display-dock .alvis-chat-area>#chatLog{
+/* v386: make the actual ALVIS RESPONSE chat box the scroll container.
+   Keep its outer card and the composer at their existing dimensions. */
+#chatPage .display-dock .alvis-chat-area>#alvisLatestReply{
+  display:flex!important;flex-direction:column!important;
+  box-sizing:border-box!important;min-width:0!important;
+  max-height:calc(22vh + 48px)!important;min-height:124px!important;
+  overflow:hidden!important;
+}
+#chatPage .display-dock .alvis-chat-area>#alvisLatestReply .alvis-latest-heading{
+  flex:0 0 auto!important;
+}
+#chatPage .display-dock .alvis-chat-area>#alvisLatestReply #alvisLatestReplyText{
+  display:none!important;
+}
+#chatPage .display-dock .alvis-chat-area>#alvisLatestReply>#chatLog{
   display:block!important;visibility:visible!important;
   box-sizing:border-box!important;width:100%!important;min-width:0!important;
-  height:auto!important;min-height:88px!important;max-height:22vh!important;
-  margin:0!important;padding:6px 9px!important;
+  flex:1 1 auto!important;height:auto!important;min-height:70px!important;
+  max-height:22vh!important;margin:0!important;padding:6px 9px!important;
   overflow-x:hidden!important;overflow-y:auto!important;
   -webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;
   scrollbar-width:thin;scrollbar-color:rgba(125,211,252,.58) rgba(15,23,42,.35);
 }
-#chatPage .display-dock .alvis-chat-area>#chatLog .message{
+#chatPage .display-dock .alvis-chat-area>#alvisLatestReply>#chatLog .message{
   max-width:92%;overflow-wrap:anywhere;
 }
-#chatPage .display-dock .alvis-chat-area>#alvisLatestReply{display:none!important}
 @media(max-width:600px){
-  #chatPage .display-dock .alvis-chat-area>#chatLog{
-    min-height:76px!important;max-height:22vh!important;padding:5px 7px!important;
+  #chatPage .display-dock .alvis-chat-area>#alvisLatestReply{
+    min-height:112px!important;max-height:calc(22vh + 42px)!important;
+  }
+  #chatPage .display-dock .alvis-chat-area>#alvisLatestReply>#chatLog{
+    min-height:64px!important;max-height:22vh!important;padding:5px 7px!important;
   }
 }
-
-/* v385 final: this rule intentionally overrides the legacy v174 history-hidden rule. */
