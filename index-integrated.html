@@ -716,7 +716,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v394";
+const ALVIS_APP_BUILD_ID="v395";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -1411,11 +1411,19 @@ function updateFaceIdUi(){
     configured=!!(record&&record.version===1&&record.credentialId&&record.salt&&record.iv&&record.encrypted);
   }catch(error){}
   const button=$("faceIdUnlockButton"),disable=$("faceIdDisableButton");
-  if(button){button.classList.toggle("hidden",!configured);button.disabled=!window.isSecureContext||!navigator.credentials;}
+  const embeddedIos=document.documentElement.classList.contains("alvis-embedded-ios");
+  // Face ID/WebAuthn is not invoked from host-app iOS WebViews. Keep the
+  // reliable password path visible and reserve biometric unlock for Safari.
+  if(button){button.classList.toggle("hidden",!configured||embeddedIos);button.disabled=embeddedIos||!window.isSecureContext||!navigator.credentials;}
   if(disable)disable.classList.toggle("hidden",!configured);
   if(!configured&&button){button.disabled=true;}
 }
 async function unlockWithFaceId(){
+  if(document.documentElement.classList.contains("alvis-embedded-ios")){
+    const status=$("faceIdLockStatus");
+    if(status)status.textContent="ChatGPT内蔵ブラウザではFace IDを利用できません。パスワードを手入力するか、Safariで開いてください。";
+    return;
+  }
   const loginButton=$("faceIdUnlockButton");
   if(loginButton)loginButton.disabled=true;
   try{
@@ -1455,6 +1463,7 @@ async function unlockWithFaceId(){
 async function handleFaceIdSetup(){
   const button=$("faceIdSetupButton"),status=$("faceIdSetupStatus");
   try{
+    if(document.documentElement.classList.contains("alvis-embedded-ios"))throw new Error("ChatGPT内蔵ブラウザではFace IDを設定できません。SafariでALVISを開いて設定してください。");
     if(!unlocked||!cryptoKey)throw new Error("先に通常のパスワードでALVISへログインしてください。");
     if(!window.isSecureContext||!navigator.credentials?.create||!navigator.credentials?.get)throw new Error("この環境はFace ID対応の安全なパスキー機能を利用できません。HTTPSのiPhone Safariでお試しください。");
     if(alvisFaceIdSetup.expiresAt&&Date.now()>alvisFaceIdSetup.expiresAt)resetFaceIdSetup();
