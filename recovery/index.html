@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>ALVIS 緊急復旧</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:20px;background:#101827;color:#e5edf8;font-family:-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.65}
+main{max-width:720px;margin:auto}.panel{background:#1e293b;border:1px solid #475569;border-radius:14px;padding:16px;margin:14px 0}
+h1{font-size:24px;margin:8px 0}h2{font-size:17px;margin:0 0 8px}p{margin:8px 0}
+button,a.button{display:inline-block;border:0;border-radius:9px;padding:11px 14px;margin:5px 5px 5px 0;background:#2563eb;color:white;text-decoration:none;font-size:14px}
+button.secondary,a.secondary{background:#475569}button.danger{background:#92400e}
+small,.muted{color:#aebed1}.status{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b1220;border-radius:8px;padding:12px;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<p class="muted">ALVIS / INDEPENDENT RECOVERY CONSOLE</p>
+<h1>緊急復旧モード</h1>
+<p>ALVIS本体にログインできない、画面が真っ白になる、更新後に起動しない場合はこちらを使用してください。この画面はALVISのログイン処理・チャット処理に依存しません。</p>
+<section class="panel">
+<h2>1. ALVISを別の画面で開く</h2>
+<p>まずは通常の開発版を開きます。起動できない場合は、固定された直近の配信版を試してください。</p>
+<a class="button" href="https://development.alvis-pwa.pages.dev/index-integrated.html">通常の開発版を開く</a>
+<a class="button secondary" href="https://b052500b.alvis-pwa.pages.dev/index-integrated.html">固定版 v403 を開く</a>
+<p class="muted">固定版は特定の配信に紐づくURLです。最新の修正は含まれない場合があります。</p>
+</section>
+<section class="panel">
+<h2>2. 端末・ブラウザーの診断</h2>
+<p>下のボタンで、このページから確認できる範囲の状態を調べます。個人データや長期記憶の内容は読み取りません。</p>
+<button id="diagnose">診断する</button>
+<pre id="report" class="status" aria-live="polite">未診断</pre>
+</section>
+<section class="panel">
+<h2>3. 起動キャッシュだけを修復</h2>
+<p>古いService Workerやキャッシュが起動を妨げている場合に使用します。**長期記憶・会話履歴・暗号化バックアップは削除しません。** 実行後、ALVISを再読み込みしてください。</p>
+<button id="repair" class="danger">起動キャッシュを修復</button>
+<pre id="repairResult" class="status" aria-live="polite">未実行</pre>
+</section>
+<section class="panel">
+<h2>4. それでも起動しない場合</h2>
+<p>この画面を閉じず、診断結果をコピーして保管してください。ALVIS本体の保存データを消す「全データ削除」や、ブラウザーのサイトデータ全消去は、長期記憶を失う可能性があるため最後まで実行しないでください。</p>
+<button id="copy" class="secondary">診断結果をコピー</button>
+<p><a href="https://github.com/doka100-ui/ALVIS-PWA/tree/development">developmentの修正履歴を確認</a></p>
+</section>
+<p class="muted">復旧画面は独立した静的ページです。ALVISの認証情報やGitHubトークンを入力しないでください。</p>
+</main>
+<script>
+const report=document.getElementById("report");
+function diagnose(){
+ const lines=[
+  "診断時刻: "+new Date().toISOString(),
+  "ページ: "+location.href,
+  "ブラウザー: "+navigator.userAgent,
+  "オンライン: "+(navigator.onLine?"はい":"いいえ"),
+  "Service Worker対応: "+("serviceWorker" in navigator?"はい":"いいえ"),
+  "ストレージAPI: "+(!!navigator.storage?"利用可能":"不明"),
+  "画面サイズ: "+screen.width+" x "+screen.height
+ ];
+ if(navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(items=>{
+  lines.push("Service Worker登録数: "+items.length);
+  report.textContent=lines.join("\n");
+ });
+ else report.textContent=lines.join("\n");
+ return lines;
+}
+document.getElementById("diagnose").addEventListener("click",diagnose);
+document.getElementById("repair").addEventListener("click",async()=>{
+ const out=document.getElementById("repairResult");
+ out.textContent="処理中...";
+ const results=[];
+ try{
+  if("serviceWorker" in navigator){
+   const regs=await navigator.serviceWorker.getRegistrations();
+   for(const reg of regs) results.push("Service Worker解除: "+(await reg.unregister()?"完了":"対象なし"));
+  }
+  if("caches" in window){
+   const keys=await caches.keys();
+   for(const key of keys){
+    if(/^alvis-cache-/i.test(key)) results.push("キャッシュ "+key+": "+(await caches.delete(key)?"削除":"対象なし"));
+   }
+  }
+  out.textContent=(results.length?results.join("\n"):"対象となる起動キャッシュはありません。")+"\n\nALVISを再読み込みしてください。長期記憶・会話履歴は操作していません。";
+ }catch(error){out.textContent="一部の処理に失敗しました: "+String(error?.message||error);}
+});
+document.getElementById("copy").addEventListener("click",async()=>{
+ const text=report.textContent+"\n"+document.getElementById("repairResult").textContent;
+ try{await navigator.clipboard.writeText(text);alert("診断結果をコピーしました。");}
+ catch(_){report.textContent=text+"\n\n自動コピーできませんでした。長押ししてコピーしてください。";}
+});
+diagnose();
+</script>
+</body>
+</html>
