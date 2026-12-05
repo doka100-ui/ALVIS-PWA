@@ -1276,6 +1276,20 @@ async function removeEncryptedPhoto(id){
   const db=await openAlvisPhotoVault();
   await alvisPhotoTransaction(db,"readwrite",store=>store.delete(id));
 }
+async function migrateLegacyInlinePhotos(){
+  if(!unlocked||!cryptoKey||!Array.isArray(data.history))return 0;
+  let migrated=0;
+  for(const item of data.history){
+    if(!item||item.photoId||typeof item.imageDataUrl!=="string"||!item.imageDataUrl.startsWith("data:image/jpeg;base64,"))continue;
+    try{
+      const archived=await saveEncryptedPhoto({dataUrl:item.imageDataUrl,name:item.imageName||"過去の会話写真"});
+      data.photoArchive.push(archived);item.photoId=archived.id;
+      delete item.imageDataUrl;delete item.imageUnavailable;migrated++;
+    }catch(error){console.warn("ALVIS legacy photo migration skipped",error);}
+  }
+  if(migrated)await saveLocal();
+  return migrated;
+}
 function revokePhotoUrls(container){
   container?.querySelectorAll("img[data-alvis-object-url]").forEach(image=>{
     try{URL.revokeObjectURL(image.dataset.alvisObjectUrl);}catch{}
@@ -2702,11 +2716,12 @@ async function unlock(){
     }else{
       encryptionSalt=crypto.getRandomValues(new Uint8Array(16));
       cryptoKey=await deriveKey(password,encryptionSalt);
-      data={memories:[],candidates:[],history:[],improvements:[],autonomyTasks:[],learnings:[],autonomyIssues:[]};
+      data={memories:[],candidates:[],history:[],photoArchive:[],improvements:[],autonomyTasks:[],learnings:[],autonomyIssues:[]};
       const record=await encryptData();
       localStorage.setItem(DB_KEY,JSON.stringify(record));
     }
     unlocked=true;
+    await migrateLegacyInlinePhotos();
     updateHudSystemStatus();
     // 旧保管庫にも現在の音声設定を暗号化して取り込む。ログインだけで同期の未保存フラグは立てない。
     data.voiceSettings=collectVoiceSettings();
