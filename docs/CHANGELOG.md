@@ -1,4 +1,7 @@
 ## 2026-12-05
+- Avatar Studio v3: latest-first GLB fetch test updated to assert the current `cachedPut(key,fresh)` implementation and visible latest-save status. Fixed a malformed literal newline in the test. Commit cf51fea604190dae6416738c7bee5df96d08fa56; CI pending at handoff.
+
+## 2026-12-05
 - Avatar Studio v3 only: add reversible outfit geometry deformation so the optional shirt follows the body-region silhouette controls in the same body-local coordinate space. Clone and preserve base vertices to avoid cumulative deformation; no changes to ALVIS core or user data. Visual fit still requires browser screenshot and iPad/iPhone verification. development only.
 
 ## 2026-12-04
