@@ -65,7 +65,8 @@ jobs:
             try {
               const response = await fetch(url + "?ci=" + process.env.GH_SHA, {
                 headers: { "Cache-Control": "no-cache" },
-                redirect: "follow"
+                redirect: "follow",
+                signal: AbortSignal.timeout(8000)
               });
               if (response.ok) {
                 const html = await response.text();
