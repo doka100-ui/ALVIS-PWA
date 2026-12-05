@@ -97,7 +97,7 @@ async function verifyBrowser(browserType, verifyOffline) {
       return !!link && link.rel === "stylesheet" && !!link.sheet;
     }, null, { timeout: 15000 });
     await page.waitForFunction(() => typeof window.ALVISUnlock === "function", null, { timeout: 15000 });
-    await page.locator("#password").fill("alvis-smoke-password-391");
+    await page.locator("#password").fill("alvis-smoke-password-392");
     await page.locator("#unlockButton").click();
     await page.waitForFunction(() => {
       const app = document.getElementById("appPanel");
@@ -504,7 +504,7 @@ async function verifyRefreshFlow(browserType) {
 async function verifyMobileWebKit() {
   const browser = await webkit.launch({ headless: true });
   const context = await browser.newContext({
-    viewport: { width: 391, height: 844 },
+    viewport: { width: 392, height: 844 },
     deviceScaleFactor: 3,
     isMobile: true,
     hasTouch: true,
@@ -592,7 +592,7 @@ async function verifyMobileWebKit() {
 async function verifyLoginFlow(browserType) {
   const browserName = browserType.name();
   const browser = await browserType.launch({ headless: true });
-  const context = await browser.newContext({ serviceWorkers: "allow", viewport: { width: 391, height: 844 }, isMobile: browserName === "webkit", hasTouch: browserName === "webkit" });
+  const context = await browser.newContext({ serviceWorkers: "allow", viewport: { width: 392, height: 844 }, isMobile: browserName === "webkit", hasTouch: browserName === "webkit" });
   const page = await context.newPage();
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push({ name: error.name, message: error.message, stack: error.stack || "" }));
