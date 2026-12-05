@@ -3865,7 +3865,8 @@ async function sendToAlvis(){
   const userIsAssistantActivityQuestion=/^(?:今日は|今日|今は|今)\s*(?:何してた|何をしてた|何している|何してる|何をしている|何をしてる)(?:の|ん)?[？?。！!\s]*$/u.test(text);
   const userIsAlvisNameQuestion=isAlvisNameQuestion(text);
   const japanDateTime=getJapanDateTime();
-  const userIsDateQuestion=isDateQuestion(text);\n  const userIsTomorrowDateQuestion=/^(?:明日|あした|翌日)/u.test(text.normalize("NFKC").replace(/[\\s　]/g,""));
+  const userIsDateQuestion=isDateQuestion(text);
+  const userIsTomorrowDateQuestion=/^(?:明日|あした|翌日)/u.test(text.normalize("NFKC").replace(/[\s　]/g,""));
   const userIsTimeQuestion=isTimeQuestion(text);
   const userIsCountryTimeFollowup=isCountryTimeFollowup(text,data.history);
   if(!imageAttachment&&!ageResult.handled&&!aiEngine&&!userIsDateQuestion&&!userIsTimeQuestion&&!userIsCountryTimeFollowup&&!userIsGreeting&&!userIsAssistantActivityQuestion&&!userIsAlvisNameQuestion){
