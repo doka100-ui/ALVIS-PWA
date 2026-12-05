@@ -13,7 +13,8 @@
 - ALVIS本体にログインできない場合は、次の静的ページを開く。
   - https://development.alvis-pwa.pages.dev/recovery/
 - このページはALVISのログイン・チャット・Qwen初期化に依存しない。
-- 診断情報を取得し、必要な場合のみService Worker登録と `alvis-cache-*` キャッシュを削除する。
+- 診断情報を取得し、確認ダイアログ後にALVISの `/service-worker.js` 登録だけを解除し、`alvis-cache-*` キャッシュだけを削除する。他アプリのService Workerは対象外。
+- ChatGPTへ渡す復旧依頼文をワンタップでコピーできる。GitHub上の `docs/RECOVERY.md` も直接開ける。
 - この修復は起動キャッシュだけを対象とし、localStorage、IndexedDB、長期記憶、会話履歴、写真保管庫、暗号化バックアップを削除・初期化してはならない。
 - 既知の固定配信版として https://b052500b.alvis-pwa.pages.dev/index-integrated.html （v403）を案内する。ただしこれは当時の固定デプロイであり、最新状態ではない。現行の正常版と誤認しない。
 - Cloudflare Pagesの配信障害・DNS障害・ネットワーク障害などで復旧ページも開けない場合は、次の段階へ進む。
