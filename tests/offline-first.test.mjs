@@ -726,7 +726,7 @@ assert.match(sw,/const CACHE_NAME = "alvis-cache-v\d+-integrated"/);
 assert.match(app,/id="hudAiPercent">0%<\/strong>/,"HUD must show the model loading percentage");
 assert.match(app,/let aiLoadProgress = 0/,"model progress state must be initialized");
 assert.match(app,/initProgressCallback:p=>\{[\s\S]*?aiLoadProgress=percent[\s\S]*?setStatus\("aiStatus","モデル読み込み中 "\+percent/,"WebLLM progress must update the HUD percentage");
-assert.match(app,/message\.match\(\/モデル読み込み中\s\+\(\\d\+\)%\//,"HUD status parser must read the reported percentage");
+assert.match(app,/progressMatch=message\.match\(\/モデル読み込み中\s\+\(\\d\+\)%\//,"HUD status parser must read the reported percentage");
 assert.match(app,/aiLoadProgress=100/,"successful model load must show 100 percent");
 assert.match(app,/class="hud-shortcuts" aria-label="ALVISクイック機能"/);
 assert.match(app,/data-page="memoryPage"/);
