@@ -397,6 +397,37 @@ test("uses the active Gemma 4 model rather than the deprecated Llama 3.2 1B mode
 });
 
 
+test("scheduled run publishes a safe status snapshot to the development GitHub branch", async () => {
+  const env = makeEnv();
+  env.GITHUB_STATUS_TOKEN = "test-github-status-token";
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, options = {}) => {
+    calls.push({ url: String(url), options });
+    if (String(url).includes("developers.cloudflare.com")) return sourceResponse("# Public\\nStatus mirror test.");
+    if (options.method === "GET") return new Response("Not found", { status: 404 });
+    if (options.method === "PUT") return new Response(JSON.stringify({ content: { sha: "newsha" } }), { status: 201 });
+    throw new Error("unexpected GitHub request");
+  };
+  try {
+    await worker.scheduled({}, env);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  const put = calls.find(call => call.options.method === "PUT");
+  assert.ok(put, "scheduled status must be mirrored");
+  assert.match(put.url, /api\\.github\\.com\\/repos\\/doka100-ui\\/ALVIS-PWA\\/contents\\/docs\\/runtime\\/public-learning-status\\.json/u);
+  const body = JSON.parse(put.options.body);
+  assert.equal(body.branch, "development");
+  const decoded = Buffer.from(body.content, "base64").toString("utf8");
+  const snapshot = JSON.parse(decoded);
+  assert.equal(snapshot.lastScheduledRun.status, "success");
+  assert.equal(snapshot.lastScheduledRun.trigger, "scheduled");
+  assert.equal(snapshot.lastScheduledRun.stage, "completed");
+  assert.equal(snapshot.branch, "development");
+  assert.equal((await env.RESULTS.get("state:status-mirror", "json")).status, "published");
+});
+
 test("scheduled handler records a successful run and exposes only safe status fields", async () => {
   const env = makeEnv();
   const originalFetch = globalThis.fetch;
