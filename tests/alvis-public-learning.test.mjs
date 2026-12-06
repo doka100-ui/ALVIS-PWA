@@ -219,6 +219,36 @@ test("authenticated manual run records one pending public learning result", asyn
   }
 });
 
+test("manual execution cannot overwrite the dedicated scheduled-run record", async () => {
+  const env = makeEnv();
+  env.MANUAL_RUN_TOKEN = "test-only-token";
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => sourceResponse("# Public\\nManual trigger test.");
+  try {
+    await worker.scheduled({}, env);
+    const scheduledBefore = await env.RESULTS.get("state:last-scheduled-run", "json");
+    assert.equal(scheduledBefore.trigger, "scheduled");
+    const response = await worker.fetch(new Request("https://worker.example/run-now", {
+      method: "POST",
+      headers: { Origin: "https://development.alvis-pwa.pages.dev", Authorization: "Bearer test-only-token" }
+    }), env);
+    assert.equal(response.status, 200);
+    const latest = await env.RESULTS.get("state:last-run", "json");
+    const scheduledAfter = await env.RESULTS.get("state:last-scheduled-run", "json");
+    assert.equal(latest.trigger, "manual");
+    assert.equal(scheduledAfter.trigger, "scheduled");
+    assert.equal(scheduledAfter.completedAt, scheduledBefore.completedAt);
+    const health = await worker.fetch(new Request("https://worker.example/health", {
+      headers: { Origin: "https://development.alvis-pwa.pages.dev" }
+    }), env);
+    const body = await health.json();
+    assert.equal(body.lastRun.trigger, undefined);
+    assert.equal(body.lastScheduledRun.status, "success");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("does not store oversized source documents", async () => {
   const env = makeEnv();
   await assert.rejects(
@@ -307,6 +337,7 @@ test("scheduled handler records a successful run and exposes only safe status fi
   }
   const stored = await env.RESULTS.get("state:last-run", "json");
   assert.equal(stored.status, "success");
+  assert.equal(stored.trigger, "scheduled");
   assert.equal(stored.stage, "completed");
   assert.equal(stored.topicId, "workers-limits");
   assert.ok(Number.isFinite(Date.parse(stored.startedAt)));
@@ -318,9 +349,12 @@ test("scheduled handler records a successful run and exposes only safe status fi
   const body = await response.json();
   assert.equal(body.lastRun.status, "success");
   assert.equal(body.lastRun.stage, "completed");
+  assert.equal(body.lastScheduledRun.status, "success");
+  assert.equal(body.lastScheduledRun.stage, "completed");
   assert.equal(body.diagnosticsVersion, 1);
   assert.equal(body.recentRuns.length, 1);
   assert.equal(body.recentRuns[0].status, "success");
+  assert.equal(body.recentRuns[0].trigger, "scheduled");
   assert.equal(body.recentRuns[0].stage, "completed");
   assert.equal(body.recentRuns[0].resultCount, 1);
   assert.equal(body.recentRuns[0].modelId, "@cf/google/gemma-4-26b-a4b-it");
@@ -343,6 +377,7 @@ test("scheduled handler records a sanitized failure state without hiding the ori
   }
   const stored = await env.RESULTS.get("state:last-run", "json");
   assert.equal(stored.status, "error");
+  assert.equal(stored.trigger, "scheduled");
   assert.equal(stored.stage, "source-fetch");
   assert.equal(stored.topicId, null);
   const history = await env.RESULTS.get("state:run-history", "json");
