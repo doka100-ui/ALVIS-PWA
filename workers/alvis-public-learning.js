@@ -186,7 +186,7 @@ export async function runOneResearchJob(env, options = {}) {
     response = await fetchPublicSource(fetchImpl, source);
   } catch (error) {
     const annotated = error instanceof Error ? error : new Error(String(error));
-    annotated.sourceId = source.id;
+    annotated.sourceId = sourceId;
     annotated.httpStatus = Number.isInteger(annotated.httpStatus) ? annotated.httpStatus : null;
     throw annotated;
   }
