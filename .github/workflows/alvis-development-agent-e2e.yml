@@ -1,5 +1,6 @@
 name: ALVIS development agent end-to-end verification
 
+# Re-run after the fine-grained GitHub token repository permissions were updated.
 on:
   push:
     branches:
