@@ -769,3 +769,14 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - ユーザーの即時操作はGitHub Actionsで Run ALVIS public learning once を開き、Branch=development、run_once=yes で Run workflow を押すだけ。これにより次の6時間Cronを待たずに実推論を検証できる。
 - 変更コミット：Worker a482110259d7ff5cf7b2755c0523fbf5753af289、テスト 223d1824fa0234a596df578c875dfd37104ea288、workflow 112de3b586900ec0398478c214d7830525f1fe57、即時実行workflow 89046bad5d44dcfb861528cd979505cddf951112（後続Secret cleanup修正 f52a0f6192b68409102e771a9d8b49b72a1ff693 とcleanup判定修正 112de3b586900ec0398478c214d7830525f1fe57）、テストworkflow 8f3fe81261694f2458c1657567617f046f709e2f。
 - 実際のCloudflare上での手動推論はユーザーがworkflowを実行するまで未確認。developmentのみ。main/productionとローカル暗号化記憶・履歴・写真・バックアップは変更しない。
+
+
+## 2026-12-06 — 公開学習の実推論・KV保存を初回確認
+- 公開学習Workerの固定ソースURLにCloudflare Docsの正規URLを採用。さらに固定済み公開ソースの取得でHTTP redirectを拒否していたため、redirect: "follow" に変更。これにより index.md の正規ページ転送を許容する。取得対象URLはコード内の固定13件のみで、ユーザー入力URLを取得する仕組みではない。
+- 回帰テストを更新し、転送追従を検証。最終テストrun 47647518729 success、background autonomy audit 47647466925 success。
+- Worker deploy run 47647462180 success。新しいWorker endpointのhealth確認もsuccess。
+- 一時BearerトークンをGitHub Actions内で生成し、Worker Secret MANUAL_RUN_TOKEN に一時登録して /run-now を1回実行。HTTP 200、応答 {ok:true,status:success,topicId:workers-ai-models,resultCount:1,stage:completed} を確認。実行run 47647518691 success。
+- この成功応答は runOneResearchJob が公開資料を取得し、Gemma 4で要約し、結果レコードをKVへputした後に返される。したがって初回の実推論と公開学習候補1件のKV保存を確認済み。候補は privacyClass=public / reviewStatus=pending のままで、ALVISのローカル長期記憶へ自動投入はしない。取り込みにはユーザー承認が必要。
+- 実行後のcleanup step success、MANUAL_RUN_TOKEN の削除成功をActionsログで確認。実行用一時設定ファイルも削除済み。次の6時間Cronによる自律実行の継続監視は別途必要。
+- 失敗時の原因調査用に、HTTPエラー本文をActionsログへ出す変更も追加。ただしBearerトークンはmaskされ、cleanupされる。
+- developmentのみ。main/production、ローカル暗号化記憶・会話履歴・写真・バックアップは変更なし。
