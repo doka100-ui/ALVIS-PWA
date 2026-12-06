@@ -79,6 +79,6 @@ E2E検証ではWorkerの参照ファイル読込とAI提案まで進みました
 
 ## 未完了
 
-- Secretsの登録とWorkerデプロイ。
-- ALVISチャット欄からWorkerへ安全に依頼するUI/クライアントの実装。
+- Fine-grained PATのContents権限をRead and writeに修正し、実際のDraft PR作成とPR内CI成功を確認する。
+- ALVISのiPhone/iPad実機Safariで、成長計画ページの表示・接続・一時APIキー入力を確認する。
 - 初期許可範囲を超えるアプリ本体の修正は、ファイル単位の許可リスト、既存コードの読込、テスト、レビュー要件を設計してから段階的に追加する。
