@@ -60,3 +60,24 @@ jobs:
           set -euo pipefail
           trap 'rm -f workers/wrangler.deploy.toml' EXIT
           npx --yes wrangler@4.170.0 deploy --config workers/wrangler.deploy.toml
+
+      - name: Verify the newly deployed Worker endpoint
+        env:
+          WORKER_URL: https://alvis-public-learning.dokodemodoa100.workers.dev
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 5 --retry-delay 2 --max-time 20 \
+            --header "Origin: https://development.alvis-pwa.pages.dev" \
+            --header "Accept: application/json" \
+            "$WORKER_URL/health" \
+            --output "$RUNNER_TEMP/alvis-public-learning-deploy-health.json"
+          node - "$RUNNER_TEMP/alvis-public-learning-deploy-health.json" <<'NODE'
+          const fs = require("node:fs");
+          const health = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+          if (health.ok !== true || health.service !== "alvis-public-learning" ||
+              health.dataClass !== "public-only" || health.schedule !== "0 */6 * * *" ||
+              health.sourceCount !== 13 || health.diagnosticsVersion !== 1) {
+            throw new Error("The deployed Worker did not pass its configuration health check.");
+          }
+          console.log("Deployed Worker health check passed. Scheduled inference is verified separately by the Cron health workflow.");
+          NODE
