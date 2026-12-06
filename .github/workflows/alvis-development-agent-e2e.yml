@@ -1,0 +1,49 @@
+name: ALVIS development agent end-to-end verification
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - ".github/workflows/alvis-development-agent-e2e.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  agent-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Send a bounded test-only improvement request
+        env:
+          ALVI_AGENT_API_KEY: ${{ secrets.ALVI_AGENT_API_KEY }}
+          WORKER_URL: https://alvis-development-agent.dokodemodoa100.workers.dev
+        run: |
+          set -euo pipefail
+          test -n "$ALVI_AGENT_API_KEY"
+          http_status="$(curl --silent --show-error \
+            --output "$RUNNER_TEMP/alvis-agent-response.json" \
+            --write-out '%{http_code}' \
+            --max-time 240 \
+            --request POST "$WORKER_URL/improve" \
+            --header "Origin: https://development.alvis-pwa.pages.dev" \
+            --header "Content-Type: application/json" \
+            --header "Authorization: Bearer $ALVI_AGENT_API_KEY" \
+            --data '{"task":"既存の workers/alvis-self-update-policy.mjs と tests/alvis-self-update-policy.test.mjs を参照し、秘密情報検出の回帰テストを追加してください。新規ファイル tests/alvis-self-update-policy-secret-regressions.test.mjs を1つだけ作成し、evaluateAutonomousUpdate を import してください。既存実装の SECRET_PATTERNS にある GitHub token、Google API key、refresh_token、private key の検出をそれぞれ検証してください。すべて development 向けの小さなテストだけにし、既存ファイルやアプリ本体は変更しないでください。"}')"
+          if [ "$http_status" != "200" ]; then
+            echo "::error::ALVIS agent returned HTTP $http_status."
+            exit 1
+          fi
+          node - "$RUNNER_TEMP/alvis-agent-response.json" <<'NODE'
+          const fs = require("node:fs");
+          const result = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+          if (result.ok !== true || result.status !== "draft-pr-created" ||
+              result.baseBranch !== "development" ||
+              !/^https:\/\/github\.com\/doka100-ui\/ALVIS-PWA\/pull\/\d+$/.test(result.pullRequest || "") ||
+              JSON.stringify(result.changedFiles) !== JSON.stringify(["tests/alvis-self-update-policy-secret-regressions.test.mjs"])) {
+            console.error("ALVIS agent did not return the expected test-only Draft PR result.");
+            process.exit(1);
+          }
+          console.log("ALVIS agent end-to-end verified: test-only Draft PR " + result.pullRequest);
+          NODE
