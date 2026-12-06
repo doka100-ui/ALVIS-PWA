@@ -780,3 +780,5 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - 実行後のcleanup step success、MANUAL_RUN_TOKEN の削除成功をActionsログで確認。実行用一時設定ファイルも削除済み。次の6時間Cronによる自律実行の継続監視は別途必要。
 - 失敗時の原因調査用に、HTTPエラー本文をActionsログへ出す変更も追加。ただしBearerトークンはmaskされ、cleanupされる。
 - developmentのみ。main/production、ローカル暗号化記憶・会話履歴・写真・バックアップは変更なし。
+
+- 追加の独立検証workflow run 47647602130 success。Workerの /health と /results を再取得し、KV内に topicId=workers-ai-models の summary付き候補が存在し、privacyClass=public・reviewStatus=pending であること、MANUAL_RUN_TOKEN が削除済みであることを実データで確認。
