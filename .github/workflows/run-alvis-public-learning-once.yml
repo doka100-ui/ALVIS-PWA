@@ -1,5 +1,5 @@
 name: Run ALVIS public learning once
-# v3: run once after the canonical source URL fix; preserve HTTP error bodies for diagnosis.
+# v4: run once after redirect-safe public source fetch deployment; preserve HTTP diagnostics.
 
 on:
   push:
