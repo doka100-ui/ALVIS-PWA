@@ -55,3 +55,28 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_AUTONOMY_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: b7fb99fc9fd5c9a427696317ace263c2
         run: npx --yes wrangler@4.170.0 deploy --config agents/alvis-development-agent/wrangler.toml
+
+      - name: Verify deployed Worker health endpoint
+        env:
+          WORKER_URL: https://alvis-development-agent.dokodemodoa100.workers.dev
+        run: |
+          set -euo pipefail
+          response="$(curl --fail --silent --show-error "$WORKER_URL/health")"
+          printf '%s' "$response" | node -e '
+            let body = "";
+            process.stdin.setEncoding("utf8");
+            process.stdin.on("data", chunk => body += chunk);
+            process.stdin.on("end", () => {
+              const health = JSON.parse(body);
+              if (health.ok !== true ||
+                  health.service !== "alvis-development-agent" ||
+                  health.baseBranch !== "development" ||
+                  health.mode !== "draft-pr-only" ||
+                  health.githubConfigured !== true ||
+                  health.aiConfigured !== true) {
+                console.error("Worker health response did not match the expected safety configuration");
+                process.exit(1);
+              }
+              console.log("Worker health verified: development / draft-pr-only / AI and GitHub configured");
+            });
+          '
