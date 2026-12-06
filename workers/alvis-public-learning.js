@@ -422,9 +422,11 @@ export default {
       let storedRun = null;
       let storedScheduledRun = null;
       let storedHistory = [];
+      let storedStatusMirror = null;
       try {
         storedRun = await env.RESULTS.get(LAST_RUN_KEY, "json");
         storedScheduledRun = await env.RESULTS.get(LAST_SCHEDULED_RUN_KEY, "json");
+        storedStatusMirror = await env.RESULTS.get(STATUS_MIRROR_KEY, "json");
         const history = await env.RESULTS.get(RUN_HISTORY_KEY, "json");
         storedHistory = Array.isArray(history) ? history.slice(0, MAX_RUN_HISTORY) : [];
       } catch (_) {}
@@ -456,6 +458,11 @@ export default {
         sourceCursor,
         nextTopicId: SOURCES[sourceCursor].id,
         lastRun,
+        statusMirror: storedStatusMirror && ["published", "error", "disabled"].includes(storedStatusMirror.status)
+          ? { status: storedStatusMirror.status, checkedAt: typeof storedStatusMirror.checkedAt === "string" ? storedStatusMirror.checkedAt : null,
+              completedAt: typeof storedStatusMirror.completedAt === "string" ? storedStatusMirror.completedAt : null,
+              reason: storedStatusMirror.reason === "timeout" || storedStatusMirror.reason === "publish_failed" ? storedStatusMirror.reason : null }
+          : null,
         lastScheduledRun: storedScheduledRun && ["success", "error"].includes(storedScheduledRun.status)
           ? {
               status: storedScheduledRun.status,
