@@ -24,7 +24,7 @@ const USAGE_TTL_SECONDS = 60 * 60 * 24 * 45;
 const SOURCES = Object.freeze([
   { id: "workers-limits", topic: "Cloudflare Workers無料枠と実行制約", url: "https://developers.cloudflare.com/workers/platform/limits/index.md" },
   { id: "workers-cron", topic: "Cloudflare Cron Triggersとバックグラウンド実行", url: "https://developers.cloudflare.com/workers/configuration/cron-triggers/index.md" },
-  { id: "workers-ai-pricing", topic: "Cloudflare Workers AIの無料利用枠とモデル料金", url: "https://developers.cloudflare.com/workers-ai/platform/pricing/index.md" },
+  { id: "workers-ai-pricing", topic: "Cloudflare Workers AIの無料利用枠とモデル料金", url: "https://developers.cloudflare.com/workers-ai/platform/pricing/" },
   { id: "workers-ai-models", topic: "Cloudflare Workers AIの利用可能モデルと日本語要約", url: "https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/index.md" },
   { id: "alvis-handoff", topic: "ALVISの現行構成・未解決課題・開発優先順位", url: "https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/docs/HANDOFF.md" },
   { id: "alvis-autonomy", topic: "ALVISのオフライン優先と自律成長・バックグラウンド学習設計", url: "https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/docs/GOOGLE_DRIVE_AUTONOMY.md" },
