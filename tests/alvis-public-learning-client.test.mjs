@@ -256,7 +256,8 @@ test("dashboard defaults to the verified deployed public-learning Worker", async
 
 test("public learning dashboard bridges history across separate module scopes", async () => {
   const html = await readFile(new URL("../index-integrated.html", import.meta.url), "utf8");
-  assert.match(html, /Object\.defineProperty\(window,\s*"publicLearningWorkerRunHistory"/);
+  assert.match(html, /window\.publicLearningWorkerRunHistory\s*=\s*Array\.isArray\(window\.publicLearningWorkerRunHistory\)/);
+  assert.doesNotMatch(html, /(?<![.\w])publicLearningWorkerRunHistory(?![\w])/);
   assert.match(html, /window\.renderPublicLearningHistory\s*=\s*renderPublicLearningHistory/);
   assert.match(html, /window\.publicLearningWorkerRunHistory\s*=\s*health\?\.recentRuns\s*\|\|\s*\[\]/);
   assert.match(html, /window\.renderPublicLearningHistory\?\.\(\)/);
