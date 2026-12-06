@@ -348,6 +348,7 @@ async function verifyBrowser(browserType, verifyOffline) {
         box.appendChild(message);
       }
       const style = getComputedStyle(box);
+      box.scrollTop = 0;
       const before = box.scrollTop;
       box.scrollTop = box.scrollHeight;
       const result = {
