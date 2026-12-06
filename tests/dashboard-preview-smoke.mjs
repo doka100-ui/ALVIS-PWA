@@ -347,6 +347,7 @@ async function verifyBrowser(browserType, verifyOffline) {
         message.textContent = (i % 2 ? "ALVIS回答 " : "質問 ") + i + " " + "会話確認用テキスト ".repeat(12);
         box.appendChild(message);
       }
+      box.style.scrollBehavior = "auto";
       const style = getComputedStyle(box);
       box.scrollTop = 0;
       const before = box.scrollTop;
