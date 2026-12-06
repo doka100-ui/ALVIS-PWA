@@ -225,12 +225,72 @@ export async function runOneResearchJob(env, options = {}) {
   }
 }
 
+async function executeScheduledRun(env) {
+  const startedAt = new Date().toISOString();
+  let runRecord;
+  try {
+    const record = await runOneResearchJob(env);
+    runRecord = { status: "success", startedAt, completedAt: new Date().toISOString(),
+      topicId: record.topicId, resultCount: 1, modelId: MODEL_ID, stage: "completed" };
+    await env.RESULTS.put(LAST_RUN_KEY, JSON.stringify(runRecord));
+  } catch (error) {
+    const failureStage = ["completed","configuration","kv-read","budget-check","source-fetch","ai-inference","ai-output","kv-write","unknown"].includes(error?.alvisStage) ? error.alvisStage : "unknown";
+    runRecord = { status: "error", startedAt, completedAt: new Date().toISOString(),
+      topicId: null, resultCount: 0, modelId: null, stage: failureStage,
+      reason: error?.code === "ALVIS_BUDGET_LIMIT" ? "budget_limited" : failureStage };
+    try { await env.RESULTS.put(LAST_RUN_KEY, JSON.stringify(runRecord)); } catch (_) {}
+    // A broken public source must not permanently pin the six-hour rotation.
+    // Advance only for source-fetch failures; AI/budget failures retain the source.
+    if (failureStage === "source-fetch") {
+      try {
+        const current = Number(await env.RESULTS.get(CURSOR_KEY) || 0);
+        const safeCursor = Number.isSafeInteger(current) && current >= 0 ? current % SOURCES.length : 0;
+        await env.RESULTS.put(CURSOR_KEY, String((safeCursor + 1) % SOURCES.length));
+      } catch (_) {}
+    }
+    try {
+      const history = await env.RESULTS.get(RUN_HISTORY_KEY, "json") || [];
+      await env.RESULTS.put(RUN_HISTORY_KEY, JSON.stringify([runRecord, ...(Array.isArray(history) ? history : [])].slice(0, MAX_RUN_HISTORY)));
+    } catch (_) {}
+    throw error;
+  }
+  const history = await env.RESULTS.get(RUN_HISTORY_KEY, "json") || [];
+  await env.RESULTS.put(RUN_HISTORY_KEY, JSON.stringify([runRecord, ...(Array.isArray(history) ? history : [])].slice(0, MAX_RUN_HISTORY)));
+  return runRecord;
+}
+
+function constantTimeTokenMatch(actual, expected) {
+  if (typeof actual !== "string" || typeof expected !== "string" || !actual || !expected) return false;
+  const left = new TextEncoder().encode(actual);
+  const right = new TextEncoder().encode(expected);
+  if (left.length !== right.length) return false;
+  let difference = 0;
+  for (let i = 0; i < left.length; i += 1) difference |= left[i] ^ right[i];
+  return difference === 0;
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin") || "";
     if (origin !== ALLOWED_ORIGIN) return new Response("Forbidden", { status: 403 });
     if (request.method === "OPTIONS") return corsPreflight();
+    if (url.pathname === "/run-now") {
+      if (request.method !== "POST") return jsonResponse({ error: "Method not allowed" }, 405);
+      const expectedToken = env?.MANUAL_RUN_TOKEN;
+      const authorization = request.headers.get("Authorization") || "";
+      const suppliedToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+      if (!constantTimeTokenMatch(suppliedToken, expectedToken)) {
+        return jsonResponse({ error: "Not found" }, 404);
+      }
+      try {
+        const run = await executeScheduledRun(env);
+        return jsonResponse({ ok: true, status: run.status, topicId: run.topicId, resultCount: run.resultCount, stage: run.stage });
+      } catch (error) {
+        const run = await env.RESULTS.get(LAST_RUN_KEY, "json").catch(() => null);
+        return jsonResponse({ ok: false, status: "error", stage: run?.stage || "unknown" }, 502);
+      }
+    }
     if (request.method !== "GET") return jsonResponse({ error: "Method not allowed" }, 405);
     if (url.pathname === "/health") {
       let storedRun = null;
@@ -294,36 +354,6 @@ export default {
   },
 
   async scheduled(controller, env) {
-    const startedAt = new Date().toISOString();
-    let runRecord;
-    try {
-      const record = await runOneResearchJob(env);
-      runRecord = { status: "success", startedAt, completedAt: new Date().toISOString(),
-        topicId: record.topicId, resultCount: 1, modelId: MODEL_ID, stage: "completed" };
-      await env.RESULTS.put(LAST_RUN_KEY, JSON.stringify(runRecord));
-    } catch (error) {
-      const failureStage = ["completed","configuration","kv-read","budget-check","source-fetch","ai-inference","ai-output","kv-write","unknown"].includes(error?.alvisStage) ? error.alvisStage : "unknown";
-      runRecord = { status: "error", startedAt, completedAt: new Date().toISOString(),
-        topicId: null, resultCount: 0, modelId: null, stage: failureStage,
-        reason: error?.code === "ALVIS_BUDGET_LIMIT" ? "budget_limited" : failureStage };
-      try { await env.RESULTS.put(LAST_RUN_KEY, JSON.stringify(runRecord)); } catch (_) {}
-      // A broken public source must not permanently pin the six-hour rotation.
-      // Advance only for source-fetch failures; AI/budget failures retain the source
-      // so a transient model issue does not silently skip useful material.
-      if (failureStage === "source-fetch") {
-        try {
-          const current = Number(await env.RESULTS.get(CURSOR_KEY) || 0);
-          const safeCursor = Number.isSafeInteger(current) && current >= 0 ? current % SOURCES.length : 0;
-          await env.RESULTS.put(CURSOR_KEY, String((safeCursor + 1) % SOURCES.length));
-        } catch (_) {}
-      }
-      try {
-        const history = await env.RESULTS.get(RUN_HISTORY_KEY, "json") || [];
-        await env.RESULTS.put(RUN_HISTORY_KEY, JSON.stringify([runRecord, ...(Array.isArray(history) ? history : [])].slice(0, MAX_RUN_HISTORY)));
-      } catch (_) {}
-      throw error;
-    }
-    const history = await env.RESULTS.get(RUN_HISTORY_KEY, "json") || [];
-    await env.RESULTS.put(RUN_HISTORY_KEY, JSON.stringify([runRecord, ...(Array.isArray(history) ? history : [])].slice(0, MAX_RUN_HISTORY)));
+    await executeScheduledRun(env);
   }
 };
