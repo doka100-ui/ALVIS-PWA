@@ -1,3 +1,11 @@
+## 2026-12-06 — v407 公開学習履歴のモジュールスコープ修正
+- ユーザー報告 `Can't find variable: publicLearningWorkerRunHistory` を調査。学習履歴の状態/描画関数は最初のmodule script内、Worker取得処理は後続の別module script内にあり、ES module間のlexical scopeが分離されていた。
+- 最初のmodule scriptに `window.publicLearningWorkerRunHistory` の限定getter/setter bridgeと `window.renderPublicLearningHistory` を公開。Worker取得側は `window` 経由で履歴を更新して描画する。undefined時も空配列に正規化。
+- app build/cache v407。Service Worker cacheは `alvis-cache-v407-integrated`。公開学習Worker URL、KV、Cron、AI binding、既存の暗号化保管庫/長期記憶/履歴/写真/Driveバックアップは変更なし。
+- 回帰テストを追加し、古いv406固定アサーションをv407へ更新。Offline-first regression checks run `47627994661`（commit `4fabf00bfab86941f17b015eff943cdcd28a3929`）のdashboard-image / offline-first両job success。
+- Cloudflare Pages直接デプロイworkflow run `47627898036` は既存 `CLOUDFLARE_API_TOKEN` でHTTP 403 / code 10000 Authentication error。Pages配信は未確認。Cloudflare PagesのGit連携deployment/ALIAS確認が必要。Dashboard preview browser smoke run `47627943873` は別commit上で実行中のため、最終確認待ち。
+- developmentのみ。main/production、本番Worker、個人データ、IndexedDB、長期記憶、会話履歴、写真、暗号化保管庫、Driveバックアップは変更しない。
+
 ## 2026-12-06 — v406 公開学習Cron失敗の診断対応
 - Live health workflow run `47625242713` でCloudflare Worker `/health` を実際に取得。Workerは稼働し、Cron `0 */6 * * *`、公開ソース13件を返したが、直近実行2回（2026-12-06 00:00 UTC / 06:00 UTC）はどちらも `error`、結果0件。最新は `2026-12-06T06:00:47.127Z`。旧履歴には原因の詳細が保存されていない。
 - Worker deploy run `47564418706` は成功。KV `540fecbd6d7c4c5bb8737163d91727de` とAI bindingは確認済み。Cron登録・Worker起動は成功しているが、学習処理が失敗している。
