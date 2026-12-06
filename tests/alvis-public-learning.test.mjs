@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import worker, { runOneResearchJob } from "../workers/alvis-public-learning.js";
 import { normalizeResearchOutput } from "../workers/alvis-research-output.mjs";
 
@@ -29,6 +30,30 @@ function makeEnv(aiOutput = {
 function sourceResponse(body, status = 200) {
   return new Response(body, { status, headers: { "content-type": "text/markdown; charset=utf-8" } });
 }
+
+
+test("all fixed research sources use unique IDs, HTTPS, and the redirect host allowlist", () => {
+  const workerSource = readFileSync(new URL("../workers/alvis-public-learning.js", import.meta.url), "utf8");
+  const sourceBlock = workerSource.match(/const SOURCES = Object\.freeze\(\[([\s\S]*?)\]\);/u)?.[1];
+  assert.ok(sourceBlock, "fixed source registry must exist");
+  const entries = [...sourceBlock.matchAll(/\{ id: "([a-z0-9-]+)", topic: "[^"]+", url: "(https:\/\/[^"]+)" \}/gu)];
+  assert.equal(entries.length, 13, "all 13 approved sources must be present");
+  const ids = entries.map(entry => entry[1]);
+  assert.equal(new Set(ids).size, ids.length, "source IDs must be unique");
+  const allowedHosts = new Set([
+    "developers.cloudflare.com",
+    "raw.githubusercontent.com",
+    "www.bunka.go.jp",
+    "development.alvis-pwa.pages.dev"
+  ]);
+  for (const [, , rawUrl] of entries) {
+    const url = new URL(rawUrl);
+    assert.equal(url.protocol, "https:");
+    assert.ok(allowedHosts.has(url.hostname), "source host must be allowlisted: " + url.hostname);
+    assert.equal(url.username, "");
+    assert.equal(url.password, "");
+  }
+});
 
 test("scheduled research reads only a fixed public source and stores a pending public record", async () => {
   const env = makeEnv();
