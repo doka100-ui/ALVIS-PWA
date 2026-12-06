@@ -350,7 +350,7 @@ export default {
           typeof item.completedAt === "string" && Number.isFinite(Date.parse(item.completedAt)))
           .map(item => ({
             status: item.status,
-            trigger: item.trigger === "manual" ? "manual" : "scheduled",
+            trigger: item.trigger === "manual" || item.trigger === "scheduled" ? item.trigger : "unknown",
             startedAt: item.startedAt,
             completedAt: item.completedAt,
             topicId: typeof item.topicId === "string" && /^[a-z0-9-]{1,64}$/u.test(item.topicId) ? item.topicId : null,
