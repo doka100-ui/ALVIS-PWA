@@ -81,7 +81,18 @@ async function generateChanges(env, task, context) {
     chat_template_kwargs: { enable_thinking: false },
     store: false
   });
-  const raw = String(result?.response ?? result?.result?.response ?? "").trim();
+  const rawCandidates = [
+    result?.response,
+    result?.choices?.[0]?.message?.content,
+    result?.result?.response,
+    result?.result?.choices?.[0]?.message?.content
+  ];
+  const rawValue = rawCandidates.find(value => typeof value === "string" && value.trim());
+  if (!rawValue) {
+    const resultKeys = result && typeof result === "object" ? Object.keys(result).join(",") : typeof result;
+    throw new Error("AI returned empty output (response keys: " + resultKeys.slice(0, 100) + ")");
+  }
+  const raw = rawValue.trim();
   const json = raw.replace(/^\u0060{3}(?:json)?\s*/iu, "").replace(/\s*\u0060{3}$/u, "");
   const parsed = JSON.parse(json);
   if (!parsed || !Array.isArray(parsed.changes) || parsed.changes.length > MAX_FILES) {
