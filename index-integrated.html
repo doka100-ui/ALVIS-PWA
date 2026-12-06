@@ -509,7 +509,7 @@ window.ALVISUpdateAccessMask=()=>{};
 <h3>ALVIS 自律開発エージェント</h3>
 <p class="small">改善依頼の文章だけを専用Workerへ送信し、根拠を確認できる場合にGitHubのdevelopment向けDraft PRを作成します。会話履歴・長期記憶・写真・暗号化保管庫は送信しません。現在の自動変更範囲は既存ドキュメントと新規テストのみです。アプリ本体は変更しません。</p>
 <label for="alvisDevelopmentAgentKey" class="small">ALVIS専用APIキー（この画面を開いている間だけ使用・保存しません）</label>
-<input id="alvisDevelopmentAgentKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="iPhoneのパスワードアプリから入力">
+<input id="alvisDevelopmentAgentKey" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ALVIS専用接続コード" placeholder="iPhoneのパスワードアプリから入力">
 <label for="alvisDevelopmentAgentTask" class="small">ALVISへの改善依頼</label>
 <textarea id="alvisDevelopmentAgentTask" rows="3" maxlength="1200" placeholder="例：開発引き継ぎ資料の未完了項目を整理して、確認用テストを追加して"></textarea>
 <div style="display:flex;gap:8px;flex-wrap:wrap">
