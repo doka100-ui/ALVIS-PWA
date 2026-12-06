@@ -173,10 +173,21 @@ export async function runOneResearchJob(env, options = {}) {
     ],
     max_completion_tokens: 320,
     temperature: 0.2,
+    chat_template_kwargs: { enable_thinking: false },
+    response_format: { type: "json_object" },
     store: false
   });
-  const modelText = aiResult?.response ?? aiResult?.result?.response ?? "";
+  // Gemma 4 returns OpenAI-compatible choices[].message.content.
+  // Keep the legacy response field as a fallback for older Workers AI shapes.
+  const modelText = aiResult?.response ??
+    aiResult?.choices?.[0]?.message?.content ??
+    aiResult?.result?.response ??
+    aiResult?.result?.choices?.[0]?.message?.content ??
+    "";
   stage = "ai-output";
+  if (typeof modelText !== "string" || !modelText.trim()) {
+    throw new Error("Workers AI returned no usable text completion");
+  }
   const parsed = normalizeResearchOutput(modelText);
   const fetchedAt = new Date(now).toISOString();
   const id = source.id + "-" + fetchedAt.replace(/[:.]/gu, "-");
