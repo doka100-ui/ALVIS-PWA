@@ -748,7 +748,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v405";
+const ALVIS_APP_BUILD_ID="v406";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -2193,7 +2193,8 @@ function renderPublicLearningHistory(){
       const title=document.createElement("strong");title.textContent=run.topicId||"調査テーマ不明";
       const date=document.createElement("p");date.className="small";date.textContent="開始: "+new Date(run.startedAt).toLocaleString("ja-JP")+" ／ 完了: "+new Date(run.completedAt).toLocaleString("ja-JP");
       const detail=document.createElement("p");detail.className="small";
-      detail.textContent=run.status==="success" ? "Workers AI: "+(run.modelId||"モデル情報なし")+" ／ 公開学習結果: "+run.resultCount+"件（承認前）" : "AI学習結果は保存されていません。無料枠上限または取得・実行エラーの可能性があります。";
+      const stageNames={configuration:"設定確認", "kv-read":"学習履歴の読み込み", "budget-check":"無料枠の確認", "source-fetch":"公開資料の取得", "ai-inference":"Workers AI推論", "ai-output":"AI応答の検証", "kv-write":"学習結果の保存", completed:"完了", unknown:"不明"};
+      detail.textContent=run.status==="success" ? "Workers AI: "+(run.modelId||"モデル情報なし")+" ／ 公開学習結果: "+run.resultCount+"件（承認前）" : "失敗箇所: "+(stageNames[run.stage]||"不明")+"。AI学習結果は保存されていません。";
       card.append(state,title,date,detail);cronBox.appendChild(card);
     });
   }
