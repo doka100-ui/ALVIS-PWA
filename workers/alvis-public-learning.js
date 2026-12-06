@@ -325,6 +325,7 @@ export default {
         schedule: "0 */6 * * *",
         usageCaps: { aiCallsPerUtcDay: MAX_AI_CALLS_PER_DAY, aiCallsPerUtcMonth: MAX_AI_CALLS_PER_MONTH },
         sourceCount: SOURCES.length,
+        manualRunConfigured: typeof env?.MANUAL_RUN_TOKEN === "string" && env.MANUAL_RUN_TOKEN.length >= 32,
         sourceCursor,
         nextTopicId: SOURCES[sourceCursor].id,
         lastRun,
