@@ -594,7 +594,7 @@ async function verifyMobileWebKit() {
 async function verifyLoginFlow(browserType) {
   const browserName = browserType.name();
   const browser = await browserType.launch({ headless: true });
-  const context = await browser.newContext({ serviceWorkers: "allow", viewport: { width: 393, height: 844 }, isMobile: browserName === "webkit", hasTouch: browserName === "webkit" });
+  const context = await browser.newContext({ serviceWorkers: "block", viewport: { width: 393, height: 844 }, isMobile: browserName === "webkit", hasTouch: browserName === "webkit" });
   const page = await context.newPage();
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push({ name: error.name, message: error.message, stack: error.stack || "" }));
