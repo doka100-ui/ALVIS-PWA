@@ -2171,6 +2171,13 @@ function renderAutonomyIssues(){
 }
 
 let publicLearningWorkerRunHistory=[];
+// The cloud-learning fetcher lives in a separate module script; expose a narrow bridge.
+Object.defineProperty(window,"publicLearningWorkerRunHistory",{
+  configurable:false,
+  get:()=>publicLearningWorkerRunHistory,
+  set:value=>{publicLearningWorkerRunHistory=Array.isArray(value)?value:[];}
+});
+window.renderPublicLearningHistory=renderPublicLearningHistory;
 
 function renderPublicLearningHistory(){
   const box=$("publicLearningHistoryList"),summary=$("publicLearningHistorySummary");
@@ -6344,8 +6351,8 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
         return;
       }
       try { localStorage.setItem(URL_KEY, workerUrl); } catch (_) {}
-      publicLearningWorkerRunHistory=health?.recentRuns||[];
-      renderPublicLearningHistory();
+      window.publicLearningWorkerRunHistory=health?.recentRuns||[];
+      window.renderPublicLearningHistory?.();
       if (!Array.isArray(data.learnings)) data.learnings = [];
       const knownIds = new Set(data.learnings.map(item => item?.sourceWorkerId).filter(Boolean));
       let added = 0;
