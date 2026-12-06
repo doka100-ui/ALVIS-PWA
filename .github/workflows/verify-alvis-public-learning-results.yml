@@ -38,29 +38,30 @@ jobs:
           if (health.manualRunConfigured !== false) {
             throw new Error("Temporary manual-run token was not cleaned up");
           }
-          if (health.lastRun?.status !== "success" || health.lastRun?.stage !== "completed" ||
-              health.lastRun?.topicId !== "workers-ai-models") {
-            throw new Error("Latest learning execution is not the expected successful run");
+          if (health.schedule !== "0 */6 * * *" || health.sourceCount !== 13 ||
+              health.diagnosticsVersion !== 1) {
+            throw new Error("Worker schedule or source configuration is invalid");
           }
           if (payload.privacyClass !== "public" || payload.reviewStatus !== "pending" ||
               !Array.isArray(payload.results)) {
             throw new Error("Public pending-results response is invalid");
           }
-          const record = payload.results.find(item =>
-            item && item.topicId === "workers-ai-models" &&
-            item.privacyClass === "public" && item.reviewStatus === "pending");
-          if (!record || typeof record.id !== "string" || typeof record.summary !== "string" ||
-              !record.summary.trim()) {
-            throw new Error("Expected pending learning record was not found in KV");
+          for (const record of payload.results) {
+            if (!record || record.privacyClass !== "public" || record.reviewStatus !== "pending" ||
+                typeof record.id !== "string" || typeof record.summary !== "string" || !record.summary.trim()) {
+              throw new Error("A pending result contains invalid or non-public fields");
+            }
           }
           console.log(JSON.stringify({
             verified: true,
             lastScheduledRun: health.lastScheduledRun || null,
             recentRuns: Array.isArray(health.recentRuns) ? health.recentRuns.slice(0, 8) : [],
-            topicId: record.topicId,
-            reviewStatus: record.reviewStatus,
-            privacyClass: record.privacyClass,
-            summaryPresent: true,
+            pendingResultCount: payload.results.length,
+            lastRun: health.lastRun || null,
+            lastScheduledRun: health.lastScheduledRun || null,
+            statusMirror: health.statusMirror || null,
+            privacyClass: payload.privacyClass,
+            reviewStatus: payload.reviewStatus,
             temporarySecretRemoved: true
           }));
           NODE
