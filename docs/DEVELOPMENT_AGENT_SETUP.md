@@ -4,13 +4,15 @@
 
 ## 現在の実装状態
 
-- `agents/alvis-development-agent/worker.js`：Cloudflare Workerの処理本体。
+- `agents/alvis-development-agent/worker.js`：Cloudflare Workerの処理本体。2026-12-06デプロイ済み。
 - `agents/alvis-development-agent/wrangler.toml`：Worker名とWorkers AI binding。
-- `.github/workflows/deploy-alvis-development-agent.yml`：development限定のデプロイ。
-- `tests/alvis-development-agent.test.mjs`：認証、Origin、入力長、未設定時の拒否を検証。
-- 現在の初期許可範囲は既存Markdownドキュメントの更新と新規テストファイルの作成のみ。アプリ本体・認証・暗号化・同期・記憶・バックアップ・デプロイ設定は変更しない。
+- `.github/workflows/deploy-alvis-development-agent.yml`：development限定のデプロイ。APIキーのCR/LFを除去してWorker Secretへ登録する。
+- `assets/alvis-development-agent-client.mjs`：ALVIS画面から専用Workerへ改善依頼を送るクライアント。
+- `tests/alvis-development-agent.test.mjs` と `tests/alvis-development-agent-client.test.mjs`：Worker認証、Origin、入力長、参照コンテキスト、応答形式、クライアントの安全性を検証。
+- WorkerはHANDOFF、開発エージェント設定、Worker本体、既存テスト、自律更新ポリシーとそのテストを参照して提案する。
+- 初期許可範囲は既存Markdownドキュメントの更新と新規テストファイルの作成のみ。アプリ本体・Worker・設定・既存テスト・認証・暗号化・同期・記憶・バックアップは変更しない。
 - 変更は自動マージせずDraft PRとして提出する。人が内容とCIを確認してから取り込む。
-- Workerは2026-12-06にデプロイ済み。ALVIS画面の接続パネルはv404に追加。Cloudflare Pagesの自動配信とブラウザ検証を確認する。
+- Worker healthと未認証401拒否、Worker/client tests、developmentブラウザSmokeは確認済み。実際のDraft PR作成はPATの書き込み権限不足で未完了。
 
 ## GitHub Secrets（リポジトリのActions secrets）
 
@@ -30,7 +32,7 @@ GitHub Settings → Developer settings → Personal access tokens → Fine-grain
 - Resource owner：このリポジトリの所有者
 - Repository access：Only select repositories → `doka100-ui/ALVIS-PWA` のみ
 - Repository permissions：
-  - Contents：Read and write
+  - Contents：**Read and write（必須）**。ブランチ作成 POST /git/refs とファイル書き込みに必要。
   - Pull requests：Read and write
   - Metadata：Read（通常自動付与）
 - Issues、Actions、Administration、Workflows、Secrets、他リポジトリへの権限は付けない。
@@ -59,7 +61,12 @@ GitHub Settings → Developer settings → Personal access tokens → Fine-grain
 1. 4つのSecretsを保存する。
 2. GitHub Actions → Deploy ALVIS development agent → Run workflow で `development` を選び実行する（または次のdevelopment更新で自動実行）。
 3. 成功後、Workerの `/health` が `service: alvis-development-agent`、`baseBranch: development`、`mode: draft-pr-only` を返すことを確認する。
-4. その後、ALVISチャットから送信するクライアントUI/接続設定を有効化する。現時点ではWorkerがデプロイされてもチャット連携UIが自動的に完成するわけではない。
+4. ALVIS画面の成長計画ページから接続確認し、ALVIS専用APIキーを入力してDraft PRを作成する。
+5. GitHub ActionsのE2E検証は、APIキーとPATをSecretsからのみ使い、APIキーを画面やログに表示せずに同じWorkerを呼び出す。Draft PRの作成後は内容とCIを人が確認する。
+
+### 現在の未完了事項
+
+E2E検証ではWorkerの参照ファイル読込とAI提案まで進みましたが、GitHubのブランチ作成 POST /repos/doka100-ui/ALVIS-PWA/git/refs がHTTP 403 Resource not accessible by personal access token で拒否されました。これはPATのContents書き込み権限不足です。GitHub Settings → Developer settings → Fine-grained tokensで対象PATを編集し、Repository accessが doka100100-ui/ALVIS-PWA のみであること、Contentsが Read and write、Pull requestsが Read and write であることを確認してください。既存PATの権限を編集できる場合は新しいトークンを作る必要はありません。
 
 ## 安全条件
 
