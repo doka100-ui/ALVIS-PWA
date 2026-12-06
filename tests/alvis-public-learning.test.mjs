@@ -228,6 +228,7 @@ test("scheduled handler records a successful run and exposes only safe status fi
   }
   const stored = await env.RESULTS.get("state:last-run", "json");
   assert.equal(stored.status, "success");
+  assert.equal(stored.stage, "completed");
   assert.equal(stored.topicId, "workers-limits");
   assert.ok(Number.isFinite(Date.parse(stored.startedAt)));
   assert.ok(Number.isFinite(Date.parse(stored.completedAt)));
@@ -237,8 +238,11 @@ test("scheduled handler records a successful run and exposes only safe status fi
   }), env);
   const body = await response.json();
   assert.equal(body.lastRun.status, "success");
+  assert.equal(body.lastRun.stage, "completed");
+  assert.equal(body.diagnosticsVersion, 1);
   assert.equal(body.recentRuns.length, 1);
   assert.equal(body.recentRuns[0].status, "success");
+  assert.equal(body.recentRuns[0].stage, "completed");
   assert.equal(body.recentRuns[0].resultCount, 1);
   assert.equal(body.recentRuns[0].modelId, "@cf/google/gemma-4-26b-a4b-it");
   assert.equal(body.lastRun.topicId, "workers-limits");
@@ -260,10 +264,12 @@ test("scheduled handler records a sanitized failure state without hiding the ori
   }
   const stored = await env.RESULTS.get("state:last-run", "json");
   assert.equal(stored.status, "error");
+  assert.equal(stored.stage, "source-fetch");
   assert.equal(stored.topicId, null);
   const history = await env.RESULTS.get("state:run-history", "json");
   assert.equal(history.length, 1);
   assert.equal(history[0].status, "error");
+  assert.equal(history[0].stage, "source-fetch");
   assert.equal(history[0].resultCount, 0);
   assert.equal(Object.hasOwn(stored, "error"), false);
 });
