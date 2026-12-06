@@ -1,3 +1,11 @@
+## 2026-12-06 — v404 ALVISチャットからの自律開発依頼パネル
+- 成長計画に「ALVIS 自律開発エージェント」を追加。依頼文だけを専用Workerへ送信し、会話履歴・長期記憶・写真・暗号化保管庫は送信しない。
+- APIキーは画面上の一時入力のみ。localStorage/sessionStorage/IndexedDBへ保存せず、ALVISロック時とページ終了時に入力欄を消去する。
+- Workerはdevelopment向けDraft PR専用。現在は既存docs更新と新規tests作成のみで、アプリ本体の自動変更・自動マージは不可。
+- クライアントに固定Worker URL検証、HTTPS強制、HTTP応答/PR URL検証、依頼長上限、no-storeを実装。Nodeテストを追加。
+- WorkerデプロイとHTTP /health検証は成功。Agent clientテストは成功。Cloudflare Pages preview deployは既存Pages用APIトークンの認証エラーで未完了。アプリのdevelopment配信・iOS実機表示は未確認。
+- Service Worker cache/buildをv404へ更新。IndexedDB/localStorageの既存保管庫、記憶、履歴、写真、Driveバックアップは変更しない。developmentのみ。
+
 ## 2026-12-06 — 自律開発エージェント初回設定ガイド
 - Workerの現在の安全境界、GitHub/Cloudflare/ALVIS用Secrets、Fine-grained PATの最小権限、デプロイ確認方法を `docs/DEVELOPMENT_AGENT_SETUP.md` に整理。
 - 既存WorkerはDraft PRのみで自動マージなし。初期許可はMarkdown更新と新規テスト作成のみ。
