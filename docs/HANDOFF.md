@@ -700,3 +700,14 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - テストはChromium/WebKit双方の初回保管庫作成後に実行し、`Can't find variable: data`、ReferenceError、承認前データが承認済みになる問題を検出する。実ユーザーの保管庫・記憶・履歴には触れない。
 - commit: `2c043c87677ef22c00af03ee868a33c8b53270d3`（developmentのみ。テストの表示文言assertionも修正）。GitHub Actions runは現時点で未確認のため、テスト成功とは扱わない。Pages preview配信も引き続き `CLOUDFLARE_PAGES_API_TOKEN` 登録待ち。
 - main/production、ユーザーのIndexedDB、長期記憶、会話履歴、写真、暗号化保管庫、Driveバックアップは変更なし。
+
+
+## 2026-12-06 — v411 公開学習履歴の更新不具合を修正
+- 実際のDashboard preview browser smoke（run 47637169296）で、公開学習Workerのボタン押下後に履歴表示が空のままになることを検出。失敗は `Can't find variable: data` ではなく、テスト専用Worker応答から保存した候補が `data.learnings` に入った後、別パネル `publicLearningHistoryList` の再描画が呼ばれていないことが原因。
+- `importPublicLearningRecords()` は暗号化保存と `renderAll()` を実行するが、公開学習履歴パネルは `renderAll()` の対象外だった。保存成功後に `window.renderPublicLearningHistory?.()` を呼ぶよう修正。候補は引き続き `pending` のまま、承認前に会話へ反映しない。
+- Build IDをv411、Service Worker cacheを `alvis-cache-v411-integrated` へ更新。offline-first/dashboardテストの固定バージョン期待値も更新。
+- `tests/dashboard-preview-smoke.mjs` はChromium/WebKitで公開学習ボタンを押し、Worker health/resultsを固定fixtureで模擬、暗号化された使い捨てテスト保管庫への保存と「確認待ち」表示まで検証。実ユーザーデータにはアクセスしない。
+- `tests/alvis-dashboard.test.mjs` に履歴再描画の回帰assertionを追加。
+- Offline-first regression run 47643317563 success、background autonomy audit run 47643317540 success。Dashboard preview browser smoke run 47643317514は確認時点でin_progress（結果待ち）。
+- Pages deploy run 47643307447は専用Secret `CLOUDFLARE_PAGES_API_TOKEN` が未登録のため失敗。v411はまだPages previewへ配信されていない。実機Safari確認も未実施。
+- developmentのみ。main/production、ユーザーのIndexedDB、長期記憶、会話履歴、写真、暗号化保管庫、Driveバックアップは変更なし。
