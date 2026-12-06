@@ -52,6 +52,16 @@ jobs:
           node workers/prepare-wrangler.mjs
           test -s workers/wrangler.deploy.toml
 
+      - name: Configure GitHub status mirror secret
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_AUTONOMY_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GITHUB_STATUS_TOKEN: ${{ secrets.ALVIS_AGENT_GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$GITHUB_STATUS_TOKEN" || { echo "Missing ALVIS_AGENT_GITHUB_TOKEN secret required for scheduled-run visibility"; exit 1; }
+          printf '%s' "$GITHUB_STATUS_TOKEN" | npx --yes wrangler@4.170.0 secret put GITHUB_STATUS_TOKEN --config workers/wrangler.deploy.toml
+
       - name: Deploy Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_AUTONOMY_API_TOKEN }}
