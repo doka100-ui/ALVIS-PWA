@@ -189,7 +189,8 @@ export async function fetchPublicLearningHealth({ workerUrl, fetchImpl } = {}) {
       completedAt: candidate.completedAt,
       topicId: typeof candidate.topicId === "string" && /^[a-z0-9-]{1,64}$/u.test(candidate.topicId)
         ? candidate.topicId
-        : null
+        : null,
+      stage: ["completed","configuration","kv-read","budget-check","source-fetch","ai-inference","ai-output","kv-write","unknown"].includes(candidate.stage) ? candidate.stage : "unknown"
     };
   }
   const recentRuns = (Array.isArray(payload.recentRuns) ? payload.recentRuns : []).slice(0, 40).filter(item =>
@@ -200,7 +201,8 @@ export async function fetchPublicLearningHealth({ workerUrl, fetchImpl } = {}) {
     status: item.status, startedAt: item.startedAt, completedAt: item.completedAt,
     topicId: typeof item.topicId === "string" && /^[a-z0-9-]{1,64}$/u.test(item.topicId) ? item.topicId : null,
     resultCount: item.status === "success" && item.resultCount === 1 ? 1 : 0,
-    modelId: item.status === "success" && item.modelId === "@cf/google/gemma-4-26b-a4b-it" ? item.modelId : null
+    modelId: item.status === "success" && item.modelId === "@cf/google/gemma-4-26b-a4b-it" ? item.modelId : null,
+    stage: ["completed","configuration","kv-read","budget-check","source-fetch","ai-inference","ai-output","kv-write","unknown"].includes(item.stage) ? item.stage : "unknown"
   }));
   return { lastRun, recentRuns };
 }
