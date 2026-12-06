@@ -6,6 +6,7 @@ on:
       - development
     paths:
       - .github/workflows/verify-alvis-public-learning-results.yml
+      - workers/**
 
 permissions:
   contents: read
@@ -54,6 +55,8 @@ jobs:
           }
           console.log(JSON.stringify({
             verified: true,
+            lastScheduledRun: health.lastScheduledRun || null,
+            recentRuns: Array.isArray(health.recentRuns) ? health.recentRuns.slice(0, 8) : [],
             topicId: record.topicId,
             reviewStatus: record.reviewStatus,
             privacyClass: record.privacyClass,
