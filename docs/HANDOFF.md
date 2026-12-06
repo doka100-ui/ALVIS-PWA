@@ -1,3 +1,12 @@
+## 2026-12-06 — v406 公開学習Cron失敗の診断対応
+- Live health workflow run `47625242713` でCloudflare Worker `/health` を実際に取得。Workerは稼働し、Cron `0 */6 * * *`、公開ソース13件を返したが、直近実行2回（2026-12-06 00:00 UTC / 06:00 UTC）はどちらも `error`、結果0件。最新は `2026-12-06T06:00:47.127Z`。旧履歴には原因の詳細が保存されていない。
+- Worker deploy run `47564418706` は成功。KV `540fecbd6d7c4c5bb8737163d91727de` とAI bindingは確認済み。Cron登録・Worker起動は成功しているが、学習処理が失敗している。
+- v406で失敗段階を `configuration` / `kv-read` / `budget-check` / `source-fetch` / `ai-inference` / `ai-output` / `kv-write` の固定値で記録するコードを追加。元エラー文・個人データは保存しない。/healthは `diagnosticsVersion:1` と安全なstageのみ返す。
+- ALVISの学習履歴表示を失敗ステージ対応に更新。Workerテスト run `47625350446` success、background audit `47625350558` success、offline-first `47625382764` success。
+- **ライブWorkerへのv406再デプロイは未完了**。deploy run `47625350489` が Cloudflare API `Authentication error [code:10000]` で失敗。Wranglerはトークン関連アカウントとして `b7fb99fc9fd5c9a427696317ace263c2` を表示。GitHub Secret `CLOUDFLARE_AUTONOMY_API_TOKEN` の有効性・Workers Scripts:Edit権限と、`CLOUDFLARE_ACCOUNT_ID` がそのトークンの対象アカウントと一致するかを確認する必要がある。トークン値はチャットへ貼らない。
+- Workerの再デプロイ成功後、次の6時間Cron実行履歴で原因ステージを確認する。旧2件の失敗原因は遡及できない。
+- v406。developmentのみ。main/production、既存保管庫、長期記憶、会話履歴、写真、Driveバックアップは変更しない。
+
 ## 2026-12-06 — v405 公開学習Worker接続先の自動設定・Cronデプロイ確認
 - 成長計画の「アプリ終了中の公開学習」に、実デプロイ先 `https://alvis-public-learning.dokodemodoa100.workers.dev` を初期設定。既存のlocalStorage保存URLがある場合はそちらを優先。
 - Cloudflare Worker deploy run `47564418706` success。ログで `env.RESULTS` がKV `540fecbd6d7c4c5bb8737163d91727de` に接続、Workers AI binding有効、Worker `alvis-public-learning` のデプロイ成功、Cron `0 */6 * * *` 登録を確認。Worker Version ID `19336cda-8e7a-45c2-bfca-689cfb010dfb`。
