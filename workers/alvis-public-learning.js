@@ -7,6 +7,7 @@ const LATEST_KEY = "state:latest-results";
 const LAST_RUN_KEY = "state:last-run";
 const RUN_HISTORY_KEY = "state:run-history";
 const MAX_RUN_HISTORY = 40;
+// v406 diagnostics: persist a fixed, non-sensitive failure stage for the next Cron health check.
 const RESULT_PREFIX = "result:";
 const RESULT_TTL_SECONDS = 60 * 60 * 24 * 30;
 const MAX_SOURCE_BYTES = 48 * 1024;
