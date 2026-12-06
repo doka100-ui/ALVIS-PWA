@@ -112,7 +112,7 @@ test("scheduled research rotates into ALVIS development handoff and autonomy doc
       }
     });
   }
-  assert.ok(requested.includes("https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/docs/HANDOFF.md"));
+  assert.ok(requested.includes("https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/docs/runtime/public-learning-context.md"));
   assert.ok(requested.includes("https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/docs/GOOGLE_DRIVE_AUTONOMY.md"));
   assert.ok(requested.includes("https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/workers/alvis-self-update-policy.mjs"));
   assert.ok(requested.includes("https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/tests/alvis-self-update-policy.test.mjs"));
