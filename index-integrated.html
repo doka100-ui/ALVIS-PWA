@@ -2241,6 +2241,70 @@ function renderPublicLearningHistory(){
   });
 }
 
+
+async function importPublicLearningRecords(records){
+  if(!unlocked)throw new Error("ALVISの保管庫がロックされています。再ログインしてから取得してください。");
+  if(!Array.isArray(data.learnings))data.learnings=[];
+  const safeRecords=Array.isArray(records)?records.slice(0,10):[];
+  const knownIds=new Set(data.learnings.map(item=>item?.sourceWorkerId).filter(Boolean));
+  let added=0,upgraded=0,skipped=0;
+  for(const record of safeRecords){
+    if(!record||typeof record.id!=="string"||!record.id)continue;
+    if(knownIds.has(record.id)){
+      const existing=data.learnings.find(item=>item?.sourceWorkerId===record.id);
+      if(existing&&!existing.sourceWorkerRecord){existing.sourceWorkerRecord=record;upgraded++;}
+      skipped++;
+      continue;
+    }
+    if(data.learnings.length>=100)break;
+    const sources=Array.isArray(record.sources)?record.sources:[];
+    const findings=Array.isArray(record.findings)?record.findings:[];
+    const experiments=Array.isArray(record.nextExperiments)?record.nextExperiments:[];
+    const sourceLines=sources.map(source=>"出典: "+String(source?.url||""));
+    const findingLines=findings.map(item=>"・"+String(item?.claim||"")+"（根拠: "+String(item?.evidenceUrl||"")+"）");
+    const experimentLines=experiments.map(item=>"・"+String(item));
+    const text=[
+      "【公開学習の要約】",
+      String(record.summary||"要約なし"),
+      "",
+      "【根拠・確認事項】",
+      ...(findingLines.length?findingLines:["根拠となる詳細な主張は未抽出です。"]),
+      "",
+      "【留保】",
+      String(record.caveats||"追加確認が必要です。"),
+      "",
+      "【次の検証案】",
+      ...(experimentLines.length?experimentLines:["追加の検証案はありません。"]),
+      "",
+      "【出典】",
+      ...sourceLines,
+      "確信度: "+({high:"高",medium:"中",low:"低"}[record.confidence]||"低")
+    ].join("\n");
+    data.learnings.push({
+      text,
+      sourceTask:"",
+      status:"pending",
+      sourceType:"external_research",
+      sourceProvider:"ALVIS公開学習Worker",
+      sourceUrl:String(sources[0]?.url||""),
+      sourceQuestion:String(record.topic||""),
+      sourceWorkerId:record.id,
+      sourceWorkerRecord:record,
+      confidence:record.confidence,
+      createdAt:record.completedAt||new Date().toISOString()
+    });
+    knownIds.add(record.id);
+    added++;
+  }
+  if(added||upgraded){
+    if(!unlocked)throw new Error("ALVISがロックされたため、学習結果は保存しませんでした。");
+    await saveLocal();
+    renderAll();
+  }
+  return {added,upgraded,skipped};
+}
+window.importPublicLearningRecords=importPublicLearningRecords;
+
 function renderAutonomy(){
   const taskBox=$("autonomyTaskList"),learningBox=$("learningList");if(!taskBox||!learningBox)return;
   taskBox.replaceChildren();learningBox.replaceChildren();
@@ -6350,66 +6414,12 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       try { localStorage.setItem(URL_KEY, workerUrl); } catch (_) {}
       window.publicLearningWorkerRunHistory=health?.recentRuns||[];
       window.renderPublicLearningHistory?.();
-      if (!Array.isArray(data.learnings)) data.learnings = [];
-      const knownIds = new Set(data.learnings.map(item => item?.sourceWorkerId).filter(Boolean));
-      let added = 0;
-      let upgraded = 0;
-      let skipped = 0;
-      for (const record of records) {
-        if (knownIds.has(record.id)) {
-          const existing = data.learnings.find(item => item?.sourceWorkerId === record.id);
-          if (existing && !existing.sourceWorkerRecord) {
-            existing.sourceWorkerRecord = record;
-            upgraded += 1;
-          }
-          skipped += 1;
-          continue;
-        }
-        if (data.learnings.length >= 100) break;
-        const sourceLines = record.sources.map(source => "出典: " + source.url);
-        const findingLines = record.findings.map(item => "・" + item.claim + "（根拠: " + item.evidenceUrl + "）");
-        const experimentLines = record.nextExperiments.map(item => "・" + item);
-        const text = [
-          "【公開学習の要約】",
-          record.summary,
-          "",
-          "【根拠・確認事項】",
-          ...(findingLines.length ? findingLines : ["根拠となる詳細な主張は未抽出です。"]),
-          "",
-          "【留保】",
-          record.caveats || "追加確認が必要です。",
-          "",
-          "【次の検証案】",
-          ...(experimentLines.length ? experimentLines : ["追加の検証案はありません。"]),
-          "",
-          "【出典】",
-          ...sourceLines,
-          "確信度: " + ({ high: "高", medium: "中", low: "低" }[record.confidence] || "低")
-        ].join("\n");
-        data.learnings.push({
-          text,
-          sourceTask: "",
-          status: "pending",
-          sourceType: "external_research",
-          sourceProvider: "ALVIS公開学習Worker",
-          sourceUrl: record.sources[0]?.url || "",
-          sourceQuestion: record.topic,
-          sourceWorkerId: record.id,
-          sourceWorkerRecord: record,
-          confidence: record.confidence,
-          createdAt: record.completedAt
-        });
-        knownIds.add(record.id);
-        added += 1;
+      if (requestVersion !== sessionVersion || appPanel.classList.contains("hidden")) {
+        status.textContent = "ALVISがロックされたため、取得結果は取り込みませんでした。";
+        return;
       }
-      if (added || upgraded) {
-        if (requestVersion !== sessionVersion || appPanel.classList.contains("hidden")) {
-          status.textContent = "ALVISがロックされたため、取得結果は保存しませんでした。";
-          return;
-        }
-        await saveLocal();
-        renderAll();
-      }
+      const imported = await window.importPublicLearningRecords(records);
+      const { added, upgraded, skipped } = imported;
       const run = health?.lastRun;
       const runStatus = !health
         ? "Workerの稼働状態は未確認。"
