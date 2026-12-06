@@ -78,6 +78,7 @@ async function generateChanges(env, task, context) {
     ],
     max_completion_tokens: MAX_OUTPUT_TOKENS,
     temperature: 0.1,
+    chat_template_kwargs: { enable_thinking: false },
     store: false
   });
   const raw = String(result?.response ?? result?.result?.response ?? "").trim();
