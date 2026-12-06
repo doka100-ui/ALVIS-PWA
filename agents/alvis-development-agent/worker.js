@@ -180,14 +180,21 @@ export default {
     if (!env.AI || !env.GITHUB_TOKEN) return response({ error: "Agent setup is incomplete" }, 503);
 
     try {
-      const [handoff, policy] = await Promise.all([
-        github("/repos/" + REPO + "/contents/docs/HANDOFF.md?ref=" + BASE, env.GITHUB_TOKEN),
-        github("/repos/" + REPO + "/contents/workers/alvis-self-update-policy.mjs?ref=" + BASE, env.GITHUB_TOKEN)
-      ]);
-      const context = [
-        "docs/HANDOFF.md:\n" + decodeContent(handoff.content).slice(0, 9000),
-        "workers/alvis-self-update-policy.mjs:\n" + decodeContent(policy.content).slice(0, 5000)
-      ].join("\n\n");
+      const sourcePaths = [
+        "docs/HANDOFF.md",
+        "docs/DEVELOPMENT_AGENT_SETUP.md",
+        "agents/alvis-development-agent/worker.js",
+        "tests/alvis-development-agent.test.mjs",
+        "workers/alvis-self-update-policy.mjs",
+        "tests/alvis-self-update-policy.test.mjs"
+      ];
+      const sourceFiles = await Promise.all(sourcePaths.map(path =>
+        github("/repos/" + REPO + "/contents/" + path + "?ref=" + BASE, env.GITHUB_TOKEN)
+      ));
+      const contextLimits = [9000, 5000, 10000, 5000, 5000, 5000];
+      const context = sourcePaths.map((path, index) =>
+        path + ":\\n" + decodeContent(sourceFiles[index].content).slice(0, contextLimits[index])
+      ).join("\\n\\n");
       const proposal = await generateChanges(env, task, context);
       if (!proposal.changes.length) return response({ ok: true, status: "no-change",
         message: "根拠のある安全な変更案を作れませんでした。依頼を具体化してください。" });
