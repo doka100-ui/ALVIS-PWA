@@ -67,6 +67,18 @@ jobs:
           echo "::add-mask::$TOKEN"
           printf '%s' "$TOKEN" | npx --yes wrangler@4.170.0 secret put MANUAL_RUN_TOKEN --config workers/wrangler.deploy.toml
           echo "secret_installed=true" >> "$GITHUB_OUTPUT"
+          curl --fail --silent --show-error --max-time 20 \
+            --header "Origin: https://development.alvis-pwa.pages.dev" \
+            --header "Accept: application/json" \
+            "$WORKER_URL/health" \
+            --output "$RUNNER_TEMP/alvis-public-learning-manual-health.json"
+          node - "$RUNNER_TEMP/alvis-public-learning-manual-health.json" <<'NODE'
+          const fs = require("node:fs");
+          const health = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+          if (health.ok !== true || health.manualRunConfigured !== true) {
+            throw new Error("The Worker did not expose the temporary manual-run secret.");
+          }
+          NODE
           curl --fail --silent --show-error --max-time 180 \
             --request POST \
             --header "Origin: https://development.alvis-pwa.pages.dev" \
