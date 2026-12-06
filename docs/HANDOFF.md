@@ -680,3 +680,8 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - Pages preview deploy run 47632220721はCloudflare API HTTP 403 / code 10000 Authentication errorで失敗。GitHub Secret `CLOUDFLARE_API_TOKEN` の有効性・Account scope・Cloudflare Pages Edit権限を確認するまで、v410はPages previewへ反映済みと扱わない。これはWorker用 `CLOUDFLARE_AUTONOMY_API_TOKEN` とは別Secret。
 - 実機Safariでの再確認は未実施。エラー段階が表示されるv410を配信後にボタン操作し、表示された段階名を確認して次の修正箇所を絞る。
 - developmentのみ。個人データ、IndexedDB、長期記憶、履歴、写真、暗号化保管庫、Driveバックアップは変更なし。
+
+## 2026-12-06 — Pages配信用トークンの分離
+- Pages preview workflowは、Worker用の `CLOUDFLARE_AUTONOMY_API_TOKEN` と区別するため、専用GitHub Actions Secret `CLOUDFLARE_PAGES_API_TOKEN` を使用する。Deploy前にCloudflare `/user/tokens/verify` でactive状態を検証し、非表示のまま権限不足の案内を出す。
+- 必要なCloudflare権限: 対象Accountの `Cloudflare Pages: Edit`。Account IDは既存の `CLOUDFLARE_ACCOUNT_ID`（ALVIS Pagesプロジェクトがあるアカウント）を使用。
+- 次にユーザー側でGitHub Settings → Secrets and variables → Actionsへ `CLOUDFLARE_PAGES_API_TOKEN` を登録する必要がある。トークン値をチャットへ貼らない。
