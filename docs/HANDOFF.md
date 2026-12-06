@@ -673,3 +673,10 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - v409で「クラウド学習結果を取得」押下時にSafariから `Can't find variable: data` が報告された。ボタン処理に段階ラベルを追加し、Worker機能読込・稼働状態取得・学習結果取得・学習履歴表示・端末内保存のどの段階で失敗するかを画面へ表示する。
 - これは原因特定のための診断追加であり、修正完了ではない。次回の表示で失敗箇所を確定してから該当処理だけ修正する。
 - developmentのみ。main/production、暗号化保管庫、IndexedDB、長期記憶、会話履歴、写真、Driveバックアップは変更しない。
+
+## 2026-12-06 — v410段階診断とCI確認
+- 公開学習Worker取得ボタンのcatch表示へ段階ラベルを追加。Worker機能読込／稼働状態取得／学習結果取得／学習履歴表示／端末内保存のどこで失敗するかを表示する。build v410、Service Worker cache `alvis-cache-v410-integrated`。
+- v410移行に伴いdashboard/offline-first回帰テストの固定期待値をv410へ更新。Offline-first regression checks run 47632343486 completed/success。
+- Pages preview deploy run 47632220721はCloudflare API HTTP 403 / code 10000 Authentication errorで失敗。GitHub Secret `CLOUDFLARE_API_TOKEN` の有効性・Account scope・Cloudflare Pages Edit権限を確認するまで、v410はPages previewへ反映済みと扱わない。これはWorker用 `CLOUDFLARE_AUTONOMY_API_TOKEN` とは別Secret。
+- 実機Safariでの再確認は未実施。エラー段階が表示されるv410を配信後にボタン操作し、表示された段階名を確認して次の修正箇所を絞る。
+- developmentのみ。個人データ、IndexedDB、長期記憶、履歴、写真、暗号化保管庫、Driveバックアップは変更なし。
