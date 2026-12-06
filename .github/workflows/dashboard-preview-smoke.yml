@@ -62,7 +62,7 @@ jobs:
           const url = "https://development.alvis-pwa.pages.dev/index-integrated.html";
           const { readFile } = await import("node:fs/promises");
           const source = await readFile("index-integrated.html", "utf8");
-          const expectedBuild = source.match(/ALVIS_APP_BUILD_ID\\s*=\\s*["'](v\\d+)["']/)?.[1];
+          const expectedBuild = source.match(/ALVIS_APP_BUILD_ID\s*=\s*["'](v\d+)["']/)?.[1];
           if (!expectedBuild) throw new Error("Could not determine expected ALVIS build from the checked-out development source.");
           const deadline = Date.now() + 15 * 60 * 1000;
           while (Date.now() < deadline) {
