@@ -209,11 +209,12 @@ test("fetches safe public Worker health and sanitizes the last scheduled run", a
           startedAt: "2026-12-04T00:00:00.000Z",
           completedAt: "2026-12-04T00:00:02.000Z",
           topicId: "workers-limits",
+          stage: "completed",
           error: "must not pass through"
         },
         recentRuns: [
-          { status: "success", startedAt: "2026-12-04T00:00:00.000Z", completedAt: "2026-12-04T00:00:02.000Z", topicId: "workers-limits", resultCount: 1, modelId: "@cf/google/gemma-4-26b-a4b-it", reason: "must not pass through" },
-          { status: "error", startedAt: "2026-12-03T18:00:00.000Z", completedAt: "2026-12-03T18:00:01.000Z", topicId: null, resultCount: 1, modelId: "@cf/google/gemma-4-26b-a4b-it" },
+          { status: "success", startedAt: "2026-12-04T00:00:00.000Z", completedAt: "2026-12-04T00:00:02.000Z", topicId: "workers-limits", resultCount: 1, modelId: "@cf/google/gemma-4-26b-a4b-it", stage: "completed", reason: "must not pass through" },
+          { status: "error", startedAt: "2026-12-03T18:00:00.000Z", completedAt: "2026-12-03T18:00:01.000Z", topicId: null, resultCount: 1, modelId: "@cf/google/gemma-4-26b-a4b-it", stage: "source-fetch" },
           { status: "fake", startedAt: "bad", completedAt: "bad" }
         ]
       });
@@ -224,6 +225,8 @@ test("fetches safe public Worker health and sanitizes the last scheduled run", a
   assert.equal(request.options.redirect, "error");
   assert.equal(health.lastRun.status, "success");
   assert.equal(health.lastRun.topicId, "workers-limits");
+  assert.equal(health.lastRun.stage, "completed");
+  assert.equal(health.recentRuns[1].stage, "source-fetch");
   assert.equal("error" in health.lastRun, false);
   assert.equal(health.recentRuns.length, 2);
   assert.equal(health.recentRuns[0].modelId, "@cf/google/gemma-4-26b-a4b-it");
