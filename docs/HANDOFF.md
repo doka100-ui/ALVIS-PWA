@@ -759,3 +759,13 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - Worker deploy workflow にデプロイ直後の /health 設定確認を追加。Workerの配信・公開専用設定・13ソース・診断バージョンを確認し、Cron実行成功とは分けて判定する。
 - これにより「デプロイ確認」と「実際の定期AI推論確認」を分離し、デプロイと監視の競合による誤判定を防ぐ。実際のGemma 4推論・KV保存の成功は、次のCron実行または安全な明示テストで確認するまで未確認。
 - developmentのみ。main/production、ユーザーのローカル暗号化記憶・履歴・写真・バックアップは変更しない。
+
+## 2026-12-06 — 公開学習Workerの即時1回実行ルートを追加
+- 6時間Cronを待たずに実際の公開ソース取得→Gemma 4推論→KV保存を検証できるよう、POST /run-now を追加。既存のscheduled処理と同じ実行・記録関数を共有し、成功／失敗段階・履歴・ソースカーソルの扱いを共通化。
+- /run-now はdevelopmentアプリOriginに限定し、Worker Secret ALVIS_MANUAL_RUN_TOKEN のBearer認証を必須化。GETや無認証は拒否。公開GET APIや通常の同期Workerには変更なし。
+- GitHub Actionsに手動専用 Run ALVIS public learning once workflowを追加。初期値は no で、明示的に yes を選択した場合だけ1回実行。GitHub Actions内で256-bitランダムトークンを生成し、Cloudflare Worker Secretへ一時登録→POSTを1回実行→secret bulkでSecretを削除。トークン値をログやリポジトリへ出さない。Worker deployと同じconcurrency groupで競合を防止。
+- 実行結果は通常の公開学習候補としてKVにpending保存され、アプリへの取り込みは従来どおりユーザー承認が必要。1日4回・月124回のAI上限を共用し、手動実行でも上限を回避しない。
+- 回帰テスト追加：Bearer認証、GET拒否、成功時の履歴・pending保存、workflowのdevelopment限定・opt-in・Secret削除。
+- ユーザーの即時操作はGitHub Actionsで Run ALVIS public learning once を開き、Branch=development、run_once=yes で Run workflow を押すだけ。これにより次の6時間Cronを待たずに実推論を検証できる。
+- 変更コミット：Worker a482110259d7ff5cf7b2755c0523fbf5753af289、テスト 223d1824fa0234a596df578c875dfd37104ea288、workflow 112de3b586900ec0398478c214d7830525f1fe57、即時実行workflow 89046bad5d44dcfb861528cd979505cddf951112（後続Secret cleanup修正 f52a0f6192b68409102e771a9d8b49b72a1ff693 とcleanup判定修正 112de3b586900ec0398478c214d7830525f1fe57）、テストworkflow 8f3fe81261694f2458c1657567617f046f709e2f。
+- 実際のCloudflare上での手動推論はユーザーがworkflowを実行するまで未確認。developmentのみ。main/productionとローカル暗号化記憶・履歴・写真・バックアップは変更しない。
