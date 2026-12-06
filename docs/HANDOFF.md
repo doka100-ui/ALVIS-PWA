@@ -3,7 +3,7 @@
 - 最初のmodule scriptに `window.publicLearningWorkerRunHistory` の限定getter/setter bridgeと `window.renderPublicLearningHistory` を公開。Worker取得側は `window` 経由で履歴を更新して描画する。undefined時も空配列に正規化。
 - app build/cache v407。Service Worker cacheは `alvis-cache-v407-integrated`。公開学習Worker URL、KV、Cron、AI binding、既存の暗号化保管庫/長期記憶/履歴/写真/Driveバックアップは変更なし。
 - 回帰テストを追加し、古いv406固定アサーションをv407へ更新。Offline-first regression checks run `47627994661`（commit `4fabf00bfab86941f17b015eff943cdcd28a3929`）のdashboard-image / offline-first両job success。
-- Cloudflare Pages直接デプロイworkflow run `47627898036` は既存 `CLOUDFLARE_API_TOKEN` でHTTP 403 / code 10000 Authentication error。Pages配信は未確認。Cloudflare PagesのGit連携deployment/ALIAS確認が必要。Dashboard preview browser smoke run `47627943873` は別commit上で実行中のため、最終確認待ち。
+- Cloudflare Pages直接デプロイworkflow run `47627898036` は既存 `CLOUDFLARE_API_TOKEN` でHTTP 403 / code 10000 Authentication error。Pages配信は未確認。Cloudflare PagesのGit連携deployment/ALIAS確認が必要。Dashboard preview browser smoke run `47627943873` はv407のHTML/Service Workerを含むcommit `0048c5b9cb681b6fc32a1925efd51d40da1fca20` を対象に実行。`Verify the deployed ALVIS dashboard` stepはsuccess（v407画面の配信確認済み）。同workflowのAvatar Studio追加検証は継続中。
 - developmentのみ。main/production、本番Worker、個人データ、IndexedDB、長期記憶、会話履歴、写真、暗号化保管庫、Driveバックアップは変更しない。
 
 ## 2026-12-06 — v406 公開学習Cron失敗の診断対応
