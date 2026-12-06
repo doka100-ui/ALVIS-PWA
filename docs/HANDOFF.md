@@ -1,3 +1,12 @@
+## 2026-12-06 — 公開学習Workerの失敗時ソースローテーション改善
+- 調査で確認した点: Cloudflare公式モデルカタログで `@cf/google/gemma-4-26b-a4b-it` は現行モデルとして掲載され、Workers Freeで利用可能なモデルとして案内されている。よって根拠なくモデルを変更しない。出典: Cloudflare Workers AI model docs / pricing docs。
+- Workerの失敗時にsource cursorを進めないため、特定公開URLの取得失敗が起きると、6時間ごとに同じURLを繰り返し失敗し続ける可能性があった。
+- 修正: `source-fetch` 段階で失敗した場合のみ、公開ソースのcursorを次へ進める。AI推論・予算制限・出力検証などの失敗では同じソースを保持し、AI側の一時障害で学習テーマを無駄に飛ばさない。
+- 回帰テスト追加: source-fetch失敗でcursorが進むこと、AI inference失敗ではcursorを維持すること。Worker test run `47644581567` success、background autonomy audit `47644581555` success。
+- Worker修正commit `103d1f3430c379c0e4104f623fbf1ad0e72d5be7`、テストcommit `4c3ea6fe1eaaea7a9d92a3e07c5b4e958c46c2ec`。Worker deploy run `47644569423` success。Cloudflare Workerの新バージョンへ反映済み。
+- この修正は失敗したソースで永久停止する問題を防ぐもので、AI推論失敗の根本原因を確定・解消したとはまだ言えない。次のCron実行の `stage` を確認し、AI推論/出力/取得のどこが原因かに応じて追加修正する。
+- development only。既存KVの学習結果・履歴を削除していない。main/production、暗号化保管庫、長期記憶、会話履歴、写真、Driveバックアップは変更なし。
+
 ## 2026-12-06 — 公開学習Workerのライブ失敗検出と診断版再デプロイ
 - GitHub Actions runtime health run `47644134550` でCloudflare Workerのライブ `/health` を確認。Worker応答、公開専用データ分類、Cron `0 */6 * * *`、公開ソース13件は正常。ただし直近2回（2026-12-06 00:00 UTC / 06:00 UTC）は `error`、結果0件、旧Workerの記録は `stage=unknown`。最新失敗時刻は `2026-12-06T06:00:47.127Z`。
 - health workflowをWorkerソース変更時にも実行するよう拡張し、失敗時にstageを明示するよう変更。commit `92fafcf52c6ad57a7317d71dcea9ad0d30ba9976`。
