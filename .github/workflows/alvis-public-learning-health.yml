@@ -41,6 +41,7 @@ jobs:
           console.log("Worker: " + health.service);
           console.log("Cron: " + health.schedule);
           console.log("Public sources: " + health.sourceCount);
+          console.log("Manual-run secret currently configured: " + (health.manualRunConfigured === true));
           console.log("Next topic: " + health.nextTopicId);
           if (!last || !Number.isFinite(Date.parse(last.completedAt))) {
             console.log("No scheduled execution record is available yet.");
