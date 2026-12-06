@@ -741,3 +741,14 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - `Verify the deployed ALVIS dashboard` が成功。公開学習の取得ボタンをChromium/WebKitで操作し、Worker health/results fixture、候補保存、学習履歴表示、pending（確認待ち）状態、JavaScript uncaught errorなしを検証。
 - Avatar StudioのGLB morph exportテストとAvatar Studio v3 human mesh/shared skeletonテストも同じrunでsuccess。スクリーンショットartifact uploadもsuccess。
 - これによりv411の開発プレビュー配信と公開学習ボタンのブラウザ回帰テストは確認済み。ただしユーザーの実機iPhone Safariでの手動操作確認は未実施。Cloudflare Pages専用API tokenによる直接deploy workflowは引き続き未登録Secretのため利用不可だが、Cloudflare Pagesのdevelopment aliasはv411を配信している。
+
+
+## 2026-12-06 — Gemma 4公開学習Workerの応答形式修正
+- 実コードを確認したところ、Gemma 4のWorkers AI応答を旧形式の `response` のみで読み取っていた。公式のGemma 4 Chat Completions形式は `choices[0].message.content` であるため、本文が空扱いになり得た。
+- `response` と `result.response` の互換性を維持しつつ、`choices[0].message.content` と `result.choices[0].message.content` を読み取るよう修正。
+- Gemma 4のJSON応答安定化として `chat_template_kwargs.enable_thinking=false` と `response_format: {type:"json_object"}` を追加。本文が空なら `ai-output` 失敗として記録し、成功扱いの空レコードを保存しない。
+- 回帰テスト追加：Gemma 4 choices形式の本文抽出、空応答の失敗扱い、thinking無効化とJSON modeの引数を検証。
+- commits: Worker `cde138a33e80462e568a3c7444f822980af00e5b`; tests `5866218fd9bdb5d06a99a1c293a34cc6821adc5d`。
+- GitHub Actions: Worker tests run `47645056864` success、追加テストコミットのrun `47645061001` success、background autonomy audit `47645056848` success、Worker deploy run `47645056814` success。
+- deployment completed; the next scheduled Cron execution is still needed to verify a real live Workers AI inference. Do not describe runtime learning as successful until `/health` reports a success after this deployment.
+- development only. No main/production app changes; no local user data or encrypted vault changed.
