@@ -112,7 +112,8 @@ check("Drive export button is available only through the authenticated short-liv
 check("locking ALVIS clears the Drive adapter token and pending Drive requests", app.includes("drive?.clearAccessToken?.()") && app.includes("function clearSession") && app.includes("pagehide"));
 check("Google Drive connection can be started again after the vault is unlocked", app.includes("Unlocking the vault must make the connection button usable again.") && app.includes("connectButton.disabled = false;"));
 
-check("Drive export uses a narrow bridge to approved Worker public research and never the editable note text", app.includes("window.ALVISBuildApprovedPublicLearningExport") && app.includes("buildApprovedPublicLearningExport(data.learnings)") && app.includes("await window.ALVISBuildApprovedPublicLearningExport()") && app.includes("sourceWorkerRecord: record") && app.includes("個人の会話・長期記憶・編集後の自由記述は含めていません。"));
+const publicLearningClient = readFileSync(new URL("../assets/alvis-public-learning-client.mjs", import.meta.url), "utf8");
+check("Drive export uses a narrow bridge to approved Worker public research and never the editable note text", app.includes("window.ALVISBuildApprovedPublicLearningExport") && app.includes("buildApprovedPublicLearningExport(data.learnings)") && app.includes("await window.ALVISBuildApprovedPublicLearningExport()") && publicLearningClient.includes("item.sourceWorkerRecord") && publicLearningClient.includes("approvalStatus: \"approved\"") && app.includes("個人の会話・長期記憶・編集後の自由記述は含めていません。"));
 check("Drive backup restore exposes its list button", app.includes('id="googleDriveListBackups"'));
 check("Drive backup restore exposes a dedicated selection control", app.includes('id="googleDriveBackupSelect"'));
 check("Drive backup restore requires a separate explicit restore action", app.includes('id="googleDriveRestoreBackup"'));
