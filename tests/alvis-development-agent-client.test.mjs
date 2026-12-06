@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -76,4 +77,17 @@ test("client translates authentication and setup failures without exposing respo
     task: "テスト", apiKey: "wrong",
     fetchImpl: async () => new Response(JSON.stringify({ error: "Unauthorized", detail: "secret detail" }), { status: 401 })
   }), /APIキーが一致しません/);
+});
+
+test("integrated ALVIS page exposes the development agent panel without persisting the API key", async () => {
+  const html = await readFile(new URL("../index-integrated.html", import.meta.url), "utf8");
+  const client = await readFile(new URL("../assets/alvis-development-agent-client.mjs", import.meta.url), "utf8");
+  assert.match(html, /id="alvisDevelopmentAgentPanel"/);
+  assert.match(html, /id="alvisDevelopmentAgentTask"/);
+  assert.match(html, /id="alvisDevelopmentAgentKey" type="text"[^>]*autocomplete="off"/);
+  assert.match(html, /alvis-development-agent-client\.mjs/);
+  assert.match(client, /keyInput\.value = ""/);
+  assert.match(client, /classList\.contains\("hidden"\)/);
+  assert.doesNotMatch(client, /localStorage|sessionStorage|indexedDB/);
+  assert.match(html, /会話履歴・長期記憶・写真・暗号化保管庫は送信しません/);
 });
