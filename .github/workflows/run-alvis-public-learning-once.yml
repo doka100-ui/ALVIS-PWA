@@ -59,6 +59,7 @@ jobs:
           TOKEN="$(openssl rand -hex 32)"
           echo "::add-mask::$TOKEN"
           printf '%s' "$TOKEN" | npx --yes wrangler@4.170.0 secret put ALVIS_MANUAL_RUN_TOKEN --config workers/wrangler.deploy.toml
+          echo "ALVIS_MANUAL_SECRET_INSTALLED=true" >> "$GITHUB_ENV"
           curl --fail --silent --show-error --max-time 180 \
             --request POST \
             --header "Origin: https://development.alvis-pwa.pages.dev" \
@@ -75,6 +76,15 @@ jobs:
             throw new Error("The one-time public learning job did not complete successfully.");
           }
           NODE
+
+      - name: Remove the one-time Worker secret
+        if: always() && env.ALVIS_MANUAL_SECRET_INSTALLED == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_AUTONOMY_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          printf '%s' '{"ALVIS_MANUAL_RUN_TOKEN":null}' | npx --yes wrangler@4.170.0 secret bulk --config workers/wrangler.deploy.toml
 
       - name: Remove temporary deployment config
         if: always()
