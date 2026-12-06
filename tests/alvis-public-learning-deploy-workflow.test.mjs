@@ -45,3 +45,19 @@ test("autonomous update policy is tested on both pushes and pull requests to dev
   assert.match(pullRequestSection, /workers\/alvis-self-update-policy\.mjs/);
   assert.match(learningTestsWorkflow, /node --test[\s\S]*tests\/alvis-self-update-policy\.test\.mjs/);
 });
+
+const manualRunWorkflow = await readFile(new URL("../.github/workflows/run-alvis-public-learning-once.yml", import.meta.url), "utf8");
+
+test("manual learning trigger is opt-in, development-only, authenticated, and cleans up its secret", () => {
+  assert.match(manualRunWorkflow, /workflow_dispatch:/);
+  assert.match(manualRunWorkflow, /default: "no"/);
+  assert.match(manualRunWorkflow, /if:.*inputs\.run_once == 'yes'/);
+  assert.match(manualRunWorkflow, /ref: development/);
+  assert.match(manualRunWorkflow, /openssl rand -hex 32/);
+  assert.match(manualRunWorkflow, /secret put ALVIS_MANUAL_RUN_TOKEN/);
+  assert.match(manualRunWorkflow, /Authorization: Bearer \$TOKEN/);
+  assert.match(manualRunWorkflow, /secret bulk/);
+  assert.match(manualRunWorkflow, /"ALVIS_MANUAL_RUN_TOKEN":null/);
+  assert.match(manualRunWorkflow, /group: alvis-public-learning-worker-deploy/);
+  assert.doesNotMatch(manualRunWorkflow, /pull_request:/);
+});
