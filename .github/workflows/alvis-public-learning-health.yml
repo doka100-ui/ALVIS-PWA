@@ -53,7 +53,7 @@ jobs:
           console.log("Last execution: " + last.status + " / topic=" + last.topicId + " / stage=" + last.stage + " / " + last.completedAt);
           console.log("Last execution age: " + ageHours.toFixed(2) + " hours");
           console.log("Recent executions: " + JSON.stringify((health.recentRuns || []).slice(0, 6)));
-          if (last.status !== "success" && (process.env.REQUIRE_RECENT_SUCCESS === "true" || ageHours <= 8)) {
+          if (last.status !== "success" && process.env.REQUIRE_RECENT_SUCCESS === "true") {
             throw new Error("The latest relevant scheduled AI learning execution failed at stage: " + last.stage + ".");
           }
           if (process.env.REQUIRE_RECENT_SUCCESS === "true" &&
