@@ -803,3 +803,4 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - 追加テスト: transient 503からの復帰、許可外リダイレクト拒否、sourceId/statusの安全な記録。最終Worker tests run 47659653559 success、background autonomy audit run 47659653529 success。
 - Worker実装のデプロイ run 47659560655 success（commit 85315f750e8ea3be1f91d8b25ba89413d7e465e8）。その後のテスト専用修正はWorker本体を変更していない。
 - 次回CronでsourceIdとHTTP statusを使って実際の失敗ソースを特定し、必要なら固定URLを正規URLに修正する。今回の強化は一時的な取得失敗への耐性であり、全13ソースが現在も有効であることをまだ保証しない。
+- 追加の予防テスト: 固定13ソースすべてについてID重複なし、HTTPS、許可ホスト内であることをCIで検証。新しい資料URL追加時に許可リスト漏れ・HTTP URL・ID重複を検出する。Worker tests run 47661785869 success、background autonomy audit run 47661785944 success（commit 5f14dfc00b709751e08ec765cc1a3fbce693f1f6）。
