@@ -10,7 +10,7 @@
 - `tests/alvis-development-agent.test.mjs`：認証、Origin、入力長、未設定時の拒否を検証。
 - 現在の初期許可範囲は既存Markdownドキュメントの更新と新規テストファイルの作成のみ。アプリ本体・認証・暗号化・同期・記憶・バックアップ・デプロイ設定は変更しない。
 - 変更は自動マージせずDraft PRとして提出する。人が内容とCIを確認してから取り込む。
-- WorkerのデプロイとALVISチャット接続は、必要なSecretsが設定されるまで有効にならない。
+- Workerは2026-12-06にデプロイ済み。ALVIS画面の接続パネルはv404に追加。Cloudflare Pagesの自動配信とブラウザ検証を確認する。
 
 ## GitHub Secrets（リポジトリのActions secrets）
 
@@ -45,6 +45,14 @@ GitHub Settings → Developer settings → Personal access tokens → Fine-grain
 ### Cloudflare API Token
 
 専用Worker `alvis-development-agent` のデプロイに必要なWorkers Scriptsの編集権限と、Workers AIを利用するための必要最小限の権限を設定します。アカウント全体の全権限やBilling権限は付けません。既存の `alvis-sync` / `alvis-public-learning` WorkerやKVを変更・再利用しません。
+
+## ALVIS画面からの利用（v404以降）
+- 成長計画ページに「ALVIS 自律開発エージェント」パネルを表示する。
+- 「接続を確認」はWorkerの `/health` を確認する。依頼時はALVIS専用APIキーを入力し、改善依頼の文章だけを送信する。
+- APIキーはブラウザ画面の一時入力として扱い、localStorage/sessionStorage/IndexedDBへ保存しない。ALVISをロックした時とページ終了時に入力欄を消去する。
+- Workerへ送信するのは入力した依頼文のみ。会話履歴・長期記憶・写真・暗号化保管庫は送らない。
+- 生成された変更は `development` 向けDraft PRとして作成され、自動マージしない。現行許可範囲は既存Markdownドキュメントの更新と新規テスト作成だけ。
+- 画面に表示される接続コードはユーザー自身のパスワードアプリからALVIS内へ入力する。ChatGPTへ貼らない。
 
 ## デプロイと確認
 
