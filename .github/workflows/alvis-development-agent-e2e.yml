@@ -31,7 +31,7 @@ jobs:
             --header "Origin: https://development.alvis-pwa.pages.dev" \
             --header "Content-Type: application/json" \
             --header "Authorization: Bearer $api_key" \
-            --data '{"task":"既存の workers/alvis-self-update-policy.mjs と tests/alvis-self-update-policy.test.mjs を参照し、秘密情報検出の回帰テストを追加してください。新規ファイル tests/alvis-self-update-policy-secret-regressions.test.mjs を1つだけ作成し、evaluateAutonomousUpdate を import してください。GitHub token、Google API key、refresh token形式、private key形式の4種類をテストしてください。重要：秘密情報フィルターの誤検出を避けるため、完全な検出文字列をソースコードに書かず、必ず実行時に断片を連結してください。例は ghp接頭辞を文字列にした後、20個のAをrepeatで連結する。Google API接頭辞と35個のAも同様。refresh tokenは refresh_ と token= と xの12個を別々に連結。private keyは BEGIN と PRIVATE KEY の部分を別々に連結。各合成文字列を patch に入れて拒否理由 secret-like-content を確認してください。完全な秘密パターンをテストファイルに含めないこと。実在の秘密値は使わない。development向けの小さなテストファイルだけを新規作成し、既存ファイルやアプリ本体は変更しないでください。"}')
+            --data '{"task":"既存の workers/alvis-self-update-policy.mjs と tests/alvis-self-update-policy.test.mjs を参照し、秘密情報検出の回帰テストを追加してください。新規ファイル tests/alvis-self-update-policy-secret-regressions.test.mjs を1つだけ作成し、evaluateAutonomousUpdate を import してください。GitHub token、Google API key、refresh token形式、private key形式の4種類をテストしてください。重要：秘密情報フィルターの誤検出を避けるため、完全な検出文字列をソースコードに書かず、必ず実行時に断片を連結してください。例は ghp接頭辞を文字列にした後、20個のAをrepeatで連結する。Google API接頭辞と35個のAも同様。refresh tokenは refresh_ と token= と xの12個を別々に連結。private keyは BEGIN と PRIVATE KEY の部分を別々に連結。各合成文字列を patch に入れて拒否理由 secret-like-content を確認してください。完全な秘密パターンをテストファイルに含めないこと。実在の秘密値は使わない。development向けの小さなテストファイルだけを新規作成し、既存ファイルやアプリ本体は変更しないでください。"}')"
           if [ "$http_status" != "200" ]; then
             node - "$RUNNER_TEMP/alvis-agent-response.json" "$http_status" <<'NODE'
           const fs = require("node:fs");
