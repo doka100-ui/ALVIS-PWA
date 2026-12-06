@@ -271,6 +271,78 @@ export async function runOneResearchJob(env, options = {}) {
   }
 }
 
+const STATUS_MIRROR_KEY = "state:status-mirror";
+const GITHUB_STATUS_PATH = "docs/runtime/public-learning-status.json";
+
+async function publishScheduledStatus(env, runRecord) {
+  const token = env?.GITHUB_STATUS_TOKEN;
+  if (typeof token !== "string" || token.length < 20) {
+    await env.RESULTS.put(STATUS_MIRROR_KEY, JSON.stringify({ status: "disabled", checkedAt: new Date().toISOString() })).catch(() => {});
+    return;
+  }
+  const apiUrl = "https://api.github.com/repos/doka100-ui/ALVIS-PWA/contents/" + GITHUB_STATUS_PATH;
+  const headers = {
+    "Accept": "application/vnd.github+json",
+    "Authorization": "Bearer " + token,
+    "X-GitHub-Api-Version": "2022-11-28",
+    "Content-Type": "application/json"
+  };
+  try {
+    const existingResponse = await fetch(apiUrl + "?ref=development", {
+      method: "GET", headers, signal: AbortSignal.timeout(10000)
+    });
+    let existingSha;
+    if (existingResponse.status === 200) {
+      const existing = await existingResponse.json();
+      if (typeof existing.sha === "string") existingSha = existing.sha;
+    } else if (existingResponse.status !== 404) {
+      throw new Error("GitHub status lookup failed: HTTP " + existingResponse.status);
+    }
+    const snapshot = {
+      schemaVersion: 1,
+      service: "alvis-public-learning",
+      branch: "development",
+      schedule: "0 */6 * * *",
+      generatedAt: new Date().toISOString(),
+      lastScheduledRun: {
+        status: runRecord.status,
+        trigger: "scheduled",
+        startedAt: runRecord.startedAt,
+        completedAt: runRecord.completedAt,
+        topicId: runRecord.topicId ?? null,
+        resultCount: runRecord.resultCount ?? 0,
+        modelId: runRecord.modelId ?? null,
+        stage: runRecord.stage ?? "unknown",
+        sourceId: runRecord.sourceId ?? null,
+        httpStatus: runRecord.httpStatus ?? null,
+        reason: runRecord.reason ?? null
+      }
+    };
+    const content = JSON.stringify(snapshot, null, 2) + "\n";
+    const bytes = new TextEncoder().encode(content);
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
+    const body = { message: "chore: publish ALVIS public learning run status", content: btoa(binary), branch: "development" };
+    if (existingSha) body.sha = existingSha;
+    const writeResponse = await fetch(apiUrl, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!writeResponse.ok) throw new Error("GitHub status publish failed: HTTP " + writeResponse.status);
+    await env.RESULTS.put(STATUS_MIRROR_KEY, JSON.stringify({
+      status: "published", checkedAt: new Date().toISOString(), completedAt: runRecord.completedAt
+    })).catch(() => {});
+  } catch (error) {
+    // Monitoring must never change the actual learning result. Store only a safe failure class.
+    await env.RESULTS.put(STATUS_MIRROR_KEY, JSON.stringify({
+      status: "error", checkedAt: new Date().toISOString(),
+      reason: error?.name === "AbortError" || error?.name === "TimeoutError" ? "timeout" : "publish_failed"
+    })).catch(() => {});
+  }
+}
+
 async function executeScheduledRun(env, trigger = "scheduled") {
   const startedAt = new Date().toISOString();
   let runRecord;
@@ -304,10 +376,12 @@ async function executeScheduledRun(env, trigger = "scheduled") {
       const history = await env.RESULTS.get(RUN_HISTORY_KEY, "json") || [];
       await env.RESULTS.put(RUN_HISTORY_KEY, JSON.stringify([runRecord, ...(Array.isArray(history) ? history : [])].slice(0, MAX_RUN_HISTORY)));
     } catch (_) {}
+    if (trigger === "scheduled") await publishScheduledStatus(env, runRecord);
     throw error;
   }
   const history = await env.RESULTS.get(RUN_HISTORY_KEY, "json") || [];
   await env.RESULTS.put(RUN_HISTORY_KEY, JSON.stringify([runRecord, ...(Array.isArray(history) ? history : [])].slice(0, MAX_RUN_HISTORY)));
+  if (trigger === "scheduled") await publishScheduledStatus(env, runRecord);
   return runRecord;
 }
 
