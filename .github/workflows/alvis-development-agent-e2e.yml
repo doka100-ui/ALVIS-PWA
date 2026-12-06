@@ -22,7 +22,7 @@ jobs:
         run: |
           set -euo pipefail
           api_key="$(printf '%s' "$ALVI_AGENT_API_KEY" | tr -d '\r\n')"
-          test "\${#api_key}" -ge 40
+          test "${#api_key}" -ge 40
           http_status="$(curl --silent --show-error \
             --output "$RUNNER_TEMP/alvis-agent-response.json" \
             --write-out '%{http_code}' \
