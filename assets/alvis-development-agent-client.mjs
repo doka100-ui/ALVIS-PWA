@@ -42,7 +42,7 @@ export async function checkAlvisDevelopmentAgent({ workerUrl = DEFAULT_WORKER_UR
 }
 
 export async function requestAlvisDevelopmentImprovement({
-  task, apiKey, workerUrl = DEFAULT_WORKER_URL, fetchImpl = fetch
+  task, apiKey, workerUrl = DEFAULT_WORKER_URL, fetchImpl = fetch, signal
 } = {}) {
   const origin = normalizeWorkerUrl(workerUrl);
   const normalizedTask = String(task || "").trim();
@@ -59,6 +59,7 @@ export async function requestAlvisDevelopmentImprovement({
       "authorization": "Bearer " + secret
     },
     cache: "no-store",
+    signal,
     body: JSON.stringify({ task: normalizedTask })
   });
   const result = await readJson(response);
@@ -86,9 +87,14 @@ export function mountAlvisDevelopmentAgentUi(root = document) {
 
   let sessionGeneration = 0;
   let busy = false;
+  let activeController = null;
   const clearSession = () => {
     sessionGeneration += 1;
+    activeController?.abort();
+    activeController = null;
+    busy = false;
     keyInput.value = "";
+    taskInput.value = "";
     submitButton.disabled = true;
   };
   const refreshButton = () => {
@@ -118,11 +124,13 @@ export function mountAlvisDevelopmentAgentUi(root = document) {
     if (!task || !apiKey) { refreshButton(); return; }
     busy = true;
     const requestGeneration = sessionGeneration;
+    activeController = new AbortController();
+    const requestController = activeController;
     refreshButton();
     resultBox.replaceChildren();
     status.textContent = "依頼文だけを送信しています。会話履歴や記憶は送信していません…";
     try {
-      const result = await requestAlvisDevelopmentImprovement({ task, apiKey });
+      const result = await requestAlvisDevelopmentImprovement({ task, apiKey, signal: requestController.signal });
       if (requestGeneration !== sessionGeneration || appPanel?.classList.contains("hidden")) return;
       if (result.status === "no-change") {
         status.textContent = result.message || "根拠のある安全な変更案は作成されませんでした。";
@@ -142,6 +150,7 @@ export function mountAlvisDevelopmentAgentUi(root = document) {
       if (requestGeneration === sessionGeneration) status.textContent = error.message || "改善案を作成できませんでした。";
     } finally {
       if (requestGeneration === sessionGeneration) {
+        activeController = null;
         busy = false;
         refreshButton();
       }
