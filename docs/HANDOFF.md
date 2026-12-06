@@ -782,3 +782,13 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - developmentのみ。main/production、ローカル暗号化記憶・会話履歴・写真・バックアップは変更なし。
 
 - 追加の独立検証workflow run 47647602130 success。Workerの /health と /results を再取得し、KV内に topicId=workers-ai-models の summary付き候補が存在し、privacyClass=public・reviewStatus=pending であること、MANUAL_RUN_TOKEN が削除済みであることを実データで確認。
+
+## 2026-12-06 — Cron実行記録の分離と21:00失敗原因の特定
+- Workerの実行履歴を独立取得した結果、2026-12-06 21:00 JSTに相当するUTC 12:00:44.641 / 12:00:46.955の実行記録が存在。両方とも status=error、stage=source-fetch、結果0件。したがって21:00のCloudflare Cronは起動していたが、公開資料取得で失敗しており、成功ではない。
+- 21:06 JST相当のUTC 12:06:03.117にもsource-fetch失敗記録あり。旧Workerは手動実行とCron実行の区別を保存していなかったため、この記録の起動元は断定しない。
+- UTC 12:08:16.324（21:08 JST）に実推論成功・KV保存成功。直前のWorker修正で固定公開ソースのHTTP redirectをfollowし、Gemma 4応答形式も修正済み。独立検証run 47658589221 successで、pending候補・公開データ区分・一時トークン削除を確認。
+- 重要な診断欠陥を修正: 以前は手動 /run-now が state:last-run を上書きし、Cron結果を隠す可能性があった。Cron専用KV state:last-scheduled-run を追加し、/health の lastScheduledRun で手動実行と独立して確認可能にした。実行履歴には trigger=scheduled|manual を追加。旧履歴で起動元が不明な記録は trigger=unknown と表示し、誤ってCron扱いしない。
+- 回帰テストで「手動実行後もCron専用記録が変化しない」ことを検証。Worker tests run 47658679405 success、background autonomy audit run 47658679478 success。Worker deploy run 47658679488 は確認時点で進行中。最終デプロイ完了とhealth応答を確認してから反映済みと扱う。
+- GitHub Actionsのschedule workflowはdefault branchでのみ定期起動される仕様。development-onlyのルールを守るため、development上のhealth workflowからschedule triggerを削除し、手動/変更時の診断専用とした。実際の定期実行はCloudflare Cron 0 */6 * * * が担い、Worker /health の lastScheduledRun と recentRuns で判定する。GitHub Actionsのhealth workflowをCron実行の証拠として扱わない。
+- 次のCloudflare Cronは日本時間03:00予定。新しい専用記録で status=success / stage=completed を確認するまでは、定期自動学習の継続成功を宣言しない。
+- development only。既存KVの学習結果・履歴は削除していない。main/production、ローカル暗号化保管庫、長期記憶、会話履歴、写真、Driveバックアップは変更なし。
