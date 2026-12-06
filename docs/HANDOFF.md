@@ -711,3 +711,9 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - Offline-first regression run 47643317563 success、background autonomy audit run 47643317540 success。Dashboard preview browser smoke run 47643317514は確認時点でin_progress（結果待ち）。
 - Pages deploy run 47643307447は専用Secret `CLOUDFLARE_PAGES_API_TOKEN` が未登録のため失敗。v411はまだPages previewへ配信されていない。実機Safari確認も未実施。
 - developmentのみ。main/production、ユーザーのIndexedDB、長期記憶、会話履歴、写真、暗号化保管庫、Driveバックアップは変更なし。
+
+
+### v411回帰テストの追加調査
+- Dashboard smoke run 47643482491で、Worker mockが実際の公開Workerへ到達しており、Service Worker `allow` の状態ではPlaywrightのpage.routeがService Worker経由リクエストを捕捉できていないことを確認。ログ上は実WorkerのlastRun errorと0件取得だった。
+- 公開学習ボタン統合テストだけ `serviceWorkers: "block"` に変更し、テスト用Worker fixtureが確実に適用されるよう修正（commit 0e72aa533a4a9c3234f697ce91134f4c3e6c4116）。通常のオフライン/Service Worker試験は別テストで維持する。
+- 新しいDashboard preview browser smoke run 47643597002が実行中。結果確認後にHANDOFFへ反映する。
