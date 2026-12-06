@@ -212,8 +212,16 @@ test("fetches safe public Worker health and sanitizes the last scheduled run", a
           stage: "completed",
           error: "must not pass through"
         },
+        lastScheduledRun: {
+          status: "error",
+          startedAt: "2026-12-03T18:00:00.000Z",
+          completedAt: "2026-12-03T18:00:01.000Z",
+          topicId: "workers-cron",
+          stage: "source-fetch",
+          reason: "must not pass through"
+        },
         recentRuns: [
-          { status: "success", startedAt: "2026-12-04T00:00:00.000Z", completedAt: "2026-12-04T00:00:02.000Z", topicId: "workers-limits", resultCount: 1, modelId: "@cf/google/gemma-4-26b-a4b-it", stage: "completed", reason: "must not pass through" },
+          { status: "success", trigger: "manual", startedAt: "2026-12-04T00:00:00.000Z", completedAt: "2026-12-04T00:00:02.000Z", topicId: "workers-limits", resultCount: 1, modelId: "@cf/google/gemma-4-26b-a4b-it", stage: "completed", reason: "must not pass through" },
           { status: "error", startedAt: "2026-12-03T18:00:00.000Z", completedAt: "2026-12-03T18:00:01.000Z", topicId: null, resultCount: 1, modelId: "@cf/google/gemma-4-26b-a4b-it", stage: "source-fetch" },
           { status: "fake", startedAt: "bad", completedAt: "bad" }
         ]
@@ -226,6 +234,11 @@ test("fetches safe public Worker health and sanitizes the last scheduled run", a
   assert.equal(health.lastRun.status, "success");
   assert.equal(health.lastRun.topicId, "workers-limits");
   assert.equal(health.lastRun.stage, "completed");
+  assert.equal(health.lastScheduledRun.status, "error");
+  assert.equal(health.lastScheduledRun.trigger, "scheduled");
+  assert.equal(health.lastScheduledRun.stage, "source-fetch");
+  assert.equal(health.recentRuns[0].trigger, "manual");
+  assert.equal(health.recentRuns[1].trigger, "unknown");
   assert.equal(health.recentRuns[1].stage, "source-fetch");
   assert.equal("error" in health.lastRun, false);
   assert.equal(health.recentRuns.length, 2);
@@ -244,6 +257,7 @@ test("rejects invalid Worker health envelopes and safely handles an empty run st
     fetchImpl: async () => response({ ok: true, service: "alvis-public-learning", dataClass: "public-only", lastRun: null })
   });
   assert.equal(health.lastRun, null);
+  assert.equal(health.lastScheduledRun, null);
 });
 
 
