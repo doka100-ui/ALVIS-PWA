@@ -1,5 +1,5 @@
 name: Run ALVIS public learning once
-# v2: execute only after the development Worker deploy and endpoint health check succeed.
+# v3: run once after the canonical source URL fix; preserve HTTP error bodies for diagnosis.
 
 on:
   push:
@@ -88,13 +88,20 @@ jobs:
             sleep 2
           done
           test "$READY" = true || { echo "Worker did not expose the temporary manual-run secret after retries."; exit 1; }
-          curl --fail --silent --show-error --max-time 180 \
+          HTTP_STATUS="$(curl --silent --show-error --max-time 180 \
             --request POST \
             --header "Origin: https://development.alvis-pwa.pages.dev" \
             --header "Authorization: Bearer $TOKEN" \
             --header "Accept: application/json" \
-            "$WORKER_URL/run-now" \
-            --output "$RUNNER_TEMP/alvis-public-learning-manual-run.json"
+            --output "$RUNNER_TEMP/alvis-public-learning-manual-run.json" \
+            --write-out "%{http_code}" \
+            "$WORKER_URL/run-now")"
+          echo "Manual-run HTTP status: $HTTP_STATUS"
+          if [[ ! "$HTTP_STATUS" =~ ^2[0-9][0-9]$ ]]; then
+            echo "Manual-run response body:"
+            cat "$RUNNER_TEMP/alvis-public-learning-manual-run.json" || true
+            exit 1
+          fi
           node - "$RUNNER_TEMP/alvis-public-learning-manual-run.json" <<'NODE'
           const fs = require("node:fs");
           const result = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
