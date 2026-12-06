@@ -698,5 +698,5 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 ## 2026-12-06 — 公開学習ボタンのブラウザ回帰テスト追加
 - `tests/dashboard-preview-smoke.mjs` に、実際の「クラウド学習結果を取得」ボタンを押す統合テストを追加。Cloudflare Worker応答は公開情報だけの固定fixtureで模擬し、health取得→結果取得→端末内の使い捨てテスト保管庫へのpending保存→履歴表示までを検証する。
 - テストはChromium/WebKit双方の初回保管庫作成後に実行し、`Can't find variable: data`、ReferenceError、承認前データが承認済みになる問題を検出する。実ユーザーの保管庫・記憶・履歴には触れない。
-- commit: `a5260a47018eeb689b81b1fff017559273929e72`（developmentのみ）。GitHub Actions runは現時点で未確認のため、テスト成功とは扱わない。Pages preview配信も引き続き `CLOUDFLARE_PAGES_API_TOKEN` 登録待ち。
+- commit: `2c043c87677ef22c00af03ee868a33c8b53270d3`（developmentのみ。テストの表示文言assertionも修正）。GitHub Actions runは現時点で未確認のため、テスト成功とは扱わない。Pages preview配信も引き続き `CLOUDFLARE_PAGES_API_TOKEN` 登録待ち。
 - main/production、ユーザーのIndexedDB、長期記憶、会話履歴、写真、暗号化保管庫、Driveバックアップは変更なし。
