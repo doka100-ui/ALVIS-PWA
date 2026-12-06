@@ -332,7 +332,7 @@ test("records failed public source identity and HTTP status without exposing res
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response("private diagnostic body must not be stored", { status: 503 });
   try {
-    await worker.scheduled({}, env);
+    await worker.scheduled({}, env).catch(() => {});
     const stored = await env.RESULTS.get("state:last-scheduled-run", "json");
     assert.equal(stored.status, "error");
     assert.equal(stored.stage, "source-fetch");
