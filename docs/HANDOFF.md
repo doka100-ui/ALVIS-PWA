@@ -717,3 +717,11 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - Dashboard smoke run 47643482491で、Worker mockが実際の公開Workerへ到達しており、Service Worker `allow` の状態ではPlaywrightのpage.routeがService Worker経由リクエストを捕捉できていないことを確認。ログ上は実WorkerのlastRun errorと0件取得だった。
 - 公開学習ボタン統合テストだけ `serviceWorkers: "block"` に変更し、テスト用Worker fixtureが確実に適用されるよう修正（commit 0e72aa533a4a9c3234f697ce91134f4c3e6c4116）。通常のオフライン/Service Worker試験は別テストで維持する。
 - 新しいDashboard preview browser smoke run 47643597002が実行中。結果確認後にHANDOFFへ反映する。
+
+
+### v411 実ブラウザ回帰確認の結果（2026-12-06）
+- Dashboard preview browser smoke run `47643597002` は **success**。対象commit `0e72aa533a4a9c3234f697ce91134f4c3e6c4116`。
+- `Wait for the current development build to deploy` が成功し、`https://development.alvis-pwa.pages.dev/index-integrated.html` が v411 を配信していることを確認。
+- `Verify the deployed ALVIS dashboard` が成功。公開学習の取得ボタンをChromium/WebKitで操作し、Worker health/results fixture、候補保存、学習履歴表示、pending（確認待ち）状態、JavaScript uncaught errorなしを検証。
+- Avatar StudioのGLB morph exportテストとAvatar Studio v3 human mesh/shared skeletonテストも同じrunでsuccess。スクリーンショットartifact uploadもsuccess。
+- これによりv411の開発プレビュー配信と公開学習ボタンのブラウザ回帰テストは確認済み。ただしユーザーの実機iPhone Safariでの手動操作確認は未実施。Cloudflare Pages専用API tokenによる直接deploy workflowは引き続き未登録Secretのため利用不可だが、Cloudflare Pagesのdevelopment aliasはv411を配信している。
