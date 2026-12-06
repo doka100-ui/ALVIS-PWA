@@ -499,11 +499,11 @@ window.ALVISUpdateAccessMask=()=>{};
 <div id="autonomyResearchResults"></div>
 <div class="panel" id="publicLearningWorkerPanel">
 <h3>アプリ終了中の公開学習</h3>
-<p class="small">Cloudflare Workerが収集した公開技術資料の結果を取得します。会話・長期記憶・端末データは送信しません。取得した内容は未検証の学習候補として保存し、承認するまで会話には使いません。</p>
+<p class="small">Cloudflare WorkerはALVISを閉じている間も6時間ごとに公開資料を調査します。次回ログイン時に成果を自動取得して暗号化保管庫へ「確認待ち」で保存します。会話・長期記憶・端末データは送信せず、承認前の候補は会話に使いません。</p>
 <label for="publicLearningWorkerUrl" class="small">公開学習Worker URL（workers.dev）</label>
 <input id="publicLearningWorkerUrl" type="url" inputmode="url" autocomplete="url" value="https://alvis-public-learning.dokodemodoa100.workers.dev" placeholder="https://alvis-public-learning.dokodemodoa100.workers.dev">
 <button id="fetchPublicLearningResults" class="secondary" type="button">クラウド学習結果を取得</button>
-<div id="publicLearningWorkerStatus" class="small" role="status" aria-live="polite">公開学習Workerの接続先を自動設定済みです。「クラウド学習結果を取得」で稼働状態を確認できます。</div>
+<div id="publicLearningWorkerStatus" class="small" role="status" aria-live="polite">接続先は自動設定済みです。ログイン時に成果を自動確認します。手動で再確認することもできます。</div>
 </div>
 <div class="panel" id="alvisDevelopmentAgentPanel">
 <h3>ALVIS 自律開発エージェント</h3>
@@ -748,7 +748,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v411";
+const ALVIS_APP_BUILD_ID="v412";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -6392,20 +6392,31 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   }
   window.addEventListener("pagehide", () => { sessionVersion += 1; });
 
-  fetchButton.addEventListener("click", async () => {
+  let syncInFlight = false;
+  let lastAutoSyncSession = -1;
+
+  async function syncPublicLearning(automatic = false) {
     let diagnosticPhase = "開始";
     const requestVersion = sessionVersion;
     if (!appPanel || appPanel.classList.contains("hidden")) {
-      status.textContent = "先にALVISの保管庫へログインしてください。";
+      if (!automatic) status.textContent = "先にALVISの保管庫へログインしてください。";
       return;
     }
+    if (navigator.onLine === false) {
+      if (automatic) status.textContent = "オフラインです。クラウド学習結果は次回オンライン時に取得します。";
+      return;
+    }
+    if (syncInFlight) return;
     const workerUrl = urlInput.value.trim();
     if (!workerUrl) {
       status.textContent = "Worker URLを入力してください。";
       return;
     }
+    syncInFlight = true;
     fetchButton.disabled = true;
-    status.textContent = "公開学習結果を確認しています…";
+    status.textContent = automatic
+      ? "ログインを確認しました。バックグラウンド学習の成果を自動確認しています…"
+      : "公開学習結果を確認しています…";
     try {
       diagnosticPhase = "Worker機能の読み込み";
       const { fetchPendingPublicLearning, fetchPublicLearningHealth } = await import("./assets/alvis-public-learning-client.mjs");
@@ -6414,11 +6425,11 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       diagnosticPhase = "学習結果の取得";
       const records = await fetchPendingPublicLearning({ workerUrl });
       if (requestVersion !== sessionVersion || appPanel.classList.contains("hidden")) {
-        status.textContent = "ALVISがロックされたため、取得結果は取り込みませんでした。";
+        status.textContent = "ALVISがロックされたため、取得結果は取り込みませんでした.";
         return;
       }
       try { localStorage.setItem(URL_KEY, workerUrl); } catch (_) {}
-      window.publicLearningWorkerRunHistory=health?.recentRuns||[];
+      window.publicLearningWorkerRunHistory = health?.recentRuns || [];
       diagnosticPhase = "学習履歴の画面表示";
       window.renderPublicLearningHistory?.();
       if (requestVersion !== sessionVersion || appPanel.classList.contains("hidden")) {
@@ -6428,22 +6439,49 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       diagnosticPhase = "端末内への学習候補保存";
       const imported = await window.importPublicLearningRecords(records);
       const { added, upgraded, skipped } = imported;
-      const run = health?.lastRun;
+      const run = health?.lastScheduledRun || health?.lastRun;
       const runStatus = !health
         ? "Workerの稼働状態は未確認。"
         : !run
           ? "Worker接続済み。定期学習の初回実行待ちです。"
           : run.status === "success"
-            ? "Worker最終実行: 成功（" + new Date(run.completedAt).toLocaleString("ja-JP") + "、テーマ " + (run.topicId || "不明") + "）。"
-            : "Worker最終実行: 失敗（" + new Date(run.completedAt).toLocaleString("ja-JP") + "）。Cloudflare側のログ確認が必要です。";
+            ? "定期学習の最終実行: 成功（" + new Date(run.completedAt).toLocaleString("ja-JP") + "、テーマ " + (run.topicId || "不明") + "）。"
+            : "定期学習の最終実行: 失敗（" + new Date(run.completedAt).toLocaleString("ja-JP") + "、段階 " + (run.stage || "不明") + "）。";
       diagnosticPhase = "完了";
-      status.textContent = runStatus + " 取得完了。新規候補 " + added + "件、保存用の出典データを補完 " + upgraded + "件、重複 " + skipped + "件。学習メモで内容と出典を確認し、承認するまで会話には反映されません。";
+      status.textContent = runStatus + " " + (automatic ? "自動確認完了。" : "取得完了。") +
+        "新規候補 " + added + "件、保存用の出典データを補完 " + upgraded + "件、重複 " + skipped +
+        "件。候補は自動承認せず、内容と出典を確認して承認するまで会話には反映されません。";
     } catch (error) {
       status.textContent = "取得エラー（" + diagnosticPhase + "）: " + (error?.message || "公開学習結果の取得に失敗しました。");
     } finally {
+      syncInFlight = false;
       fetchButton.disabled = false;
     }
-  });
+  }
+
+  fetchButton.addEventListener("click", () => { void syncPublicLearning(false); });
+
+  // Cloudflare Cron keeps researching while the app is closed. On the next
+  // successful vault unlock, pull its public results into encrypted local
+  // storage as pending notes; never auto-approve or alter existing memories.
+  if (appPanel && typeof MutationObserver !== "undefined") {
+    let wasHidden = appPanel.classList.contains("hidden");
+    new MutationObserver(() => {
+      const isHidden = appPanel.classList.contains("hidden");
+      if (isHidden) {
+        sessionVersion += 1;
+        wasHidden = true;
+        lastAutoSyncSession = -1;
+        return;
+      }
+      if (wasHidden) {
+        wasHidden = false;
+        if (lastAutoSyncSession === sessionVersion) return;
+        lastAutoSyncSession = sessionVersion;
+        void syncPublicLearning(true);
+      }
+    }).observe(appPanel, { attributes: true, attributeFilter: ["class"] });
+  };
 })();
 </script>
 <script type="module" src="./assets/alvis-development-agent-client.mjs"></script>
