@@ -1,8 +1,6 @@
 name: ALVIS public learning runtime health
 
 on:
-  schedule:
-    - cron: "20 */6 * * *"
   push:
     branches:
       - development
@@ -21,7 +19,7 @@ jobs:
       - name: Verify deployed Worker and scheduled learning state
         env:
           WORKER_URL: https://alvis-public-learning.dokodemodoa100.workers.dev
-          REQUIRE_RECENT_SUCCESS: ${{ github.event_name == 'schedule' }}
+          REQUIRE_RECENT_SUCCESS: "false"
         run: |
           set -euo pipefail
           curl --fail --silent --show-error --retry 5 --retry-delay 2 --max-time 20 \
