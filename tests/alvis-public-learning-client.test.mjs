@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import {
   buildApprovedPublicLearningExport,
   fetchPendingPublicLearning,
@@ -240,4 +241,12 @@ test("rejects invalid Worker health envelopes and safely handles an empty run st
     fetchImpl: async () => response({ ok: true, service: "alvis-public-learning", dataClass: "public-only", lastRun: null })
   });
   assert.equal(health.lastRun, null);
+});
+
+
+test("dashboard defaults to the verified deployed public-learning Worker", async () => {
+  const html = await readFile(new URL("../index-integrated.html", import.meta.url), "utf8");
+  assert.match(html, /value="https:\/\/alvis-public-learning\.dokodemodoa100\.workers\.dev"/);
+  assert.match(html, /const DEFAULT_WORKER_URL = "https:\/\/alvis-public-learning\.dokodemodoa100\.workers\.dev"/);
+  assert.match(html, /localStorage\.getItem\(URL_KEY\) \|\| DEFAULT_WORKER_URL/);
 });
