@@ -5,6 +5,7 @@ const ALLOWED_ORIGIN = "https://development.alvis-pwa.pages.dev";
 const CURSOR_KEY = "state:source-cursor";
 const LATEST_KEY = "state:latest-results";
 const LAST_RUN_KEY = "state:last-run";
+const LAST_SCHEDULED_RUN_KEY = "state:last-scheduled-run";
 const RUN_HISTORY_KEY = "state:run-history";
 const MAX_RUN_HISTORY = 40;
 // v407: redeploy the /run-now endpoint for the one-time development validation.
@@ -226,20 +227,24 @@ export async function runOneResearchJob(env, options = {}) {
   }
 }
 
-async function executeScheduledRun(env) {
+async function executeScheduledRun(env, trigger = "scheduled") {
   const startedAt = new Date().toISOString();
   let runRecord;
   try {
     const record = await runOneResearchJob(env);
-    runRecord = { status: "success", startedAt, completedAt: new Date().toISOString(),
+    runRecord = { status: "success", trigger, startedAt, completedAt: new Date().toISOString(),
       topicId: record.topicId, resultCount: 1, modelId: MODEL_ID, stage: "completed" };
     await env.RESULTS.put(LAST_RUN_KEY, JSON.stringify(runRecord));
+    if (trigger === "scheduled") await env.RESULTS.put(LAST_SCHEDULED_RUN_KEY, JSON.stringify(runRecord));
   } catch (error) {
     const failureStage = ["completed","configuration","kv-read","budget-check","source-fetch","ai-inference","ai-output","kv-write","unknown"].includes(error?.alvisStage) ? error.alvisStage : "unknown";
-    runRecord = { status: "error", startedAt, completedAt: new Date().toISOString(),
+    runRecord = { status: "error", trigger, startedAt, completedAt: new Date().toISOString(),
       topicId: null, resultCount: 0, modelId: null, stage: failureStage,
       reason: error?.code === "ALVIS_BUDGET_LIMIT" ? "budget_limited" : failureStage };
     try { await env.RESULTS.put(LAST_RUN_KEY, JSON.stringify(runRecord)); } catch (_) {}
+    if (trigger === "scheduled") {
+      try { await env.RESULTS.put(LAST_SCHEDULED_RUN_KEY, JSON.stringify(runRecord)); } catch (_) {}
+    }
     // A broken public source must not permanently pin the six-hour rotation.
     // Advance only for source-fetch failures; AI/budget failures retain the source.
     if (failureStage === "source-fetch") {
@@ -285,7 +290,7 @@ export default {
         return jsonResponse({ error: "Not found" }, 404);
       }
       try {
-        const run = await executeScheduledRun(env);
+        const run = await executeScheduledRun(env, "manual");
         return jsonResponse({ ok: true, status: run.status, topicId: run.topicId, resultCount: run.resultCount, stage: run.stage });
       } catch (error) {
         const run = await env.RESULTS.get(LAST_RUN_KEY, "json").catch(() => null);
@@ -298,8 +303,10 @@ export default {
       let storedHistory = [];
       try {
         storedRun = await env.RESULTS.get(LAST_RUN_KEY, "json");
+        const storedScheduledRun = await env.RESULTS.get(LAST_SCHEDULED_RUN_KEY, "json");
         const history = await env.RESULTS.get(RUN_HISTORY_KEY, "json");
         storedHistory = Array.isArray(history) ? history.slice(0, MAX_RUN_HISTORY) : [];
+        env.__alvisLastScheduledRun = storedScheduledRun;
       } catch (_) {}
       const lastRun = storedRun && (storedRun.status === "success" || storedRun.status === "error" || storedRun.status === "paused")
         ? {
@@ -329,11 +336,21 @@ export default {
         sourceCursor,
         nextTopicId: SOURCES[sourceCursor].id,
         lastRun,
+        lastScheduledRun: env.__alvisLastScheduledRun && ["success", "error"].includes(env.__alvisLastScheduledRun.status)
+          ? {
+              status: env.__alvisLastScheduledRun.status,
+              startedAt: typeof env.__alvisLastScheduledRun.startedAt === "string" ? env.__alvisLastScheduledRun.startedAt : null,
+              completedAt: typeof env.__alvisLastScheduledRun.completedAt === "string" ? env.__alvisLastScheduledRun.completedAt : null,
+              topicId: typeof env.__alvisLastScheduledRun.topicId === "string" && /^[a-z0-9-]{1,64}$/u.test(env.__alvisLastScheduledRun.topicId) ? env.__alvisLastScheduledRun.topicId : null,
+              stage: ["completed","configuration","kv-read","budget-check","source-fetch","ai-inference","ai-output","kv-write","unknown"].includes(env.__alvisLastScheduledRun.stage) ? env.__alvisLastScheduledRun.stage : "unknown"
+            }
+          : null,
         recentRuns: storedHistory.filter(item => item && ["success", "error"].includes(item.status) &&
           typeof item.startedAt === "string" && Number.isFinite(Date.parse(item.startedAt)) &&
           typeof item.completedAt === "string" && Number.isFinite(Date.parse(item.completedAt)))
           .map(item => ({
             status: item.status,
+            trigger: item.trigger === "manual" ? "manual" : "scheduled",
             startedAt: item.startedAt,
             completedAt: item.completedAt,
             topicId: typeof item.topicId === "string" && /^[a-z0-9-]{1,64}$/u.test(item.topicId) ? item.topicId : null,
@@ -356,6 +373,6 @@ export default {
   },
 
   async scheduled(controller, env) {
-    await executeScheduledRun(env);
+    await executeScheduledRun(env, "scheduled");
   }
 };
