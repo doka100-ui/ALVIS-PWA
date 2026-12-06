@@ -794,3 +794,12 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - development only。既存KVの学習結果・履歴は削除していない。main/production、ローカル暗号化保管庫、長期記憶、会話履歴、写真、Driveバックアップは変更なし。
 - 追記: Worker deploy run 47658679488 success。修正済みWorkerをCloudflareへ再デプロイし、deploy health checkを通過。Worker tests 47658679405 / background autonomy audit 47658679478 / runtime health 47658725351 はすべてsuccess。
 - 専用lastScheduledRunは修正版Workerの次回Cronから記録されるため、デプロイ直後の時点ではnullが正常。既存のrecentRunsには21:00のsource-fetch失敗が残り、消去していない。次回03:00 JSTのCronで専用記録が初めて更新されるかを確認する。
+## 2026-12-06 — 公開ソース取得の再試行・診断強化
+- 既存のredirect followだけでは、タイムアウト・一時的なHTTP 5xx/429等の失敗を回復できず、source-fetchの詳細も記録されていなかったため追加対策。
+- 固定公開ソース取得に最大3回の試行を追加。ネットワーク例外、HTTP 408/429/5xxを対象に短い待機を挟んで再試行し、恒久的な4xxは無駄に再試行しない。1回のfetchは12秒でタイムアウト。
+- リダイレクト後の最終URLをHTTPSかつ固定ホスト許可リスト内に制限。Cloudflare Docs、raw.githubusercontent.com、文化庁、development Pagesのみ。外部ホストへの転送は拒否。
+- source-fetch失敗記録にsourceIdとHTTP statusを追加。レスポンス本文・秘密情報は保存しない。/healthのlastScheduledRunとrecentRunsにも安全な診断フィールドを表示。
+- source-fetchで失敗した際のカーソル進行は維持し、壊れた1ソースが6時間ごとの学習を永久停止させない。AI推論・予算失敗では同じソースを保持し、原因を解決後に再試行。
+- 追加テスト: transient 503からの復帰、許可外リダイレクト拒否、sourceId/statusの安全な記録。最終Worker tests run 47659653559 success、background autonomy audit run 47659653529 success。
+- Worker実装のデプロイ run 47659560655 success（commit 85315f750e8ea3be1f91d8b25ba89413d7e465e8）。その後のテスト専用修正はWorker本体を変更していない。
+- 次回CronでsourceIdとHTTP statusを使って実際の失敗ソースを特定し、必要なら固定URLを正規URLに修正する。今回の強化は一時的な取得失敗への耐性であり、全13ソースが現在も有効であることをまだ保証しない。
