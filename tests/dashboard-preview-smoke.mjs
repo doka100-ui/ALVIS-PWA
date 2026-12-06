@@ -616,7 +616,70 @@ async function verifyLoginFlow(browserType) {
     }
     await page.waitForFunction(() => document.getElementById("lockPanel")?.classList.contains("hidden"), null, { timeout: 15000 });
     assert.equal(await page.locator("#appPanel").isVisible(), true, browserName + ": successful first-time vault creation must open ALVIS");
-    assert.deepEqual(pageErrors, [], browserName + ": login must not produce uncaught JavaScript errors");
+
+    // Exercise the exact public-learning button path with a deterministic public-only
+    // Worker fixture. This catches lexical-scope failures hidden by the general dashboard smoke.
+    await page.route("https://alvis-public-learning.dokodemodoa100.workers.dev/**", async route => {
+      const url = new URL(route.request().url());
+      const headers = {
+        "content-type": "application/json",
+        "access-control-allow-origin": "*",
+        "cache-control": "no-store"
+      };
+      if (url.pathname === "/health") {
+        await route.fulfill({ status: 200, headers, body: JSON.stringify({
+          ok: true,
+          service: "alvis-public-learning",
+          dataClass: "public-only",
+          lastRun: null,
+          recentRuns: []
+        }) });
+        return;
+      }
+      if (url.pathname === "/results") {
+        await route.fulfill({ status: 200, headers, body: JSON.stringify({
+          schemaVersion: 1,
+          privacyClass: "public",
+          reviewStatus: "pending",
+          results: [{
+            schemaVersion: 1,
+            privacyClass: "public",
+            reviewStatus: "pending",
+            id: "smoke-public-learning-record",
+            topic: "ALVIS公開学習ボタンの回帰確認",
+            summary: "Playwrightの使い捨て保管庫で取得処理を確認するテスト用データです。",
+            confidence: "high",
+            completedAt: "2026-12-06T00:00:00.000Z",
+            sources: [{ url: "https://developers.cloudflare.com/workers/", title: "Cloudflare Workers", fetchedAt: "2026-12-06T00:00:00.000Z" }],
+            findings: [],
+            nextExperiments: [],
+            caveats: "テスト専用データです。"
+          }]
+        }) });
+        return;
+      }
+      await route.fulfill({ status: 404, headers, body: "{}" });
+    });
+    await page.locator('#appPanel > nav button[data-page="growthPage"]').click();
+    await page.locator("#fetchPublicLearningResults").click();
+    await page.waitForFunction(() => {
+      const status = document.getElementById("publicLearningWorkerStatus")?.textContent || "";
+      return status.includes("取得完了") || status.includes("取得エラー");
+    }, null, { timeout: 15000 });
+    const publicLearningResult = await page.evaluate(() => ({
+      status: document.getElementById("publicLearningWorkerStatus")?.textContent || "",
+      historySummary: document.getElementById("publicLearningHistorySummary")?.textContent || "",
+      historyText: document.getElementById("publicLearningHistoryList")?.textContent || ""
+    }));
+    assert.match(publicLearningResult.status, /取得完了/,
+      browserName + ": public-learning button must complete with a valid Worker response; status=" + publicLearningResult.status);
+    assert.doesNotMatch(publicLearningResult.status, /Can't find variable: data|ReferenceError|data is not defined/,
+      browserName + ": public-learning button must not lose access to the encrypted app state");
+    assert.match(publicLearningResult.historyText, /ALVIS公開学習の要約/,
+      browserName + ": validated public learning must be stored as a pending note in the disposable test vault");
+    assert.match(publicLearningResult.historySummary, /確認待ち/,
+      browserName + ": imported public learning must remain pending until user approval");
+    assert.deepEqual(pageErrors, [], browserName + ": login and public-learning import must not produce uncaught JavaScript errors");
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForSelector("#unlockButton", { state: "visible", timeout: 30000 });
     await page.locator("#accessCodeInput").fill("ALVIS-smoke-test-password-2026");
