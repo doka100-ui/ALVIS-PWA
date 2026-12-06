@@ -33,7 +33,13 @@ jobs:
             --header "Authorization: Bearer $api_key" \
             --data '{"task":"既存の workers/alvis-self-update-policy.mjs と tests/alvis-self-update-policy.test.mjs を参照し、秘密情報検出の回帰テストを追加してください。新規ファイル tests/alvis-self-update-policy-secret-regressions.test.mjs を1つだけ作成し、evaluateAutonomousUpdate を import してください。既存実装の SECRET_PATTERNS にある GitHub token、Google API key、refresh_token、private key の検出をそれぞれ検証してください。すべて development 向けの小さなテストだけにし、既存ファイルやアプリ本体は変更しないでください。"}')"
           if [ "$http_status" != "200" ]; then
-            echo "::error::ALVIS agent returned HTTP $http_status."
+            node - "$RUNNER_TEMP/alvis-agent-response.json" "$http_status" <<'NODE'
+          const fs = require("node:fs");
+          let body = {};
+          try { body = JSON.parse(fs.readFileSync(process.argv[2], "utf8")); } catch (_) {}
+          console.error("ALVIS agent returned HTTP " + process.argv[3] + ": " +
+            String(body.error || "unknown error") + " / " + String(body.detail || "no detail").slice(0, 180));
+          NODE
             exit 1
           fi
           node - "$RUNNER_TEMP/alvis-agent-response.json" <<'NODE'
