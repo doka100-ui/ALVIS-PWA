@@ -55,17 +55,38 @@ jobs:
 
       - name: Validate Cloudflare credentials
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_PAGES_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         shell: bash
         run: |
           set -euo pipefail
-          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::GitHub Actions secret CLOUDFLARE_API_TOKEN is missing."; exit 1; }
+          test -n "$CLOUDFLARE_PAGES_API_TOKEN" || { echo "::error::GitHub Actions secret CLOUDFLARE_PAGES_API_TOKEN is missing."; exit 1; }
           test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::GitHub Actions secret CLOUDFLARE_ACCOUNT_ID is missing."; exit 1; }
+          verify_response="$(curl --silent --show-error --write-out '%{http_code}' \
+            "https://api.cloudflare.com/client/v4/user/tokens/verify" \
+            --header "Authorization: Bearer $CLOUDFLARE_PAGES_API_TOKEN" \
+            --header "Content-Type: application/json")"
+          verify_status="${verify_response: -3}"
+          verify_body="${verify_response:0:${#verify_response}-3}"
+          if [ "$verify_status" != "200" ]; then
+            echo "::error::Cloudflare Pages token verification failed (HTTP $verify_status). Create a dedicated token with Account > Cloudflare Pages > Edit for the ALVIS account."
+            printf '%s\\n' "$verify_body"
+            exit 1
+          fi
+          printf '%s' "$verify_body" | node --input-type=module -e '
+            let body = "";
+            for await (const chunk of process.stdin) body += chunk;
+            const result = JSON.parse(body);
+            if (!result.success || result.result?.status !== "active") {
+              console.error("Cloudflare Pages token is not active.");
+              process.exit(1);
+            }
+            console.log("Cloudflare Pages API token is active.");
+          '
 
       - name: Discover Cloudflare Pages project and trigger deployment
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_PAGES_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           GH_SHA: ${{ github.sha }}
         shell: bash
@@ -77,7 +98,7 @@ jobs:
           # account ID/permission from a missing project.
           projects_response="$(curl --silent --show-error --write-out '%{http_code}' \
             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects" \
-            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            --header "Authorization: Bearer $CLOUDFLARE_PAGES_API_TOKEN" \
             --header "Content-Type: application/json")"
           projects_status="${projects_response: -3}"
           projects_body="${projects_response:0:${#projects_response}-3}"
@@ -109,7 +130,7 @@ jobs:
           echo "Resolved Cloudflare Pages project: $project_name"
           deployment_response="$(curl --silent --show-error --write-out '%{http_code}' \
             --request POST "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$project_name/deployments" \
-            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            --header "Authorization: Bearer $CLOUDFLARE_PAGES_API_TOKEN" \
             --form "branch=development" \
             --form "commit_hash=$GH_SHA" \
             --form "commit_message=ALVIS development deployment $GH_SHA")"
