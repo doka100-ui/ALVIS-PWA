@@ -10,6 +10,7 @@ on:
       - "workers/alvis-research-output.mjs"
       - "workers/alvis-self-update-policy.mjs"
       - "index-integrated.html"
+      - "tests/offline-first.test.mjs"
       - "docs/JAPANESE_LANGUAGE_QUALITY.md"
       - "tests/alvis-*.test.mjs"
   schedule:
