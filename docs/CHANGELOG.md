@@ -2418,3 +2418,9 @@
 - 通常の会話は従来どおり自動で長期記憶へ確定せず、記憶候補として扱う。履歴削除と長期記憶削除は独立。
 - source: chat_explicit を付与し、チャットで明示された保存であることを区別。
 - developmentのみ。既存の記憶・履歴・暗号化データは変更しない。
+
+## 2026-12-06 — 自律開発エージェント実動作確認
+- Workerへ開発資料・既存テスト・自律更新ポリシーを参照コンテキストとして追加。Gemmaのthinkingを無効化し、JSON提案の安定化を図った。Worker unit tests / client tests / background audit は成功。
+- development dashboard browser smoke成功。ダッシュボード、3D Avatar Studio、GLB morph export、Avatar Studio v3 human mesh/shared skeletonを確認。
+- 実際の改善依頼ではAI提案まで成功したが、Fine-grained PATの書き込み権限不足によりGitHub branch作成がHTTP 403。Draft PR作成は未完了。必要権限は対象リポジトリのみ、Contents Read and write、Pull requests Read and write。PAT更新後に再検証する。
+- developmentのみ。自動マージなし。個人データ・暗号化保管庫・履歴・写真・Driveバックアップは変更なし。
