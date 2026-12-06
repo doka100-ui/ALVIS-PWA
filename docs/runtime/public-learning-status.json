@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "service": "alvis-public-learning",
+  "branch": "development",
+  "schedule": "0 */6 * * *",
+  "generatedAt": "2026-12-07T00:00:00.000Z",
+  "monitoring": {
+    "status": "armed",
+    "meaning": "Status mirror deployed and waiting for the next Cloudflare scheduled run to publish its result.",
+    "workerDeploymentRun": "47717144144",
+    "workerDeploymentConclusion": "success",
+    "githubStatusSecretConfigured": true,
+    "workerHealthCheck": "success"
+  },
+  "lastScheduledRun": null,
+  "note": "No scheduled learning result has been verified by this status mirror yet. A deployment or manual run is not evidence of a scheduled learning success."
+}
