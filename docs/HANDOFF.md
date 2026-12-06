@@ -1,3 +1,10 @@
+## 2026-12-06 — 公開学習Workerのライブ失敗検出と診断版再デプロイ
+- GitHub Actions runtime health run `47644134550` でCloudflare Workerのライブ `/health` を確認。Worker応答、公開専用データ分類、Cron `0 */6 * * *`、公開ソース13件は正常。ただし直近2回（2026-12-06 00:00 UTC / 06:00 UTC）は `error`、結果0件、旧Workerの記録は `stage=unknown`。最新失敗時刻は `2026-12-06T06:00:47.127Z`。
+- health workflowをWorkerソース変更時にも実行するよう拡張し、失敗時にstageを明示するよう変更。commit `92fafcf52c6ad57a7317d71dcea9ad0d30ba9976`。
+- v406で追加済みの固定・非機密failure stage診断を含むWorkerを再デプロイ。commit `17b2158477852f6ea2ad006d53aa6d7521d3408e`、deploy run `47644215995` success、Worker Version ID `14447740-188f-4417-adf0-84e41dd51609`。ログでKV `540fecbd6d7c4c5bb8737163d91727de`、Workers AI binding、Cron `0 */6 * * *` を再確認。
+- Worker tests run `47644215934` success、background autonomy audit `47644215956` success。health run `47644215980` はデプロイ直後に実行され、前回Cronの古い失敗記録を読んだためfailure。新診断コードで次回Cron（12:00 UTC予定）の結果を取得し、実際の失敗段階または成功を確認する必要がある。再デプロイだけで学習成功とは扱わない。
+- 既存の学習履歴/KV結果を削除・初期化していない。Worker/KVは公開学習専用。development branch only。main/production、ローカル暗号化保管庫、長期記憶、会話履歴、写真、Driveバックアップは変更なし。
+
 ## 2026-12-06 — v409 公開学習Worker取得時の data 未定義を修正
 - ユーザー報告 `Can't find variable: data` を調査。原因は公開学習結果を取得する後続の独立module scriptが、先行module script内だけで宣言された `let data` を直接参照していたこと。ES module間ではlexical scopeが共有されないため、SafariでReferenceErrorになる。
 - 修正: 暗号化保管庫の `data` 自体をwindowへ公開せず、先行module内に限定API `window.importPublicLearningRecords(records)` を追加。この関数だけが既存の `data.learnings` を更新し、未承認pendingとして保存・描画する。後続moduleは関数を呼ぶだけに変更し、`data` の直接参照を撤去。ロック中の取込を拒否し、重複ID/100件上限/承認フローを維持。
