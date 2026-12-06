@@ -26,13 +26,14 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 
 ## 次の開発優先：ALVISチャット連携・自律開発エージェント
 - Worker本体は `agents/alvis-development-agent/worker.js`、デプロイworkflowは `.github/workflows/deploy-alvis-development-agent.yml`。
-- **2026-12-06 WorkerデプロイとHTTP health検証が成功**。URL: https://alvis-development-agent.dokodemodoa100.workers.dev 。成功run `47618750481`。Cloudflare account ID `b7fb99fc9fd5c9a427696317ace263c2`、Worker versionはデプロイログを参照。
-- health検証は許可Origin `https://development.alvis-pwa.pages.dev` を付けて実行し、`baseBranch=development`、`mode=draft-pr-only`、AI/GitHub設定済みを確認。
-- 成長計画に自律開発エージェントパネルを追加。client `assets/alvis-development-agent-client.mjs`、テスト `tests/alvis-development-agent-client.test.mjs`。依頼文のみを送信し、会話履歴・長期記憶・写真・暗号化保管庫は送信しない。APIキーは入力中のメモリだけで扱い、localStorage/sessionStorage/IndexedDBには保存しない。ALVISロック・ページ終了時に入力欄を消去。
-- Workerの自動変更範囲は既存 `docs/*.md` 更新と新規 `tests/*.test.mjs` 作成のみ。自動マージなし。アプリ本体/Worker/設定/既存テストはAIから変更不可。ユーザーはGitHub Draft PRを確認してから採用する。
-- Agent clientテストrun `47618794761` はsuccess（UIキー一時保持の追加テスト後は再実行確認が必要）。
-- **重要：Cloudflare Pages previewのデプロイは未完了**。run `47618799414` で既存Pages用 `CLOUDFLARE_API_TOKEN` がPages APIにHTTP 403 / code 10000を返した。新しいWorker用 `CLOUDFLARE_AUTONOMY_API_TOKEN` はWorkers Scripts向けであり、Pages権限を持つとは限らない。既存の `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` の組み合わせ/Pages Edit権限を別途確認する。アプリUI変更がdevelopment URLへ配信されたと案内しない。
-- 次工程：最新CIを再確認し、Pages認証を復旧してv404をdevelopmentへ配信。その後、ALVIS画面で接続確認とAPIキー入力を案内し、Draft PRを実際に1件作成して権限/挙動を検証する。Workerの `/health` は認証不要だが、`/improve` はALVIS専用APIキー必須。
+- **Workerデプロイ成功**。URL: https://alvis-development-agent.dokodemodoa100.workers.dev 。health検証run `47618750481` success。許可Originを付けたHTTP GET `/health` で `baseBranch=development`、`mode=draft-pr-only`、AI/GitHub設定済みを確認。
+- 追加のHTTP認証ガード確認（無認証POST `/improve` は401を返す）をworkflowへ追加し、run `47619101128` で再検証中。
+- 成長計画に自律開発エージェントパネルを追加。client `assets/alvis-development-agent-client.mjs`、テスト `tests/alvis-development-agent-client.test.mjs`。依頼文だけを送信し、会話履歴・長期記憶・写真・暗号化保管庫は送信しない。APIキーは画面の一時入力のみで、localStorage/sessionStorage/IndexedDBには保存しない。ロック・ページ終了時にキーと依頼文を消去し、実行中のfetchもAbortControllerで中止する。
+- Workerの自動変更範囲は既存 `docs/*.md` 更新と新規 `tests/*.test.mjs` 作成のみ。自動マージなし。アプリ本体/Worker/設定/既存テストはAIから変更不可。Draft PRを人が確認して採用する。
+- Agent Worker/client tests run `47618991357` success（Worker構文、クライアント構文、Worker tests、client tests）。
+- Offline-first regression run `47618839784` success。v404のdevelopment aliasが配信されていることはDashboard smoke run `47619059788` のbuild検出stepで確認済み。Chromium/WebKitの完全なブラウザ検証は同runで進行中。直前runでチャットスクロール検証の初期scrollTop依存を検出し、テストを上端から開始するよう修正して再実行中。
+- Cloudflare PagesのAPI直接デプロイworkflowは既存Pages用 `CLOUDFLARE_API_TOKEN` がHTTP 403 / code 10000で失敗する。ただしGit連携によるdevelopment aliasはv404を配信している。直接APIデプロイを直す場合はPages Edit権限と正しいCloudflare account scopeの専用tokenが必要。現状はALVISのdevelopment URLでv404を確認できるが、iOS実機表示は未確認。
+- 次工程：Dashboard smokeとWorker認証ガードrunの完了確認。続いてALVIS画面で接続確認し、利用者がパスワードアプリからALVIS専用APIキーをALVIS内へ入力して、Draft PRを実際に1件作成する検証を行う。キーはChatGPTへ貼らせない。
 - 開発対象は `development` のみ。main/production、本番Worker、保管庫/履歴/写真/Driveバックアップは変更しない。無料枠を維持。
 ---
 
