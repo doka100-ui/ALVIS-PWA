@@ -6439,17 +6439,19 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       diagnosticPhase = "端末内への学習候補保存";
       const imported = await window.importPublicLearningRecords(records);
       const { added, upgraded, skipped } = imported;
-      const run = health?.lastScheduledRun || health?.lastRun;
+      const run = health?.lastScheduledRun || null;
+      const manualRun = health?.lastRun || null;
       const runStatus = !health
         ? "Workerの稼働状態は未確認。"
         : !run
-          ? "Worker接続済み。定期学習の初回実行待ちです。"
+          ? "定期学習の実行記録なし。手動実行の結果とは区別しており、自動学習の成功は未確認です。"
           : run.status === "success"
             ? "定期学習の最終実行: 成功（" + new Date(run.completedAt).toLocaleString("ja-JP") + "、テーマ " + (run.topicId || "不明") + "）。"
             : "定期学習の最終実行: 失敗（" + new Date(run.completedAt).toLocaleString("ja-JP") + "、段階 " + (run.stage || "不明") + "）。";
+      const manualStatus = manualRun && manualRun.status ? " 手動実行の最終記録: " + (manualRun.status === "success" ? "成功" : "失敗") + "（" + new Date(manualRun.completedAt).toLocaleString("ja-JP") + "）。" : "";
       diagnosticPhase = "完了";
       status.textContent = runStatus + " " + (automatic ? "自動確認完了。" : "取得完了。") +
-        "新規候補 " + added + "件、保存用の出典データを補完 " + upgraded + "件、重複 " + skipped +
+        manualStatus + " 新規候補 " + added + "件、保存用の出典データを補完 " + upgraded + "件、重複 " + skipped +
         "件。候補は自動承認せず、内容と出典を確認して承認するまで会話には反映されません。";
     } catch (error) {
       status.textContent = "取得エラー（" + diagnosticPhase + "）: " + (error?.message || "公開学習結果の取得に失敗しました。");
