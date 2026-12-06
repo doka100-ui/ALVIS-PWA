@@ -1,0 +1,63 @@
+name: Verify ALVIS public learning result persistence
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - .github/workflows/verify-alvis-public-learning-results.yml
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify public pending result and temporary-secret cleanup
+        env:
+          WORKER_URL: https://alvis-public-learning.dokodemodoa100.workers.dev
+        run: |
+          set -euo pipefail
+          ORIGIN="https://development.alvis-pwa.pages.dev"
+          curl --fail --silent --show-error --max-time 20 \
+            --header "Origin: $ORIGIN" --header "Accept: application/json" \
+            "$WORKER_URL/health" --output "$RUNNER_TEMP/alvis-health.json"
+          curl --fail --silent --show-error --max-time 20 \
+            --header "Origin: $ORIGIN" --header "Accept: application/json" \
+            "$WORKER_URL/results?limit=10" --output "$RUNNER_TEMP/alvis-results.json"
+          node - "$RUNNER_TEMP/alvis-health.json" "$RUNNER_TEMP/alvis-results.json" <<'NODE'
+          const fs = require("node:fs");
+          const health = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+          const payload = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));
+          if (health.ok !== true || health.service !== "alvis-public-learning") {
+            throw new Error("Worker health check failed");
+          }
+          if (health.manualRunConfigured !== false) {
+            throw new Error("Temporary manual-run token was not cleaned up");
+          }
+          if (health.lastRun?.status !== "success" || health.lastRun?.stage !== "completed" ||
+              health.lastRun?.topicId !== "workers-ai-models") {
+            throw new Error("Latest learning execution is not the expected successful run");
+          }
+          if (payload.privacyClass !== "public" || payload.reviewStatus !== "pending" ||
+              !Array.isArray(payload.results)) {
+            throw new Error("Public pending-results response is invalid");
+          }
+          const record = payload.results.find(item =>
+            item && item.topicId === "workers-ai-models" &&
+            item.privacyClass === "public" && item.reviewStatus === "pending");
+          if (!record || typeof record.id !== "string" || typeof record.summary !== "string" ||
+              !record.summary.trim()) {
+            throw new Error("Expected pending learning record was not found in KV");
+          }
+          console.log(JSON.stringify({
+            verified: true,
+            topicId: record.topicId,
+            reviewStatus: record.reviewStatus,
+            privacyClass: record.privacyClass,
+            summaryPresent: true,
+            temporarySecretRemoved: true
+          }));
+          NODE
