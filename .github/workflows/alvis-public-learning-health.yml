@@ -6,6 +6,7 @@ on:
       - development
     paths:
       - ".github/workflows/alvis-public-learning-health.yml"
+      - "workers/alvis-public-learning.js"
   workflow_dispatch:
 
 permissions:
@@ -43,9 +44,11 @@ jobs:
           console.log("Worker: " + health.service);
           console.log("Cron: " + health.schedule);
           console.log("Public sources: " + health.sourceCount);
-          console.log("Last execution: " + last.status + " / " + last.topicId + " / " + last.completedAt);
+          console.log("Last execution: " + last.status + " / topic=" + last.topicId + " / stage=" + last.stage + " / " + last.completedAt);
           console.log("Last execution age: " + ageHours.toFixed(2) + " hours");
           console.log("Recent executions: " + JSON.stringify((health.recentRuns || []).slice(0, 6)));
-          if (last.status !== "success") throw new Error("The latest scheduled AI learning execution failed.");
+          if (last.status !== "success") {
+            throw new Error("The latest scheduled AI learning execution failed at stage: " + last.stage + ".");
+          }
           if (ageHours < -0.1 || ageHours > 8) throw new Error("The latest scheduled AI learning execution is not within the expected eight-hour verification window.");
           NODE
