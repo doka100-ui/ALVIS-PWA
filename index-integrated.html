@@ -501,9 +501,9 @@ window.ALVISUpdateAccessMask=()=>{};
 <h3>アプリ終了中の公開学習</h3>
 <p class="small">Cloudflare Workerが収集した公開技術資料の結果を取得します。会話・長期記憶・端末データは送信しません。取得した内容は未検証の学習候補として保存し、承認するまで会話には使いません。</p>
 <label for="publicLearningWorkerUrl" class="small">公開学習Worker URL（workers.dev）</label>
-<input id="publicLearningWorkerUrl" type="url" inputmode="url" autocomplete="url" placeholder="https://alvis-public-learning.example.workers.dev">
+<input id="publicLearningWorkerUrl" type="url" inputmode="url" autocomplete="url" value="https://alvis-public-learning.dokodemodoa100.workers.dev" placeholder="https://alvis-public-learning.dokodemodoa100.workers.dev">
 <button id="fetchPublicLearningResults" class="secondary" type="button">クラウド学習結果を取得</button>
-<div id="publicLearningWorkerStatus" class="small" role="status" aria-live="polite">Worker未設定。デプロイ後に発行されたURLを入力してください。</div>
+<div id="publicLearningWorkerStatus" class="small" role="status" aria-live="polite">公開学習Workerの接続先を自動設定済みです。「クラウド学習結果を取得」で稼働状態を確認できます。</div>
 </div>
 <div class="panel" id="alvisDevelopmentAgentPanel">
 <h3>ALVIS 自律開発エージェント</h3>
@@ -748,7 +748,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v404";
+const ALVIS_APP_BUILD_ID="v405";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -6312,7 +6312,8 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   const URL_KEY = "ALVIS_PUBLIC_LEARNING_WORKER_URL_V1";
   const appPanel = document.getElementById("appPanel");
   let sessionVersion = 0;
-  try { urlInput.value = localStorage.getItem(URL_KEY) || ""; } catch (_) {}
+  const DEFAULT_WORKER_URL = "https://alvis-public-learning.dokodemodoa100.workers.dev";
+  try { urlInput.value = localStorage.getItem(URL_KEY) || DEFAULT_WORKER_URL; } catch (_) { urlInput.value = DEFAULT_WORKER_URL; }
   if (appPanel && typeof MutationObserver !== "undefined") {
     new MutationObserver(() => {
       if (appPanel.classList.contains("hidden")) sessionVersion += 1;
