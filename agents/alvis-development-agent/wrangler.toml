@@ -1,3 +1,4 @@
+# Dedicated ALVIS development-only agent. Keep isolated from production workers.
 name = "alvis-development-agent"
 main = "./worker.js"
 compatibility_date = "2026-12-04"
