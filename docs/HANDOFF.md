@@ -26,13 +26,15 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 
 ## 次の開発優先：ALVISチャット連携・自律開発エージェント
 - Worker本体は `agents/alvis-development-agent/worker.js`、デプロイworkflowは `.github/workflows/deploy-alvis-development-agent.yml`。
-- 現時点のWorkerはDraft PR専用で、許可範囲は既存 `docs/*.md` の更新と新規 `tests/*.test.mjs` の作成のみ。自動マージなし。
-- ユーザーが4つのGitHub Actions Secretsを登録済み。2026-12-06のActions実行でSecretsの空欄検証は成功したが、Cloudflare APIがWorker Secret登録時にAuthentication error [code: 10000]を返し、Workerデプロイは未完了。
-- 同実行の `node --check` と `tests/alvis-development-agent.test.mjs` は成功。CloudflareトークンのWorkers Scripts書込権限・対象アカウントスコープ・Account IDの一致を確認する。
+- **2026-12-06 デプロイ成功**。Worker URL: https://alvis-development-agent.dokodemodoa100.workers.dev
+- デプロイrun `47618199950` は全工程success。Worker Secret `ALVI_AGENT_API_KEY` / `GITHUB_TOKEN` の登録成功、Worker version `f76546df-c86d-4dd2-b0f9-5ef526c47e19`。
+- Cloudflare tokenが認識したアカウントIDは `b7fb99fc9fd5c9a427696317ace263c2`。WorkflowはこのIDを使う。旧GitHub Secret `CLOUDFLARE_ACCOUNT_ID` はデプロイに使用しない。
+- WorkflowにWorker `/health` のHTTP検証を追加済み。次のworkflow runでHTTP応答と `baseBranch=development`、`mode=draft-pr-only`、AI/GitHub binding状態を検証する。
+- 現在のWorkerはDraft PR専用。許可範囲は既存 `docs/*.md` の更新と新規 `tests/*.test.mjs` の作成のみ。アプリ本体・Worker・設定・既存テストはAIから変更できず、自動マージなし。
+- ALVISチャット画面へのクライアント/UI接続は未実装。ブラウザへCloudflare/GitHub秘密情報を埋め込まない。ALVIS専用APIキーは利用者が管理し、送信時にだけ安全に扱う設計を検討する。ローカル保存・ロック時消去・Origin制限・HTTPS・入力制限を必須とする。
 - 初回設定と最小権限は [docs/DEVELOPMENT_AGENT_SETUP.md](DEVELOPMENT_AGENT_SETUP.md) を参照。秘密情報をチャットへ貼らせない。
-- 次工程はCloudflare認証の修正後にWorkerデプロイと `/health` を確認し、その後にALVISチャット用クライアント/UIを実装。現時点で「ALVISだけでコード修正できる」と案内しない。
+- 次工程はHTTP health検証の成功確認後、ALVISチャット用クライアント/UIを実装し、テストでDraft PR作成と拒否動作を検証する。現時点で「ALVISだけでアプリ本体を自由に修正できる」と案内しない。
 - 開発対象は引き続き `development` のみ。保管庫/履歴/写真/Driveバックアップは変更しない。
-
 ---
 
 ## v402 — 6時間ごとのAI定期学習履歴を追加
