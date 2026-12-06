@@ -339,10 +339,10 @@ export default {
         lastScheduledRun: storedScheduledRun && ["success", "error"].includes(storedScheduledRun.status)
           ? {
               status: storedScheduledRun.status,
-              startedAt: typeof storedScheduledRun.startedAt === "string" ? env.__alvisLastScheduledRun.startedAt : null,
-              completedAt: typeof storedScheduledRun.completedAt === "string" ? env.__alvisLastScheduledRun.completedAt : null,
-              topicId: typeof storedScheduledRun.topicId === "string" && /^[a-z0-9-]{1,64}$/u.test(env.__alvisLastScheduledRun.topicId) ? env.__alvisLastScheduledRun.topicId : null,
-              stage: ["completed","configuration","kv-read","budget-check","source-fetch","ai-inference","ai-output","kv-write","unknown"].includes(storedScheduledRun.stage) ? env.__alvisLastScheduledRun.stage : "unknown"
+              startedAt: typeof storedScheduledRun.startedAt === "string" ? storedScheduledRun.startedAt : null,
+              completedAt: typeof storedScheduledRun.completedAt === "string" ? storedScheduledRun.completedAt : null,
+              topicId: typeof storedScheduledRun.topicId === "string" && /^[a-z0-9-]{1,64}$/u.test(storedScheduledRun.topicId) ? env.__alvisLastScheduledRun.topicId : null,
+              stage: ["completed","configuration","kv-read","budget-check","source-fetch","ai-inference","ai-output","kv-write","unknown"].includes(storedScheduledRun.stage) ? storedScheduledRun.stage : "unknown"
             }
           : null,
         recentRuns: storedHistory.filter(item => item && ["success", "error"].includes(item.status) &&
