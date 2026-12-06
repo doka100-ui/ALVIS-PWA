@@ -57,7 +57,7 @@ async function github(path, token, options = {}) {
   const text = await result.text();
   let data = {};
   try { data = text ? JSON.parse(text) : {}; } catch (_) {}
-  if (!result.ok) throw new Error("GitHub API failed (" + result.status + ")");
+  if (!result.ok) throw new Error("GitHub API failed (" + result.status + ") at " + String(options.method || "GET") + " " + path.split("?")[0] + ": " + String(data.message || "no message").slice(0, 100));
   return data;
 }
 
