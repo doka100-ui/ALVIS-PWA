@@ -6391,6 +6391,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   window.addEventListener("pagehide", () => { sessionVersion += 1; });
 
   fetchButton.addEventListener("click", async () => {
+    let diagnosticPhase = "開始";
     const requestVersion = sessionVersion;
     if (!appPanel || appPanel.classList.contains("hidden")) {
       status.textContent = "先にALVISの保管庫へログインしてください。";
@@ -6404,8 +6405,11 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     fetchButton.disabled = true;
     status.textContent = "公開学習結果を確認しています…";
     try {
+      diagnosticPhase = "Worker機能の読み込み";
       const { fetchPendingPublicLearning, fetchPublicLearningHealth } = await import("./assets/alvis-public-learning-client.mjs");
+      diagnosticPhase = "Worker稼働状態の取得";
       const health = await fetchPublicLearningHealth({ workerUrl }).catch(() => null);
+      diagnosticPhase = "学習結果の取得";
       const records = await fetchPendingPublicLearning({ workerUrl });
       if (requestVersion !== sessionVersion || appPanel.classList.contains("hidden")) {
         status.textContent = "ALVISがロックされたため、取得結果は取り込みませんでした。";
@@ -6413,11 +6417,13 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       }
       try { localStorage.setItem(URL_KEY, workerUrl); } catch (_) {}
       window.publicLearningWorkerRunHistory=health?.recentRuns||[];
+      diagnosticPhase = "学習履歴の画面表示";
       window.renderPublicLearningHistory?.();
       if (requestVersion !== sessionVersion || appPanel.classList.contains("hidden")) {
         status.textContent = "ALVISがロックされたため、取得結果は取り込みませんでした。";
         return;
       }
+      diagnosticPhase = "端末内への学習候補保存";
       const imported = await window.importPublicLearningRecords(records);
       const { added, upgraded, skipped } = imported;
       const run = health?.lastRun;
@@ -6428,9 +6434,10 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
           : run.status === "success"
             ? "Worker最終実行: 成功（" + new Date(run.completedAt).toLocaleString("ja-JP") + "、テーマ " + (run.topicId || "不明") + "）。"
             : "Worker最終実行: 失敗（" + new Date(run.completedAt).toLocaleString("ja-JP") + "）。Cloudflare側のログ確認が必要です。";
+      diagnosticPhase = "完了";
       status.textContent = runStatus + " 取得完了。新規候補 " + added + "件、保存用の出典データを補完 " + upgraded + "件、重複 " + skipped + "件。学習メモで内容と出典を確認し、承認するまで会話には反映されません。";
     } catch (error) {
-      status.textContent = error?.message || "公開学習結果の取得に失敗しました。";
+      status.textContent = "取得エラー（" + diagnosticPhase + "）: " + (error?.message || "公開学習結果の取得に失敗しました。");
     } finally {
       fetchButton.disabled = false;
     }
