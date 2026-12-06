@@ -33,19 +33,17 @@ jobs:
       - name: Validate deployment secrets
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_AUTONOMY_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           ALVI_AGENT_API_KEY: ${{ secrets.ALVI_AGENT_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.ALVI_AGENT_GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           test -n "$CLOUDFLARE_API_TOKEN"
-          test -n "$CLOUDFLARE_ACCOUNT_ID"
           test -n "$ALVI_AGENT_API_KEY"
           test -n "$GITHUB_TOKEN"
       - name: Upload isolated Worker secrets
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_AUTONOMY_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ACCOUNT_ID: b7fb99fc9fd5c9a427696317ace263c2
           ALVI_AGENT_API_KEY: ${{ secrets.ALVI_AGENT_API_KEY }}
           ALVI_AGENT_GITHUB_TOKEN: ${{ secrets.ALVI_AGENT_GITHUB_TOKEN }}
         run: |
@@ -55,5 +53,5 @@ jobs:
       - name: Deploy isolated agent Worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_AUTONOMY_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ACCOUNT_ID: b7fb99fc9fd5c9a427696317ace263c2
         run: npx --yes wrangler@4.170.0 deploy --config agents/alvis-development-agent/wrangler.toml
