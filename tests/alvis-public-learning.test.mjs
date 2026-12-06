@@ -271,7 +271,24 @@ test("scheduled handler records a sanitized failure state without hiding the ori
   assert.equal(history[0].status, "error");
   assert.equal(history[0].stage, "source-fetch");
   assert.equal(history[0].resultCount, 0);
+  assert.equal(await env.RESULTS.get("state:source-cursor"), "1");
   assert.equal(Object.hasOwn(stored, "error"), false);
+});
+
+test("AI inference failures retain the current source for a safe retry", async () => {
+  const env = makeEnv();
+  env.AI.run = async () => { throw new Error("temporary AI inference failure"); };
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => sourceResponse("# Public\\nScheduled test.");
+  try {
+    await assert.rejects(worker.scheduled({}, env), /temporary AI inference failure/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  const stored = await env.RESULTS.get("state:last-run", "json");
+  assert.equal(stored.status, "error");
+  assert.equal(stored.stage, "ai-inference");
+  assert.equal(await env.RESULTS.get("state:source-cursor"), null);
 });
 
 
