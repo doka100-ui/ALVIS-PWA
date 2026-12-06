@@ -58,6 +58,8 @@ test("scheduled research reads only a fixed public source and stores a pending p
     }
   });
   assert.equal(aiOptions.max_completion_tokens, 320);
+  assert.equal(aiOptions.chat_template_kwargs.enable_thinking, false);
+  assert.deepEqual(aiOptions.response_format, { type: "json_object" });
   assert.equal(aiOptions.store, false);
   assert.equal(aiOptions.max_tokens, undefined);
   assert.match(requestedUrl, /^https:\/\/developers\.cloudflare\.com\//);
@@ -175,6 +177,35 @@ test("does not store oversized source documents", async () => {
   await assert.rejects(
     runOneResearchJob(env, { fetchImpl: async () => sourceResponse("x".repeat(49 * 1024)) }),
     /size limit/
+  );
+  assert.equal(await env.RESULTS.get("state:latest-results", "json"), null);
+});
+
+test("Gemma 4 OpenAI-compatible choices response is parsed and stored as a real result", async () => {
+  const env = makeEnv();
+  env.AI.run = async () => ({
+    id: "test-completion",
+    choices: [{ message: { role: "assistant", content: JSON.stringify({
+      summary: "Gemma 4の応答形式を正しく解析しました。",
+      findings: ["choices配列から本文を取得できました。"],
+      nextExperiments: [],
+      caveats: "",
+      confidence: "high"
+    }) }, finish_reason: "stop" }]
+  });
+  const record = await runOneResearchJob(env, {
+    fetchImpl: async () => sourceResponse("# Public\\nGemma response format.")
+  });
+  assert.equal(record.summary, "Gemma 4の応答形式を正しく解析しました。");
+  assert.equal(record.findings[0].claim, "choices配列から本文を取得できました。");
+  assert.equal(record.confidence, "high");
+});
+
+test("empty Workers AI completion fails at ai-output instead of recording a false success", async () => {
+  const env = makeEnv({ response: "" });
+  await assert.rejects(
+    runOneResearchJob(env, { fetchImpl: async () => sourceResponse("# Public\\nEmpty completion.") }),
+    /no usable text completion/
   );
   assert.equal(await env.RESULTS.get("state:latest-results", "json"), null);
 });
