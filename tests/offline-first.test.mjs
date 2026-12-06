@@ -63,7 +63,9 @@ assert.match(app,/async function syncPublicLearning\(automatic = false\)/,"cloud
 assert.match(app,/if \(wasHidden\) \{/,"unlock transition must trigger automatic cloud learning sync");
 assert.match(app,/void syncPublicLearning\(true\)/,"successful vault unlock must automatically retrieve background learning");
 assert.match(app,/候補は自動承認せず/,"cloud learning candidates must remain pending until user approval");
-assert.match(app,/lastScheduledRun \|\| health\?\.lastRun/,"scheduled learning status must be preferred over manual test runs");
+assert.match(app,/const run = health\?\.lastScheduledRun \|\| null/,"scheduled learning status must use only a scheduled run record");
+assert.doesNotMatch(app,/lastScheduledRun \|\| health\?\.lastRun/,"manual runs must never be presented as scheduled learning");
+assert.match(app,/定期学習の実行記録なし。手動実行の結果とは区別/,"missing scheduled history must be reported as unverified, not successful");
 
 assert.match(app,/nextPageToken/);
 assert.match(app,/上限なし/);
