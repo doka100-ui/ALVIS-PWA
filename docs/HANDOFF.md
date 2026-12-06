@@ -1,12 +1,11 @@
-## 2026-12-07 — 定期学習結果をChatGPTから直接確認する監視経路（実装中）
-- 根本原因: Workerの `/health` とKVには実行履歴が保存されていたが、ChatGPTのWeb取得経路からCloudflare Workers URLへアクセスできず、GitHub ConnectorもGitHub以外のホストを取得できない。結果として、Workerの実行とChatGPTからの確認が分離していた。
-- 対応: Workerの定期実行成功・失敗時に、機密情報を含まない最新スナップショットを `docs/runtime/public-learning-status.json` へGitHub Contents APIで公開する処理を追加。対象はdevelopment branchのみ。手動実行はミラーしない。ミラー失敗は学習結果の成功/失敗を変更しない。
-- デプロイWorkflowはGitHub Actions Secret `ALVIS_AGENT_GITHUB_TOKEN` をWorker Secret `GITHUB_STATUS_TOKEN` として登録してからデプロイする設計に変更。必要権限は対象リポジトリ `doka100-ui/ALVIS-PWA` のContents: Read and write、Metadata: Read。トークン値をチャットに貼らない。
-- CI: status mirror unit test run `47717071598` success、background autonomy audit run `47717067147` success。
-- 現在のブロッカー: GitHub Actionsの `ALVIS_AGENT_GITHUB_TOKEN` Secretが未登録（deploy run `47717071508` failure、ログで環境変数が空と確認）。そのため今回のWorkerコードはGitHub上にあるが、Cloudflare本番Workerへの反映は未完了。ユーザーがGitHub Actions Secretを登録後、developmentへのpushでWorkerを再デプロイする必要がある。
-- 9:00 JSTのCronは従来のCloudflare設定上予定されているが、新しいGitHubステータスミラーはデプロイ完了前には動作しない。9:00の結果を新方式で確認できるとはまだ約束しない。
-- main/production、既存KVデータ、暗号化保管庫、長期記憶、会話履歴、写真、Driveバックアップは変更しない。
- 
+## 2026-12-07 — 定期学習結果の可視化・監視経路を有効化
+- Workerの定期実行成功・失敗時に、非機密スナップショットをGitHub Contents APIで `docs/runtime/public-learning-status.json` へdevelopment branch限定で公開する実装を追加。
+- GitHub Actions Secret `ALVIS_AGENT_GITHUB_TOKEN` をWorker Secret `GITHUB_STATUS_TOKEN` として登録するデプロイを実行。deploy run `47717144144` attempt 2 success。GitHub status mirror secret設定、Cloudflare Worker deploy、デプロイ後 `/health` 検証の全step success。Worker Version ID `db0e04a9-1ed4-479f-b115-b8123ca5660f`。Cron `0 */6 * * *` の登録をログで確認。
+- GitHub Connectorから結果ファイルを即時取得できるよう、初期状態ファイルをdevelopmentに作成（commit `7e5b3a1df00c00ef569abdfa512cc36b95f9f3c5`）。現在の状態は `armed`、`lastScheduledRun=null`。これは監視経路の準備完了を示すだけで、定期学習成功を示さない。
+- 次回以降、Cloudflare Cronの実行完了時にWorkerが同じファイルを成功/失敗とstageで更新する。手動実行は定期実行記録に混ぜない。
+- 監視ファイルが作成されていることをGitHub Connectorで再取得して確認済み。次の実Cron更新はまだ未確認。
+- main/production、既存KV学習結果、暗号化保管庫、長期記憶、会話履歴、写真、Driveバックアップは変更しない。development only。
+
 ## 2026-12-07 — 定期学習の成功表示と手動実行の混同を修正
 - v412の状態表示に不具合があり、定期実行記録 `lastScheduledRun` が存在しない場合に、手動実行を示す `lastRun` へフォールバックしていた。これにより手動成功が定期学習成功に見える可能性があった。
 - 修正: 定期学習の表示は `lastScheduledRun` のみを使用。記録がなければ「定期学習の実行記録なし／成功未確認」と表示し、手動実行の結果は別表示に分離。
