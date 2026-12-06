@@ -21,7 +21,8 @@ jobs:
           WORKER_URL: https://alvis-development-agent.dokodemodoa100.workers.dev
         run: |
           set -euo pipefail
-          test -n "$ALVI_AGENT_API_KEY"
+          api_key="$(printf '%s' "$ALVI_AGENT_API_KEY" | tr -d '\r\n')"
+          test "\${#api_key}" -ge 40
           http_status="$(curl --silent --show-error \
             --output "$RUNNER_TEMP/alvis-agent-response.json" \
             --write-out '%{http_code}' \
@@ -29,7 +30,7 @@ jobs:
             --request POST "$WORKER_URL/improve" \
             --header "Origin: https://development.alvis-pwa.pages.dev" \
             --header "Content-Type: application/json" \
-            --header "Authorization: Bearer $ALVI_AGENT_API_KEY" \
+            --header "Authorization: Bearer $api_key" \
             --data '{"task":"既存の workers/alvis-self-update-policy.mjs と tests/alvis-self-update-policy.test.mjs を参照し、秘密情報検出の回帰テストを追加してください。新規ファイル tests/alvis-self-update-policy-secret-regressions.test.mjs を1つだけ作成し、evaluateAutonomousUpdate を import してください。既存実装の SECRET_PATTERNS にある GitHub token、Google API key、refresh_token、private key の検出をそれぞれ検証してください。すべて development 向けの小さなテストだけにし、既存ファイルやアプリ本体は変更しないでください。"}')"
           if [ "$http_status" != "200" ]; then
             echo "::error::ALVIS agent returned HTTP $http_status."
