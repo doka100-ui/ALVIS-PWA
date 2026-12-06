@@ -1,4 +1,5 @@
 name: Run ALVIS public learning once
+# v2: execute only after the development Worker deploy and endpoint health check succeed.
 
 on:
   push:
