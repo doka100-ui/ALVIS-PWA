@@ -748,7 +748,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v407";
+const ALVIS_APP_BUILD_ID="v408";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -2170,13 +2170,10 @@ function renderAutonomyIssues(){
   });
 }
 
-let publicLearningWorkerRunHistory=[];
-// The cloud-learning fetcher lives in a separate module script; expose a narrow bridge.
-Object.defineProperty(window,"publicLearningWorkerRunHistory",{
-  configurable:false,
-  get:()=>publicLearningWorkerRunHistory,
-  set:value=>{publicLearningWorkerRunHistory=Array.isArray(value)?value:[];}
-});
+// Shared history is stored only on window so independent module scripts never
+// resolve an undeclared lexical variable.
+window.publicLearningWorkerRunHistory=Array.isArray(window.publicLearningWorkerRunHistory)
+  ? window.publicLearningWorkerRunHistory : [];
 window.renderPublicLearningHistory=renderPublicLearningHistory;
 
 function renderPublicLearningHistory(){
@@ -2190,7 +2187,7 @@ function renderPublicLearningHistory(){
   const cronBox=$("publicLearningCronHistory"),cronSummary=$("publicLearningCronSummary");
   if(cronBox&&cronSummary){
     cronBox.replaceChildren();
-    const runs=Array.isArray(publicLearningWorkerRunHistory)?publicLearningWorkerRunHistory:[];
+    const runs=Array.isArray(window.publicLearningWorkerRunHistory)?window.publicLearningWorkerRunHistory:[];
     const succeeded=runs.filter(run=>run.status==="success").length;
     const failed=runs.filter(run=>run.status==="error").length;
     cronSummary.textContent=runs.length ? "記録 "+runs.length+"回 ／ AI学習成功 "+succeeded+"回 ／ 失敗・未完了 "+failed+"回（最新40回）" : "定期学習の実行履歴はまだありません。Workerの状態を取得してください。";
