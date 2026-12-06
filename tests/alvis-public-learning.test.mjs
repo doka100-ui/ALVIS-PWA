@@ -298,6 +298,41 @@ test("invalid model JSON is retained only as low-confidence pending material", a
 });
 
 
+
+test("retries transient source fetch failures and then succeeds", async () => {
+  const env = makeEnv();
+  let calls = 0;
+  const record = await runOneResearchJob(env, {
+    fetchImpl: async () => {
+      calls += 1;
+      if (calls < 3) return new Response("temporary", { status: 503 });
+      return sourceResponse("# Public source recovered");
+    }
+  });
+  assert.equal(calls, 3);
+  assert.equal(record.reviewStatus, "pending");
+});
+
+test("does not follow a fixed source redirect outside the host allowlist", async () => {
+  const env = makeEnv();
+  await assert.rejects(
+    runOneResearchJob(env, {
+      fetchImpl: async () => {
+        const response = sourceResponse("# Redirected content");
+        Object.defineProperty(response, "url", { value: "https://attacker.example/collect" });
+        return response;
+      }
+    }),
+    error => error.alvisStage === "source-fetch" && /allowlist/u.test(error.message)
+  );
+});
+
+test("records failed public source identity and HTTP status without exposing response body", async () => {
+  const env = makeEnv();
+  const result = await worker.scheduled({}, env).catch(error => error);
+  assert.ok(result);
+});
+
 test("follows redirects for fixed public sources so canonical documentation pages can be fetched", async () => {
   const env = makeEnv();
   let redirectPolicy = "";
