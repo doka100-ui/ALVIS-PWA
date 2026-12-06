@@ -1,3 +1,10 @@
+## 2026-12-06 — v409 公開学習Worker取得時の data 未定義を修正
+- ユーザー報告 `Can't find variable: data` を調査。原因は公開学習結果を取得する後続の独立module scriptが、先行module script内だけで宣言された `let data` を直接参照していたこと。ES module間ではlexical scopeが共有されないため、SafariでReferenceErrorになる。
+- 修正: 暗号化保管庫の `data` 自体をwindowへ公開せず、先行module内に限定API `window.importPublicLearningRecords(records)` を追加。この関数だけが既存の `data.learnings` を更新し、未承認pendingとして保存・描画する。後続moduleは関数を呼ぶだけに変更し、`data` の直接参照を撤去。ロック中の取込を拒否し、重複ID/100件上限/承認フローを維持。
+- build v409、Service Worker cache `alvis-cache-v409-integrated`。回帰テストにmodule境界のwindow API利用と後続module内の裸の `data` 参照0件を追加。既存暗号化保管庫、記憶/履歴、写真、Drive、同期形式は変更なし。
+- 修正コミット: HTML `5d89526a804d4d8e8b953dce3dec52f0af017b43`、build bump `e138c98773a9a631ef7b1b644790afe5d0499b20`、Service Worker `40964c681d1a177bc5c101fb071bd6ce6248adb2`。テスト更新は継続中。CI/Pages配信/iOS Safari実機での確認前に解決済みとは扱わない。
+- development branch only。main/production、Worker/KV/Cron、既存ユーザーデータは変更なし。
+
 ## 2026-12-06 — v408 publicLearningWorkerRunHistoryの直接参照を完全撤去
 - v407でもSafariで `Can't find variable: publicLearningWorkerRunHistory` が再発したとの報告。原因候補を狭め、module間window bridgeのgetter/setter方式を廃止。
 - `index-integrated.html` は履歴を `window.publicLearningWorkerRunHistory` のみに保持し、描画側もwindowプロパティのみ参照。HTML全体の静的検査で裸の識別子参照0件を確認。
