@@ -172,6 +172,53 @@ test("rejects other origins, writes, and unknown routes", async () => {
   assert.equal(unknown.status, 404);
 });
 
+test("manual run endpoint requires the one-time bearer token", async () => {
+  const env = makeEnv();
+  env.MANUAL_RUN_TOKEN = "test-only-token";
+  let aiCalls = 0;
+  env.AI.run = async () => { aiCalls += 1; return { response: JSON.stringify({ summary: "ok", confidence: "medium" }) }; };
+  const unauthorized = await worker.fetch(new Request("https://worker.example/run-now", {
+    method: "POST",
+    headers: { Origin: "https://development.alvis-pwa.pages.dev", Authorization: "Bearer wrong-token" }
+  }), env);
+  assert.equal(unauthorized.status, 404);
+  const get = await worker.fetch(new Request("https://worker.example/run-now", {
+    headers: { Origin: "https://development.alvis-pwa.pages.dev" }
+  }), env);
+  assert.equal(get.status, 405);
+  assert.equal(aiCalls, 0);
+  assert.equal(await env.RESULTS.get("usage:daily:" + new Date().toISOString().slice(0, 10)), null);
+});
+
+test("authenticated manual run records one pending public learning result", async () => {
+  const env = makeEnv();
+  env.MANUAL_RUN_TOKEN = "test-only-token";
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => sourceResponse("# Public\nManual trigger test.");
+  try {
+    const response = await worker.fetch(new Request("https://worker.example/run-now", {
+      method: "POST",
+      headers: {
+        Origin: "https://development.alvis-pwa.pages.dev",
+        Authorization: "Bearer test-only-token"
+      }
+    }), env);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.ok, true);
+    assert.equal(body.status, "success");
+    assert.equal(body.resultCount, 1);
+    assert.equal(body.topicId, "workers-limits");
+    const stored = await env.RESULTS.get("state:last-run", "json");
+    assert.equal(stored.status, "success");
+    const results = await env.RESULTS.get("state:latest-results", "json");
+    assert.equal(results.length, 1);
+    assert.equal((await env.RESULTS.get(results[0], "json")).reviewStatus, "pending");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("does not store oversized source documents", async () => {
   const env = makeEnv();
   await assert.rejects(
