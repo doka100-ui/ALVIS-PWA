@@ -92,6 +92,44 @@ async function readBoundedText(response, maxBytes = MAX_SOURCE_BYTES) {
   return new TextDecoder().decode(merged);
 }
 
+
+const ALLOWED_SOURCE_HOSTS = new Set([
+  "developers.cloudflare.com",
+  "raw.githubusercontent.com",
+  "www.bunka.go.jp",
+  "development.alvis-pwa.pages.dev"
+]);
+
+async function fetchPublicSource(fetchImpl, source) {
+  let lastError;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const response = await fetchImpl(source.url, {
+        method: "GET",
+        redirect: "follow",
+        signal: AbortSignal.timeout(12000),
+        headers: { "accept": "text/markdown, text/plain;q=0.9, text/html;q=0.8", "user-agent": "ALVIS-Public-Learning/1.0" }
+      });
+      const finalUrl = response.url ? new URL(response.url) : new URL(source.url);
+      if (finalUrl.protocol !== "https:" || !ALLOWED_SOURCE_HOSTS.has(finalUrl.hostname)) {
+        throw new Error("Public source redirected outside the fixed host allowlist");
+      }
+      if (response.ok) return response;
+      const error = new Error("Public source fetch failed (HTTP " + response.status + ")");
+      error.httpStatus = response.status;
+      if (response.status !== 408 && response.status !== 429 && response.status < 500) throw error;
+      lastError = error;
+    } catch (error) {
+      lastError = error instanceof Error ? error : new Error(String(error));
+      if (lastError.httpStatus && lastError.httpStatus !== 408 && lastError.httpStatus !== 429 && lastError.httpStatus < 500) {
+        throw lastError;
+      }
+    }
+    if (attempt < 2) await new Promise(resolve => setTimeout(resolve, attempt === 0 ? 250 : 750));
+  }
+  throw lastError || new Error("Public source fetch failed after retries");
+}
+
 function cleanMarkdown(value) {
   return String(value || "")
     .replace(/^---[\s\S]*?---\s*/u, "")
@@ -141,12 +179,15 @@ export async function runOneResearchJob(env, options = {}) {
     throw error;
   }
   stage = "source-fetch";
-  const response = await fetchImpl(source.url, {
-    method: "GET",
-    redirect: "follow",
-    headers: { "accept": "text/markdown, text/plain;q=0.9", "user-agent": "ALVIS-Public-Learning/1.0" }
-  });
-  if (!response.ok) throw new Error("Public source fetch failed (HTTP " + response.status + ")");
+  let response;
+  try {
+    response = await fetchPublicSource(fetchImpl, source);
+  } catch (error) {
+    const annotated = error instanceof Error ? error : new Error(String(error));
+    annotated.sourceId = source.id;
+    annotated.httpStatus = Number.isInteger(annotated.httpStatus) ? annotated.httpStatus : null;
+    throw annotated;
+  }
   const excerpt = cleanMarkdown(await readBoundedText(response));
   if (!excerpt) throw new Error("Public source contained no usable text");
 
@@ -223,6 +264,7 @@ export async function runOneResearchJob(env, options = {}) {
   } catch (error) {
     const annotated = error instanceof Error ? error : new Error(String(error));
     annotated.alvisStage = stage;
+    if (stage === "source-fetch" && typeof annotated.sourceId !== "string") annotated.sourceId = source?.id || null;
     throw annotated;
   }
 }
@@ -240,6 +282,8 @@ async function executeScheduledRun(env, trigger = "scheduled") {
     const failureStage = ["completed","configuration","kv-read","budget-check","source-fetch","ai-inference","ai-output","kv-write","unknown"].includes(error?.alvisStage) ? error.alvisStage : "unknown";
     runRecord = { status: "error", trigger, startedAt, completedAt: new Date().toISOString(),
       topicId: null, resultCount: 0, modelId: null, stage: failureStage,
+      sourceId: typeof error?.sourceId === "string" && /^[a-z0-9-]{1,64}$/u.test(error.sourceId) ? error.sourceId : null,
+      httpStatus: Number.isInteger(error?.httpStatus) ? error.httpStatus : null,
       reason: error?.code === "ALVIS_BUDGET_LIMIT" ? "budget_limited" : failureStage };
     try { await env.RESULTS.put(LAST_RUN_KEY, JSON.stringify(runRecord)); } catch (_) {}
     if (trigger === "scheduled") {
@@ -342,7 +386,9 @@ export default {
               startedAt: typeof storedScheduledRun.startedAt === "string" ? storedScheduledRun.startedAt : null,
               completedAt: typeof storedScheduledRun.completedAt === "string" ? storedScheduledRun.completedAt : null,
               topicId: typeof storedScheduledRun.topicId === "string" && /^[a-z0-9-]{1,64}$/u.test(storedScheduledRun.topicId) ? storedScheduledRun.topicId : null,
-              stage: ["completed","configuration","kv-read","budget-check","source-fetch","ai-inference","ai-output","kv-write","unknown"].includes(storedScheduledRun.stage) ? storedScheduledRun.stage : "unknown"
+              stage: ["completed","configuration","kv-read","budget-check","source-fetch","ai-inference","ai-output","kv-write","unknown"].includes(storedScheduledRun.stage) ? storedScheduledRun.stage : "unknown",
+              sourceId: typeof storedScheduledRun.sourceId === "string" && /^[a-z0-9-]{1,64}$/u.test(storedScheduledRun.sourceId) ? storedScheduledRun.sourceId : null,
+              httpStatus: Number.isInteger(storedScheduledRun.httpStatus) ? storedScheduledRun.httpStatus : null
             }
           : null,
         recentRuns: storedHistory.filter(item => item && ["success", "error"].includes(item.status) &&
@@ -356,7 +402,9 @@ export default {
             topicId: typeof item.topicId === "string" && /^[a-z0-9-]{1,64}$/u.test(item.topicId) ? item.topicId : null,
             resultCount: item.status === "success" && item.resultCount === 1 ? 1 : 0,
             modelId: item.status === "success" && item.modelId === MODEL_ID ? MODEL_ID : null,
-            stage: ["completed","configuration","kv-read","budget-check","source-fetch","ai-inference","ai-output","kv-write","unknown"].includes(item.stage) ? item.stage : "unknown"
+            stage: ["completed","configuration","kv-read","budget-check","source-fetch","ai-inference","ai-output","kv-write","unknown"].includes(item.stage) ? item.stage : "unknown",
+            sourceId: typeof item.sourceId === "string" && /^[a-z0-9-]{1,64}$/u.test(item.sourceId) ? item.sourceId : null,
+            httpStatus: Number.isInteger(item.httpStatus) ? item.httpStatus : null
           }))
       });
     }
