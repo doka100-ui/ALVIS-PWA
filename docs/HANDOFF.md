@@ -27,9 +27,10 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 ## 次の開発優先：ALVISチャット連携・自律開発エージェント
 - Worker本体は `agents/alvis-development-agent/worker.js`、デプロイworkflowは `.github/workflows/deploy-alvis-development-agent.yml`。
 - 現時点のWorkerはDraft PR専用で、許可範囲は既存 `docs/*.md` の更新と新規 `tests/*.test.mjs` の作成のみ。自動マージなし。
-- Workerは必要なGitHub/Cloudflare/ALVIS用Secretsが未設定のため、デプロイ・ALVISチャット接続は未完了。
+- ユーザーが4つのGitHub Actions Secretsを登録済み。2026-12-06のActions実行でSecretsの空欄検証は成功したが、Cloudflare APIがWorker Secret登録時にAuthentication error [code: 10000]を返し、Workerデプロイは未完了。
+- 同実行の `node --check` と `tests/alvis-development-agent.test.mjs` は成功。CloudflareトークンのWorkers Scripts書込権限・対象アカウントスコープ・Account IDの一致を確認する。
 - 初回設定と最小権限は [docs/DEVELOPMENT_AGENT_SETUP.md](DEVELOPMENT_AGENT_SETUP.md) を参照。秘密情報をチャットへ貼らせない。
-- 次工程はSecrets設定後のWorkerデプロイ確認、その後にALVISチャット用クライアント/UIを実装。現時点で「ALVISだけでコード修正できる」と案内しない。
+- 次工程はCloudflare認証の修正後にWorkerデプロイと `/health` を確認し、その後にALVISチャット用クライアント/UIを実装。現時点で「ALVISだけでコード修正できる」と案内しない。
 - 開発対象は引き続き `development` のみ。保管庫/履歴/写真/Driveバックアップは変更しない。
 
 ---
