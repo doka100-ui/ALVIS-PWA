@@ -792,3 +792,5 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - GitHub Actionsのschedule workflowはdefault branchでのみ定期起動される仕様。development-onlyのルールを守るため、development上のhealth workflowからschedule triggerを削除し、手動/変更時の診断専用とした。実際の定期実行はCloudflare Cron 0 */6 * * * が担い、Worker /health の lastScheduledRun と recentRuns で判定する。GitHub Actionsのhealth workflowをCron実行の証拠として扱わない。
 - 次のCloudflare Cronは日本時間03:00予定。新しい専用記録で status=success / stage=completed を確認するまでは、定期自動学習の継続成功を宣言しない。
 - development only。既存KVの学習結果・履歴は削除していない。main/production、ローカル暗号化保管庫、長期記憶、会話履歴、写真、Driveバックアップは変更なし。
+- 追記: Worker deploy run 47658679488 success。修正済みWorkerをCloudflareへ再デプロイし、deploy health checkを通過。Worker tests 47658679405 / background autonomy audit 47658679478 / runtime health 47658725351 はすべてsuccess。
+- 専用lastScheduledRunは修正版Workerの次回Cronから記録されるため、デプロイ直後の時点ではnullが正常。既存のrecentRunsには21:00のsource-fetch失敗が残り、消去していない。次回03:00 JSTのCronで専用記録が初めて更新されるかを確認する。
