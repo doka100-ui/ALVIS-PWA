@@ -346,6 +346,10 @@ async function publishScheduledStatus(env, runRecord) {
 async function executeScheduledRun(env, trigger = "scheduled") {
   const startedAt = new Date().toISOString();
   let runRecord;
+  if (trigger === "scheduled") {
+    // Publish a start marker before source fetch and inference so interrupted Cron runs remain observable.
+    await publishScheduledStatus(env, { status: "running", trigger, startedAt, completedAt: null, topicId: null, resultCount: 0, modelId: null, stage: "started" });
+  }
   try {
     const record = await runOneResearchJob(env);
     runRecord = { status: "success", trigger, startedAt, completedAt: new Date().toISOString(),
