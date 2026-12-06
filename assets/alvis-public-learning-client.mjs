@@ -193,16 +193,32 @@ export async function fetchPublicLearningHealth({ workerUrl, fetchImpl } = {}) {
       stage: ["completed","configuration","kv-read","budget-check","source-fetch","ai-inference","ai-output","kv-write","unknown"].includes(candidate.stage) ? candidate.stage : "unknown"
     };
   }
+  const scheduledCandidate = payload.lastScheduledRun;
+  let lastScheduledRun = null;
+  if (scheduledCandidate && (scheduledCandidate.status === "success" || scheduledCandidate.status === "error") &&
+      typeof scheduledCandidate.startedAt === "string" && Number.isFinite(Date.parse(scheduledCandidate.startedAt)) &&
+      typeof scheduledCandidate.completedAt === "string" && Number.isFinite(Date.parse(scheduledCandidate.completedAt))) {
+    lastScheduledRun = {
+      status: scheduledCandidate.status,
+      trigger: "scheduled",
+      startedAt: scheduledCandidate.startedAt,
+      completedAt: scheduledCandidate.completedAt,
+      topicId: typeof scheduledCandidate.topicId === "string" && /^[a-z0-9-]{1,64}$/u.test(scheduledCandidate.topicId)
+        ? scheduledCandidate.topicId : null,
+      stage: ["completed","configuration","kv-read","budget-check","source-fetch","ai-inference","ai-output","kv-write","unknown"].includes(scheduledCandidate.stage)
+        ? scheduledCandidate.stage : "unknown"
+    };
+  }
   const recentRuns = (Array.isArray(payload.recentRuns) ? payload.recentRuns : []).slice(0, 40).filter(item =>
     item && ["success", "error"].includes(item.status) &&
     typeof item.startedAt === "string" && Number.isFinite(Date.parse(item.startedAt)) &&
     typeof item.completedAt === "string" && Number.isFinite(Date.parse(item.completedAt))
   ).map(item => ({
-    status: item.status, startedAt: item.startedAt, completedAt: item.completedAt,
+    status: item.status, trigger: item.trigger === "scheduled" || item.trigger === "manual" ? item.trigger : "unknown", startedAt: item.startedAt, completedAt: item.completedAt,
     topicId: typeof item.topicId === "string" && /^[a-z0-9-]{1,64}$/u.test(item.topicId) ? item.topicId : null,
     resultCount: item.status === "success" && item.resultCount === 1 ? 1 : 0,
     modelId: item.status === "success" && item.modelId === "@cf/google/gemma-4-26b-a4b-it" ? item.modelId : null,
     stage: ["completed","configuration","kv-read","budget-check","source-fetch","ai-inference","ai-output","kv-write","unknown"].includes(item.stage) ? item.stage : "unknown"
   }));
-  return { lastRun, recentRuns };
+  return { lastRun, lastScheduledRun, recentRuns };
 }
