@@ -66,6 +66,8 @@ GitHub Settings → Developer settings → Personal access tokens → Fine-grain
 
 ### 現在の未完了事項
 
+2026-12-06のE2E検証ではWorkerの参照ファイル読込とAI提案まで成功しましたが、GitHubのブランチ作成 POST /repos/doka100-ui/ALVIS-PWA/git/refs がHTTP 403 Resource not accessible by personal access tokenで拒否されました。Draft PRはまだ作成されていません。ALVI_AGENT_GITHUB_TOKENに登録したFine-grained PATのRepository accessがdoka100-ui/ALVIS-PWAのみであること、Repository permissionsのContents: Read and writeとPull requests: Read and writeを確認してください。既存PATを編集できる場合は新規発行不要です。権限変更後は新しい値をGitHub Actions secret ALVI_AGENT_GITHUB_TOKENに保存し、Deploy ALVIS development agentを再実行します。
+
 E2E検証ではWorkerの参照ファイル読込とAI提案まで進みましたが、GitHubのブランチ作成 POST /repos/doka100-ui/ALVIS-PWA/git/refs がHTTP 403 Resource not accessible by personal access token で拒否されました。これはPATのContents書き込み権限不足です。GitHub Settings → Developer settings → Fine-grained tokensで対象PATを編集し、Repository accessが doka100-ui/ALVIS-PWA のみであること、Contentsが Read and write、Pull requestsが Read and write であることを確認してください。既存PATの権限を編集できる場合は新しいトークンを作る必要はありません。
 
 ## 安全条件
