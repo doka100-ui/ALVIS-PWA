@@ -300,13 +300,13 @@ export default {
     if (request.method !== "GET") return jsonResponse({ error: "Method not allowed" }, 405);
     if (url.pathname === "/health") {
       let storedRun = null;
+      let storedScheduledRun = null;
       let storedHistory = [];
       try {
         storedRun = await env.RESULTS.get(LAST_RUN_KEY, "json");
-        const storedScheduledRun = await env.RESULTS.get(LAST_SCHEDULED_RUN_KEY, "json");
+        storedScheduledRun = await env.RESULTS.get(LAST_SCHEDULED_RUN_KEY, "json");
         const history = await env.RESULTS.get(RUN_HISTORY_KEY, "json");
         storedHistory = Array.isArray(history) ? history.slice(0, MAX_RUN_HISTORY) : [];
-        env.__alvisLastScheduledRun = storedScheduledRun;
       } catch (_) {}
       const lastRun = storedRun && (storedRun.status === "success" || storedRun.status === "error" || storedRun.status === "paused")
         ? {
@@ -336,13 +336,13 @@ export default {
         sourceCursor,
         nextTopicId: SOURCES[sourceCursor].id,
         lastRun,
-        lastScheduledRun: env.__alvisLastScheduledRun && ["success", "error"].includes(env.__alvisLastScheduledRun.status)
+        lastScheduledRun: storedScheduledRun && ["success", "error"].includes(storedScheduledRun.status)
           ? {
-              status: env.__alvisLastScheduledRun.status,
-              startedAt: typeof env.__alvisLastScheduledRun.startedAt === "string" ? env.__alvisLastScheduledRun.startedAt : null,
-              completedAt: typeof env.__alvisLastScheduledRun.completedAt === "string" ? env.__alvisLastScheduledRun.completedAt : null,
-              topicId: typeof env.__alvisLastScheduledRun.topicId === "string" && /^[a-z0-9-]{1,64}$/u.test(env.__alvisLastScheduledRun.topicId) ? env.__alvisLastScheduledRun.topicId : null,
-              stage: ["completed","configuration","kv-read","budget-check","source-fetch","ai-inference","ai-output","kv-write","unknown"].includes(env.__alvisLastScheduledRun.stage) ? env.__alvisLastScheduledRun.stage : "unknown"
+              status: storedScheduledRun.status,
+              startedAt: typeof storedScheduledRun.startedAt === "string" ? env.__alvisLastScheduledRun.startedAt : null,
+              completedAt: typeof storedScheduledRun.completedAt === "string" ? env.__alvisLastScheduledRun.completedAt : null,
+              topicId: typeof storedScheduledRun.topicId === "string" && /^[a-z0-9-]{1,64}$/u.test(env.__alvisLastScheduledRun.topicId) ? env.__alvisLastScheduledRun.topicId : null,
+              stage: ["completed","configuration","kv-read","budget-check","source-fetch","ai-inference","ai-output","kv-write","unknown"].includes(storedScheduledRun.stage) ? env.__alvisLastScheduledRun.stage : "unknown"
             }
           : null,
         recentRuns: storedHistory.filter(item => item && ["success", "error"].includes(item.status) &&
