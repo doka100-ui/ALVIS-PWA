@@ -55,10 +55,16 @@ assert.match(app,/ログイン処理を開始しています/,"show progress whe
 assert.match(app,/ログイン失敗（/,"report the precise failing login stage");
 assert.match(app,/globalThis\.crypto\?\.subtle/,"check secure crypto support before decrypting the vault");
 assert.ok(app.indexOf("resetFaceIdSetup();",app.indexOf("function lockApp(){"))>app.indexOf("function lockApp(){"));
-assert.match(sw,/alvis-cache-v411-integrated/);
-assert.match(app,/const ALVIS_APP_BUILD_ID="v411"/);
+assert.match(sw,/alvis-cache-v412-integrated/);
+assert.match(app,/const ALVIS_APP_BUILD_ID="v412"/);
 assert.match(app,/const BACKUP_LIST_PAGE_SIZE = 100/);
 assert.match(app,/const MAX_BACKUP_LIST_PAGES = 5/);
+assert.match(app,/async function syncPublicLearning\(automatic = false\)/,"cloud learning results must be pulled by a shared automatic/manual sync function");
+assert.match(app,/if \(wasHidden\) \{/,"unlock transition must trigger automatic cloud learning sync");
+assert.match(app,/void syncPublicLearning\(true\)/,"successful vault unlock must automatically retrieve background learning");
+assert.match(app,/候補は自動承認せず/,"cloud learning candidates must remain pending until user approval");
+assert.match(app,/lastScheduledRun \|\| health\?\.lastRun/,"scheduled learning status must be preferred over manual test runs");
+
 assert.match(app,/nextPageToken/);
 assert.match(app,/上限なし/);
 assert.ok(app.includes("void refreshDriveQuota(client, version)"));
