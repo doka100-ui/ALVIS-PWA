@@ -25,15 +25,16 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 
 
 ## 次の開発優先：ALVISチャット連携・自律開発エージェント
-- Worker本体は `agents/alvis-development-agent/worker.js`、デプロイworkflowは `.github/workflows/deploy-alvis-development-agent.yml`。
-- **Workerデプロイ成功**。URL: https://alvis-development-agent.dokodemodoa100.workers.dev 。health検証run `47618750481` success。許可Originを付けたHTTP GET `/health` で `baseBranch=development`、`mode=draft-pr-only`、AI/GitHub設定済みを確認。
-- 追加のHTTP認証ガード確認（無認証POST `/improve` は401を返す）をworkflowへ追加し、run `47619101128` で再検証中。
-- 成長計画に自律開発エージェントパネルを追加。client `assets/alvis-development-agent-client.mjs`、テスト `tests/alvis-development-agent-client.test.mjs`。依頼文だけを送信し、会話履歴・長期記憶・写真・暗号化保管庫は送信しない。APIキーは画面の一時入力のみで、localStorage/sessionStorage/IndexedDBには保存しない。ロック・ページ終了時にキーと依頼文を消去し、実行中のfetchもAbortControllerで中止する。
-- Workerの自動変更範囲は既存 `docs/*.md` 更新と新規 `tests/*.test.mjs` 作成のみ。自動マージなし。アプリ本体/Worker/設定/既存テストはAIから変更不可。Draft PRを人が確認して採用する。
-- Agent Worker/client tests run `47618991357` success（Worker構文、クライアント構文、Worker tests、client tests）。
-- Offline-first regression run `47618839784` success。v404のdevelopment aliasが配信されていることはDashboard smoke run `47619059788` のbuild検出stepで確認済み。Chromium/WebKitの完全なブラウザ検証は同runで進行中。直前runでチャットスクロール検証の初期scrollTop依存を検出し、テストを上端から開始するよう修正して再実行中。
-- Cloudflare PagesのAPI直接デプロイworkflowは既存Pages用 `CLOUDFLARE_API_TOKEN` がHTTP 403 / code 10000で失敗する。ただしGit連携によるdevelopment aliasはv404を配信している。直接APIデプロイを直す場合はPages Edit権限と正しいCloudflare account scopeの専用tokenが必要。現状はALVISのdevelopment URLでv404を確認できるが、iOS実機表示は未確認。
-- 次工程：Dashboard smokeとWorker認証ガードrunの完了確認。続いてALVIS画面で接続確認し、利用者がパスワードアプリからALVIS専用APIキーをALVIS内へ入力して、Draft PRを実際に1件作成する検証を行う。キーはChatGPTへ貼らせない。
+- Worker本体: `agents/alvis-development-agent/worker.js`。URL: https://alvis-development-agent.dokodemodoa100.workers.dev 。デプロイ済み。最新デプロイ run `47620547305` success。health検証で `baseBranch=development`、`mode=draft-pr-only`、AI/GitHub設定済み、無認証POST `/improve` が401を返すことを確認。
+- 成長計画に「ALVIS 自律開発エージェント」パネルを追加。client `assets/alvis-development-agent-client.mjs`。依頼文だけを送信し、会話履歴・長期記憶・写真・暗号化保管庫は送信しない。APIキーは画面の一時入力のみで保存せず、ロック・ページ終了時に消去。実行中fetchも中止する。
+- Workerの許可範囲は既存 `docs/*.md` 更新と新規 `tests/*.test.mjs` 作成のみ。アプリ本体、Worker、設定、既存テスト、認証/暗号化/同期/記憶/バックアップはAIから変更不可。すべて `development` 向けDraft PR。自動マージなし。
+- Workerの参照コンテキストを拡張し、HANDOFF、開発エージェント設定資料、Worker本体、既存Workerテスト、自律更新ポリシーと同テストを読み込んでから提案する。参照資料は未信頼データとして扱う。
+- Gemma 4はJSON生成を安定させるため `chat_template_kwargs.enable_thinking=false` を指定。Workers AIの応答は `response` とChat Completionsの `choices[0].message.content` の両方を受け付ける。公式Gemma 4利用例もthinking無効化を案内: https://developers.cloudflare.com/workers-ai/get-started/workers-wrangler/ 。
+- APIキーのCR/LFをGitHub ActionsからWorker Secretへ登録する前に除去。値をログへ出さない。
+- Agent Worker tests run `47620547300` success。Agent deploy run `47620547305` success。Dashboard preview browser smoke run `47619475606` success（Chromium/WebKit、3D Avatar Studio描画、GLB morph export、Avatar Studio v3 mesh/skeleton）。
+- **実際のDraft PR作成は未完了。** E2E run `47620489668` は `POST /repos/doka100-ui/ALVIS-PWA/git/refs` でHTTP 403 `Resource not accessible by personal access token`。WorkerがGitHubの参照ファイルを読めているため、PATの読み取りは通るがブランチ作成の書き込み権限が不足。GitHub Fine-grained PAT `ALVIS_AGENT_GITHUB_TOKEN` のRepository permissionsで `Contents: Read and write` を確認・修正する。必要権限は対象リポジトリ `doka100-ui/ALVIS-PWA` のみ、Contents Read and write、Pull requests Read and write、Metadata Read。GitHub公式表では `POST /git/refs` にwrite権限が必要。
+- 403発生時点でブランチ/PRは作成されていないことを確認。既存 `alvis-agent/*` ブランチなし。PAT権限修正後、E2E jobを再実行し、テスト専用Draft PRの作成とCIを確認する。
+- Cloudflare PagesのAPI直接デプロイworkflowは既存Pages用 `CLOUDFLARE_API_TOKEN` がHTTP 403 / code 10000で失敗する。ただしGit連携によるdevelopment aliasはv404を配信し、Dashboard smokeで検証済み。iOS実機表示は未確認。
 - 開発対象は `development` のみ。main/production、本番Worker、保管庫/履歴/写真/Driveバックアップは変更しない。無料枠を維持。
 ---
 
