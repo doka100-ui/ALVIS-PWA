@@ -31,7 +31,7 @@ jobs:
             --header "Origin: https://development.alvis-pwa.pages.dev" \
             --header "Content-Type: application/json" \
             --header "Authorization: Bearer $api_key" \
-            --data '{"task":"既存の workers/alvis-self-update-policy.mjs と tests/alvis-self-update-policy.test.mjs を参照し、秘密情報検出の回帰テストを追加してください。新規ファイル tests/alvis-self-update-policy-secret-regressions.test.mjs を1つだけ作成し、evaluateAutonomousUpdate を import してください。既存実装の SECRET_PATTERNS にある GitHub token、Google API key、refresh_token、private key の検出をそれぞれ検証してください。すべて development 向けの小さなテストだけにし、既存ファイルやアプリ本体は変更しないでください。"}')"
+            --data '{"task":"既存の workers/alvis-self-update-policy.mjs と tests/alvis-self-update-policy.test.mjs を参照し、秘密情報検出の回帰テストを追加してください。新規ファイル tests/alvis-self-update-policy-secret-regressions.test.mjs を1つだけ作成し、evaluateAutonomousUpdate を import してください。既存実装の SECRET_PATTERNS にある GitHub token、Google API key、refresh_token、private key の検出をそれぞれ検証してください。重要：生成するテストファイル自体が秘密情報フィルターに誤検出されないよう、サンプル文字列は必ず複数の短い断片を実行時に連結して作り、ghp_等の接頭辞と長いダミー値をソース上で連続させないでください。private keyヘッダーやrefresh_tokenの例も断片連結で構築してください。実在の秘密値は使わないでください。すべて development 向けの小さなテストだけにし、既存ファイルやアプリ本体は変更しないでください。"}')"
           if [ "$http_status" != "200" ]; then
             node - "$RUNNER_TEMP/alvis-agent-response.json" "$http_status" <<'NODE'
           const fs = require("node:fs");
