@@ -57,3 +57,54 @@ test("does not run without both AI and GitHub credentials", async () => {
   }), { ALVI_AGENT_API_KEY: "configured-key" });
   assert.equal(response.status, 503);
 });
+
+
+test("passes current development agent source, setup, and tests to the model as reference context", async () => {
+  const originalFetch = globalThis.fetch;
+  const requestedPaths = [];
+  let modelPrompt = "";
+  const referenceFiles = new Map([
+    ["docs/HANDOFF.md", "HANDOFF_CONTEXT_MARKER"],
+    ["docs/DEVELOPMENT_AGENT_SETUP.md", "SETUP_CONTEXT_MARKER"],
+    ["agents/alvis-development-agent/worker.js", "WORKER_CONTEXT_MARKER"],
+    ["tests/alvis-development-agent.test.mjs", "WORKER_TEST_CONTEXT_MARKER"],
+    ["workers/alvis-self-update-policy.mjs", "POLICY_CONTEXT_MARKER"],
+    ["tests/alvis-self-update-policy.test.mjs", "POLICY_TEST_CONTEXT_MARKER"]
+  ]);
+  globalThis.fetch = async url => {
+    const path = new URL(url).pathname.split("/contents/")[1]?.split("?")[0];
+    requestedPaths.push(path);
+    const content = referenceFiles.get(path);
+    assert.ok(content, "unexpected GitHub context path: " + path);
+    return new Response(JSON.stringify({ content: btoa(content) }), {
+      status: 200,
+      headers: { "content-type": "application/json" }
+    });
+  };
+  try {
+    const response = await agent.fetch(new Request("https://agent.example.workers.dev/improve", {
+      method: "POST",
+      headers: {
+        Origin: origin,
+        Authorization: "Bearer configured-key",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ task: "新しい安全テストを提案して" })
+    }), {
+      ALVI_AGENT_API_KEY: "configured-key",
+      GITHUB_TOKEN: "test-github-token",
+      AI: {
+        run: async (_model, input) => {
+          modelPrompt = input.messages[1].content;
+          return { response: JSON.stringify({ title: "変更なし", summary: "根拠確認", changes: [] }) };
+        }
+      }
+    });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).status, "no-change");
+    assert.deepEqual(requestedPaths.sort(), [...referenceFiles.keys()].sort());
+    for (const marker of referenceFiles.values()) assert.ok(modelPrompt.includes(marker), marker);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
