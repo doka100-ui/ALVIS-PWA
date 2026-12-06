@@ -1,0 +1,51 @@
+name: ALVIS public learning runtime health
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - ".github/workflows/alvis-public-learning-health.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runtime-health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify deployed Cloudflare Worker and six-hour Cron execution
+        env:
+          WORKER_URL: https://alvis-public-learning.dokodemodoa100.workers.dev
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --max-time 20 \
+            --header "Origin: https://development.alvis-pwa.pages.dev" \
+            --header "Accept: application/json" \
+            "$WORKER_URL/health" \
+            --output "$RUNNER_TEMP/alvis-public-learning-health.json"
+          node - "$RUNNER_TEMP/alvis-public-learning-health.json" <<'NODE'
+          const fs = require("node:fs");
+          const health = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+          if (health.ok !== true || health.service !== "alvis-public-learning" ||
+              health.dataClass !== "public-only" || health.schedule !== "0 */6 * * *" ||
+              health.sourceCount !== 13) {
+            throw new Error("Cloudflare Worker health response does not match the expected public-only six-hour configuration.");
+          }
+          const last = health.lastRun;
+          if (!last || !["success", "error"].includes(last.status) ||
+              !Number.isFinite(Date.parse(last.completedAt))) {
+            throw new Error("No valid scheduled execution record is available yet.");
+          }
+          const ageHours = (Date.now() - Date.parse(last.completedAt)) / 3600000;
+          console.log("Worker: " + health.service);
+          console.log("Cron: " + health.schedule);
+          console.log("Public sources: " + health.sourceCount);
+          console.log("Last execution: " + last.status + " / " + last.topicId + " / " + last.completedAt);
+          console.log("Last execution age: " + ageHours.toFixed(2) + " hours");
+          console.log("Recent executions: " + JSON.stringify((health.recentRuns || []).slice(0, 6)));
+          if (last.status !== "success") throw new Error("The latest scheduled AI learning execution failed.");
+          if (ageHours < -0.1 || ageHours > 8) throw new Error("The latest scheduled AI learning execution is not within the expected eight-hour verification window.");
+          NODE
