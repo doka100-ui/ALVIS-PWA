@@ -414,9 +414,15 @@ test("scheduled run publishes a safe status snapshot to the development GitHub b
   } finally {
     globalThis.fetch = originalFetch;
   }
-  const put = calls.find(call => call.options.method === "PUT");
+  const puts = calls.filter(call => call.options.method === "PUT");
+  assert.equal(puts.length, 2, "scheduled status must publish start and completion");
+  const put = puts[puts.length - 1];
   assert.ok(put, "scheduled status must be mirrored");
   assert.ok(put.url.includes("api.github.com/repos/doka100-ui/ALVIS-PWA/contents/docs/runtime/public-learning-status.json"));
+  const firstBody = JSON.parse(puts[0].options.body);
+  const firstSnapshot = JSON.parse(Buffer.from(firstBody.content, "base64").toString("utf8"));
+  assert.equal(firstSnapshot.lastScheduledRun.status, "running");
+  assert.equal(firstSnapshot.lastScheduledRun.stage, "started");
   const body = JSON.parse(put.options.body);
   assert.equal(body.branch, "development");
   const decoded = Buffer.from(body.content, "base64").toString("utf8");
