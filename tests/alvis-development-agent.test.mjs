@@ -63,6 +63,7 @@ test("passes current development agent source, setup, and tests to the model as 
   const originalFetch = globalThis.fetch;
   const requestedPaths = [];
   let modelPrompt = "";
+  let modelInput = null;
   const referenceFiles = new Map([
     ["docs/HANDOFF.md", "HANDOFF_CONTEXT_MARKER"],
     ["docs/DEVELOPMENT_AGENT_SETUP.md", "SETUP_CONTEXT_MARKER"],
@@ -95,6 +96,7 @@ test("passes current development agent source, setup, and tests to the model as 
       GITHUB_TOKEN: "test-github-token",
       AI: {
         run: async (_model, input) => {
+          modelInput = input;
           modelPrompt = input.messages[1].content;
           return { response: JSON.stringify({ title: "変更なし", summary: "根拠確認", changes: [] }) };
         }
@@ -102,6 +104,7 @@ test("passes current development agent source, setup, and tests to the model as 
     });
     assert.equal(response.status, 200);
     assert.equal((await response.json()).status, "no-change");
+    assert.deepEqual(modelInput.chat_template_kwargs, { enable_thinking: false });
     assert.deepEqual(requestedPaths.sort(), [...referenceFiles.keys()].sort());
     for (const marker of referenceFiles.values()) assert.ok(modelPrompt.includes(marker), marker);
   } finally {
