@@ -1,3 +1,11 @@
+## 2026-12-06 — v405 公開学習Worker接続先の自動設定・Cronデプロイ確認
+- 成長計画の「アプリ終了中の公開学習」に、実デプロイ先 `https://alvis-public-learning.dokodemodoa100.workers.dev` を初期設定。既存のlocalStorage保存URLがある場合はそちらを優先。
+- Cloudflare Worker deploy run `47564418706` success。ログで `env.RESULTS` がKV `540fecbd6d7c4c5bb8737163d91727de` に接続、Workers AI binding有効、Worker `alvis-public-learning` のデプロイ成功、Cron `0 */6 * * *` 登録を確認。Worker Version ID `19336cda-8e7a-45c2-bfca-689cfb010dfb`。
+- 対応するWorker test run `47564418836` success。background audit run `47564418669` success（これはコード・安全性テストであり、Cloudflare AI学習の実行成功を意味しない）。
+- Cloudflare Workerの実際の `/health` `lastRun` / `recentRuns` はこの環境から直接取得できなかったため、Cronが実行済みか・AI学習が成功したかは未確認。ALVIS成長計画の「クラウド学習結果を取得」で確認する。
+- GitHub Actionsのscheduleトリガーはリポジトリのdefault branch `main` に存在するworkflowのみ定期実行対象となる。開発ルール上mainは変更しない。Cloudflare WorkerのCronはCloudflare側に独立して登録済みなので、GitHub scheduleとは別に動作する。
+- build/cache v405。developmentのみ。既存の保管庫、長期記憶、会話履歴、写真、Driveバックアップは変更しない。
+
 # 最優先：ALVISの3段階緊急復旧ルール（2026-12-06）
 
 ALVIS本体・復旧ページの両方が使えない場合も、ユーザーがChatGPTへ戻れる限りGitHubから復旧作業を再開する。詳細は [docs/RECOVERY.md](RECOVERY.md) を必ず参照。
