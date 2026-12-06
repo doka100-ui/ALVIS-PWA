@@ -637,3 +637,12 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - 原因はALVI_AGENT_GITHUB_TOKENに設定されたFine-grained PATの対象リポジトリ選択またはContents権限。GitHub Settings → Developer settings → Fine-grained tokens → 対象PAT → Repository accessがdoka100-ui/ALVIS-PWAのみ、Repository permissionsのContents: Read and write、Pull requests: Read and writeを確認する。変更後、GitHub Actions secret ALVI_AGENT_GITHUB_TOKENを新しい値で更新し、Deploy ALVIS development agentを再実行する。
 - E2E taskは秘密文字列の直接記載を避けた断片連結フィクスチャへ変更済み。E2EのShell quotingも修正済み。次はPAT修正後にE2Eを再実行し、test-only Draft PRとPR CIを確認する。
 - developmentのみ。main/production、ALVIS個人データ、IndexedDB、長期記憶、履歴、写真、暗号化保管庫、Driveバックアップは変更なし。自動マージなし。
+
+
+## 2026-12-06 — 公開学習Worker v406診断機能のデプロイ成功
+- Cloudflare GitHub Actions Secret `CLOUDFLARE_ACCOUNT_ID` を、実際に `alvis-public-learning` が存在するAccount ID `b7fb99fc9fd5c9a427696317ace263c2` に修正（ユーザー操作）。
+- 失敗していたDeploy ALVIS public learning Worker workflow run 47625350489を再実行し、attempt 2 completed/success。developmentブランチのチェックアウト、Deploy Worker工程ともsuccess。
+- CloudflareへWorker `alvis-public-learning` を再デプロイ。KV binding `RESULTS`（namespace 540fecbd6d7c4c5bb8737163d91727de）とWorkers AI binding `AI` を確認。Cron `0 */6 * * *` を再登録。新Version ID: `13cdbcaa-849b-4d98-8620-265809232ff7`。Worker URL: https://alvis-public-learning.dokodemodoa100.workers.dev
+- v406の安全な失敗ステージ診断コードがCloudflareへ配置された。Worker deployは成功したが、実際の `/health` 応答と次回Cron実行結果は未確認。Workerの自動学習が成功したとはまだ扱わない。
+- 次工程: development版ALVISの「アプリ終了中の公開学習」から「クラウド学習結果を取得」を実行し、health診断Version 1 / stageを確認。次の6時間Cron後に失敗stageまたはsuccess/resultCountを確認し、原因特定・改善へ進む。
+- developmentのみ。main/production、ALVIS個人データ、IndexedDB、長期記憶、履歴、写真、暗号化保管庫、Driveバックアップは変更なし。
