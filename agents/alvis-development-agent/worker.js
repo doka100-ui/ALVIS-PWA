@@ -193,8 +193,8 @@ export default {
       ));
       const contextLimits = [9000, 5000, 10000, 5000, 5000, 5000];
       const context = sourcePaths.map((path, index) =>
-        path + ":\\n" + decodeContent(sourceFiles[index].content).slice(0, contextLimits[index])
-      ).join("\\n\\n");
+        path + ":\n" + decodeContent(sourceFiles[index].content).slice(0, contextLimits[index])
+      ).join("\n\n");
       const proposal = await generateChanges(env, task, context);
       if (!proposal.changes.length) return response({ ok: true, status: "no-change",
         message: "根拠のある安全な変更案を作れませんでした。依頼を具体化してください。" });
