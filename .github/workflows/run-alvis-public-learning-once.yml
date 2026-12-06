@@ -1,6 +1,11 @@
 name: Run ALVIS public learning once
 
 on:
+  push:
+    branches:
+      - development
+    paths:
+      - .github/workflows/run-alvis-public-learning-once.yml
   workflow_dispatch:
     inputs:
       run_once:
@@ -21,7 +26,7 @@ concurrency:
 
 jobs:
   run-once:
-    if: ${{ inputs.run_once == 'yes' }}
+    if: ${{ github.event_name == 'push' || inputs.run_once == 'yes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
