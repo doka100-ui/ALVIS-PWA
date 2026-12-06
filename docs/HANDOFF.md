@@ -668,3 +668,8 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - v406の安全な失敗ステージ診断コードがCloudflareへ配置された。Worker deployは成功したが、実際の `/health` 応答と次回Cron実行結果は未確認。Workerの自動学習が成功したとはまだ扱わない。
 - 次工程: development版ALVISの「アプリ終了中の公開学習」から「クラウド学習結果を取得」を実行し、health診断Version 1 / stageを確認。次の6時間Cron後に失敗stageまたはsuccess/resultCountを確認し、原因特定・改善へ進む。
 - developmentのみ。main/production、ALVIS個人データ、IndexedDB、長期記憶、履歴、写真、暗号化保管庫、Driveバックアップは変更なし。
+
+## 2026-12-06 — 公開学習取得エラーの段階診断
+- v409で「クラウド学習結果を取得」押下時にSafariから `Can't find variable: data` が報告された。ボタン処理に段階ラベルを追加し、Worker機能読込・稼働状態取得・学習結果取得・学習履歴表示・端末内保存のどの段階で失敗するかを画面へ表示する。
+- これは原因特定のための診断追加であり、修正完了ではない。次回の表示で失敗箇所を確定してから該当処理だけ修正する。
+- developmentのみ。main/production、暗号化保管庫、IndexedDB、長期記憶、会話履歴、写真、Driveバックアップは変更しない。
