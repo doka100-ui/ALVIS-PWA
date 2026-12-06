@@ -7,6 +7,9 @@ on:
     paths:
       - "agents/alvis-development-agent/**"
       - "tests/alvis-development-agent.test.mjs"
+      - "tests/alvis-development-agent-client.test.mjs"
+      - "assets/alvis-development-agent-client.mjs"
+      - "index-integrated.html"
       - ".github/workflows/alvis-development-agent-tests.yml"
   pull_request:
     branches:
@@ -33,3 +36,4 @@ jobs:
           node-version: 22
       - run: node --check agents/alvis-development-agent/worker.js
       - run: node --test tests/alvis-development-agent.test.mjs
+      - run: node --test tests/alvis-development-agent-client.test.mjs
