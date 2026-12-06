@@ -19,6 +19,7 @@ on:
       - "tests/alvis-self-update-policy.test.mjs"
       - "workers/alvis-self-update-policy.mjs"
       - ".github/workflows/deploy-alvis-public-learning.yml"
+      - ".github/workflows/run-alvis-public-learning-once.yml"
       - ".github/workflows/alvis-public-learning-tests.yml"
   pull_request:
     branches:
@@ -38,6 +39,7 @@ on:
       - "tests/alvis-self-update-policy.test.mjs"
       - "workers/alvis-self-update-policy.mjs"
       - ".github/workflows/deploy-alvis-public-learning.yml"
+      - ".github/workflows/run-alvis-public-learning-once.yml"
       - ".github/workflows/alvis-public-learning-tests.yml"
 
 permissions:
