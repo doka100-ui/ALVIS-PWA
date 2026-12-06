@@ -152,6 +152,7 @@ async function readLatestResults(kv, limit = 10) {
 
 export async function runOneResearchJob(env, options = {}) {
   let stage = "configuration";
+  let sourceId = null;
   try {
   if (!env?.RESULTS || typeof env.RESULTS.get !== "function" || typeof env.RESULTS.put !== "function") {
     throw new Error("RESULTS KV binding is required");
@@ -166,6 +167,7 @@ export async function runOneResearchJob(env, options = {}) {
     ? storedCursor % SOURCES.length
     : 0;
   const source = SOURCES[cursor];
+  sourceId = source.id;
   const day = new Date(now).toISOString().slice(0, 10);
   const month = day.slice(0, 7);
   const dailyUsageKey = "usage:daily:" + day;
@@ -264,7 +266,7 @@ export async function runOneResearchJob(env, options = {}) {
   } catch (error) {
     const annotated = error instanceof Error ? error : new Error(String(error));
     annotated.alvisStage = stage;
-    if (stage === "source-fetch" && typeof annotated.sourceId !== "string") annotated.sourceId = source?.id || null;
+    if (stage === "source-fetch" && typeof annotated.sourceId !== "string") annotated.sourceId = sourceId;
     throw annotated;
   }
 }
