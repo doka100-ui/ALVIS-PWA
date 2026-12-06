@@ -329,8 +329,19 @@ test("does not follow a fixed source redirect outside the host allowlist", async
 
 test("records failed public source identity and HTTP status without exposing response body", async () => {
   const env = makeEnv();
-  const result = await worker.scheduled({}, env).catch(error => error);
-  assert.ok(result);
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("private diagnostic body must not be stored", { status: 503 });
+  try {
+    await worker.scheduled({}, env);
+    const stored = await env.RESULTS.get("state:last-scheduled-run", "json");
+    assert.equal(stored.status, "error");
+    assert.equal(stored.stage, "source-fetch");
+    assert.equal(stored.sourceId, "workers-limits");
+    assert.equal(stored.httpStatus, 503);
+    assert.equal(JSON.stringify(stored).includes("private diagnostic body"), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test("follows redirects for fixed public sources so canonical documentation pages can be fetched", async () => {
