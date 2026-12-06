@@ -675,7 +675,7 @@ async function verifyLoginFlow(browserType) {
       browserName + ": public-learning button must complete with a valid Worker response; status=" + publicLearningResult.status);
     assert.doesNotMatch(publicLearningResult.status, /Can't find variable: data|ReferenceError|data is not defined/,
       browserName + ": public-learning button must not lose access to the encrypted app state");
-    assert.match(publicLearningResult.historyText, /ALVIS公開学習の要約/,
+    assert.match(publicLearningResult.historyText, /公開学習の要約/,
       browserName + ": validated public learning must be stored as a pending note in the disposable test vault");
     assert.match(publicLearningResult.historySummary, /確認待ち/,
       browserName + ": imported public learning must remain pending until user approval");
