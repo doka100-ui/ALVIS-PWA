@@ -1,3 +1,10 @@
+## 2026-12-06 — v408 publicLearningWorkerRunHistoryの直接参照を完全撤去
+- v407でもSafariで `Can't find variable: publicLearningWorkerRunHistory` が再発したとの報告。原因候補を狭め、module間window bridgeのgetter/setter方式を廃止。
+- `index-integrated.html` は履歴を `window.publicLearningWorkerRunHistory` のみに保持し、描画側もwindowプロパティのみ参照。HTML全体の静的検査で裸の識別子参照0件を確認。
+- build v408、Service Worker cache `alvis-cache-v408-integrated`。回帰テストをwindow-only仕様へ変更。run `47628372411` offline-first / dashboard-image両job success。background autonomy audit run `47628372445` success。
+- browser smoke run `47628372408` は実行中。v408の開発プレビュー上でのブラウザ実動作確認は完了後に追記する。
+- development branch only。ユーザーのローカル記憶/履歴/暗号化バックアップ/写真/Driveは触れていない。
+
 ## 2026-12-06 — v407 公開学習履歴のモジュールスコープ修正
 - ユーザー報告 `Can't find variable: publicLearningWorkerRunHistory` を調査。学習履歴の状態/描画関数は最初のmodule script内、Worker取得処理は後続の別module script内にあり、ES module間のlexical scopeが分離されていた。
 - 最初のmodule scriptに `window.publicLearningWorkerRunHistory` の限定getter/setter bridgeと `window.renderPublicLearningHistory` を公開。Worker取得側は `window` 経由で履歴を更新して描画する。undefined時も空配列に正規化。
