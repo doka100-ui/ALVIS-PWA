@@ -61,7 +61,7 @@ jobs:
           WORKER_URL: https://alvis-development-agent.dokodemodoa100.workers.dev
         run: |
           set -euo pipefail
-          response="$(curl --fail --silent --show-error "$WORKER_URL/health")"
+          response="$(curl --fail --silent --show-error -H "Origin: https://development.alvis-pwa.pages.dev" "$WORKER_URL/health")"
           printf '%s' "$response" | node -e '
             let body = "";
             process.stdin.setEncoding("utf8");
