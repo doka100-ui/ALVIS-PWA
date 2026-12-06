@@ -752,3 +752,10 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - GitHub Actions: Worker tests run `47645056864` success、追加テストコミットのrun `47645061001` success、background autonomy audit `47645056848` success、Worker deploy run `47645056814` success。
 - deployment completed; the next scheduled Cron execution is still needed to verify a real live Workers AI inference. Do not describe runtime learning as successful until `/health` reports a success after this deployment.
 - development only. No main/production app changes; no local user data or encrypted vault changed.
+
+## 2026-12-06 — 学習Workerのデプロイ確認とCron監視の競合を修正
+- 既存の runtime health workflow は Worker ソースの push と同時に起動し、Worker deploy と並行して旧 Worker の /health を確認していた。直前の6時間Cron結果が古い／失敗のままなら、デプロイ成功直後でも health workflow が誤って失敗する競合を確認。
+- health workflow の Worker ソース push 起動を削除し、UTCで6時間ごとの定期監視（Cron本体の20分後）へ変更。手動実行やworkflowファイル変更時は、古いCron記録だけを理由に失敗させず、直近8時間内の実行が失敗している場合は検出。定期監視では直近8時間内の成功を必須化。
+- Worker deploy workflow にデプロイ直後の /health 設定確認を追加。Workerの配信・公開専用設定・13ソース・診断バージョンを確認し、Cron実行成功とは分けて判定する。
+- これにより「デプロイ確認」と「実際の定期AI推論確認」を分離し、デプロイと監視の競合による誤判定を防ぐ。実際のGemma 4推論・KV保存の成功は、次のCron実行または安全な明示テストで確認するまで未確認。
+- developmentのみ。main/production、ユーザーのローカル暗号化記憶・履歴・写真・バックアップは変更しない。
