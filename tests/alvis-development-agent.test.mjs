@@ -98,7 +98,7 @@ test("passes current development agent source, setup, and tests to the model as 
         run: async (_model, input) => {
           modelInput = input;
           modelPrompt = input.messages[1].content;
-          return { response: JSON.stringify({ title: "変更なし", summary: "根拠確認", changes: [] }) };
+          return { choices: [{ message: { content: JSON.stringify({ title: "変更なし", summary: "根拠確認", changes: [] }) } }] };
         }
       }
     });
