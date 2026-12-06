@@ -685,3 +685,11 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - Pages preview workflowは、Worker用の `CLOUDFLARE_AUTONOMY_API_TOKEN` と区別するため、専用GitHub Actions Secret `CLOUDFLARE_PAGES_API_TOKEN` を使用する。Deploy前にCloudflare `/user/tokens/verify` でactive状態を検証し、非表示のまま権限不足の案内を出す。
 - 必要なCloudflare権限: 対象Accountの `Cloudflare Pages: Edit`。Account IDは既存の `CLOUDFLARE_ACCOUNT_ID`（ALVIS Pagesプロジェクトがあるアカウント）を使用。
 - 次にユーザー側でGitHub Settings → Secrets and variables → Actionsへ `CLOUDFLARE_PAGES_API_TOKEN` を登録する必要がある。トークン値をチャットへ貼らない。
+
+## 2026-12-06 — v410診断テストとPages Secret確認
+- 公開学習取得ボタンに追加した段階診断について、dashboard regression testを追加。Offline-first regression run 47632717073 success、background autonomy audit run 47632716993 success。Dashboard preview browser smoke run 47632717035は確認時点でin_progress。
+- background autonomy auditのpathsに `tests/offline-first.test.mjs` を追加。監査が同ファイルの変更でも実行されるよう修正。
+- Pages preview workflowを専用Secret `CLOUDFLARE_PAGES_API_TOKEN` に切り替え、Cloudflare token verifyを追加。最新deploy run 47632799275はこのSecretがGitHub Actionsに未登録のためValidate Cloudflare credentialsで停止。これはコードの失敗ではなく、ユーザー側でSecret登録が必要。
+- 次の操作: GitHub repo Settings → Secrets and variables → Actions → New repository secret。Name=`CLOUDFLARE_PAGES_API_TOKEN`、Value=Cloudflareで新規作成したAPI token。Token権限は対象Accountの `Cloudflare Pages: Edit`。値はチャットへ貼らない。登録後、Deploy ALVIS Pages development previewを再実行する。
+- v410はCI成功だがPages previewへの配信は未完了。実機Safariでの公開学習ボタン操作も未確認。
+- developmentのみ。ユーザーデータ、IndexedDB、長期記憶、会話履歴、写真、暗号化保管庫、Driveバックアップは変更なし。
