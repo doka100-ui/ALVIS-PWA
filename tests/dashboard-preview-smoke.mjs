@@ -341,7 +341,7 @@ async function verifyBrowser(browserType, verifyOffline) {
       const responseCard = box.parentElement;
       const responseCardIsActualChatBox = responseCard?.id === "alvisLatestReply";
       box.replaceChildren();
-      for (let i = 0; i < 14; i++) {
+      for (let i = 0; i < 40; i++) {
         const message = document.createElement("div");
         message.className = "message " + (i % 2 ? "alvis" : "user");
         message.textContent = (i % 2 ? "ALVIS回答 " : "質問 ") + i + " " + "会話確認用テキスト ".repeat(12);
@@ -369,7 +369,7 @@ async function verifyBrowser(browserType, verifyOffline) {
     assert.equal(chatScroll.responseCardIsActualChatBox, true, browserName + ": questions and answers must be inside the visible ALVIS RESPONSE chat box");
     assert.equal(chatScroll.display, "block", browserName + ": conversation history must be visible");
     assert.equal(chatScroll.overflowY, "auto", browserName + ": conversation history must scroll vertically");
-    assert.ok(chatScroll.clientHeight > 0 && chatScroll.scrollHeight > chatScroll.clientHeight && chatScroll.moved, browserName + ": conversation history must scroll within its fixed pane");
+    assert.ok(chatScroll.clientHeight > 0 && chatScroll.scrollHeight > chatScroll.clientHeight && chatScroll.moved, browserName + ": conversation history must scroll within its fixed pane; state=" + JSON.stringify(chatScroll));
     assert.ok(chatScroll.containsQuestion && chatScroll.containsAnswer, browserName + ": both questions and ALVIS answers must be present");
     assert.equal(await page.locator("#attachChatImage").getAttribute("aria-label"), "写真や画像を追加", browserName + ": plus control must have an accessible label");
     assert.equal(await page.locator("#chatImageInput").getAttribute("accept"), "image/*", browserName + ": photo picker must accept images");
