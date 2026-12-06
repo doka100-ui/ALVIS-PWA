@@ -748,7 +748,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v410";
+const ALVIS_APP_BUILD_ID="v411";
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -2300,6 +2300,8 @@ async function importPublicLearningRecords(records){
     if(!unlocked)throw new Error("ALVISがロックされたため、学習結果は保存しませんでした。");
     await saveLocal();
     renderAll();
+    // Refresh the separate public-learning history panel after the encrypted save.
+    window.renderPublicLearningHistory?.();
   }
   return {added,upgraded,skipped};
 }
