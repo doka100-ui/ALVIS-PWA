@@ -612,3 +612,11 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - Qwenモデル不要・オフライン対応。保存先は既存の暗号化 data.memories。重複時は追加しない。通常会話は従来どおり候補承認制。
 - 履歴削除処理は長期記憶に触れず、両者を独立管理する。
 - build v403 / Service Worker cache alvis-cache-v403-integrated。
+
+## 2026-12-06 — 自律開発エージェント実動作検証・PAT権限待ち
+- development限定でWorker参照コンテキストを拡張し、HANDOFF/セットアップ/Worker本体/既存Workerテスト/自律更新ポリシー/同テストをAI提案の根拠として渡す。WorkerのJSON応答安定化としてGemmaのthinkingを無効化し、Worker testsで設定を検証。CI run 47620302852 / 47620306150 success、Worker deploy run 47620302840 success、health確認成功。
+- 最新development dashboard browser smoke run 47620692868 success。ダッシュボード配信、3D Avatar Studio描画、GLB morph export、Avatar Studio v3 human mesh/shared skeletonを検証。実機iOS表示は未確認。
+- E2E workflowから実際のWorkerへ認証付き改善依頼を送信。AI提案生成までは到達したが、GitHub branch作成 POST /repos/doka100-ui/ALVIS-PWA/git/refs がHTTP 403 Resource not accessible by personal access tokenで拒否。Draft PRは作成されていない。認証キー/トークン値はログへ出していない。
+- 原因はALVI_AGENT_GITHUB_TOKENに設定されたFine-grained PATの対象リポジトリ選択またはContents権限。GitHub Settings → Developer settings → Fine-grained tokens → 対象PAT → Repository accessがdoka100-ui/ALVIS-PWAのみ、Repository permissionsのContents: Read and write、Pull requests: Read and writeを確認する。変更後、GitHub Actions secret ALVI_AGENT_GITHUB_TOKENを新しい値で更新し、Deploy ALVIS development agentを再実行する。
+- E2E taskは秘密文字列の直接記載を避けた断片連結フィクスチャへ変更済み。E2EのShell quotingも修正済み。次はPAT修正後にE2Eを再実行し、test-only Draft PRとPR CIを確認する。
+- developmentのみ。main/production、ALVIS個人データ、IndexedDB、長期記憶、履歴、写真、暗号化保管庫、Driveバックアップは変更なし。自動マージなし。
