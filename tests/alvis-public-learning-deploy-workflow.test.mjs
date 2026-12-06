@@ -51,13 +51,13 @@ const manualRunWorkflow = await readFile(new URL("../.github/workflows/run-alvis
 test("manual learning trigger is opt-in, development-only, authenticated, and cleans up its secret", () => {
   assert.match(manualRunWorkflow, /workflow_dispatch:/);
   assert.match(manualRunWorkflow, /default: "no"/);
-  assert.match(manualRunWorkflow, /if:.*inputs\.run_once == 'yes'/);
+  assert.match(manualRunWorkflow, /if:.*github\.event_name == 'push'.*inputs\.run_once == 'yes'/);
   assert.match(manualRunWorkflow, /ref: development/);
   assert.match(manualRunWorkflow, /openssl rand -hex 32/);
-  assert.match(manualRunWorkflow, /secret put ALVIS_MANUAL_RUN_TOKEN/);
+  assert.match(manualRunWorkflow, /secret put MANUAL_RUN_TOKEN/);
   assert.match(manualRunWorkflow, /Authorization: Bearer \$TOKEN/);
   assert.match(manualRunWorkflow, /secret bulk/);
-  assert.match(manualRunWorkflow, /"ALVIS_MANUAL_RUN_TOKEN":null/);
+  assert.match(manualRunWorkflow, /"MANUAL_RUN_TOKEN":null/);
   assert.match(manualRunWorkflow, /group: alvis-public-learning-worker-deploy/);
   assert.doesNotMatch(manualRunWorkflow, /pull_request:/);
 });
