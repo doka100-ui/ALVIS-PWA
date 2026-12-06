@@ -63,7 +63,7 @@ test("scheduled research reads only a fixed public source and stores a pending p
   assert.equal(aiOptions.store, false);
   assert.equal(aiOptions.max_tokens, undefined);
   assert.match(requestedUrl, /^https:\/\/developers\.cloudflare\.com\//);
-  assert.equal(requestOptions.redirect, "error");
+  assert.equal(requestOptions.redirect, "follow");
   assert.match(prompt, /未信頼データ/);
   assert.equal(record.privacyClass, "public");
   assert.equal(record.reviewStatus, "pending");
@@ -268,17 +268,18 @@ test("invalid model JSON is retained only as low-confidence pending material", a
 });
 
 
-test("does not follow redirects from fixed public sources", async () => {
+test("follows redirects for fixed public sources so canonical documentation pages can be fetched", async () => {
   const env = makeEnv();
   let redirectPolicy = "";
-  await assert.rejects(runOneResearchJob(env, {
+  const record = await runOneResearchJob(env, {
     fetchImpl: async (_url, options) => {
       redirectPolicy = options.redirect;
-      throw new TypeError("Redirect disallowed");
+      return sourceResponse("# Canonical public documentation\\nRedirected content.");
     }
-  }), /Redirect disallowed/);
-  assert.equal(redirectPolicy, "error");
-  assert.equal(await env.RESULTS.get("state:latest-results", "json"), null);
+  });
+  assert.equal(redirectPolicy, "follow");
+  assert.equal(record.privacyClass, "public");
+  assert.equal(record.reviewStatus, "pending");
 });
 
 
