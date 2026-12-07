@@ -1137,3 +1137,11 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - `tests/avatar-studio-v3.test.mjs` に、damping状態の退避/無効化/復帰、およびリセット順序の回帰テストを追加。
 - Commits: source `d985bb9173ccdebc6fc0d96eef0bb8b3e01ee0f8`; test `6c981652494e8db9b8d78c6a605993bdb20c0efc`（development only）。
 - CI runはGitHub連携からまだ取得できていない。実機描画/ブラウザスモークも未確認。したがって視覚的な修正成功は未確定。
+
+
+## 2026-12-07 — 表示リセットが読み込み時と違う体型になる根本原因を修正
+- 追加のソース比較で、初回モデル読み込み時の `listMorphs()` は `buildBodyControls();applyTargetPreset()` を実行し、体型スライダーの初期値ではなく目標体型（weight -0.35 / muscle -0.08 / height +0.35 / proportions +0.25 と各部位の既定値）を適用していた。一方、従来の「表示をリセット」は全体型値を0へ戻していたため、読み込み後とリセット後で人体シルエットそのものが異なる。これはカメラだけの問題ではなかった。
+- 修正: リセット時は顔モーフを0、女性ベースを維持したうえで、初回読み込みと同じ `applyTargetPreset()` を呼び、同じ体型/部位別既定値へ戻す。その後にワールド行列を更新し、共通の `frameUpperBody()` でカメラを再設定する。
+- 回帰テストを「全スライダーを0」から「読み込み時の同一目標体型へ復帰」に変更。OrbitControlsの残留dampingデルタ除去テストも維持。
+- Commits: source `a5a01d972065986ee8f7bcd7a8a932afd0296ad0`; test updates `2ceb8fd6eb676d57f22e342214b042928cc1e2cc`, `55d442d338d3ebfae7b83713641a9fb3d09936f5`（development only）。
+- 未確認: CI実行結果、実機表示、顔/髪の視覚的一致。見た目の合格判定は行わない。
