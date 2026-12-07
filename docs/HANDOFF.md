@@ -4,7 +4,9 @@
 - 音声は端末標準の `SpeechSynthesis`。ブラウザー内で再生し、音声データ/会話/記憶を外部送信しない。これは音声再生に連動した表情表示であり、音素同期の精密な口パクや連続した顔メッシュ変形ではない。
 - ALVIS本体のチャット/Qwen/Kokoro/記憶/履歴/IndexedDB/暗号化/Drive/同期/VRM runtimeには接続・変更しない。写真おしゃべりページは独立HTMLで隔離し、3D Studio v3と併存させる。
 - Build ID `v415`、Service Worker cache `alvis-cache-v415-integrated`。同一オリジンのページは初回アクセス後に既存Service Workerの通常アセットキャッシュ対象となる。
-- 作業はdevelopment branch only。main/productionとユーザーデータは未変更。CI/Cloudflare Pages配信およびiPhone/iPad Safari実機での音声再生・ボタン動作は別途確認し、確認前に完成扱いしない。
+- Offline-first regression run `47800459542` success（offline-first、dashboard-image、Avatar Studio regressionを含む）。Cloudflare Pages development deploy run `47800459575` success。`https://development.alvis-pwa.pages.dev/index-integrated.html` がBuild ID `v415` を返すことを確認。
+- Dashboard preview browser smoke run `47800459585` は実行中。写真おしゃべりページ自体のPlaywright実機相当テスト、およびiPhone/iPad Safari実機での音声再生・ボタン動作は未確認。これらの確認前に完成扱いしない。
+- 作業はdevelopment branch only。main/productionとユーザーデータは未変更。
 
 ## 2026-12-07 — 「表示をリセット」で髪・服がずれる問題
 - 原因: UIラベルは「表示をリセット」なのに、クリック処理が全モーフ入力を0へ戻し、女性/男性モーフと目標体型プリセットまで再適用していた。表示位置のリセット操作が体型形状まで変更しており、髪・服と人体の見た目の相対位置が崩れる要因になっていた。
