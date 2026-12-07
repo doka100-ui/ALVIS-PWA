@@ -72,7 +72,7 @@ test("v3 offers 18-go reference views and defaults to the white top", () => {
   assert.ok(html.includes('id="profileView"'));
   assert.ok(html.includes('id="backView"'));
   assert.ok(html.includes('function setReferenceView(angle)'));
-  assert.match(html, /value="tshirt" selected>白いトップス（18号標準）/);
+  assert.match(html, /value="tshirt" selected>白いTシャツ（仮・未調整）/);
 });
 
 test("v3 adds the 18-go gold earrings, necklace and neck barcode as optional details", () => {
