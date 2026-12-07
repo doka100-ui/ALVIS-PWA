@@ -274,16 +274,17 @@ export async function runOneResearchJob(env, options = {}) {
 const STATUS_MIRROR_KEY = "state:status-mirror";
 const GITHUB_STATUS_PATH = "docs/runtime/public-learning-status.json";
 
-async function publishScheduledStatus(env, runRecord) {
+async function publishScheduledStatus(env, runRecord, targetPath = GITHUB_STATUS_PATH) {
   const token = env?.GITHUB_STATUS_TOKEN;
   if (typeof token !== "string" || token.length < 20) {
     await env.RESULTS.put(STATUS_MIRROR_KEY, JSON.stringify({ status: "disabled", checkedAt: new Date().toISOString() })).catch(() => {});
-    return;
+    return false;
   }
-  const apiUrl = "https://api.github.com/repos/doka100-ui/ALVIS-PWA/contents/" + GITHUB_STATUS_PATH;
+  const apiUrl = "https://api.github.com/repos/doka100-ui/ALVIS-PWA/contents/" + targetPath;
   const headers = {
     "Accept": "application/vnd.github+json",
     "Authorization": "Bearer " + token,
+    "User-Agent": "ALVIS-Public-Learning/1.0",
     "X-GitHub-Api-Version": "2022-11-28",
     "Content-Type": "application/json"
   };
@@ -334,6 +335,7 @@ async function publishScheduledStatus(env, runRecord) {
     await env.RESULTS.put(STATUS_MIRROR_KEY, JSON.stringify({
       status: "published", checkedAt: new Date().toISOString(), completedAt: runRecord.completedAt
     })).catch(() => {});
+    return true;
   } catch (error) {
     // Monitoring must never change the actual learning result. Store only a safe failure class.
     const httpStatus = Number.isInteger(error?.httpStatus) ? error.httpStatus : null;
@@ -345,6 +347,7 @@ async function publishScheduledStatus(env, runRecord) {
     await env.RESULTS.put(STATUS_MIRROR_KEY, JSON.stringify({
       status: "error", checkedAt: new Date().toISOString(), reason, httpStatus
     })).catch(() => {});
+    return false;
   }
 }
 
