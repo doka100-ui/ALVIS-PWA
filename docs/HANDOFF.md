@@ -1,5 +1,12 @@
 
 
+## 2026-12-07 — Avatar Studio v3 upper-body default framing
+- User requested the model be framed from the upper body; feet do not need to be visible.
+- Replaced the automatic full-body fit with an upper-body fit centered around approximately the upper 72% of the body bounds. Head, shoulders, chest, and waist are prioritized; feet are intentionally outside the default composition.
+- Default camera, reset, upper-body button, and front/three-quarter/profile/back reference views now use the closer upper-body framing. Face close-up remains available.
+- This is a camera-only adjustment: no mesh, morph, rig, outfit, export, or user data changed. Verify browser screenshots on the deployed development preview before declaring visual result confirmed.
+
+
 ## 2026-12-07 — Scalp-cover scale refinement
 - The visual proof from run 47745833516 showed the initial full-sphere crown insert was helmet-like and hid the eyes. The follow-up hemisphere code passed prototype tests but has not yet been visually deployed/verified because the dedicated Pages deploy still lacks CLOUDFLARE_PAGES_API_TOKEN.
 - Refine the hemisphere to radius 0.075m and shallow vertical scale 0.6, positioning its lower rim near the top of the head (body max Y - 0.039) rather than down over the forehead. This is a cautious geometry experiment, not a verified final fix.
