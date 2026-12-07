@@ -57,6 +57,17 @@ try{
  assert.ok(gl,"WebGL context must remain active");
  await page.waitForTimeout(500);
  await mkdir("artifacts",{recursive:true});
+ // Capture the actual v3 face at reference angles. Legacy v2 screenshots are
+ // separate artifacts and must never be used as evidence for v3 appearance.
+ await page.locator("#faceView").click();
+ await page.locator("#frontView").click();
+ await page.waitForTimeout(300);
+ await writeFile("artifacts/avatar-studio-v3-face-front.png",await canvas.screenshot());
+ await page.locator("#profileView").click();
+ await page.waitForTimeout(300);
+ await writeFile("artifacts/avatar-studio-v3-face-profile.png",await canvas.screenshot());
+ await page.locator("#frontView").click();
+ await page.waitForTimeout(200);
  await writeFile("artifacts/avatar-studio-v3-human-mesh.png",await canvas.screenshot());
  assert.deepEqual(errors,[],"Avatar Studio v3 must not throw runtime errors");
  console.log("PASS Avatar Studio v3 mesh baseline + read-only shared-skeleton preflight + live morph influence + local vertex deformation: "+JSON.stringify({report,afterSlider:changed.morphWeights,afterLocalShape:shaped.localShapeMaxVertexDelta}));
