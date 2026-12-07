@@ -296,7 +296,7 @@ async function publishScheduledStatus(env, runRecord) {
       const existing = await existingResponse.json();
       if (typeof existing.sha === "string") existingSha = existing.sha;
     } else if (existingResponse.status !== 404) {
-      throw new Error("GitHub status lookup failed: HTTP " + existingResponse.status);
+      throw Object.assign(new Error("GitHub status lookup failed"), { httpStatus: existingResponse.status });
     }
     const snapshot = {
       schemaVersion: 1,
@@ -330,15 +330,20 @@ async function publishScheduledStatus(env, runRecord) {
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(10000)
     });
-    if (!writeResponse.ok) throw new Error("GitHub status publish failed: HTTP " + writeResponse.status);
+    if (!writeResponse.ok) throw Object.assign(new Error("GitHub status publish failed"), { httpStatus: writeResponse.status });
     await env.RESULTS.put(STATUS_MIRROR_KEY, JSON.stringify({
       status: "published", checkedAt: new Date().toISOString(), completedAt: runRecord.completedAt
     })).catch(() => {});
   } catch (error) {
     // Monitoring must never change the actual learning result. Store only a safe failure class.
+    const httpStatus = Number.isInteger(error?.httpStatus) ? error.httpStatus : null;
+    const reason = error?.name === "AbortError" || error?.name === "TimeoutError" ? "timeout"
+      : httpStatus === 401 ? "unauthorized"
+      : httpStatus === 403 ? "forbidden"
+      : httpStatus === 409 ? "conflict"
+      : httpStatus ? "http_error" : "publish_failed";
     await env.RESULTS.put(STATUS_MIRROR_KEY, JSON.stringify({
-      status: "error", checkedAt: new Date().toISOString(),
-      reason: error?.name === "AbortError" || error?.name === "TimeoutError" ? "timeout" : "publish_failed"
+      status: "error", checkedAt: new Date().toISOString(), reason, httpStatus
     })).catch(() => {});
   }
 }
@@ -465,7 +470,8 @@ export default {
         statusMirror: storedStatusMirror && ["published", "error", "disabled"].includes(storedStatusMirror.status)
           ? { status: storedStatusMirror.status, checkedAt: typeof storedStatusMirror.checkedAt === "string" ? storedStatusMirror.checkedAt : null,
               completedAt: typeof storedStatusMirror.completedAt === "string" ? storedStatusMirror.completedAt : null,
-              reason: storedStatusMirror.reason === "timeout" || storedStatusMirror.reason === "publish_failed" ? storedStatusMirror.reason : null }
+              reason: ["timeout","publish_failed","unauthorized","forbidden","conflict","http_error"].includes(storedStatusMirror.reason) ? storedStatusMirror.reason : null,
+              httpStatus: Number.isInteger(storedStatusMirror.httpStatus) ? storedStatusMirror.httpStatus : null }
           : null,
         lastScheduledRun: storedScheduledRun && ["success", "error"].includes(storedScheduledRun.status)
           ? {
