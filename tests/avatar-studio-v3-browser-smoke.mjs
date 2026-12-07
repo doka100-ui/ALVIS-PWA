@@ -88,7 +88,7 @@ try{
  await writeFile("artifacts/avatar-studio-v3-face-profile.png",await canvas.screenshot());
  // Compare the available v3 hair assets on the same face and camera, rather
  // than guessing which mesh best matches the 18-go reference.
- for (const style of ["bob01","bob02","short02","long01"]) {
+ for (const style of ["bob01","bob02","short02","short04","long01"]) {
   await page.locator("#hair").selectOption(style);
   await page.waitForFunction(style=>window.__ALVIS_AVATAR_DEBUG__?.hairStyle===style,style,{timeout:45000});
   await page.waitForTimeout(350);
