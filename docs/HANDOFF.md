@@ -1,3 +1,13 @@
+## 2026-12-07 — 09:00定期学習成功・GitHubミラー復旧確認
+- Live Worker healthで09:00 JSTのCronを確認: `2026-12-07T00:00:46.871Z`開始、`00:00:55.922Z`完了。status=`success`、topicId=`alvis-autonomy`、resultCount=1、model=`@cf/google/gemma-4-26b-a4b-it`、stage=`completed`。定期実行の実成功であり、手動実行ではない。
+- ただし、この実行のGitHub status mirrorは `publish_failed`。旧実装ではHTTP statusが保存されておらず、正確な旧失敗原因は未確定。GitHub fine-grained tokenのContents read/writeはGitHub Actionsから作成・削除プローブを行い成功確認。
+- 修正: GitHub APIリクエストに明示的な `User-Agent: ALVIS-Public-Learning/1.0` を追加。`statusMirror` には安全なHTTP statusと分類理由（401/403/409等）を保存するように変更。
+- Workerの同じミラー関数を使う認証付き `/status-mirror-test` を追加。AI推論を一切実行せず、Worker自身からGitHubへ一時ファイルを作成・削除する検証を実施。Workflow run `47720023521` success、HTTP 200、`{ok:true,status:published}`。一時 `MANUAL_RUN_TOKEN` は必ず削除済み。プローブファイルも削除済み。
+- Worker deployment run `47719984341` success。GitHub token write permission probe、Worker secret設定、Worker deploy、health checkすべてsuccess。Worker codeのUnit tests run `47719984290` success、background audit run `47719984364` success。
+- `docs/runtime/public-learning-status.json` は09:00の実行結果をlive Worker healthから手動照合して掲載。自動ミラーが成功した記録ではない。今回のno-inference probeでミラー関数のGitHub書き込みが成功したため、次のCronで自動ミラーを確認する。
+- 以前の `alvis-handoff` source-fetch失敗は、旧 `docs/HANDOFF.md` が約76KBで48KiB上限超過したことが原因。小型公開資料 `docs/runtime/public-learning-context.md` へ変更済み。09:00成功はcursor上 `alvis-autonomy` の調査であり、新しいhandoff要約ソース自体のCron実行は未確認。
+- すべてdevelopment branch only。既存KV学習結果、個人の暗号化保管庫、長期記憶、会話履歴、写真、Driveバックアップは変更しない。
+
 ## 2026-12-07 — 定期学習の開始ハートビートと巨大ソースの修正
 - 原因特定: 03:00 JST相当の直近Cron記録は `source-fetch` 失敗、sourceId=`alvis-handoff`。`docs/HANDOFF.md` は約76,342文字でWorkerの `MAX_SOURCE_BYTES=48 KiB` を超過しており、`readBoundedText` が拒否していた。
 - 修正: 公開学習用の要約資料 `docs/runtime/public-learning-context.md` を新設（3,787文字）。Workerの `alvis-handoff` ソースをこの小型資料へ変更し、引き継ぎ全文を直接取得しない。テストも新URLへ更新。
