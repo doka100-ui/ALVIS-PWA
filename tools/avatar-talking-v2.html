@@ -136,7 +136,7 @@ document.getElementById('speak').addEventListener('click',()=>{
  if(!synth||typeof SpeechSynthesisUtterance==='undefined'){statusEl.textContent='このブラウザは音声合成に対応していません。';return;}
  synth.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.rate=.96;u.pitch=1.02;
  if(voiceSel.value!==''){const v=voices[Number(voiceSel.value)];if(v)u.voice=v;}
- u.onstart=()=>{setTalking(true);statusEl.textContent='音声を再生しています。元画像の構図を維持しています。';};
+ u.onstart=()=>{setTalking(true);statusEl.textContent='音声を再生しています。メインアバターの表情を切り替えています。';};
  u.onend=()=>{setTalking(false);statusEl.textContent='おしゃべりが終わりました。';};
  u.onerror=e=>{setTalking(false);statusEl.textContent='音声再生エラー：'+e.error+'。端末の音声設定を確認してください。';};
  synth.speak(u);
