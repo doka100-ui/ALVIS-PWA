@@ -1,5 +1,11 @@
 
 
+## 2026-12-07 — Scalp-cover scale refinement
+- The visual proof from run 47745833516 showed the initial full-sphere crown insert was helmet-like and hid the eyes. The follow-up hemisphere code passed prototype tests but has not yet been visually deployed/verified because the dedicated Pages deploy still lacks CLOUDFLARE_PAGES_API_TOKEN.
+- Refine the hemisphere to radius 0.075m and shallow vertical scale 0.6, positioning its lower rim near the top of the head (body max Y - 0.039) rather than down over the forehead. This is a cautious geometry experiment, not a verified final fix.
+- Keep the body, face morphs, rig, outfit assets, exports, and user data untouched. Verify with fresh front/profile screenshots before further geometry changes.
+
+
 ## 2026-12-07 — v3 visual artifact review and scalp-cover correction
 - Run 47745833516 deployed commit 813a24d successfully. Avatar Studio v3 geometry/morph/skeleton-preflight browser test passed. Dashboard smoke failed separately in WebKit because the outer orbital ring C animation timing check returned no matching animation; Chromium checks and vault login tests passed. All 9 visual/JSON artifacts uploaded (artifact 16027782232).
 - Inspected actual v3 screenshots. First scalp-cover implementation is visibly wrong: full sphere appears as a large cap/helmet over the forehead and hides the eyes. Do not keep that implementation. Replace with an upper hemisphere only, move it down to the crown, and use double-sided hair material; verify screenshot before accepting. Hair long01 remains not yet close enough to reference. White top asset still has severe clipping/holes around bust/underarms; do not mark outfit as fixed.
