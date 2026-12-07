@@ -148,17 +148,17 @@ test("v3 exposes independent shoulder, bust, waist, hip, thigh and calf silhouet
   assert.ok(html.includes("localShapeValues:{...localShapeValues}"));
 });
 
-test("v3 performs a read-only shared-skeleton compatibility preflight without rebinding meshes", () => {
-  assert.ok(html.includes("function inspectSharedSkeletonCompatibility()"));
-  const preflight = html.slice(html.indexOf("function inspectSharedSkeletonCompatibility()"), html.indexOf("function bindMeshesToBodySkeleton()"));
-  assert.match(preflight, /replace\(\/\\s\/g/);
-  assert.doesNotMatch(preflight, /setComponent\(|\.bind\(/);
-  assert.ok(html.includes("mode:\"preflight-only\""));
-  assert.ok(html.includes("共有骨格適合性:事前診断のみ（接続は未実施）"));
-  assert.ok(html.includes("sharedRigReport=inspectSharedSkeletonCompatibility()"));
-  assert.ok(html.includes("function bindMeshesToBodySkeleton()"));
-  assert.doesNotMatch(html, /sharedRigReport=bindMeshesToBodySkeleton\(\)/);
-  assert.doesNotMatch(html, /await loadJoints\(\);initSkeletonRest\(\)/);
+test("v3 validates and binds body, hair and clothing to one shared skeleton", () => {
+  assert.ok(html.includes("function bindSkinnedMeshesToBodySkeleton(meshes,label)"));
+  assert.ok(html.includes("function bindMeshesToBodySkeleton(){return bindSkinnedMeshesToBodySkeleton(bodyMeshes,\"body\")}"));
+  assert.ok(html.includes("sharedRigReport=bindMeshesToBodySkeleton()"));
+  assert.ok(html.includes('bindSkinnedMeshesToBodySkeleton(hairMeshes,"hair")'));
+  assert.ok(html.includes('bindSkinnedMeshesToBodySkeleton(outfitMeshes,"outfit")'));
+  assert.ok(html.includes("mesh.bind(shared,mesh.bindMatrix.clone())"));
+  assert.ok(html.includes("if(failures.length)return {bound:0"));
+  assert.ok(html.includes("function syncMorphWeights(meshes)"));
+  assert.ok(html.includes("髪・服も人体と同じ骨格／体型変形に同期しています"));
+  assert.doesNotMatch(html, /共有骨格適合性:事前診断のみ（接続は未実施）/);
 });
 
 test("v3 keeps the authored body morph baseline conservative while repairing chest mesh", () => {
@@ -199,13 +199,13 @@ test("the ALVIS dashboard opens the latest Avatar Studio v3, not the legacy v2 p
 });
 
 
-test("v3 attaches hair to the body's head bone and removes the floating scalp-cap overlay", () => {
-  assert.match(html, /function findHeadBone\(\)/);
-  assert.match(html, /headBone\.attach\(hairRoot\)/);
-  assert.match(html, /hairRoot\.parent\?\.remove\(hairRoot\)/);
-  assert.match(html, /hairAttachment=headBone\.name/);
+test("v3 keeps hair in the authored GLB coordinates and uses the body's head/neck skin weights", () => {
   const hairLoader = html.slice(html.indexOf("async function loadHair(style)"), html.indexOf("let outfitShapeBases=[];"));
-  assert.doesNotMatch(hairLoader, /hairCapRoot|short04/);
+  assert.match(hairLoader, /hairMeshes=collectMeshes\(hairRoot\)/);
+  assert.match(hairLoader, /bindSkinnedMeshesToBodySkeleton\(hairMeshes,"hair"\)/);
+  assert.match(hairLoader, /syncMorphWeights\(hairMeshes\)/);
+  assert.doesNotMatch(hairLoader, /hairRoot\.scale\.set|hairRoot\.position\.set|headBone\.attach\(hairRoot\)/);
+  assert.match(html, /hairAttachment="shared:/);
   assert.match(html, /hairAttachment,/);
 });
 
@@ -216,11 +216,11 @@ test("v3 preserves the imported shirt geometry instead of applying an unverified
 });
 
 
-test("v3 preserves the selected hairstyle scale while parenting it to the head rig", () => {
-  assert.match(html, /hairRoot\.scale\.set\(\.88,\.88,\.92\);hairRoot\.position\.set\(0,\.256,-\.005\)/);
-  assert.match(html, /headBone\.attach\(hairRoot\)/);
-  const hairLoader = html.slice(html.indexOf("async function loadHair(style)"), html.indexOf("let outfitShapeBases=[];"));
-  assert.doesNotMatch(hairLoader, /hairCapRoot|getAsset\("short04"/);
+test("v3 never applies unmeasured global offsets or scale to imported hair", () => {
+  assert.doesNotMatch(html, /hairRoot\.scale\.set\(\.88,\.88,\.92\)/);
+  assert.doesNotMatch(html, /hairRoot\.position\.set\(0,\.256,-\.005\)/);
+  assert.match(html, /hairRoot=gltf\.scene/);
+  assert.match(html, /hairAttachment="shared:/);
 });
 
 test("v3 upper-body framing fits the full body width using the actual viewport aspect ratio", () => {
