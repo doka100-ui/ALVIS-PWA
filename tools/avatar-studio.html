@@ -147,7 +147,7 @@ const skinTextures=makeSkinTextures();
 const hairTextures=makeHairTextures();
 const skin=mat(0xffffff,.76);skin.map=skinTextures.color;skin.normalMap=skinTextures.normal;skin.normalScale.set(.10,.10);skin.roughnessMap=skinTextures.roughness;skin.needsUpdate=true;
 
-const skinShade=mat(0xe3b9a9,.8),noseShadow=mat(0x986f67,.94),hair=new THREE.MeshPhysicalMaterial({color:0xe6d0a5,roughness:.46,metalness:0,sheen:.2,sheenColor:new THREE.Color(0xffe9c8),sheenRoughness:.58,anisotropy:.18,anisotropyRotation:.12,clearcoat:.12,clearcoatRoughness:.38}),hairLight=new THREE.MeshPhysicalMaterial({color:0xf4e3c4,roughness:.42,metalness:0,sheen:.24,sheenColor:new THREE.Color(0xfff0d8),sheenRoughness:.52,anisotropy:.24,anisotropyRotation:.08,clearcoat:.16,clearcoatRoughness:.34}),white=mat(0xf8f4ef,.7),sclera=new THREE.MeshPhysicalMaterial({color:0xf8f5f1,roughness:.34,metalness:0,clearcoat:.24,clearcoatRoughness:.22,ior:1.38}),iris=new THREE.MeshPhysicalMaterial({color:0x7899bd,roughness:.24,metalness:0,clearcoat:.72,clearcoatRoughness:.12,ior:1.42}),irisRing=mat(0x506f90,.36),irisFiber=mat(0xc4d5e6,.38),pupil=new THREE.MeshPhysicalMaterial({color:0x26384a,roughness:.16,metalness:0,clearcoat:.82,clearcoatRoughness:.08,ior:1.42}),lip=mat(0xc98584,.55),lipHighlight=mat(0xe7aaa5,.48),lipOutline=mat(0x985f65,.7),dark=mat(0x493a36,.8),lashMat=mat(0x4b4140,.76),gold=mat(0xc6a15a,.3,.7),eyeGlint=mat(0xffffff,.2),browMat=mat(0xa38a76,.82);
+const skinShade=mat(0xe3b9a9,.8),noseShadow=mat(0x986f67,.94),hair=new THREE.MeshPhysicalMaterial({color:0xd7bd91,roughness:.58,metalness:0,sheen:.14,sheenColor:new THREE.Color(0xf3dfb8),sheenRoughness:.68,anisotropy:.22,anisotropyRotation:.12,clearcoat:.06,clearcoatRoughness:.48}),hairLight=new THREE.MeshPhysicalMaterial({color:0xe8d2a9,roughness:.52,metalness:0,sheen:.18,sheenColor:new THREE.Color(0xffe9c8),sheenRoughness:.62,anisotropy:.26,anisotropyRotation:.08,clearcoat:.08,clearcoatRoughness:.34}),white=mat(0xf8f4ef,.7),sclera=new THREE.MeshPhysicalMaterial({color:0xf8f5f1,roughness:.34,metalness:0,clearcoat:.24,clearcoatRoughness:.22,ior:1.38}),iris=new THREE.MeshPhysicalMaterial({color:0x7899bd,roughness:.24,metalness:0,clearcoat:.72,clearcoatRoughness:.12,ior:1.42}),irisRing=mat(0x506f90,.36),irisFiber=mat(0xc4d5e6,.38),pupil=new THREE.MeshPhysicalMaterial({color:0x26384a,roughness:.16,metalness:0,clearcoat:.82,clearcoatRoughness:.08,ior:1.42}),lip=mat(0xc98584,.55),lipHighlight=mat(0xe7aaa5,.48),lipOutline=mat(0x985f65,.7),dark=mat(0x493a36,.8),lashMat=mat(0x4b4140,.76),gold=mat(0xc6a15a,.3,.7),eyeGlint=mat(0xffffff,.2),browMat=mat(0xa38a76,.82);
 hair.map=hairTextures.color;hair.roughnessMap=hairTextures.roughness;hairLight.map=hairTextures.color;hairLight.roughnessMap=hairTextures.roughness;hair.needsUpdate=true;hairLight.needsUpdate=true;
 let faceGroup;
 function ell(parent,material,pos,scale,seg=24){const m=new THREE.Mesh(new THREE.SphereGeometry(1,seg,Math.max(16,Math.floor(seg*.7))),material);m.position.set(...pos);m.scale.set(...scale);parent.add(m);return m}
@@ -260,7 +260,9 @@ function makeContinuousHeadGeometry(){
  return geometry;
 }
 function makeScalpCapGeometry(){
- const rows=24,segments=64,positions=[],uvs=[],indices=[];
+ // Dense crown topology carries restrained directional relief, so the base reads
+ // as layered hair rather than a smooth, featureless helmet shell.
+ const rows=80,segments=160,positions=[],uvs=[],indices=[];
  for(let row=0;row<=rows;row++){
   const v=row/rows;
   for(let col=0;col<=segments;col++){
@@ -269,9 +271,12 @@ function makeScalpCapGeometry(){
    const hairlineY=.42+.12*Math.abs(xUnit)+.04*xUnit;
    const frontPhi=Math.acos(THREE.MathUtils.clamp((hairlineY-.20)/1.16,-1,1));
    const sideBackPhi=1.62;
-   const maxPhi=THREE.MathUtils.lerp(sideBackPhi,frontPhi,front*front);
+   const edgeWave=.010*Math.sin(theta*17+.4*Math.sin(theta*3));
+   const maxPhi=THREE.MathUtils.lerp(sideBackPhi,frontPhi,front*front)+edgeWave;
    const phi=maxPhi*v,ring=Math.sin(phi);
-   positions.push(xUnit*ring,Math.cos(phi),zUnit*ring);
+   const flowPhase=theta*42+v*5+Math.sin(theta*2)*1.4;
+   const relief=(.0028*Math.cos(flowPhase)+.0011*Math.cos(flowPhase*2))*Math.max(.22,ring);
+   positions.push(xUnit*(ring+relief),Math.cos(phi)+relief*.42,zUnit*(ring+relief));
    uvs.push(col/segments,1-v);
   }
  }
