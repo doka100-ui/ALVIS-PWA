@@ -516,6 +516,23 @@ function makeFace(){
  }
  // Deep side-part seam and fine tapered strands across the crown and back of the bob.
  taperedCurve(faceGroup,[[-.17,.94,.48],[-.12,1.02,.40],[-.02,1.03,.25],[.12,.97,.10]],.009,hair);
+ // Fine scalp-flow strands follow the curved scalp-cap surface instead of floating
+ // above it. Their endpoint follows the same interpolated front hairline as the cap.
+ const scalpFlowCount=36;
+ for(let strand=0;strand<scalpFlowCount;strand++){
+  const theta=strand*Math.PI*2/scalpFlowCount+.035*Math.sin(strand*1.7);
+  const xUnit=Math.cos(theta),zUnit=Math.sin(theta),front=Math.max(0,zUnit);
+  const hairlineY=.42+.12*Math.abs(xUnit)+.04*xUnit;
+  const frontPhi=Math.acos(THREE.MathUtils.clamp((hairlineY-.20)/1.16,-1,1));
+  const maxPhi=THREE.MathUtils.lerp(1.62,frontPhi,front*front)*.965;
+  const points=[.18,.39,.64,.88].map(fraction=>{
+   const phi=maxPhi*fraction,flowTheta=theta+fraction*.075;
+   return [Math.cos(flowTheta)*Math.sin(phi)*.94,.20+Math.cos(phi)*1.16,.045+Math.sin(flowTheta)*Math.sin(phi)*.68];
+  });
+  const fiber=taperedCurve(faceGroup,points,.0032,strand%5===0?hairLight:hair);
+  fiber.name="hair-scalp-flow-"+strand;
+ }
+
  // Five fine, swept fringe locks follow the approved side-parted bob silhouette.
  for(let strand=0;strand<5;strand++){
   const offset=(strand-2)*.075;
