@@ -1,4 +1,5 @@
 name: Inspect ALVIS public learning runtime health
+# Recheck after status mirror diagnostics deployment.
 
 on:
   push:
