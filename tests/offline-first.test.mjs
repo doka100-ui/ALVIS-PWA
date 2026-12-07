@@ -656,6 +656,10 @@ assert.equal(selectedLearning.sourceType,"external_research");
 assert.equal(selectedLearning.sourceUrl,approvedResearch.sourceUrl);
 assert.equal(selectedLearning.sourceProvider,"Wikipedia");
 assert.equal(selectedLearning.sourceQuestion,"富士山");
+const pendingLearning={...approvedResearch,status:"pending",text:"承認前の情報は会話へ渡さない。"};
+const rejectedLearning={...approvedResearch,status:"rejected",text:"却下済みの情報は会話へ渡さない。"};
+const selectedWithUnapproved=selectLearnings("富士山",[],[approvedResearch,pendingLearning,rejectedLearning]);
+assert.deepEqual(selectedWithUnapproved.map(item=>item.status),["approved"],"pending and rejected research must never enter Qwen context");
 
 // Approved research context must preserve structured findings and provenance without
 // injecting pending candidates or exceeding the mobile prompt budget.
