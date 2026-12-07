@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../tools/avatar-studio-v3.html", import.meta.url), "utf8");
+const dashboard = await readFile(new URL("../index-integrated.html", import.meta.url), "utf8");
 const loader = await readFile(new URL("../tools/vendor/loaders/GLTFLoader.js", import.meta.url), "utf8");
 const utils = await readFile(new URL("../tools/vendor/utils/BufferGeometryUtils.js", import.meta.url), "utf8");
 
@@ -161,4 +162,11 @@ test("v3 always checks the network for the latest model before using IndexedDB o
   assert.match(html, /最新版を確認中/);
   assert.match(html, /通信不可のため保存済みモデルを使用/);
   assert.match(html, /await cachedPut\(key,fresh\)/);
+});
+
+
+test("the ALVIS dashboard opens the latest Avatar Studio v3, not the legacy v2 page", () => {
+  assert.match(dashboard, /id="alvisAvatarStudioLink"[^>]*href="\.\/tools\/avatar-studio-v3\.html"/);
+  assert.match(dashboard, /3Dアバターを制作・調整（v3）/);
+  assert.doesNotMatch(dashboard, /id="alvisAvatarStudioLink"[^>]*href="\.\/tools\/avatar-studio\.html"/);
 });
