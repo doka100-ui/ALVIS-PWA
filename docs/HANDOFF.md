@@ -1,3 +1,10 @@
+## 2026-12-07 — Worker自身による公開ソース・GitHubミラーの実接続テスト成功
+- Workerに認証付き `/source-check` を追加。`alvis-handoff` の新しい公開要約URLをCloudflare Worker自身から取得し、実測3,787 bytes、上限49,152 bytes以内、`withinLimit=true` を確認。GitHub Actions run `47720335743` success。AI推論は未実行、AI quota消費なし。
+- 同じWorkflowで `/status-mirror-test` を実行し、Worker自身からGitHub Contents APIへprobeファイルを作成。HTTP 200、`ok=true`、`status=published`。GitHub Actions側のContents read/write権限probeもsuccess。Worker Secret `GITHUB_STATUS_TOKEN` は設定済み。
+- Workflow終了時に一時 `MANUAL_RUN_TOKEN` を削除。GitHub probeファイルも削除済み。`MANUAL_RUN_TOKEN` を恒久設定しない。これらの診断ルートは一時トークンが存在するときだけ使用可能。
+- Worker deployment run `47720311046` success、unit tests run `47720311019` success、source-check追加後のtests run `47720322785` success、background audit run `47720311193` success。GitHub APIへの明示User-Agentを含むWorkerコードをdevelopmentへデプロイ済み。
+- 現在の確認済み結果: 09:00 JSTのscheduled runはsuccess（前節参照）。source-fetchのサイズ超過原因もライブsource-checkで修正確認。GitHubミラー関数の書き込みもno-AI probeで確認。次のCronで実際のscheduled start/completionが本番ステータスファイルへ自動反映されるかを最終確認する。
+
 ## 2026-12-07 — 09:00定期学習成功・GitHubミラー復旧確認
 - Live Worker healthで09:00 JSTのCronを確認: `2026-12-07T00:00:46.871Z`開始、`00:00:55.922Z`完了。status=`success`、topicId=`alvis-autonomy`、resultCount=1、model=`@cf/google/gemma-4-26b-a4b-it`、stage=`completed`。定期実行の実成功であり、手動実行ではない。
 - ただし、この実行のGitHub status mirrorは `publish_failed`。旧実装ではHTTP statusが保存されておらず、正確な旧失敗原因は未確定。GitHub fine-grained tokenのContents read/writeはGitHub Actionsから作成・削除プローブを行い成功確認。
