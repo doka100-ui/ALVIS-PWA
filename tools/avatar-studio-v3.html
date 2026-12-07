@@ -466,8 +466,9 @@ function updateAvatarIdle(seconds){
  }
  const gazeFade=Math.max(0,1-(seconds-avatarIdle.gazeStart)/1.15);
  const gx=avatarIdle.gazeX*gazeFade,gy=avatarIdle.gazeY*gazeFade;
- const hasLook=writeIdleMorph(["look_left"],Math.max(0,-gx))||writeIdleMorph(["look_right"],Math.max(0,gx));
- const hasUp=writeIdleMorph(["look_up"],Math.max(0,gy))||writeIdleMorph(["look_down"],Math.max(0,-gy));
+ const lookLeft=writeIdleMorph(["look_left"],Math.max(0,-gx)),lookRight=writeIdleMorph(["look_right"],Math.max(0,gx));
+ const lookUp=writeIdleMorph(["look_up"],Math.max(0,gy)),lookDown=writeIdleMorph(["look_down"],Math.max(0,-gy));
+ const hasLook=lookLeft||lookRight,hasUp=lookUp||lookDown;
  // A restrained, nearly imperceptible head motion follows the gaze without moving the hair independently.
  if(avatarIdle.head&&avatarIdle.headRest){
   const yaw=Math.sin(seconds*.47)*.018+gx*.10;
