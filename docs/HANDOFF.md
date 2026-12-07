@@ -926,3 +926,12 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - これは見た目の比較・調整をしやすくするUI改善であり、顔の同一性や髪の写実性が完成した意味ではない。実際の形状/材質の改善は各ビューのスクリーンショットと18号参照シートを比較して進める。
 - 18号参照画像を外部サービスへ送信していない。無料限定、development only。ALVIS本体・ユーザーデータ・VRM/GLB保存領域は変更しない。
 - 変更コミット: v3 UI f005a3e06bc2cb3b414d1f94d71c9b9f0adf5f01、回帰テスト 0aabd1fe1875f3f4b2712520c47e34e953e83c36。
+
+
+## 2026-12-07 — Avatar Studio v3 顔ビューの独立スクリーンショット検証
+- 既存artifactを再確認。avatar-studio-front.png / avatar-studio-profile.png は旧v2テスト由来であり、v3の顔レンダーとして扱ってはいけない。v3の実際の画像は avatar-studio-v3-human-mesh.png。過去の確認でv2とv3の画像が同じ成果物に混在していたため、以後はファイル名で厳密に区別する。
+- v3の現行スクリーンショットは全身表示のみで、18号の顔同一性を判定するには解像度・構図が不十分。v3ブラウザsmokeに顔拡大後の正面・横顔スクリーンショットを追加し、v3専用の成果物として保存する。
+- 追加ファイル: avatar-studio-v3-face-front.png, avatar-studio-v3-face-profile.png。従来の全身 avatar-studio-v3-human-mesh.png も維持。
+- 目的は見た目を誇張して合格扱いすることではなく、実際のv3メッシュを18号参照と正面/横顔で比較できる証拠を確保すること。現時点で顔の類似度・完成度は未達。
+- 変更はdevelopmentのブラウザ検証のみ。モデル、VRM、ALVIS本体、IndexedDB/暗号化記憶/履歴/Drive/Cloudflare KVには変更なし。
+- test commit: 720f25bcf88376e03164c167acfe84ea83f336a1。
