@@ -983,3 +983,6 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - geometry report JSONをsmokeが生成していたが、workflowのupload-artifactは `artifacts/*.png` のみで、JSONが成果物から除外されていた。upload対象に `artifacts/*.json` を追加。
 - ブラウザsmokeは従来 `#outfit=none` を強制していたため、顔/髪比較画像が裸の人体になっていた。撮影時は `tshirt` を選択し、18号標準の白トップスを含む見た目で比較するよう変更。既定UIはもともと白トップス選択済み。
 - commits: workflow a46b4b8a5b103efb2ec2f1cefa6f6674beef9314; smoke 5fc57042195657b363cd5c19fb9deba985855b21。
+
+- 追加: `__ALVIS_AVATAR_DEBUG__.getReport()` に `outfitMeshes` を含め、v3ブラウザsmokeで白トップスのメッシュ読み込みを必須assertにした。選択値だけでなく実際に服メッシュが読み込まれたことを検証する。
+- commits: outfit diagnostic de8e616e2cf071c0bdd47c2845039919d61840d2; outfit assertion 755d34cb511224b4903f9e6f48fd135181deb85b.
