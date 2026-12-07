@@ -28,9 +28,11 @@ try{
  assert.ok(report.meshNames.length>0,"human mesh parts must be loaded");
  assert.ok(report.skinnedMeshes.length>0,"CC0 body GLB must contain skinned meshes");
  assert.equal(report.localShapeMeshCount,report.skinnedMeshes.length,"regional silhouette deformation must cover every skinned body part");
- assert.equal(report.bound,0,"experimental shared-skeleton rebinding must remain disabled");
- assert.equal(report.unbound,0,"no attempted rebind should be reported during baseline isolation");
- assert.match(report.reason,/disabled for clean baseline/,"diagnostics must identify the clean-mesh isolation mode");
+ assert.equal(report.bound,0,"preflight must never claim that meshes have been rebound");
+ assert.equal(report.mode,"preflight-only","shared skeleton check must remain read-only");
+ assert.equal(report.compatible+report.unbound,report.skinnedMeshes.length-1,"every non-base skinned mesh must be accounted for by the compatibility preflight");
+ assert.ok(Number.isInteger(report.bones)&&report.bones>0,"Body skeleton bone count must be reported");
+ assert.equal(report.skinned,report.skinnedMeshes.length,"diagnostic skinned-mesh count must match loaded meshes");
  assert.ok(report.morphWeights.gender_female>0,"female base morph must be active");
  assert.equal(report.morphWeights.gender_male,0,"male base morph must be inactive");
  assert.ok(report.morphWeights.weight_min>0,"slim body preset must activate weight_min");
@@ -57,5 +59,5 @@ try{
  await mkdir("artifacts",{recursive:true});
  await writeFile("artifacts/avatar-studio-v3-human-mesh.png",await canvas.screenshot());
  assert.deepEqual(errors,[],"Avatar Studio v3 must not throw runtime errors");
- console.log("PASS Avatar Studio v3 mesh baseline + live morph influence + local vertex deformation: "+JSON.stringify({report,afterSlider:changed.morphWeights,afterLocalShape:shaped.localShapeMaxVertexDelta}));
+ console.log("PASS Avatar Studio v3 mesh baseline + read-only shared-skeleton preflight + live morph influence + local vertex deformation: "+JSON.stringify({report,afterSlider:changed.morphWeights,afterLocalShape:shaped.localShapeMaxVertexDelta}));
 }finally{await browser.close();}
