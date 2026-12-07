@@ -26,7 +26,7 @@ try{
  const report=await page.evaluate(()=>window.__ALVIS_AVATAR_DEBUG__?.getReport?.());
  assert.ok(report,"v3 must expose its local diagnostic report for smoke testing");
  assert.ok(report.meshNames.length>0,"human mesh parts must be loaded");
- assert.ok(report.outfitMeshes?.length>0,"the intended white top must load in the v3 visual smoke");
+ assert.ok(report.geometryBounds?.outfitMeshes?.length>0,"the intended white top must load in the v3 visual smoke");
  assert.ok(report.skinnedMeshes.length>0,"CC0 body GLB must contain skinned meshes");
  assert.equal(report.localShapeMeshCount,report.skinnedMeshes.length,"regional silhouette deformation must cover every skinned body part");
  assert.equal(report.bound,0,"preflight must never claim that meshes have been rebound");
