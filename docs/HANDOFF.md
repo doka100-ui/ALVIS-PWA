@@ -1129,3 +1129,11 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - Commit: `88f4d169c0f1426cf38d96a7afa84557a98ed79b`（development only）。
 - 未確認: 実機ブラウザでの見た目、iPad/iPhoneでの再現解消、CI/スクリーンショット。配信確認前に修正完了とは扱わない。
 - 既存モデル/GLB、人体・髪・衣装メッシュ、リグ、IndexedDBモデルキャッシュ、ALVISの記憶/履歴/Drive/暗号化データ、main/productionは変更なし。
+
+
+## 2026-12-07 — v3カメラリセットの残留OrbitControls状態を除去
+- 追加調査で、OrbitControlsの `enableDamping=true` により、直前のドラッグ/回転の減衰デルタがカメラ位置設定後にも残り得る点を特定。単にカメラ位置とtargetを同じ値に戻すだけでは、更新後の向き/位置が操作履歴に依存する可能性がある。
+- `frameUpperBody()` 内で現在のdamping設定を退避し、一時的に無効化してカメラ位置・targetを設定、`controls.update()` で残留デルタを消費してから元のdamping設定へ戻す。読み込みとリセットの双方が同じ処理を通る。
+- `tests/avatar-studio-v3.test.mjs` に、damping状態の退避/無効化/復帰、およびリセット順序の回帰テストを追加。
+- Commits: source `d985bb9173ccdebc6fc0d96eef0bb8b3e01ee0f8`; test `6c981652494e8db9b8d78c6a605993bdb20c0efc`（development only）。
+- CI runはGitHub連携からまだ取得できていない。実機描画/ブラウザスモークも未確認。したがって視覚的な修正成功は未確定。
