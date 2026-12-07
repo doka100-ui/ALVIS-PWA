@@ -4,7 +4,7 @@
 - 安全性: `selectRelevantLearnings` は従来どおり `status==="approved"` の項目だけを選択。関連性の基準と最大3件の選択を維持。外部公開情報は未検証参考情報として出典を付ける。
 - 回帰テスト: 構造化要約・findings・出典URL・引用番号の保持、760文字上限、切り詰め時の案内、旧420文字一律切り詰めの撤去を追加検証。Offline-first regression run `47727912630` success、dashboard-image job success、background autonomy audit run `47727912672` success。
 - アプリ/Service Workerを `v413` / `alvis-cache-v413-integrated` に更新し、古いキャッシュ済みHTMLが残る問題を避ける。
-- Pages preview deployment run `47727850243` はCloudflare Pages API token validationで失敗（GitHub Actions Secret `CLOUDFLARE_PAGES_API_TOKEN` 未設定）。コードはdevelopment branchに反映済みだが、開発版URLへの配信は未確認。トークンを追加するまでライブ反映済みと扱わない。
+- Pages preview deployment run `47727850243` の専用API経由デプロイはCloudflare Pages API token validationで失敗（GitHub Actions Secret `CLOUDFLARE_PAGES_API_TOKEN` 未設定）。ただし、その後のDashboard preview smoke run `47727912587` の「Wait for the current development build to deploy」がsuccess。Workflowはdevelopmentソースから期待build `v413` を読み、`https://development.alvis-pwa.pages.dev/index-integrated.html` が同じbuildを返すまで確認するため、開発版URLでv413配信を確認済み。専用APIデプロイWorkflowをgreenにするには引き続きPages API tokenが必要。ブラウザー回帰テストは実行中。
 - 既存の端末内暗号化保管庫、長期記憶、会話履歴、写真、Driveバックアップ、Cloudflare KV学習結果は読み書きしていない。main/productionは変更なし。development only。
 
 ## 2026-12-07 — Worker自身による公開ソース・GitHubミラーの実接続テスト成功
