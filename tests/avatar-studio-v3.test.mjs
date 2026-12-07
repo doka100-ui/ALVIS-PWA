@@ -56,10 +56,13 @@ test("v3 fits the full human mesh to the viewport and offers a white top", () =>
   assert.match(html, /frameFullBody\(\)/);
 });
 
-test("v3 offers close-up and upper-body framing for face work", () => {
-  assert.match(html, /id="faceView"/);
-  assert.match(html, /id="bodyView"/);
-  assert.match(html, /controls\.target\.set\(0,1\.66,0\)/);
+test("v3 offers 18-go reference views and defaults to the white top", () => {
+  assert.ok(html.includes('id="frontView"'));
+  assert.ok(html.includes('id="threeQuarterView"'));
+  assert.ok(html.includes('id="profileView"'));
+  assert.ok(html.includes('id="backView"'));
+  assert.ok(html.includes('function setReferenceView(angle)'));
+  assert.match(html, /value="tshirt" selected>白いトップス（18号標準）/);
 });
 
 test("v3 adds the 18-go gold earrings, necklace and neck barcode as optional details", () => {
