@@ -943,3 +943,10 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - 追加成果物: avatar-studio-v3-hair-bob01.png, avatar-studio-v3-hair-short02.png, avatar-studio-v3-hair-long01.png。従来のv3顔正面/横顔キャプチャを維持。
 - これは検証用の変更であり、アバターの標準髪型やGLBデータを変更していない。結果を見てから、髪の分け目・頭頂部の被覆・顔の見え方を改善する。
 - test commit: 258e94290a9edc5697742eecda664c4c3c7a26fc。
+
+
+## 2026-12-07 — Preview smokeをAvatar Studio v3専用に整理
+- 旧v2のブラウザ検証はGLB exportのdownload待ちで60秒以上停止し、v3の検証後もActionsを無駄に占有していた。v2検証は非ブロッキングでも完了待ちになり、v3専用画像との混同リスクもあった。
+- dashboard-preview-smoke.ymlから旧v2ブラウザ検証ステップと旧v2専用のpath triggerを除去。Playwrightキャッシュキーもv3 smokeに変更。以後のpreview artifactはdashboard + Avatar Studio v3の画像だけを含む。
+- v2ファイル自体は削除・変更していない。ユーザーデータ/モデル資産/本番には変更なし。
+- workflow commit: 35a8fef1a62aa4c4ce0e67d2c630012661461054。
