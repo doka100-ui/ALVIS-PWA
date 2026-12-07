@@ -3,7 +3,7 @@
   "service": "alvis-public-learning",
   "branch": "development",
   "schedule": "0 */6 * * *",
-  "generatedAt": "2026-12-07T00:06:05.176Z",
+  "generatedAt": "2026-12-07T00:08:45.793Z",
   "monitoring": {
     "status": "armed",
     "meaning": "Worker is deployed with start/completion mirroring and explicit GitHub API User-Agent. A no-inference probe successfully created and removed a temporary file through the Worker.",
@@ -18,10 +18,19 @@
     "maxSourceBytes": 49152,
     "workerMirrorProbe": {
       "status": "success",
-      "checkedAt": "2026-12-07T00:06:05.176Z",
+      "checkedAt": "2026-12-07T00:08:45.793Z",
       "aiCallsUsed": 0,
       "temporarySecretRemoved": true,
       "probeFileRemoved": true
+    },
+    "sourceCheck": {
+      "status": "success",
+      "sourceId": "alvis-handoff",
+      "characters": 3787,
+      "byteLength": 3787,
+      "maxBytes": 49152,
+      "withinLimit": true,
+      "aiCallsUsed": 0
     }
   },
   "lastScheduledRun": {
@@ -38,5 +47,5 @@
     "reason": null,
     "verificationSource": "live Worker health endpoint"
   },
-  "note": "09:00 JST scheduled run was verified successful from the live Worker health endpoint. Its original GitHub status mirror write failed; the Worker was updated with explicit User-Agent and a no-inference probe then successfully wrote to and removed a temporary GitHub file. The 09:00 run record above was reconciled manually from live health; the next Cron will test automatic publication."
+  "note": "09:00 JST scheduled run was verified successful from live Worker health and reconciled above. The previous full HANDOFF.md source was confirmed too large; the replacement public context source was fetched live by the Worker and measured 3,787 bytes, within the 49,152-byte limit. The Worker status mirror also successfully wrote a GitHub probe (HTTP 200). Both checks used zero AI calls; temporary token and probe file were removed. Automatic scheduled status publication will be verified on the next Cron."
 }
