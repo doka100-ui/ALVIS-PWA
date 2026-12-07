@@ -50,7 +50,7 @@ test("v3 fits the full human mesh to the viewport and offers a white top", () =>
   assert.match(html, /new THREE\.Box3\(\)\.setFromObject\(bodyRoot\)/);
   assert.match(html, /id="outfit"/);
   assert.match(html, /clothing_tshirt\.glb/);
-  assert.match(html, /<option value="none" selected>服なし（体型確認用）<\/option>/);
+  assert.match(html, /<option value="none">服なし（体型確認用）<\/option>/);
   assert.match(html, /白いトップスは別メッシュの試着用/);
   assert.match(html, /async function loadOutfit\(style\)/);
   assert.match(html, /frameFullBody\(\)/);
