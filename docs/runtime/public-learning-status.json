@@ -6,12 +6,17 @@
   "generatedAt": "2026-12-07T00:00:00.000Z",
   "monitoring": {
     "status": "armed",
-    "meaning": "Status mirror deployed and waiting for the next Cloudflare scheduled run to publish its result.",
-    "workerDeploymentRun": "47717144144",
+    "meaning": "Worker is deployed with start and completion status mirroring. The next Cron will publish running immediately, then success or error.",
+    "workerDeploymentRun": "47719417982",
     "workerDeploymentConclusion": "success",
+    "workerVersionId": "52abbad8-7cca-44f2-9c10-d47e745b78d8",
     "githubStatusSecretConfigured": true,
-    "workerHealthCheck": "success"
+    "workerHealthCheck": "success",
+    "startHeartbeatEnabled": true,
+    "sourceDocument": "docs/runtime/public-learning-context.md",
+    "sourceDocumentBytes": 3787,
+    "maxSourceBytes": 49152
   },
   "lastScheduledRun": null,
-  "note": "No scheduled learning result has been verified by this status mirror yet. A deployment or manual run is not evidence of a scheduled learning success."
+  "note": "The latest verified scheduled run remains the previous failure at source-fetch because the former full HANDOFF.md exceeded the 48 KiB source limit. The oversized source has now been replaced with a bounded public context document. The next scheduled run will verify this fix; deployment and unit tests are not counted as a scheduled learning success."
 }
