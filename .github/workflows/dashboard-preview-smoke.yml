@@ -112,15 +112,15 @@ jobs:
         env:
           ALVIS_PREVIEW_URL: ${{ steps.preview.outputs.url }}
         run: node tests/avatar-studio-v3-browser-smoke.mjs
-      - name: Verify legacy Avatar Studio v2 rendering and GLB morph export (non-blocking)
-        continue-on-error: true
-        env:
-          ALVIS_PREVIEW_URL: ${{ steps.preview.outputs.url }}
-        run: node tests/avatar-studio-browser-smoke.mjs
-      - name: Upload deployed dashboard screenshot
+      - name: Upload deployed dashboard and Avatar Studio v3 screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: alvis-dashboard-preview-${{ github.sha }}
           path: artifacts/*.png
           if-no-files-found: warn
+      - name: Verify legacy Avatar Studio v2 rendering and GLB morph export (non-blocking, 2-minute limit)
+        continue-on-error: true
+        env:
+          ALVIS_PREVIEW_URL: ${{ steps.preview.outputs.url }}
+        run: timeout 120s node tests/avatar-studio-browser-smoke.mjs
