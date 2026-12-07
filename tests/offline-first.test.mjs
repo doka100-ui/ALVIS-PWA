@@ -34,14 +34,14 @@ assert.match(app,/async function decryptRecord\(record,password\)/);
 assert.match(app,/window\.ALVISUnlock=\(\)=>/,"guarded login must be exposed before later UI initialization");
 assert.ok(app.indexOf("window.ALVISUnlock=()=>") < app.indexOf("installAlvisWebGpuDiagnostics();"),"guarded login entry point must be published before GPU diagnostics setup");
 assert.ok(app.indexOf("window.ALVISUnlock=()=>") < app.indexOf('const DB_KEY = "ALVIS_ENCRYPTED_V1"'),"login entry point must be published at the very start of the main module");
-assert.ok(!app.includes('.join("\\n").slice(0,420)'),"the old silent 420-character truncation must be removed");
+assert.doesNotMatch(app,/^import \{ calculateAlvisAge \} from/m,"age calculator must not be a static dependency that can block login module startup");
 assert.match(app,/await import\("\.\/assets\/alvis-age-calculator\.mjs"\)/,"age calculator must load only when an age calculation is requested");
 assert.match(app,/alvis-embedded-ios/,"embedded iOS detection must be available before app initialization");
 assert.match(app,/ChatGPT|OpenAI/,"ChatGPT iOS WebView must be identified even if its UA includes Safari");
 assert.match(app,/<input id="accessCodeInput" name="access-code" type="password" autocomplete="current-password"/,"login field must be a native password input recognized by Safari AutoFill");
 assert.match(app,/input\.setAttribute\("autocomplete","off"\)/,"embedded iOS WebViews must avoid the known crashing native AutoFill handoff");
 assert.match(app,/ALVISUpdateAccessMask/,"legacy mask update hook remains harmless for compatibility");
-assert.ok(!app.includes('.join("\\n").slice(0,420)'),"the old silent 420-character truncation must be removed");
+assert.doesNotMatch(app,/id="accessCodeInput"[^>]*contenteditable/,"login field must not use a contenteditable surface");
 assert.match(app,/\$\("accessCodeInput"\)\?\.value/,"existing password authentication must read the native input value");
 assert.match(app,/\$\("accessCodeInput"\)\?\.value/,"existing password authentication must read the renamed input value");
 
@@ -64,7 +64,7 @@ assert.match(app,/if \(wasHidden\) \{/,"unlock transition must trigger automatic
 assert.match(app,/void syncPublicLearning\(true\)/,"successful vault unlock must automatically retrieve background learning");
 assert.match(app,/候補は自動承認せず/,"cloud learning candidates must remain pending until user approval");
 assert.match(app,/const run = health\?\.lastScheduledRun \|\| null/,"scheduled learning status must use only a scheduled run record");
-assert.ok(!app.includes('.join("\\n").slice(0,420)'),"the old silent 420-character truncation must be removed");
+assert.doesNotMatch(app,/lastScheduledRun \|\| health\?\.lastRun/,"manual runs must never be presented as scheduled learning");
 assert.match(app,/定期学習の実行記録なし。手動実行の結果とは区別/,"missing scheduled history must be reported as unverified, not successful");
 
 assert.match(app,/nextPageToken/);
@@ -130,7 +130,7 @@ assert.match(app,/await registration\.update\(\)/);
 assert.match(app,/function waitForAlvisServiceWorkerActivation\(registration,timeoutMs=12000\)/);
 assert.ok(app.indexOf("navigator.serviceWorker.register(\"./service-worker.js\",{updateViaCache:\"none\"})")>app.indexOf("updateHudClock();"),"Service Worker update must start after the main page scripts have been parsed");
 assert.match(app,/alvisServiceWorkerReady=\(async\(\)=>\{/);
-assert.ok(!app.includes('.join("\\n").slice(0,420)'),"the old silent 420-character truncation must be removed");
+assert.doesNotMatch(app,/await navigator\.serviceWorker\.ready/,"page startup must not wait indefinitely for Service Worker activation");
 // v280: a network-served refresh bridge escapes a stale v258 app-shell cache without clearing user data.
 assert.match(refresh,/navigator\.serviceWorker\.getRegistration\("\.\/"\)/);
 assert.match(refresh,/registration\.update\(\)/);
@@ -230,7 +230,7 @@ assert.match(app,/async function handleAlvisUnexpectedGpuLoss\(info=\{\}\)/);
 assert.match(app,/if\(info\?\.reason!=="destroyed"\)\{[\s\S]*?void handleAlvisUnexpectedGpuLoss\(info\);[\s\S]*?\}/);
 assert.match(app,/await engine\.unload\(\);[\s\S]*?if\(aiEngine===engine\)aiEngine=null/);
 assert.match(app,/保存済みモデルキャッシュと記憶・会話履歴は変更していません/);
-assert.ok(!app.includes('.join("\\n").slice(0,420)'),"the old silent 420-character truncation must be removed");
+assert.doesNotMatch(app,/deleteModelAllInfoInCache|deleteModelInCache\(/);
 assert.match(sw,/alvis-cache-v\d+-integrated/);
 assert.ok(sw.includes("url.origin === self.location.origin") && sw.includes("cache.put(cacheRequest, response.clone())"),"Avatar runtime and artwork must be cached when requested, not block worker installation");
 
@@ -262,8 +262,8 @@ assert.match(appStyles,/#appPanel\.auth-enter\{[^}]*animation:alvisWorkspaceAwak
 assert.match(appStyles,/@keyframes alvisWorkspaceAwake\{0%\{opacity:0;filter:none\}45%\{opacity:\.82;filter:none\}100%\{opacity:1;filter:none\}\}/,"workspace must resolve without blur or brightness filters");
 assert.match(appStyles,/radial-gradient\(ellipse at 50% 46%/,"a restrained central ambient glow must remain");
 assert.match(appStyles,/@keyframes alvisQuietWave[\s\S]*?transform:scale\(1\.85\)/,"one subtle expanding light wave must originate at the center");
-assert.ok(!app.includes('.join("\\n").slice(0,420)'),"the old silent 420-character truncation must be removed");
-assert.ok(!app.includes('.join("\\n").slice(0,420)'),"the old silent 420-character truncation must be removed");
+assert.doesNotMatch(app,/conic-gradient\(from 0deg at 50% 46%/,"no starburst rays");
+assert.doesNotMatch(app,/clip-path:circle\(0% at 50% 46%\)/,"no game-like circular mask reveal");
 assert.match(appStyles,/prefers-reduced-motion:reduce[\s\S]*?body\.auth-transitioning:before,body\.auth-transitioning:after/,"transition must respect reduced-motion preference");
 assert.match(app,/\},980\)/,"transition cleanup must allow the refined reveal to finish");
 assert.ok(app.includes("質問には直接答え"));
@@ -684,8 +684,8 @@ const structuredApprovedResearch={
   text:"長い表示用の全文メモ"
 };
 const formattedResearch=learningPromptHelpers.formatApprovedLearningForPrompt(structuredApprovedResearch,1);
-assert.match(formattedResearch,/256,000トークン/,"structured research summary must survive prompt formatting");
-assert.match(formattedResearch,/ReasoningとVision/,"approved findings must be included in model context");
+assert.ok(formattedResearch.includes("256,000トークン"),"structured research summary must survive prompt formatting");
+assert.ok(formattedResearch.includes("ReasoningとVision"),"approved findings must be included in model context");
 assert.ok(formattedResearch.includes("developers.cloudflare.com"),"approved research provenance must remain visible");
 assert.ok(formattedResearch.includes("[出典1]"),"approved research citations must retain their source number");
 const boundedLearningContext=learningPromptHelpers.buildApprovedLearningContext([formattedResearch,"2番目の参考情報"],760);
@@ -693,9 +693,10 @@ assert.ok(boundedLearningContext.length<=760,"approved learning prompt context m
 assert.ok(boundedLearningContext.includes("256,000トークン"),"bounded context must preserve the first structured finding");
 const oversizedLearningContext=learningPromptHelpers.buildApprovedLearningContext(["重要情報".repeat(300)],760);
 assert.ok(oversizedLearningContext.length<=760,"oversized approved learning must never exceed the context budget");
-assert.match(oversizedLearningContext,/続きは学習メモで確認/,"truncated learning must explicitly direct ALVIS to the full note");
+assert.ok(oversizedLearningContext.includes("続きは学習メモで確認"),"truncated learning must explicitly direct ALVIS to the full note");
 assert.ok(app.includes("buildApprovedLearningContext(relevantLearnings.map"),"conversation generation must use the bounded learning-context builder");
-assert.ok(!app.includes('.join("\\n").slice(0,420)'),"the old silent 420-character truncation must be removed");
+assert.ok(!app.includes('.join("\\n").slice(0,420)'),"the old silent 420-character learning truncation must be removed");
+
 
 
 // Every Qwen inference request must be serialized, and unload must wait for active inference.
@@ -750,7 +751,7 @@ assert.match(appStyles,/@media\(max-width:600px\)\{\.display-dock/);
 
 assert.match(app,/id="jarvisModeButton"/);
 assert.match(app,/>ALVISモード<\/button>/);
-assert.ok(!app.includes('.join("\\n").slice(0,420)'),"the old silent 420-character truncation must be removed");
+assert.doesNotMatch(app,/>JARVISモード<\/button>/);
 assert.match(app,/id="hudAiState"/);
 assert.match(app,/id="hudAiDetail"/);
 assert.match(app,/id="hudAiAction"/);
@@ -763,7 +764,7 @@ assert.match(appStyles,/\.hud-ai-metric\[data-state="loading"\]:before[\s\S]*?an
 assert.match(appStyles,/@keyframes alvisLoadRing/);
 assert.match(appStyles,/prefers-reduced-motion:reduce[^}]*hud-ai-metric\[data-state="loading"\]:before/);
 assert.match(app,/if\(aiLoading\|\|aiEngine\)return;[\s\S]*?const loadButton=\$\("loadAiModel"\);[\s\S]*?loadButton\.click\(\)/);
-assert.ok(!app.includes('.join("\\n").slice(0,420)'),"the old silent 420-character truncation must be removed");
+assert.doesNotMatch(app,/hudModelAction/);
 assert.match(app,/data-hud-action="memory"/);
 assert.match(app,/id="avatarModeButton"/);
 assert.match(app,/class="mode-stage jarvis-stage"/);
@@ -793,7 +794,7 @@ assert.match(app,/id="voicePage"/);
 assert.match(app,/id="voicePanel"/);
 assert.match(app,/document\.querySelectorAll\("button\[data-page\]"\)[\s\S]*?navigateAlvisPage\(button\.dataset\.page\)/);
 assert.match(app,/\.hud-shortcut\[data-scroll\][\s\S]*?scrollIntoView/);
-assert.ok(!app.includes('.join("\\n").slice(0,420)'),"the old silent 420-character truncation must be removed");
+assert.doesNotMatch(app,/<strong>ローカルAIモデル<\/strong>/,"the local model panel must no longer appear in chat");
 assert.match(app,/id="devicePage" class="hidden">[\s\S]*?id="loadAiModel" class="hidden"/,"model controls must be kept in device settings");
 assert.match(app,/id="unloadAiModel"/,"model unload control must remain available");
 assert.match(sw,/const CACHE_NAME = "alvis-cache-v\d+-integrated"/);
@@ -995,9 +996,9 @@ assert.match(appStyles,/hud-orbit-a\{\s*width:60.75%!important;height:22.5%!impo
 assert.match(appStyles,/hud-orbit-b\{\s*width:56.25%!important;height:30.375%!important/,"v267 must shrink the second rotating inner ellipse directly");
 assert.match(appStyles,/border-color:#b8f5ffdd!important/,"the first orbit keeps its refined cyan glow");
 assert.match(appStyles,/border-color:#38bdf8bb!important/,"the second orbit keeps its refined blue glow");
-assert.ok(!app.includes('.join("\\n").slice(0,420)'),"the old silent 420-character truncation must be removed");
+assert.doesNotMatch(app,/scale:\.65!important/,"the previous stacked scale transform must be removed");
 assert.match(app,/class="alvis-reference-image"/);
-assert.ok(!app.includes('.join("\\n").slice(0,420)'),"the old silent 420-character truncation must be removed");
+assert.doesNotMatch(app,/class="alvis-reference-right-hotspots"/);
 assert.ok(app.includes("./assets/alvis-dashboard-reference.avif") && sw.includes("url.origin === self.location.origin") && sw.includes("cache.put(cacheRequest, response.clone())"),"dashboard artwork must be cached on demand after it is requested");
 assert.match(app,/class="hud-orbit hud-orbit-c"/,"the outer ellipse must remain present");
 
@@ -1086,7 +1087,7 @@ assert.match(sw,/alvis-cache-v\d+-integrated/,"service worker must serve the upd
  
 // v221: pin WebLLM to the last reported working version for disposed ShapeTuple regression.
 assert.match(app,/@mlc-ai\/web-llm@0\.2\.87/,"WebLLM must include the TVM runtime lifetime fix from 0.28.0-dev1");
-assert.ok(!app.includes('.join("\\n").slice(0,420)'),"the old silent 420-character truncation must be removed");
+assert.doesNotMatch(app,/@mlc-ai\/web-llm@0\.2\.(?:82|83|84|85|86)(?!\d)/,"obsolete WebLLM runtime versions must not be loaded");
 assert.match(sw,/alvis-cache-v\d+-integrated/,"service worker must serve the pinned WebLLM version");
 
 
@@ -1148,7 +1149,7 @@ assert.match(app,/alvisHasModelInCache\(ALVIS_MODEL_ID\)/);
 assert.match(app,/WebLLMモデル重みキャッシュ：/);
 assert.match(app,/model tensors only/);
 assert.match(sw,/alvis-cache-v\d+-integrated/,"v228 app shell must use refreshed cache");
-assert.ok(!app.includes('.join("\\n").slice(0,420)'),"the old silent 420-character truncation must be removed");
+assert.doesNotMatch(app,/deleteModelAllInfoInCache|deleteModelInCache\(/,"cache diagnostic must never delete model artifacts");
 
 
 // v229: request persistent origin storage directly from the explicit model-load gesture.
@@ -1156,7 +1157,7 @@ assert.match(app,/function requestAlvisStoragePersistence\(\)[\s\S]*?navigator\.
 assert.ok(app.indexOf("requestAlvisStoragePersistence();")>=0&&app.indexOf("requestAlvisStoragePersistence();")<app.indexOf("const serviceWorkerResult=await waitForAlvisServiceWorkerReady()"),"persistence request must start before the bounded Service Worker wait");
 assert.match(app,/モデル起動時の永続化要求：/,"diagnostics must expose the persistence request result");
 assert.match(app,/alvisStoragePersistenceStatus=granted\?"ブラウザから許可済み":"ブラウザが未許可"/,"browser denial must be reported without blocking model loading");
-assert.ok(!app.includes('.join("\\n").slice(0,420)'),"the old silent 420-character truncation must be removed");
+assert.doesNotMatch(app,/caches\.delete\([^)]*webllm|deleteModelAllInfoInCache|deleteModelInCache\(/i,"persistence request must not clear model caches");
 assert.match(sw,/alvis-cache-v\d+-integrated/,"v229 app shell must use refreshed cache");
 
 
@@ -1421,7 +1422,7 @@ assert.match(app,/report\.headMotion&&"HEAD MOTION"/,"avatar diagnostics must sh
 assert.match(appStyles,/hud-orbit-c\{\s*display:block!important;width:125%!important;height:31%!important/);
 assert.match(appStyles,/hud-orbit-a\{\s*width:60.75%!important;height:22.5%!important/,"v267 must size the first rotating inner orbit to the compact geometry");
 assert.match(appStyles,/hud-orbit-b\{\s*width:56.25%!important;height:30.375%!important/,"v267 must size the second rotating inner orbit to the compact geometry");
-assert.ok(!app.includes('.join("\\n").slice(0,420)'),"the old silent 420-character truncation must be removed");
+assert.doesNotMatch(app,/scale:\.65!important/,"v267 must not use the previous stacked scale property");
 assert.match(appStyles,/hud-orbit-c\{\s*display:block!important;width:125%!important;height:31%!important/);
 assert.match(app,/orbitNodes\.length<2/);
 assert.match(app,/class="hud-orbit hud-orbit-c"/);
