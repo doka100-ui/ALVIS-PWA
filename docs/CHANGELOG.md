@@ -1,3 +1,9 @@
+## 2026-12-07 — ALVIS 18号写真アバター表示拡大・HUD追加（v416）
+- 写真ベースおしゃべりページ `tools/avatar-talking-v2.html` の表示領域を拡大。デスクトップ時のページ幅を980pxから1180px、写真側の列比率を1.1:0.9から1.3:0.7に変更。モバイル側の表示上限を760pxに拡張。
+- 保存済みALVIS18プレビュー画像・口パク表情画像のデータ自体は変更せず、顔/髪/衣装の再描画なし。フレーム比率のみ少し横方向へ広げ、元画像をトリミングし過ぎない構成を維持。
+- ALVIS / AVATAR 18、SYSTEM ONLINEのHUDチップ、細いホログラム輪郭、音声状態に合わせた波形表示を追加。音声再生中は波形と輪郭の光量が上がる。
+- Build ID `v416`、Service Worker cache `alvis-cache-v416-integrated`。Avatar Studio v3、Qwen/Kokoro、チャット、記憶、履歴、同期、暗号化バックアップは変更なし。
+- 回帰テストに拡大表示とHUDの静的チェックを追加。development branch only。iPhone/iPad実機での最終視認性確認は未実施。
 - Offline-first regression run `47800459542` success（offline-first、dashboard-image、Avatar Studio regressionを含む）。Cloudflare Pages development deploy run `47800459575` success。`https://development.alvis-pwa.pages.dev/index-integrated.html` がBuild ID `v415` を返すことを確認。
 - Dashboard preview browser smoke run `47800459585` は実行中。写真おしゃべりページ自体のPlaywright実機相当テスト、およびiPhone/iPad Safari実機での音声再生・ボタン動作は未確認。これらの確認前に完成扱いしない。
 - 作業はdevelopment branch only。main/productionとユーザーデータは未変更。## 2026-12-07 — 18号写真ベースおしゃべりモードをALVISへ試験統合（v415）
