@@ -877,3 +877,11 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - Avatar Studio回帰テストに本数・座標追従・命名の検査を追加。既存の顔メッシュ、表情モーフ、Humanoid骨格、VRM出力、保存データには変更なし。
 - この修正は頭頂部の毛流れ密度を改善する局所変更であり、ヘルメット状の外観が解消した、または18号の類似度が達成されたとはまだ判定しない。次のChromium/WebKitスクリーンショットで正面・横顔を再評価する。
 - developmentのみ。main/production、IndexedDB、暗号化記憶、履歴、写真、Driveバックアップ、Cloudflare KVは変更なし。
+
+
+## 2026-12-07 Avatar Studio: crown surface and blonde tone refinement
+- Latest deployed preview browser smoke run `47734649103` completed successfully: dashboard verification, 3D rendering/GLB morph export, Avatar Studio v3 human mesh/shared skeleton, and screenshot upload all passed.
+- Visual review of the actual front/profile screenshots found that the crown still reads as a smooth helmet cap, especially in profile. The prior 36 fine fibers were not sufficient to resolve the silhouette.
+- Development-only refinement: scalp cap topology increased from 24×64 to 80×160; subtle directional surface relief added to imply flowing hair texture; cap edge receives a small irregular wave; blonde base/light materials shifted from near-ivory to warmer natural blonde and rougher response.
+- This is an incremental visual experiment, not a claim that the helmet appearance is fixed. Re-run browser smoke and inspect front/profile screenshots before further geometry changes.
+- No main/production edits, no paid services, no external reference-image upload, and no user data/store changes.
