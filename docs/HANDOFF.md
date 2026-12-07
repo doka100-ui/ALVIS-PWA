@@ -950,3 +950,9 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - dashboard-preview-smoke.ymlから旧v2ブラウザ検証ステップと旧v2専用のpath triggerを除去。Playwrightキャッシュキーもv3 smokeに変更。以後のpreview artifactはdashboard + Avatar Studio v3の画像だけを含む。
 - v2ファイル自体は削除・変更していない。ユーザーデータ/モデル資産/本番には変更なし。
 - workflow commit: 35a8fef1a62aa4c4ce0e67d2c630012661461054。
+
+
+## 2026-12-07 — v3視覚検証をpreview workflowの先頭へ移動
+- dashboard-preview-smokeはログイン/Service Worker/複数ブラウザ/オフライン検証を含むため、長時間実行時にAvatar Studio v3のキャプチャが後回しになる。v3専用の顔・髪型キャプチャと変形検証をdashboard suiteより先に実行する順序へ変更。
+- これによりv3の実画像を早く取得でき、dashboard suiteが長引いても髪型比較を先に確認できる。既存のdashboard検証内容は削除・簡略化していない。
+- workflow commit: 6edbda3213fff7cedcd28c5cba751b2d7dfd423b。
