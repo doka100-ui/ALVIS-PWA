@@ -57,6 +57,8 @@ try{
  assert.ok(gl,"WebGL context must remain active");
  await page.waitForTimeout(500);
  await mkdir("artifacts",{recursive:true});
+ // Capture the initial camera composition before any view button is pressed.
+ await writeFile("artifacts/avatar-studio-v3-upper-body-default.png",await canvas.screenshot());
  // Capture the actual v3 face at reference angles. Legacy v2 screenshots are
  // separate artifacts and must never be used as evidence for v3 appearance.
  await page.locator("#faceView").click();
