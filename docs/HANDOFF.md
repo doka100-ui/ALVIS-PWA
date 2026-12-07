@@ -1030,3 +1030,12 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 
 - 2026-12-07 Avatar Studio v3 visual review: successful browser artifact from run 47745033022 confirmed white top mesh loads, but the render still exposes the scalp dome, earrings are oversized, and the imported shirt fit is distorted. On development, reduced hoop radius/tube and moved earrings slightly inward; disabled the extra procedural outfit vertex deformation so the original garment fit is preserved pending visual comparison. Commit 3ffe32912b0846ae37b15f14de332429662ab90c.
 - Added `bob02` to the browser screenshot comparison set so all available bob candidates can be compared under identical lighting/camera. Commit 85bc30b1cf9fe872013a7326a74d82f0ef5f8874. Do not set a new default hairstyle until screenshot inspection.
+
+
+## 2026-12-07 — v3の浮いた頭皮パーツ除去と上半身構図の再調整
+- run 47746881451 のv3専用artifact 16027843190を確認。default/front/profile画像で頭頂部の補助ドームが髪から浮いていることを確認したため、procedural scalp capを削除。髪アセット自身の頭皮形状を使用する。
+- default画像は腕幅に合わせた距離と縦方向の表示範囲が大きく、脚まで入り込んでいた。上半身表示の縦範囲を人体高の52%、横範囲を76%基準に縮小し、顔〜胴体を優先する構図へ変更。
+- 服メッシュは元アセットの形状を維持し、体型値を推測して服頂点を変形する準備処理をloadOutfitから外した。これは服のサイズ/脇/胸周りのフィットが直った意味ではない。次のv3画像で原形状の見え方を確認し、必要なら服アセット自体の差し替え/適合を別工程で行う。
+- 変更: source commit a6e87688e67b3fde47b5d5cb4cce056f2231e394。unit test追記。
+- development only。main/production、ALVIS本体、IndexedDB/暗号化記憶/履歴/Drive/KV、VRM/GLB出力ロジックは変更しない。
+- 次: browser smoke artifactの新しいdefault/front/profile画像を確認し、頭頂部の残存露出、髪の長さ/分け目、白トップスの実形状を再評価。見た目完成とは扱わない。
