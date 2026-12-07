@@ -310,7 +310,7 @@ function buildAccessories(){
  const dark=new THREE.MeshStandardMaterial({color:0x17191d,roughness:.8});
  // Head and neck joint coordinates are from the CC0 GLB sidecar (glTF Y-up, metres).
  for(const side of [-1,1]){
-  const hoop=new THREE.Mesh(new THREE.TorusGeometry(.016,.0022,8,40),gold);
+  const hoop=new THREE.Mesh(new THREE.TorusGeometry(.009,.0015,8,40),gold);
   hoop.position.set(side*.112,1.475,.078);accessoryRoot.add(hoop);
  }
  const necklace=new THREE.Mesh(new THREE.TorusGeometry(.088,.0028,8,64),gold);
@@ -340,7 +340,22 @@ function listMorphs(){
  buildBodyControls();applyTargetPreset();
  window.__ALVIS_AVATAR_DEBUG__.lastMorphResetCount=resetCount;
 }
-async function loadHair(style){if(hairRoot){scene.remove(hairRoot);hairRoot=null;hairMeshes=[]}const data=await getAsset(style,ASSETS[style]);const gltf=await parseGLB(data);hairRoot=gltf.scene;hairMeshes=collectMeshes(hairRoot);scene.add(hairRoot);recolor(hairMeshes,"hair",document.querySelector("#hairColor").value);if(window.__ALVIS_AVATAR_DEBUG__)window.__ALVIS_AVATAR_DEBUG__.hairStyle=style}
+async function loadHair(style){if(hairRoot){scene.remove(hairRoot);hairRoot=null;hairMeshes=[]}const data=await getAsset(style,ASSETS[style]);const gltf=await parseGLB(data);hairRoot=gltf.scene;hairMeshes=collectMeshes(hairRoot);
+ // Cover the exposed crown between the imported hair cap and the CC0 head.
+ // Derive the cap height from the loaded body bounds so it follows asset scale.
+ if(bodyRoot){
+  bodyRoot.updateMatrixWorld(true);
+  const bodyBounds=new THREE.Box3().setFromObject(bodyRoot);
+  const cap=new THREE.Mesh(
+   new THREE.SphereGeometry(1,32,20),
+   new THREE.MeshStandardMaterial({color:document.querySelector("#hairColor").value,roughness:.78,metalness:0})
+  );
+  cap.name="ALVIS-18-scalp-coverage";
+  cap.scale.set(.105,.078,.105);
+  cap.position.set(0,bodyBounds.max.y-.055,.105);
+  hairRoot.add(cap);hairMeshes.push(cap);
+ }
+ scene.add(hairRoot);recolor(hairMeshes,"hair",document.querySelector("#hairColor").value);if(window.__ALVIS_AVATAR_DEBUG__)window.__ALVIS_AVATAR_DEBUG__.hairStyle=style}
 let outfitShapeBases=[];
 function prepareOutfitShapeBases(){
  outfitShapeBases=[];
