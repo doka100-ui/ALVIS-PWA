@@ -1,5 +1,10 @@
 
 
+## 2026-12-07 — Upper-body framing visual proof
+- Added a dedicated browser-smoke screenshot `avatar-studio-v3-upper-body-default.png` captured immediately after the model finishes loading and before any camera/view button is pressed. This distinguishes the requested default composition from the existing front/profile diagnostic shots.
+- Camera-only change remains in commit 95b84d91; prototype/browser smoke is the verification path. Dedicated Cloudflare Pages deployment is still blocked because GitHub Actions secret CLOUDFLARE_PAGES_API_TOKEN is absent; browser preview smoke can verify only the currently served development alias until the deployment credential is supplied.
+
+
 ## 2026-12-07 — Avatar Studio v3 upper-body default framing
 - User requested the model be framed from the upper body; feet do not need to be visible.
 - Replaced the automatic full-body fit with an upper-body fit centered around approximately the upper 72% of the body bounds. Head, shoulders, chest, and waist are prioritized; feet are intentionally outside the default composition.
