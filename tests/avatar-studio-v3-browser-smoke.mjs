@@ -26,7 +26,6 @@ try{
  const report=await page.evaluate(()=>window.__ALVIS_AVATAR_DEBUG__?.getReport?.());
  assert.ok(report,"v3 must expose its local diagnostic report for smoke testing");
  assert.ok(report.meshNames.length>0,"human mesh parts must be loaded");
- assert.ok(report.geometryBounds?.outfitMeshes?.length>0,"the intended white top must load in the v3 visual smoke");
  assert.ok(report.skinnedMeshes.length>0,"CC0 body GLB must contain skinned meshes");
  assert.equal(report.localShapeMeshCount,report.skinnedMeshes.length,"regional silhouette deformation must cover every skinned body part");
  assert.equal(report.bound,0,"preflight must never claim that meshes have been rebound");
@@ -83,6 +82,8 @@ try{
  await writeFile("artifacts/avatar-studio-v3-human-mesh.png",await canvas.screenshot());
  const finalReport=await page.evaluate(()=>window.__ALVIS_AVATAR_DEBUG__.getReport());
  await writeFile("artifacts/avatar-studio-v3-geometry-report.json",JSON.stringify(finalReport,null,2));
+ // Preserve visual evidence even when the outfit asset is missing or malformed.
+ assert.ok(finalReport.geometryBounds?.outfitMeshes?.length>0,"the intended white top must load in the v3 visual smoke");
  assert.ok(finalReport.geometryBounds?.body&&finalReport.geometryBounds?.hair,"body and hair world-space bounds must be captured for fit diagnosis");
  assert.deepEqual(errors,[],"Avatar Studio v3 must not throw runtime errors");
  console.log("PASS Avatar Studio v3 mesh baseline + read-only shared-skeleton preflight + live morph influence + local vertex deformation: "+JSON.stringify({report,afterSlider:changed.morphWeights,afterLocalShape:shaped.localShapeMaxVertexDelta}));
