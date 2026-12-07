@@ -66,6 +66,12 @@ test("v3 defaults to an upper-body camera composition and offers a white top", (
   assert.match(html, /frameUpperBody\(\)/);
 });
 
+test("v3 provides a dedicated close-up camera for face and hairline inspection", () => {
+  assert.match(html, /function setFaceCloseup\(angle=0\)/);
+  assert.match(html, /setFaceCloseup:\(angle=0\)=>setFaceCloseup\(angle\)/);
+  assert.match(html, /setFaceCloseup\(0\)/);
+});
+
 test("v3 offers 18-go reference views and defaults to the white top", () => {
   assert.ok(html.includes('id="frontView"'));
   assert.ok(html.includes('id="threeQuarterView"'));
