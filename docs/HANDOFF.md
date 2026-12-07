@@ -899,3 +899,5 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - The legacy v2 rendering/GLB export step is explicitly non-blocking (`continue-on-error: true`); v2 is retained only as a legacy diagnostic and must not prevent v3 verification from running.
 - The previously running workflow run `47740410452` was still executing the v2 step while v3 remained pending; its logs endpoint returned NOT_FOUND while the job was in progress. A fresh run from commit `d8bbf5757d47484bec67782a954e1bc189d5aa84` is required to verify the reordered workflow.
 - Do not claim v3 visual/browser verification until the new run's v3 step succeeds and its screenshot artifact is inspected. No ALVIS user data or production/main branch was changed.
+
+- Accuracy note: the current v3 browser smoke validates skinned human meshes and live morph/local-vertex deformation. It explicitly asserts `bound=0` and reports shared-skeleton rebinding as disabled for clean-baseline isolation. Therefore it does **not** prove that multiple skinned meshes are currently bound to one shared skeleton. Do not label this as shared-skeleton success; treat shared-rig rebinding as a separate unfinished validation/implementation task.
