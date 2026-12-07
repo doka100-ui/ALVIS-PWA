@@ -94,6 +94,22 @@ try{
   await page.evaluate(()=>window.__ALVIS_AVATAR_DEBUG__?.setFaceCloseup?.(0));
   await writeFile("artifacts/avatar-studio-v3-hair-"+style+".png",await canvas.screenshot());
  }
+ // The side-part bob is the intended 18-go default. Capture it from all
+ // reference angles so fringe, crown coverage and jaw-length silhouette can be judged.
+ await page.locator("#hair").selectOption("bob01");
+ await page.waitForFunction(()=>window.__ALVIS_AVATAR_DEBUG__?.hairStyle==="bob01",null,{timeout:45000});
+ await page.evaluate(()=>window.__ALVIS_AVATAR_DEBUG__?.setFaceCloseup?.(0));
+ await page.waitForTimeout(300);
+ await writeFile("artifacts/avatar-studio-v3-hair-bob01-front.png",await canvas.screenshot());
+ await page.evaluate(()=>window.__ALVIS_AVATAR_DEBUG__?.setFaceCloseup?.(Math.PI/4));
+ await page.waitForTimeout(300);
+ await writeFile("artifacts/avatar-studio-v3-hair-bob01-three-quarter.png",await canvas.screenshot());
+ await page.evaluate(()=>window.__ALVIS_AVATAR_DEBUG__?.setFaceCloseup?.(Math.PI/2));
+ await page.waitForTimeout(300);
+ await writeFile("artifacts/avatar-studio-v3-hair-bob01-profile.png",await canvas.screenshot());
+ await page.locator("#backView").click();
+ await page.waitForTimeout(300);
+ await writeFile("artifacts/avatar-studio-v3-hair-bob01-back.png",await canvas.screenshot());
  await page.locator("#hair").selectOption("long01");
  await page.waitForFunction(()=>window.__ALVIS_AVATAR_DEBUG__?.hairStyle==="long01",null,{timeout:45000});
  await page.waitForTimeout(350);
