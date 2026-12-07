@@ -8,8 +8,13 @@ const appStyles = app + "\n" + appCss;
 const sw = await readFile(new URL("../service-worker.js", import.meta.url), "utf8");
 const manifest = JSON.parse(await readFile(new URL("../manifest-integrated.json", import.meta.url), "utf8"));
 const refresh = await readFile(new URL("../refresh.html", import.meta.url), "utf8");
+const photoTalking = await readFile(new URL("../tools/avatar-talking-v2.html", import.meta.url), "utf8");
 const rootFiles = await readdir(new URL("../", import.meta.url));
 assert.deepEqual(rootFiles.filter(name => /^refresh-v\d+\.html$/.test(name)), [], "version-specific refresh pages must not return to the published root");
+assert.match(app,/id="alvisPhotoTalkingLink"[^>]*href="\.\/tools\/avatar-talking-v2\.html"/,"Avatar mode must expose the isolated photo talking experiment");
+assert.match(photoTalking,/window\.speechSynthesis/,"the talking page must use the device speech synthesis engine");
+assert.match(photoTalking,/class="talk-ref"/,"the full portrait must remain visible with a separate speaking-expression inset");
+assert.match(photoTalking,/id="stop"/,"the talking page must provide an explicit stop control");
  
 // v276: offline Face ID unlock uses an iOS platform passkey PRF to wrap
 // the existing vault password; the AES-GCM vault format and password fallback remain intact.
