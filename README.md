@@ -20,6 +20,6 @@ Personal offline-first AI memory system
 - **ALVIS統合版（ALVISモード / アバターモード）:** https://development.alvis-pwa.pages.dev/index-integrated.html
 - **緊急復旧ページ（ログイン不要）:** https://development.alvis-pwa.pages.dev/recovery/
 - **18号 Avatar Studio:** https://development.alvis-pwa.pages.dev/tools/avatar-studio.html
-- **Avatar Studio v2（ハイブリッドメッシュ比較用）:** https://development.alvis-pwa.pages.dev/tools/avatar-studio-v2.html\n- **Avatar Studio v3（CC0人間メッシュ試作）:** https://development.alvis-pwa.pages.dev/tools/avatar-studio-v3.html
+- **Avatar Studio v2（ハイブリッドメッシュ比較用）:** https://development.alvis-pwa.pages.dev/tools/avatar-studio-v2.html\n- **Avatar Studio v3（CC0人間メッシュ試作）:** https://development.alvis-pwa.pages.dev/tools/avatar-studio-v3.html\n- **18号 写真ベースおしゃべりモード（試験）:** https://development.alvis-pwa.pages.dev/tools/avatar-talking-v2.html
 - **共通更新確認ページ:** https://development.alvis-pwa.pages.dev/refresh.html
 - URLの正本・旧本番URLとの区別・更新時の確認手順は [docs/HANDOFF.md](docs/HANDOFF.md) を参照してください。
