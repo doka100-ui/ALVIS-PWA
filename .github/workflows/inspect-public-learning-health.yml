@@ -1,0 +1,41 @@
+name: Inspect ALVIS public learning runtime health
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - ".github/workflows/inspect-public-learning-health.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Read live Worker health without running inference
+        env:
+          WORKER_URL: https://alvis-public-learning.dokodemodoa100.workers.dev
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --max-time 20 \
+            --header "Origin: https://development.alvis-pwa.pages.dev" \
+            --header "Accept: application/json" \
+            "$WORKER_URL/health" --output "$RUNNER_TEMP/alvis-health.json"
+          node - "$RUNNER_TEMP/alvis-health.json" <<'NODE'
+          const fs = require("node:fs");
+          const h = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+          console.log(JSON.stringify({
+            ok: h.ok,
+            schedule: h.schedule,
+            lastRun: h.lastRun,
+            lastScheduledRun: h.lastScheduledRun,
+            statusMirror: h.statusMirror,
+            recentRuns: h.recentRuns
+          }, null, 2));
+          if (h.ok !== true || h.service !== "alvis-public-learning") {
+            throw new Error("Worker health endpoint failed");
+          }
+          NODE
