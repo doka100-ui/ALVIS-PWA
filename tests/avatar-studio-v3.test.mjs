@@ -215,3 +215,12 @@ test("v3 raises the imported hair root to correct its low placement", () => {
   assert.match(html, /hairRoot\.scale\.setScalar\(1\.08\);hairRoot\.position\.set\(0,\.145,\.015\)/);
   assert.doesNotMatch(html, /updateScalpCoverage|scalpCover|ALVIS-18-scalp-coverage/);
 });
+
+test("v3 upper-body framing clears OrbitControls damping deltas for deterministic load and reset views", () => {
+  const framing = html.slice(html.indexOf("function frameUpperBody()"), html.indexOf("window.__ALVIS_AVATAR_DEBUG__"));
+  assert.match(framing, /const damping=controls\.enableDamping;controls\.enableDamping=false/);
+  assert.match(framing, /controls\.update\(\);controls\.enableDamping=damping/);
+  const reset = html.slice(html.indexOf('document.querySelector("#reset")'), html.indexOf("function setFaceCloseup"));
+  assert.ok(reset.indexOf("applyLocalBodyShapes()") < reset.indexOf("frameUpperBody()"));
+  assert.match(reset, /bodyRoot\?\.updateMatrixWorld\(true\);frameUpperBody\(\)/);
+});
