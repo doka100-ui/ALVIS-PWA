@@ -48,8 +48,6 @@ p{margin:4px 0;color:#b9ccdd;line-height:1.55}
 .expression-option:active{transform:scale(.97)}
 @media(max-width:720px){.expression-option:after{font-size:9px}.expression-grid{gap:6px}.expression-picker{padding:10px}}
 
-.frame.talking .talk-ref{opacity:1;transform:none}
-.talk-ref img{width:100%;height:100%;object-fit:cover}
 
 .caption{padding:9px 4px 2px;text-align:center;color:#c9dced;font-size:12px}
 .controls{padding:16px}label{display:block;font-size:13px;color:#cfe4f6;margin:10px 0 6px}
@@ -109,7 +107,7 @@ select{width:100%;background:#0a1b2c}
 <button class="primary" id="speak">▶ 話してみる</button>
 <div class="row"><button class="secondary" id="stop">■ 停止</button><button class="secondary" id="reset">待機状態</button></div>
 <div class="status" id="status" aria-live="polite">準備完了。文章を入力して「話してみる」を押してください。</div>
-<div class="note">v2では話している間も元画像を差し替えず、右下に資料の「話す（口パク）」表情を小さく表示します。音声は端末の音声合成です。これは構図と操作性を改善した試作で、音素に合わせて口を動かす本格的なリップシンクはまだ実装していません。</div>
+<div class="note">表情一覧から9種類を選択できます。選んだ表情は右下の小窓に表示され、発話中は「話す」に自動で切り替わり、終了後は選択した表情に戻ります。上半身の元画像は差し替えません。音声は端末の音声合成です。音素に合わせて口を動かす本格的なリップシンクはまだ実装していません。</div>
 </section></div></main>
 <script>
 const synth=window.speechSynthesis, frame=document.getElementById('frame'), pill=document.getElementById('pill');
