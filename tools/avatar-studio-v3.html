@@ -389,7 +389,7 @@ document.querySelector("#outfit").addEventListener("change",()=>{if(bodyRoot)loa
 document.querySelector("#hairColor").addEventListener("input",e=>recolor(hairMeshes,"hair",e.target.value));
 document.querySelector("#eyeColor").addEventListener("input",e=>recolor(bodyMeshes,"eye",e.target.value));
 document.querySelector("#accessories").addEventListener("change",e=>{if(accessoryRoot)accessoryRoot.visible=e.target.checked});
-document.querySelector("#reset").addEventListener("click",()=>{for(const m of morphControls){m.input.value="0";m.input.dispatchEvent(new Event("input"))}setMorph("gender_female",1);setMorph("gender_male",0);for(const c of bodyControls){c.input.value="0";c.out.textContent="0.00";if(BODY_SLIDERS.some(x=>x.id===c.spec.id))applyBodyMorph(c.spec.id,0);else applyLocalShapeValue(c.spec.id,0)}applyLocalBodyShapes();bodyRoot?.updateMatrixWorld(true);frameUpperBody()});
+document.querySelector("#reset").addEventListener("click",()=>{for(const m of morphControls){m.input.value="0";m.input.dispatchEvent(new Event("input"))}setMorph("gender_female",1);setMorph("gender_male",0);applyTargetPreset();bodyRoot?.updateMatrixWorld(true);frameUpperBody()});
 function setFaceCloseup(angle=0){if(!bodyRoot)return;const target=new THREE.Vector3(0,1.535,0);const distance=.82;camera.position.set(Math.sin(angle)*distance,target.y+.015,Math.cos(angle)*distance);camera.near=.01;camera.updateProjectionMatrix();controls.target.copy(target);controls.minDistance=.45;controls.maxDistance=3;controls.update()}
  document.querySelector("#faceView").addEventListener("click",()=>setFaceCloseup(0));
 document.querySelector("#bodyView").addEventListener("click",()=>{frameUpperBody()});
