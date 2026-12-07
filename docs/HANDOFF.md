@@ -1,3 +1,11 @@
+## 2026-12-07 — 承認済み学習の安全境界テストを追加
+- v413の会話反映ロジックを継続検証。selectRelevantLearnings は従来どおり status === "approved" のみを選択することを明示的にテストし、pending / rejected の公開学習候補がQwen3の会話コンテキストへ混入しない回帰テストを追加。
+- 先行テストでテスト変数名の重複が見つかったため修正し、再実行で解消を確認。
+- Offline-first regression checks run 47728548401: success（offline-first、元号年齢計算、Google Drive adapter、Avatar Studio tests、dashboard image）。
+- ALVIS background autonomy audit run 47728548404: success（development-only source inventory、安全性・Workerテスト）。
+- ブラウザー検証 run 47728062974: success（dashboard、3D Avatar Studio、GLB morph export、Avatar Studio v3 human mesh/shared skeleton）。
+- アプリコード・build IDは変更なし（v413）。main/productionおよびユーザーの暗号化データは未変更。
+
 ## 2026-12-07 — 承認済み学習の会話反映コンテキストを改善（v413）
 - 原因: 承認済み学習をQwen3へ渡す直前に、複数候補の結合テキストを420文字で一律切り詰めていた。外部公開学習Workerの構造化データ（summary/findings/sourceWorkerRecord）を活かせず、重要な主張や出典が途中で欠落する可能性があった。
 - 修正: 外部公開学習は保存済みの構造化データから要約・最大4件の主張・確信度を優先して会話用に整形し、出典URLと回答内引用番号を維持する。承認済み学習コンテキストは最大760文字で安全に組み立て、切り詰めが必要な場合は「続きは学習メモで確認」と明示する。候補の承認状態や暗号化保管庫内の本文は変更しない。
