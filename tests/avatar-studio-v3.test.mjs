@@ -128,6 +128,9 @@ test("v3 exposes independent shoulder, bust, waist, hip, thigh and calf silhouet
 
 test("v3 performs a read-only shared-skeleton compatibility preflight without rebinding meshes", () => {
   assert.ok(html.includes("function inspectSharedSkeletonCompatibility()"));
+  const preflight = html.slice(html.indexOf("function inspectSharedSkeletonCompatibility()"), html.indexOf("function bindMeshesToBodySkeleton()"));
+  assert.match(preflight, /replace\(\/\\s\/g/);
+  assert.doesNotMatch(preflight, /setComponent\(|\.bind\(/);
   assert.ok(html.includes("mode:\"preflight-only\""));
   assert.ok(html.includes("共有骨格適合性:事前診断のみ（接続は未実施）"));
   assert.ok(html.includes("sharedRigReport=inspectSharedSkeletonCompatibility()"));
