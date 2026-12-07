@@ -1,0 +1,68 @@
+name: Verify next ALVIS scheduled learning run
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - ".github/workflows/verify-next-scheduled-learning.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - name: Wait for the scheduled run marker and terminal result
+        shell: bash
+        run: |
+          set -euo pipefail
+          STATUS_URL="https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/docs/runtime/public-learning-status.json"
+          for attempt in $(seq 1 32); do
+            curl --fail --silent --show-error --max-time 15 "$STATUS_URL" -o "$RUNNER_TEMP/alvis-status.json"
+            result="$(node - "$RUNNER_TEMP/alvis-status.json" <<'NODE'
+          const fs = require("node:fs");
+          const status = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+          const run = status.lastScheduledRun;
+          if (!run || typeof run.startedAt !== "string") {
+            process.stdout.write("waiting");
+            process.exit(0);
+          }
+          const started = Date.parse(run.startedAt);
+          const scheduledWindowStart = Date.parse("2026-12-07T00:00:00Z");
+          if (!Number.isFinite(started) || started < scheduledWindowStart) {
+            process.stdout.write("waiting");
+            process.exit(0);
+          }
+          if (run.status === "running") {
+            process.stdout.write("running");
+            process.exit(0);
+          }
+          if (run.status === "success" || run.status === "error") {
+            console.log(JSON.stringify({ observed: true, run }, null, 2));
+            process.stdout.write(run.status);
+            process.exit(0);
+          }
+          process.stdout.write("waiting");
+          NODE
+          )"
+            if [[ "$result" == "success" ]]; then
+              echo "Scheduled ALVIS learning completed successfully."
+              cat "$RUNNER_TEMP/alvis-status.json"
+              exit 0
+            fi
+            if [[ "$result" == "error" ]]; then
+              echo "Scheduled ALVIS learning ran but reported an error."
+              cat "$RUNNER_TEMP/alvis-status.json"
+              exit 0
+            fi
+            if [[ "$result" == "running" ]]; then
+              echo "Cron start observed; waiting for completion."
+            fi
+            sleep 15
+          done
+          echo "No scheduled-run start or terminal result was mirrored within 8 minutes."
+          cat "$RUNNER_TEMP/alvis-status.json"
+          exit 1
