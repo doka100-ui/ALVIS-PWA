@@ -956,3 +956,9 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - dashboard-preview-smokeはログイン/Service Worker/複数ブラウザ/オフライン検証を含むため、長時間実行時にAvatar Studio v3のキャプチャが後回しになる。v3専用の顔・髪型キャプチャと変形検証をdashboard suiteより先に実行する順序へ変更。
 - これによりv3の実画像を早く取得でき、dashboard suiteが長引いても髪型比較を先に確認できる。既存のdashboard検証内容は削除・簡略化していない。
 - workflow commit: 6edbda3213fff7cedcd28c5cba751b2d7dfd423b。
+
+
+## 2026-12-07 — v3髪型キャプチャの非同期完了待ちを修正
+- v3の `loadHair()` は非同期でGLBを取得・追加するが、従来のsmokeは画面ステータスの「読み込み完了」を再利用しており、髪型切替完了を保証していなかった。キャプチャが旧髪型または髪なし状態になる競合があった。
+- `__ALVIS_AVATAR_DEBUG__.hairStyle` に実際に読み込み済みの髪型IDを公開し、smokeは指定IDが一致するまで待ってから撮影するよう修正。ユーザー向けの動作/保存データには影響しない診断用情報。
+- model commit: 20064af26819fcc17572206090c748ef9c2b202e; test commit: f32d3ecb696ffaa7a3f805ad5f950be5ffc0ea8e。
