@@ -18,7 +18,7 @@ test("v3 loads a CC0 human mesh and caches downloaded GLBs locally", () => {
 });
 
 test("v3 exposes read-only world-space body and hair bounds for fit diagnosis", () => {
-  assert.match(html, /geometryBounds:\{body:boxData\(bodyBox\),hair:boxData\(hairBox\),hairMeshes:hairMeshes\.map\(m=>m\.name\)\}/);
+  assert.match(html, /geometryBounds:\{body:boxData\(bodyBox\),hair:boxData\(hairBox\),hairMeshes:hairMeshes\.map\(m=>m\.name\),outfitMeshes:outfitMeshes\.map\(m=>m\.name\)\}/);
   assert.match(html, /new THREE\.Box3\(\)\.setFromObject\(hairRoot\)/);
 });
 
