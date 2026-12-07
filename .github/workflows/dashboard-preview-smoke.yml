@@ -102,10 +102,12 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium webkit
       - name: Verify Avatar Studio v3 human mesh and live shape deformation (baseline isolation)
+        timeout-minutes: 8
         env:
           ALVIS_PREVIEW_URL: ${{ steps.preview.outputs.url }}
         run: node tests/avatar-studio-v3-browser-smoke.mjs
       - name: Verify the deployed ALVIS dashboard
+        timeout-minutes: 12
         env:
           ALVIS_PREVIEW_URL: ${{ steps.preview.outputs.url }}
         run: node tests/dashboard-preview-smoke.mjs
