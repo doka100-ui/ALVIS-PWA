@@ -205,7 +205,7 @@ test("v3 attaches hair to the body's head bone and removes the floating scalp-ca
   assert.match(html, /hairAttachment=headBone\.name/);
   const hairLoader = html.slice(html.indexOf("async function loadHair(style)"), html.indexOf("let outfitShapeBases=[];"));
   assert.doesNotMatch(hairLoader, /hairCapRoot|short04/);
-  assert.match(html, /hairAttachment\}\}/);
+  assert.match(html, /hairAttachment,/);
 });
 
 test("v3 preserves the imported shirt geometry instead of applying an unverified body-fit deformation", () => {
