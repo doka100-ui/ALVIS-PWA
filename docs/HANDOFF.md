@@ -901,3 +901,10 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - Do not claim v3 visual/browser verification until the new run's v3 step succeeds and its screenshot artifact is inspected. No ALVIS user data or production/main branch was changed.
 
 - Accuracy note: the current v3 browser smoke validates skinned human meshes and live morph/local-vertex deformation. It explicitly asserts `bound=0` and reports shared-skeleton rebinding as disabled for clean-baseline isolation. Therefore it does **not** prove that multiple skinned meshes are currently bound to one shared skeleton. Do not label this as shared-skeleton success; treat shared-rig rebinding as a separate unfinished validation/implementation task.
+
+
+## 2026-12-07 Avatar Studio v3 artifact-first smoke follow-up
+- Dashboard preview workflow now uploads dashboard/v3 screenshots immediately after the dashboard and v3 smoke tests, before the legacy v2 smoke step.
+- Legacy v2 browser smoke is still non-blocking and now has a hard 120-second shell timeout, so it cannot consume the remaining job budget indefinitely or prevent v3 artifacts from being uploaded.
+- v3 browser smoke passed on run `47740961294` for deployed dashboard, human skinned mesh load, authored morph influence, local vertex deformation, and WebGL context/runtime errors. This does not validate shared-skeleton rebinding; current v3 code explicitly disables it and test asserts `bound=0`.
+- Shared skeleton remains a separate unfinished task. Do not enable it until source bone mappings, skin index remap integrity, bind matrices, and multi-mesh deformation are validated. No ALVIS user data or production/main branch changed.
