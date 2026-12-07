@@ -35,6 +35,9 @@ try{
  assert.ok(report.hairBindingReport?.bound>0,"hair must share the body's skeleton");
  assert.equal(report.hairBindingReport.bound,report.hairBindingReport.total,"every hair skinned mesh must use the shared body skeleton");
  assert.ok(report.outfitBindingReport?.bound>0,"clothing must share the body's skeleton");
+ await page.waitForFunction(()=>window.__ALVIS_AVATAR_DEBUG__?.idleAnimation?.active===true,null,{timeout:5000});
+ const idle=await page.evaluate(()=>window.__ALVIS_AVATAR_DEBUG__?.getReport?.().idleAnimation);
+ assert.ok(idle?.head,"procedural idle animation must attach to the imported head bone");
  assert.equal(report.outfitBindingReport.bound,report.outfitBindingReport.total,"every garment skinned mesh must use the shared body skeleton");
  assert.ok(report.morphWeights.gender_female>0,"female base morph must be active");
  assert.equal(report.morphWeights.gender_male,0,"male base morph must be inactive");
