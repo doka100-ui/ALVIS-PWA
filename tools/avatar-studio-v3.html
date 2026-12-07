@@ -30,9 +30,9 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--cyan);font-size:13px}
 <section id="stage" aria-label="人間メッシュの3Dアバター"><div class="hint">ドラッグ：回転 ／ ピンチ：拡大縮小</div></section>
 <aside class="panel">
 <h2>人間メッシュモデル</h2>
-<div class="actions"><button id="load" class="primary">モデルを読み込む</button><button id="reset">表示をリセット</button></div><div class="actions"><button id="faceView">顔を拡大</button><button id="bodyView">上半身</button></div>
+<div class="actions"><button id="load" class="primary">モデルを読み込む</button><button id="reset">表示をリセット</button></div><div class="actions"><button id="faceView">顔を拡大</button><button id="bodyView">上半身</button></div><div class="actions"><button id="frontView">正面</button><button id="threeQuarterView">斜め45°</button></div><div class="actions"><button id="profileView">横顔</button><button id="backView">背面</button></div>
 <div class="control"><label for="hair">髪型</label><select id="hair"><option value="bob02">ボブ（標準）</option><option value="bob01">長めボブ</option><option value="short02">ショート</option><option value="long01">ロング</option></select></div>
-<div class="control"><label for="outfit">服装</label><select id="outfit"><option value="none" selected>服なし（体型確認用）</option><option value="tshirt">白いトップス（試着）</option></select></div>
+<div class="control"><label for="outfit">服装</label><select id="outfit"><option value="none">服なし（体型確認用）</option><option value="tshirt" selected>白いトップス（18号標準）</option></select></div>
 <div class="control"><label for="hairColor">髪色</label><input id="hairColor" type="color" value="#dec18f"></div>
 <div class="control"><label for="eyeColor">瞳色</label><input id="eyeColor" type="color" value="#7898b8"></div><div class="control"><label><span>18号アクセサリー</span><input id="accessories" type="checkbox" checked></label></div>
 <details open><summary>体型調整</summary><div id="bodyMorphs"><p>モデル読み込み後に体型変形データを読み込みます。</p></div></details><div id="morphs"><p>モデル読み込み後にモデル内の顔変形データを読み込みます。</p></div>
@@ -391,6 +391,11 @@ document.querySelector("#accessories").addEventListener("change",e=>{if(accessor
 document.querySelector("#reset").addEventListener("click",()=>{frameFullBody();for(const m of morphControls){m.input.value="0";m.input.dispatchEvent(new Event("input"))}setMorph("gender_female",1);setMorph("gender_male",0);for(const c of bodyControls){c.input.value="0";c.out.textContent="0.00";if(BODY_SLIDERS.some(x=>x.id===c.spec.id))applyBodyMorph(c.spec.id,0);else applyLocalShapeValue(c.spec.id,0)}applyLocalBodyShapes()});
 document.querySelector("#faceView").addEventListener("click",()=>{camera.position.set(0,1.66,1.45);controls.target.set(0,1.66,0);controls.update()});
 document.querySelector("#bodyView").addEventListener("click",()=>{camera.position.set(0,1.48,3.25);controls.target.set(0,1.38,0);controls.update()});
+function setReferenceView(angle){if(!bodyRoot)return;const target=new THREE.Vector3(0,1.66,0);const distance=1.65;camera.position.set(Math.sin(angle)*distance,target.y+.03,Math.cos(angle)*distance);controls.target.copy(target);controls.update()}
+document.querySelector("#frontView").addEventListener("click",()=>setReferenceView(0));
+document.querySelector("#threeQuarterView").addEventListener("click",()=>setReferenceView(Math.PI/4));
+document.querySelector("#profileView").addEventListener("click",()=>setReferenceView(Math.PI/2));
+document.querySelector("#backView").addEventListener("click",()=>setReferenceView(Math.PI));
 function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
 new ResizeObserver(resize).observe(host);resize();
 renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera)});
