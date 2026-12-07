@@ -213,7 +213,7 @@ test("v3 preserves the imported shirt geometry instead of applying an unverified
 });
 
 
-test("v3 raises the imported hair root to correct its low placement", () => {
+test("v3 shortens the bob vertically while preserving its crown height", () => {
   assert.match(html, /hairRoot\.scale\.set\(1\.08,\.88,1\.08\);hairRoot\.position\.set\(0,\.122,\.015\)/);
   assert.doesNotMatch(html, /updateScalpCoverage|scalpCover|ALVIS-18-scalp-coverage/);
 });
@@ -221,7 +221,7 @@ test("v3 raises the imported hair root to correct its low placement", () => {
 test("v3 upper-body framing clears OrbitControls damping deltas for deterministic load and reset views", () => {
   const frameStart = html.indexOf("function frameUpperBody()");
   const framing = html.slice(frameStart, html.indexOf("window.__ALVIS_AVATAR_DEBUG__=", frameStart));
-  assert.match(framing, /const damping=controls\.enableDamping;controls\.enableDamping=false/);
+  assert.match(framing, /const damping=controls\.enableDamping;controls\.enableDamping=false;controls\.reset\(\)/);
   assert.match(framing, /controls\.update\(\);controls\.saveState\(\);controls\.enableDamping=damping/);
   const reset = html.slice(html.indexOf('document.querySelector("#reset")'), html.indexOf("function setFaceCloseup"));
   assert.ok(reset.indexOf("applyTargetPreset()") < reset.indexOf("frameUpperBody()"));
