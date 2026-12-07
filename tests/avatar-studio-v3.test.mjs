@@ -222,6 +222,18 @@ test("v3 shortens the bob vertically while preserving its crown height", () => {
   assert.doesNotMatch(html, /updateScalpCoverage|scalpCover|ALVIS-18-scalp-coverage/);
 });
 
+test("v3 upper-body framing fits the full body width using the actual viewport aspect ratio", () => {
+  const frameStart = html.indexOf("function frameUpperBody()");
+  const framing = html.slice(frameStart, html.indexOf("window.__ALVIS_AVATAR_DEBUG__=", frameStart));
+  assert.match(framing, /horizontal=Math\.max\(size\.x\*1\.12,\.8\)/);
+  assert.match(framing, /aspect=Math\.max\(camera\.aspect,\.1\)/);
+  assert.doesNotMatch(framing, /Math\.max\(camera\.aspect,\.65\)/);
+  assert.match(framing, /const distance=Math\.max\(vertical\/\(2\*Math\.tan\(vfov\/2\)\),horizontal\/\(2\*Math\.tan\(hfov\/2\)\)\)/);
+  assert.match(html, /document\.querySelector\("#load"\)[\s\S]*?frameUpperBody\(\)/);
+  const reset = html.slice(html.indexOf('document.querySelector("#reset")'), html.indexOf("function setFaceCloseup"));
+  assert.match(reset, /frameUpperBody\(\)/);
+});
+
 test("v3 upper-body framing clears OrbitControls damping deltas for deterministic load and reset views", () => {
   const frameStart = html.indexOf("function frameUpperBody()");
   const framing = html.slice(frameStart, html.indexOf("window.__ALVIS_AVATAR_DEBUG__=", frameStart));
