@@ -310,8 +310,8 @@ function buildAccessories(){
  const dark=new THREE.MeshStandardMaterial({color:0x17191d,roughness:.8});
  // Head and neck joint coordinates are from the CC0 GLB sidecar (glTF Y-up, metres).
  for(const side of [-1,1]){
-  const hoop=new THREE.Mesh(new THREE.TorusGeometry(.027,.0032,8,40),gold);
-  hoop.position.set(side*.125,1.475,.078);accessoryRoot.add(hoop);
+  const hoop=new THREE.Mesh(new THREE.TorusGeometry(.016,.0022,8,40),gold);
+  hoop.position.set(side*.112,1.475,.078);accessoryRoot.add(hoop);
  }
  const necklace=new THREE.Mesh(new THREE.TorusGeometry(.088,.0028,8,64),gold);
  necklace.rotation.x=Math.PI/2;necklace.scale.set(1,.72,1);necklace.position.set(0,1.382,.018);accessoryRoot.add(necklace);
@@ -377,7 +377,7 @@ async function loadOutfit(style){
  if(style==="none")return;
  const data=await getAsset(style,ASSETS[style]),gltf=await parseGLB(data);
  outfitRoot=gltf.scene;outfitMeshes=collectMeshes(outfitRoot);scene.add(outfitRoot);
- prepareOutfitShapeBases();applyOutfitLocalShapes();recolor(outfitMeshes,"shirt","#f4f2ed");
+ prepareOutfitShapeBases();recolor(outfitMeshes,"shirt","#f4f2ed");
 }
 function frameFullBody(){if(!bodyRoot)return;bodyRoot.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(bodyRoot),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());const vertical=Math.max(size.y,1.7),horizontal=Math.max(size.x,0.6);const vfov=THREE.MathUtils.degToRad(camera.fov),hfov=2*Math.atan(Math.tan(vfov/2)*Math.max(camera.aspect,.65));const distance=Math.max(vertical/(2*Math.tan(vfov/2)),horizontal/(2*Math.tan(hfov/2)))*1.32;controls.target.copy(center);camera.position.set(center.x,center.y,center.z+distance);camera.near=.01;camera.far=100;camera.updateProjectionMatrix();controls.minDistance=Math.max(1.1,distance*.48);controls.maxDistance=Math.max(8,distance*3);controls.update()}
 window.__ALVIS_AVATAR_DEBUG__={getReport:()=>{let maxDelta=0;for(const entry of localShapeEntries){const a=entry.mesh.geometry.attributes.position.array;for(let i=0;i<a.length;i++)maxDelta=Math.max(maxDelta,Math.abs(a[i]-entry.base[i]));}bodyRoot?.updateMatrixWorld(true);hairRoot?.updateMatrixWorld(true);const bodyBox=bodyRoot?new THREE.Box3().setFromObject(bodyRoot):null,hairBox=hairRoot?new THREE.Box3().setFromObject(hairRoot):null;const boxData=b=>b?{min:b.min.toArray(),max:b.max.toArray(),size:b.getSize(new THREE.Vector3()).toArray(),center:b.getCenter(new THREE.Vector3()).toArray()}:null;return {...sharedRigReport,geometryBounds:{body:boxData(bodyBox),hair:boxData(hairBox),hairMeshes:hairMeshes.map(m=>m.name),outfitMeshes:outfitMeshes.map(m=>m.name)},lastMorphResetCount:window.__ALVIS_AVATAR_DEBUG__.lastMorphResetCount??0,meshNames:bodyMeshes.map(m=>m.name),skinnedMeshes:bodyMeshes.filter(m=>m.isSkinnedMesh).map(m=>({name:m.name,bones:m.skeleton?.bones?.length||0,morphs:Object.keys(m.morphTargetDictionary||{}).length})),bodyValues:{...bodyValues},localShapeValues:{...localShapeValues},localShapeMesh:localShapeMesh?.name||null,localShapeVertexCount:localShapeEntries.reduce((n,x)=>n+x.mesh.geometry.attributes.position.count,0),localShapeMeshCount:localShapeEntries.length,localShapeMaxVertexDelta:maxDelta,morphWeights:Object.fromEntries(["gender_female","gender_male","weight_min","weight_max","muscle_min","muscle_max","height_tall","proportions_ideal","breast_cup_min","breast_cup_max","breast_firm_min","breast_firm_max"].map(name=>[name,bodyMeshes.find(m=>m.morphTargetDictionary?.[name]!==undefined)?.morphTargetInfluences?.[bodyMeshes.find(m=>m.morphTargetDictionary?.[name]!==undefined)?.morphTargetDictionary?.[name]]??null]))}}};
