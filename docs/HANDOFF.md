@@ -1039,3 +1039,11 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - 変更: source commit a6e87688e67b3fde47b5d5cb4cce056f2231e394。unit test追記。
 - development only。main/production、ALVIS本体、IndexedDB/暗号化記憶/履歴/Drive/KV、VRM/GLB出力ロジックは変更しない。
 - 次: browser smoke artifactの新しいdefault/front/profile画像を確認し、頭頂部の残存露出、髪の長さ/分け目、白トップスの実形状を再評価。見た目完成とは扱わない。
+
+
+## 2026-12-07 — 頭頂部の肌色露出をワールド座標で補正
+- browser smoke artifact 16028634770 (commit 36277a99) のfront/profile/default画像とgeometry reportを確認。前回の補助ドーム削除後、頭頂部の肌色露出が残っていることを確認。原因は髪GLBが頭頂部を覆っていないこと。4髪型すべてに同じ頭皮露出が見られた。
+- 旧cap配置はbodyRootのboundsをhairRootローカル座標として扱っていたため、座標系が不一致だった可能性が高い。今回updateScalpCoverage()を追加し、bodyRoot/hairRoot双方のworld matrix更新後にworld boundsを取得。補助カバーはscene直下に配置し、body boundsのtopとhair boundsのcenterZを基準にする。髪色変更にも追従。
+- これは頭皮露出を補う暫定形状であり、頭皮と髪の完全な一体化や最終的な自然さは未確認。新しいbrowser smoke画像で確認する。
+- 服装: geometry reportはoutfitMeshes=["Cloth_tshirt"]。現状の白トップスは元GLBの形状/人体への適合が悪く、胸/脇に大きな隙間が見える。元の説明文にも人体への完全フィット未調整と記載。未検証の頂点変形で再度崩さず、服アセット適合は別工程として残す。
+- 新規テストはワールド座標頭皮補正と上半身構図を検査。test source commit a5ee753a。scalp patch source commit 9b4756b1。development only。
