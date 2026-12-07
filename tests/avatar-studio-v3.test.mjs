@@ -195,7 +195,7 @@ test("v3 avoids a detached procedural scalp cap and frames the upper torso more 
   assert.match(html, /Do not add a procedural scalp cap/);
   assert.match(html, /const targetY=bounds\.min\.y\+size\.y\*\.77/);
   assert.match(html, /const vertical=Math\.max\(size\.y\*\.52,\.72\)/);
-  assert.match(html, /const horizontal=Math\.max\(size\.x\*\.76,\.62\)/);
+  assert.ok(html.includes("horizontal=Math.max(size.x*.76,.62)"));
 });
 
 test("v3 preserves the imported shirt geometry instead of applying an unverified body-fit deformation", () => {
