@@ -397,6 +397,35 @@ test("uses the active Gemma 4 model rather than the deprecated Llama 3.2 1B mode
 });
 
 
+test("authenticated status mirror probe writes a separate file without AI inference", async () => {
+  const env = makeEnv();
+  env.MANUAL_RUN_TOKEN = "manual-test-token-with-sufficient-length";
+  env.GITHUB_STATUS_TOKEN = "test-github-status-token";
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, options = {}) => {
+    calls.push({ url: String(url), options });
+    if (options.method === "GET") return new Response("Not found", { status: 404 });
+    if (options.method === "PUT") return new Response(JSON.stringify({ content: { sha: "probe-sha" } }), { status: 201 });
+    throw new Error("unexpected request");
+  };
+  try {
+    const response = await worker.fetch(new Request("https://worker.example/status-mirror-test", {
+      method: "POST",
+      headers: { Origin: "https://development.alvis-pwa.pages.dev", Authorization: "Bearer manual-test-token-with-sufficient-length" }
+    }), env);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.ok, true);
+    assert.equal(body.status, "published");
+    assert.ok(calls[0].url.includes("docs/runtime/public-learning-mirror-probe.json"));
+    assert.equal(calls.some(call => call.options.method === "PUT"), true);
+    assert.equal(await env.RESULTS.get("state:last-run", "json"), null);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("scheduled run publishes a safe status snapshot to the development GitHub branch", async () => {
   const env = makeEnv();
   env.GITHUB_STATUS_TOKEN = "test-github-status-token";
