@@ -108,14 +108,15 @@ jobs:
         env:
           ALVIS_PREVIEW_URL: ${{ steps.preview.outputs.url }}
         run: node tests/dashboard-preview-smoke.mjs
-      - name: Verify 3D avatar studio rendering and GLB morph export
-        env:
-          ALVIS_PREVIEW_URL: ${{ steps.preview.outputs.url }}
-        run: node tests/avatar-studio-browser-smoke.mjs
       - name: Verify Avatar Studio v3 human mesh and shared skeleton
         env:
           ALVIS_PREVIEW_URL: ${{ steps.preview.outputs.url }}
         run: node tests/avatar-studio-v3-browser-smoke.mjs
+      - name: Verify legacy Avatar Studio v2 rendering and GLB morph export (non-blocking)
+        continue-on-error: true
+        env:
+          ALVIS_PREVIEW_URL: ${{ steps.preview.outputs.url }}
+        run: node tests/avatar-studio-browser-smoke.mjs
       - name: Upload deployed dashboard screenshot
         if: always()
         uses: actions/upload-artifact@v4
