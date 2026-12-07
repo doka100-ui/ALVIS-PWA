@@ -117,39 +117,38 @@ function inspectSharedSkeletonCompatibility(){
 // GLTFLoader creates a separate Skeleton instance for each skinned mesh. Re-map each
 // mesh's skin indices by bone name and bind it to the body's single shared skeleton.
 // This keeps face, torso and limb parts aligned when the joints sidecar moves bones.
-function bindMeshesToBodySkeleton(){
- const base=bodyMeshes.find(m=>m.isSkinnedMesh&&m.name==="Body"&&m.skeleton);
- const skinned=bodyMeshes.filter(m=>m.isSkinnedMesh);
- if(!base)return {bound:0,unbound:skinned.length,reason:"Body skeleton not found",base:null};
- const shared=base.skeleton;
+function bindSkinnedMeshesToBodySkeleton(meshes,label){
+ const base=bodyMeshes.find(m=>m.isSkinnedMesh&&m.name==="Body"&&m.skeleton),shared=base?.skeleton;
+ const skinned=meshes.filter(m=>m.isSkinnedMesh);
+ if(!shared)return {bound:0,unbound:skinned.length,reason:"Body skeleton not found",label};
  const sanitize=name=>String(name).replace(/\s/g,"_").replace(/[\[\]\.\:\/]/g,"");
- const indexByName=new Map();
- shared.bones.forEach((bone,i)=>{indexByName.set(bone.name,i);indexByName.set(sanitize(bone.name),i)});
- let bound=0,unbound=0;
- const failures=[];
+ const indexByName=new Map();shared.bones.forEach((bone,i)=>{indexByName.set(bone.name,i);indexByName.set(sanitize(bone.name),i)});
+ const plans=[],failures=[];
  for(const mesh of skinned){
   if(mesh===base)continue;
   const own=mesh.skeleton,attr=mesh.geometry?.attributes?.skinIndex;
-  if(!own||!attr){unbound++;failures.push(mesh.name+": missing skeleton/skinIndex");continue;}
+  if(!own||!attr){failures.push(mesh.name+": missing skeleton/skinIndex");continue;}
   const remap=own.bones.map(b=>indexByName.get(b.name)??indexByName.get(sanitize(b.name)));
-  if(remap.some(i=>!Number.isInteger(i))){unbound++;failures.push(mesh.name+": unmatched bone names");continue;}
+  if(remap.some(i=>!Number.isInteger(i))){failures.push(mesh.name+": unmatched bone names");continue;}
   let valid=true;
-  for(let i=0;i<attr.count&&valid;i++)for(let c=0;c<4;c++){
-   const old=attr.getComponent(i,c);
-   if(!Number.isInteger(old)||old<0||old>=remap.length||!Number.isInteger(remap[old])){valid=false;break;}
-  }
-  if(!valid){unbound++;failures.push(mesh.name+": invalid skin index");continue;}
-  // Validate the whole attribute before changing any index, so a bad vertex cannot
-  // leave a half-remapped geometry behind.
-  for(let i=0;i<attr.count;i++)for(let c=0;c<4;c++){
-   const old=attr.getComponent(i,c);attr.setComponent(i,c,remap[old]);
-  }
-  attr.needsUpdate=true;
-  mesh.bind(shared,mesh.bindMatrix.clone());
-  bound++;
+  for(let i=0;i<attr.count&&valid;i++)for(let k=0;k<4;k++){const old=attr.getComponent(i,k);if(!Number.isInteger(old)||old<0||old>=remap.length||!Number.isInteger(remap[old])){valid=false;break;}}
+  if(!valid){failures.push(mesh.name+": invalid skin index");continue;}
+  plans.push({mesh,attr,remap});
  }
- shared.update();
- return {bound,unbound,reason:failures.join("; "),base:base.name,bones:shared.bones.length,skinned:skinned.length};
+ if(failures.length)return {bound:0,unbound:skinned.length,reason:failures.join("; "),label,bones:shared.bones.length};
+ if(!plans.length)return {bound:0,unbound:skinned.length,reason:"No skinned meshes found",label,bones:shared.bones.length};
+ for(const {mesh,attr,remap} of plans){
+  for(let i=0;i<attr.count;i++)for(let k=0;k<4;k++){const old=attr.getComponent(i,k);attr.setComponent(i,k,remap[old]);}
+  attr.needsUpdate=true;mesh.bind(shared,mesh.bindMatrix.clone());
+ }
+ shared.update();return {bound:plans.length,unbound:0,reason:"",label,bones:shared.bones.length,skinned:skinned.length};
+}
+function bindMeshesToBodySkeleton(){return bindSkinnedMeshesToBodySkeleton(bodyMeshes,"body")}
+function syncMorphWeights(meshes){
+ const source=bodyMeshes.find(m=>m.morphTargetDictionary&&m.morphTargetInfluences);if(!source)return;
+ for(const mesh of meshes){if(!mesh.morphTargetDictionary||!mesh.morphTargetInfluences)continue;
+  for(const [name,index] of Object.entries(mesh.morphTargetDictionary)){const sourceIndex=source.morphTargetDictionary?.[name];if(sourceIndex!==undefined)mesh.morphTargetInfluences[index]=source.morphTargetInfluences[sourceIndex]??0;}
+ }
 }
 function initSkeletonRest(){
  const mesh=bodyMeshes.find(m=>m.isSkinnedMesh&&m.name==="Body");
@@ -302,7 +301,7 @@ function buildBodyControls(){
 
 }
 const FACE_LABELS={nose_width:"鼻幅",nose_length:"鼻の長さ",nose_height:"鼻の高さ",jaw_width:"顎幅",chin:"顎先",cheekbones:"頬骨",eye_size:"目の大きさ",eye_spacing:"目の間隔",eye_tilt:"目尻の角度",lips:"唇の厚み",mouth_width:"口幅",ear_size:"耳の大きさ",forehead:"額の高さ"};
-function setMorph(name,value){for(const mesh of bodyMeshes){const idx=mesh.morphTargetDictionary?.[name];if(idx!==undefined&&mesh.morphTargetInfluences)mesh.morphTargetInfluences[idx]=value}}
+function setMorph(name,value){for(const mesh of [...bodyMeshes,...hairMeshes,...outfitMeshes]){const idx=mesh.morphTargetDictionary?.[name];if(idx!==undefined&&mesh.morphTargetInfluences)mesh.morphTargetInfluences[idx]=value}}
 function buildAccessories(){
  if(accessoryRoot)scene.remove(accessoryRoot);
  accessoryRoot=new THREE.Group();accessoryRoot.name="ALVIS-18-accessories";
@@ -358,13 +357,12 @@ async function loadHair(style){
  hairMeshes=[];hairAttachment="not-attached";
  const data=await getAsset(style,ASSETS[style]),gltf=await parseGLB(data);
  hairRoot=gltf.scene;
- // Keep the authored head-space fit, then attach the hair to the actual head bone.
- hairRoot.scale.set(.88,.88,.92);hairRoot.position.set(0,.256,-.005);
- const selectedMeshes=collectMeshes(hairRoot);hairMeshes.push(...selectedMeshes);
- scene.add(hairRoot);scene.updateMatrixWorld(true);
- const headBone=findHeadBone();
- if(headBone){headBone.attach(hairRoot);hairAttachment=headBone.name;}
- else {hairAttachment="HEAD_BONE_NOT_FOUND";status.textContent="注意: 頭部ボーンが見つからないため髪を固定できません";}
+ hairMeshes=collectMeshes(hairRoot);scene.add(hairRoot);scene.updateMatrixWorld(true);bodyRoot.updateMatrixWorld(true);
+ const report=bindSkinnedMeshesToBodySkeleton(hairMeshes,"hair");
+ if(report.unbound||!report.bound)throw new Error("髪の共有骨格接続に失敗: "+report.reason);
+ // Hair weights already target the head/neck bones; do not offset or parent the whole GLB to one bone.
+ hairAttachment="shared:"+report.bound+" meshes / "+report.bones+" bones";
+ syncMorphWeights(hairMeshes);
  recolor(hairMeshes,"hair",document.querySelector("#hairColor").value);
  if(window.__ALVIS_AVATAR_DEBUG__)window.__ALVIS_AVATAR_DEBUG__.hairStyle=style;
 }
@@ -404,12 +402,16 @@ async function loadOutfit(style){
  if(style==="none")return;
  const data=await getAsset(style,ASSETS[style]),gltf=await parseGLB(data);
  outfitRoot=gltf.scene;outfitMeshes=collectMeshes(outfitRoot);scene.add(outfitRoot);
- // Preserve the garment's authored fit; do not deform its vertices using body-space approximations.
+ scene.updateMatrixWorld(true);bodyRoot.updateMatrixWorld(true);
+ const report=bindSkinnedMeshesToBodySkeleton(outfitMeshes,"outfit");
+ if(report.unbound||!report.bound)throw new Error("服の共有骨格接続に失敗: "+report.reason);
+ syncMorphWeights(outfitMeshes);
+ // Preserve the garment's authored fit; no unverified vertex deformation is applied.
  recolor(outfitMeshes,"shirt","#f4f2ed");
 }
 function frameUpperBody(){if(!bodyRoot)return;bodyRoot.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(bodyRoot),size=bounds.getSize(new THREE.Vector3());const targetY=bounds.min.y+size.y*.77;const vertical=Math.max(size.y*.52,.72),horizontal=Math.max(size.x*1.12,.8);const vfov=THREE.MathUtils.degToRad(camera.fov),aspect=Math.max(camera.aspect,.1),hfov=2*Math.atan(Math.tan(vfov/2)*aspect);const distance=Math.max(vertical/(2*Math.tan(vfov/2)),horizontal/(2*Math.tan(hfov/2)))*1.08;const damping=controls.enableDamping;controls.enableDamping=false;controls.reset();controls.target.set((bounds.min.x+bounds.max.x)/2,targetY,(bounds.min.z+bounds.max.z)/2);camera.position.set(controls.target.x,targetY,controls.target.z+distance);camera.near=.01;camera.far=100;camera.updateProjectionMatrix();controls.minDistance=Math.max(.75,distance*.52);controls.maxDistance=Math.max(8,distance*3);controls.update();controls.saveState();controls.enableDamping=damping}
-window.__ALVIS_AVATAR_DEBUG__={setFaceCloseup:(angle=0)=>setFaceCloseup(angle),getReport:()=>{let maxDelta=0;for(const entry of localShapeEntries){const a=entry.mesh.geometry.attributes.position.array;for(let i=0;i<a.length;i++)maxDelta=Math.max(maxDelta,Math.abs(a[i]-entry.base[i]));}bodyRoot?.updateMatrixWorld(true);hairRoot?.updateMatrixWorld(true);const bodyBox=bodyRoot?new THREE.Box3().setFromObject(bodyRoot):null,hairBox=hairRoot?new THREE.Box3().setFromObject(hairRoot):null;const boxData=b=>b?{min:b.min.toArray(),max:b.max.toArray(),size:b.getSize(new THREE.Vector3()).toArray(),center:b.getCenter(new THREE.Vector3()).toArray()}:null;return {...sharedRigReport,geometryBounds:{body:boxData(bodyBox),hair:boxData(hairBox),hairMeshes:hairMeshes.map(m=>m.name),outfitMeshes:outfitMeshes.map(m=>m.name)},hairAttachment,lastMorphResetCount:window.__ALVIS_AVATAR_DEBUG__.lastMorphResetCount??0,meshNames:bodyMeshes.map(m=>m.name),skinnedMeshes:bodyMeshes.filter(m=>m.isSkinnedMesh).map(m=>({name:m.name,bones:m.skeleton?.bones?.length||0,morphs:Object.keys(m.morphTargetDictionary||{}).length})),bodyValues:{...bodyValues},localShapeValues:{...localShapeValues},localShapeMesh:localShapeMesh?.name||null,localShapeVertexCount:localShapeEntries.reduce((n,x)=>n+x.mesh.geometry.attributes.position.count,0),localShapeMeshCount:localShapeEntries.length,localShapeMaxVertexDelta:maxDelta,camera:{position:camera.position.toArray(),target:controls.target.toArray(),aspect:camera.aspect},morphWeights:Object.fromEntries(["gender_female","gender_male","weight_min","weight_max","muscle_min","muscle_max","height_tall","proportions_ideal","breast_cup_min","breast_cup_max","breast_firm_min","breast_firm_max"].map(name=>[name,bodyMeshes.find(m=>m.morphTargetDictionary?.[name]!==undefined)?.morphTargetInfluences?.[bodyMeshes.find(m=>m.morphTargetDictionary?.[name]!==undefined)?.morphTargetDictionary?.[name]]??null]))}}};
-async function load(){const button=document.querySelector("#load");button.disabled=true;try{status.textContent="モデル読み込みを開始…";if(!bodyRoot){const data=await getAsset("body",ASSETS.body);const gltf=await parseGLB(data);bodyRoot=gltf.scene;bodyMeshes=collectMeshes(bodyRoot);scene.add(bodyRoot);prepareLocalShapeMesh();sharedRigReport=inspectSharedSkeletonCompatibility();listMorphs();buildAccessories();}await loadHair(document.querySelector("#hair").value);await loadOutfit(document.querySelector("#outfit").value);recolor(bodyMeshes,"eye",document.querySelector("#eyeColor").value);frameUpperBody();status.textContent="読み込み完了。上半身を中心に表示。人体メッシュ "+bodyMeshes.length+"個 / 服装 "+(outfitMeshes.length?"適用":"なし")+" / 共有骨格適合性:事前診断のみ（接続は未実施） / 顔変形 "+morphControls.length+"項目。上半身を基準位置に自動調整しました。"+(sharedRigReport.reason?"\n骨格診断: "+sharedRigReport.reason:"")+" 次回は端末内キャッシュから起動できます。"}catch(e){status.textContent="読み込みエラー: "+e.message+"\n通信状態を確認して再試行してください。"}finally{button.disabled=false}}
+window.__ALVIS_AVATAR_DEBUG__={setFaceCloseup:(angle=0)=>setFaceCloseup(angle),getReport:()=>{let maxDelta=0;for(const entry of localShapeEntries){const a=entry.mesh.geometry.attributes.position.array;for(let i=0;i<a.length;i++)maxDelta=Math.max(maxDelta,Math.abs(a[i]-entry.base[i]));}bodyRoot?.updateMatrixWorld(true);hairRoot?.updateMatrixWorld(true);const bodyBox=bodyRoot?new THREE.Box3().setFromObject(bodyRoot):null,hairBox=hairRoot?new THREE.Box3().setFromObject(hairRoot):null;const boxData=b=>b?{min:b.min.toArray(),max:b.max.toArray(),size:b.getSize(new THREE.Vector3()).toArray(),center:b.getCenter(new THREE.Vector3()).toArray()}:null;return {...sharedRigReport,geometryBounds:{body:boxData(bodyBox),hair:boxData(hairBox),hairMeshes:hairMeshes.map(m=>m.name),outfitMeshes:outfitMeshes.map(m=>m.name)},hairAttachment,sharedRigReport,hairBindingReport:hairMeshes.length?{bound:hairMeshes.filter(m=>m.isSkinnedMesh&&m.skeleton===bodyMeshes.find(b=>b.isSkinnedMesh&&b.name==="Body")?.skeleton).length,total:hairMeshes.filter(m=>m.isSkinnedMesh).length}:null,outfitBindingReport:outfitMeshes.length?{bound:outfitMeshes.filter(m=>m.isSkinnedMesh&&m.skeleton===bodyMeshes.find(b=>b.isSkinnedMesh&&b.name==="Body")?.skeleton).length,total:outfitMeshes.filter(m=>m.isSkinnedMesh).length}:null,lastMorphResetCount:window.__ALVIS_AVATAR_DEBUG__.lastMorphResetCount??0,meshNames:bodyMeshes.map(m=>m.name),skinnedMeshes:bodyMeshes.filter(m=>m.isSkinnedMesh).map(m=>({name:m.name,bones:m.skeleton?.bones?.length||0,morphs:Object.keys(m.morphTargetDictionary||{}).length})),bodyValues:{...bodyValues},localShapeValues:{...localShapeValues},localShapeMesh:localShapeMesh?.name||null,localShapeVertexCount:localShapeEntries.reduce((n,x)=>n+x.mesh.geometry.attributes.position.count,0),localShapeMeshCount:localShapeEntries.length,localShapeMaxVertexDelta:maxDelta,camera:{position:camera.position.toArray(),target:controls.target.toArray(),aspect:camera.aspect},morphWeights:Object.fromEntries(["gender_female","gender_male","weight_min","weight_max","muscle_min","muscle_max","height_tall","proportions_ideal","breast_cup_min","breast_cup_max","breast_firm_min","breast_firm_max"].map(name=>[name,bodyMeshes.find(m=>m.morphTargetDictionary?.[name]!==undefined)?.morphTargetInfluences?.[bodyMeshes.find(m=>m.morphTargetDictionary?.[name]!==undefined)?.morphTargetDictionary?.[name]]??null]))}}};
+async function load(){const button=document.querySelector("#load");button.disabled=true;try{status.textContent="モデル読み込みを開始…";if(!bodyRoot){const data=await getAsset("body",ASSETS.body);const gltf=await parseGLB(data);bodyRoot=gltf.scene;bodyMeshes=collectMeshes(bodyRoot);scene.add(bodyRoot);prepareLocalShapeMesh();sharedRigReport=bindMeshesToBodySkeleton();listMorphs();buildAccessories();}await loadHair(document.querySelector("#hair").value);await loadOutfit(document.querySelector("#outfit").value);recolor(bodyMeshes,"eye",document.querySelector("#eyeColor").value);frameUpperBody();status.textContent="読み込み完了。上半身を中心に表示。人体メッシュ "+bodyMeshes.length+"個 / 服装 "+(outfitMeshes.length?"適用":"なし")+" / 共有骨格接続: "+sharedRigReport.bound+" メッシュ / "+sharedRigReport.bones+" ボーン / 顔変形 "+morphControls.length+"項目。上半身を基準位置に自動調整しました。"+(sharedRigReport.reason?"\n骨格診断: "+sharedRigReport.reason:"")+" 髪・服も人体と同じ骨格／体型変形に同期しています。次回は端末内キャッシュから起動できます。"}catch(e){status.textContent="読み込みエラー: "+e.message+"\n通信状態を確認して再試行してください。"}finally{button.disabled=false}}
 document.querySelector("#load").addEventListener("click",load);
 document.querySelector("#hair").addEventListener("change",()=>{if(bodyRoot)loadHair(document.querySelector("#hair").value).catch(e=>status.textContent=e.message)});
 document.querySelector("#outfit").addEventListener("change",()=>{if(bodyRoot)loadOutfit(document.querySelector("#outfit").value).catch(e=>status.textContent="服装読み込みエラー: "+e.message)});
