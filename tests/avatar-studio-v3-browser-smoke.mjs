@@ -79,20 +79,19 @@ try{
  await page.waitForFunction(()=>window.__ALVIS_AVATAR_DEBUG__?.getReport?.().geometryBounds?.outfitMeshes?.length>0,null,{timeout:15000});
  // Capture the actual v3 face at reference angles. Legacy v2 screenshots are
  // separate artifacts and must never be used as evidence for v3 appearance.
- await page.locator("#faceView").click();
- await page.locator("#frontView").click();
- await page.waitForTimeout(300);
+ await page.evaluate(()=>window.__ALVIS_AVATAR_DEBUG__?.setFaceCloseup?.(0));
+ await page.waitForTimeout(350);
  await writeFile("artifacts/avatar-studio-v3-face-front.png",await canvas.screenshot());
- await page.locator("#profileView").click();
- await page.waitForTimeout(300);
+ await page.evaluate(()=>window.__ALVIS_AVATAR_DEBUG__?.setFaceCloseup?.(Math.PI/2));
+ await page.waitForTimeout(350);
  await writeFile("artifacts/avatar-studio-v3-face-profile.png",await canvas.screenshot());
- // Compare the available v3 hair assets on the same face and camera, rather
- // than guessing which mesh best matches the 18-go reference.
+ // Compare hair assets in a close face framing so hairline, side part,
+ // cheek coverage and jaw-length silhouette are visible at useful scale.
  for (const style of ["bob01","bob02","short02","short04","long01"]) {
   await page.locator("#hair").selectOption(style);
   await page.waitForFunction(style=>window.__ALVIS_AVATAR_DEBUG__?.hairStyle===style,style,{timeout:45000});
   await page.waitForTimeout(350);
-  await page.locator("#frontView").click();
+  await page.evaluate(()=>window.__ALVIS_AVATAR_DEBUG__?.setFaceCloseup?.(0));
   await writeFile("artifacts/avatar-studio-v3-hair-"+style+".png",await canvas.screenshot());
  }
  await page.locator("#hair").selectOption("long01");
