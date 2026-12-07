@@ -223,6 +223,6 @@ test("v3 upper-body framing clears OrbitControls damping deltas for deterministi
   assert.match(framing, /const damping=controls\.enableDamping;controls\.enableDamping=false/);
   assert.match(framing, /controls\.update\(\);controls\.enableDamping=damping/);
   const reset = html.slice(html.indexOf('document.querySelector("#reset")'), html.indexOf("function setFaceCloseup"));
-  assert.ok(reset.indexOf("applyLocalBodyShapes()") < reset.indexOf("frameUpperBody()"));
+  assert.ok(reset.indexOf("applyTargetPreset()") < reset.indexOf("frameUpperBody()"));
   assert.match(reset, /bodyRoot\?\.updateMatrixWorld\(true\);frameUpperBody\(\)/);
 });
