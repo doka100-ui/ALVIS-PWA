@@ -81,8 +81,8 @@ check("failed GLB loads revoke the temporary object URL and preserve the previou
 
 check("encrypted memory, history, synchronization, backup and Kokoro code remain", app.includes("encryptData") && app.includes("data.history") && app.includes("saveCloudCore") && app.toLowerCase().includes("backup") && app.includes("Kokoro"));
 check("the login uses a native password field with Safari AutoFill semantics and disables AutoFill only in embedded iOS WebViews", app.includes('<input id="accessCodeInput" name="access-code" type="password" autocomplete="current-password"') && app.includes('input.setAttribute("autocomplete","off")') && app.includes('classList.contains("alvis-embedded-ios")'));
-check("the v412 app shell activates with only login-critical assets and caches app assets on demand", sw.includes('alvis-cache-v412-integrated') && sw.includes("REQUIRED_FILES_TO_CACHE") && sw.includes("url.origin === self.location.origin") && sw.includes("cache.put(cacheRequest, response.clone())"));
-check("the diagnostic distinguishes the page build, controlling Worker, and registered active Worker", app.includes('const ALVIS_APP_BUILD_ID="v412"') && app.includes("ALVIS_GET_BUILD_INFO") && sw.includes("ALVIS_GET_BUILD_INFO") && app.includes("現在この画面を制御するWorker版") && app.includes("登録済みactive Worker版"));
+check("the v413 app shell activates with only login-critical assets and caches app assets on demand", sw.includes('alvis-cache-v413-integrated') && sw.includes("REQUIRED_FILES_TO_CACHE") && sw.includes("url.origin === self.location.origin") && sw.includes("cache.put(cacheRequest, response.clone())"));
+check("the diagnostic distinguishes the page build, controlling Worker, and registered active Worker", app.includes('const ALVIS_APP_BUILD_ID="v413"') && app.includes("ALVIS_GET_BUILD_INFO") && sw.includes("ALVIS_GET_BUILD_INFO") && app.includes("現在この画面を制御するWorker版") && app.includes("登録済みactive Worker版"));
 check("public learning import refreshes the separate history panel after the encrypted save", app.includes("await saveLocal();") && app.includes("renderAll();") && app.includes("window.renderPublicLearningHistory?.();"));
 check("public learning fetch reports the exact failed phase and preserves the pending-approval boundary", app.includes('diagnosticPhase = "Worker機能の読み込み"') && app.includes('diagnosticPhase = "Worker稼働状態の取得"') && app.includes('diagnosticPhase = "学習結果の取得"') && app.includes('diagnosticPhase = "学習履歴の画面表示"') && app.includes('diagnosticPhase = "端末内への学習候補保存"') && app.includes('"取得エラー（" + diagnosticPhase + "）: "') && app.includes("承認するまで会話には反映されません"));
 
@@ -135,7 +135,7 @@ console.log(checks.length + "/" + checks.length + " dashboard-image checks passe
 check("Japanese-era age calculation is imported into the chat runtime", app.includes('await import("./assets/alvis-age-calculator.mjs")'));
 check("Japanese-era age inputs are recognized before the Qwen model readiness gate", app.includes("const ageResult=calculateAlvisAge(text)") && app.includes("!ageResult.handled&&!memorySaveCommand.handled&&!aiEngine"));
 check("age results are stored and returned locally without invoking Qwen generation", app.includes("if(ageResult.handled){") && app.includes("元号年齢計算エンジンで計算しました（Qwen3未使用・オフライン対応）。"));
-check("ALVIS integrated build is v412", app.includes('const ALVIS_APP_BUILD_ID="v412"'));
+check("ALVIS integrated build is v413", app.includes('const ALVIS_APP_BUILD_ID="v413"'));
 
 check("the password unlock control remains wired to the vault unlock handler", app.includes('id="unlockButton"') && app.includes('onclick="window.ALVISUnlock?.()"') && app.includes("onkeydown=\"if(event.key==='Enter'){event.preventDefault();window.ALVISUnlock?.()}\""));
 check("the login failure is caused by no literal escaped newline splitting the date-question declaration", !app.includes('const userIsDateQuestion=isDateQuestion(text);\\n  const userIsTomorrowDateQuestion=') && app.includes('const userIsDateQuestion=isDateQuestion(text);\n  const userIsTomorrowDateQuestion='));
@@ -152,4 +152,4 @@ check("a question about saving is not mistaken for a save instruction", !memoryC
 check("ordinary chat without an explicit save instruction is not stored directly", !memoryCommand("味噌ラーメンが好きです。",priorChat).handled);
 check("explicitly saved memories use the encrypted vault and remain separate from conversation history", app.includes('source:"chat_explicit"') && app.includes("data.memories.push(memory)") && app.includes("saveLocal()") && app.includes("会話履歴を削除しても、この記憶は残るよ。"));
 check("explicit memory save runs before the local Qwen model readiness gate", app.indexOf("const memorySaveCommand=resolveExplicitMemorySaveCommand(text,data.history)") > app.indexOf("async function sendToAlvis()") && app.indexOf("const memorySaveCommand=resolveExplicitMemorySaveCommand(text,data.history)") < app.indexOf("if(!imageAttachment&&!ageResult.handled&&!memorySaveCommand.handled&&!aiEngine"));
-check("ALVIS integrated build is v412", app.includes('const ALVIS_APP_BUILD_ID="v412"'));
+check("ALVIS integrated build is v413", app.includes('const ALVIS_APP_BUILD_ID="v413"'));
