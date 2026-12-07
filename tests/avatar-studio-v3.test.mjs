@@ -102,9 +102,11 @@ test("v3 exposes full-body physique and proportion controls", () => {
   assert.match(html, /scale:\{pos:\.45\}/);
 });
 
-test("v3 resets body-shape sliders without clearing stored ALVIS data", () => {
-  assert.match(html, /for\(const c of bodyControls\)/);
-  assert.match(html, /applyBodyMorph\(c\.spec\.id,0\)/);
+test("v3 reset restores the same authored body preset as initial model load without clearing ALVIS data", () => {
+  const reset = html.slice(html.indexOf('document.querySelector("#reset")'), html.indexOf("function setFaceCloseup"));
+  assert.match(reset, /applyTargetPreset\(\)/);
+  assert.match(reset, /setMorph\("gender_female",1\);setMorph\("gender_male",0\)/);
+  assert.match(html, /buildBodyControls\(\);applyTargetPreset\(\)/);
   assert.match(html, /alvis-avatar-assets-v1/);
 });
 
