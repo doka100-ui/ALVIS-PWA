@@ -1047,3 +1047,10 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - これは頭皮露出を補う暫定形状であり、頭皮と髪の完全な一体化や最終的な自然さは未確認。新しいbrowser smoke画像で確認する。
 - 服装: geometry reportはoutfitMeshes=["Cloth_tshirt"]。現状の白トップスは元GLBの形状/人体への適合が悪く、胸/脇に大きな隙間が見える。元の説明文にも人体への完全フィット未調整と記載。未検証の頂点変形で再度崩さず、服アセット適合は別工程として残す。
 - 新規テストはワールド座標頭皮補正と上半身構図を検査。test source commit a5ee753a。scalp patch source commit 9b4756b1。development only。
+
+
+## 2026-12-07 — long01髪アセットのボブ長さ調整
+- 最新参照でlong01は前側が肩付近、後ろ側が背中まで伸び、18号のボブより長いことを確認。
+- long01の元GLBを保持したまま、読み込み後にworld bounds上端を基準にY方向を0.68倍へ短縮し、頭頂部の高さを維持する平行移動を追加。髪色/GLBデータ/他の髪型選択は変更しない。
+- これは近似調整。頭頂部補正と併せたbrowser screenshotで前/横/斜めを検証し、髪の浮き・頭皮露出・長さが悪化した場合は戻す。
+- source commit 07f999c0、test commit 5fec0f1c。development only。
