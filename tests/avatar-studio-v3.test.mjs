@@ -194,6 +194,8 @@ test("v3 covers the exposed crown in world space and frames the upper torso more
   assert.match(html, /function updateScalpCoverage\(\)/);
   assert.match(html, /new THREE\.Box3\(\)\.setFromObject\(bodyRoot\)/);
   assert.match(html, /scalpCover\.position\.set\(0,top-\.055,centerZ\)/);
+  assert.match(html, /hairRoot\.scale\.y=\.68/);
+  assert.match(html, /hairRoot\.position\.y\+=hairTop\*\(1-\.68\)/);
   assert.match(html, /scalpCover\.name="ALVIS-18-scalp-coverage"/);
   assert.match(html, /const targetY=bounds\.min\.y\+size\.y\*\.77/);
   assert.match(html, /const vertical=Math\.max\(size\.y\*\.52,\.72\)/);
