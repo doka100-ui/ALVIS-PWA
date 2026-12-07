@@ -536,7 +536,7 @@ assert.match(app,/const activeSystemPrompt=systemPrompt/);
 assert.match(app,/const hasUntrustedReferences=numberedResearchSources\.length>0\|\|relevantLearnings\.some\(item=>item\.sourceType==="external_ai"\)\|\|!!onlineReferenceText/,"approved external AI references must retain untrusted-source safeguards");
 assert.match(app,/context_window_size:ALVIS_CONTEXT_WINDOW/);
 assert.match(app,/\.slice\(0,180\)/);
-assert.match(app,/\.slice\(0,420\)/);
+assert.match(app,/function buildApprovedLearningContext\(items,maxChars=760\)/);
 assert.match(app,/\.slice\(0,500\)/);
 assert.match(app, /content:activePromptWithJapanesePack/);
 assert.match(app, /join\("\\n"\)/);
