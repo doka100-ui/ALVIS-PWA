@@ -347,13 +347,13 @@ async function loadHair(style){if(hairRoot){scene.remove(hairRoot);hairRoot=null
   bodyRoot.updateMatrixWorld(true);
   const bodyBounds=new THREE.Box3().setFromObject(bodyRoot);
   const cap=new THREE.Mesh(
-   new THREE.SphereGeometry(.105,32,20,0,Math.PI*2,0,Math.PI*.5),
-   new THREE.MeshStandardMaterial({color:document.querySelector("#hairColor").value,roughness:.86,metalness:0,side:THREE.DoubleSide})
+   new THREE.SphereGeometry(.075,32,20,0,Math.PI*2,0,Math.PI*.5),
+   new THREE.MeshStandardMaterial({color:document.querySelector("#hairColor").value,roughness:.9,metalness:0,side:THREE.DoubleSide})
   );
   cap.name="ALVIS-18-scalp-coverage";
-  // Upper hemisphere only: cover the crown without placing a full sphere over the forehead/eyes.
-  cap.scale.set(1,.88,1);
-  cap.position.set(0,bodyBounds.max.y-.13,.105);
+  // A shallow crown insert, not a full helmet. Keep the lower rim above the forehead.
+  cap.scale.set(1,.6,1);
+  cap.position.set(0,bodyBounds.max.y-.039,.105);
   hairRoot.add(cap);hairMeshes.push(cap);
  }
  scene.add(hairRoot);recolor(hairMeshes,"hair",document.querySelector("#hairColor").value);if(window.__ALVIS_AVATAR_DEBUG__)window.__ALVIS_AVATAR_DEBUG__.hairStyle=style}
