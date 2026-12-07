@@ -410,7 +410,7 @@ async function loadOutfit(style){
  recolor(outfitMeshes,"shirt","#f4f2ed");
 }
 function frameUpperBody(){if(!bodyRoot)return;bodyRoot.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(bodyRoot),size=bounds.getSize(new THREE.Vector3());const targetY=bounds.min.y+size.y*.77;const vertical=Math.max(size.y*.52,.72),horizontal=Math.max(size.x*1.12,.8);const vfov=THREE.MathUtils.degToRad(camera.fov),aspect=Math.max(camera.aspect,.1),hfov=2*Math.atan(Math.tan(vfov/2)*aspect);const distance=Math.max(vertical/(2*Math.tan(vfov/2)),horizontal/(2*Math.tan(hfov/2)))*1.08;const damping=controls.enableDamping;controls.enableDamping=false;controls.reset();controls.target.set((bounds.min.x+bounds.max.x)/2,targetY,(bounds.min.z+bounds.max.z)/2);camera.position.set(controls.target.x,targetY,controls.target.z+distance);camera.near=.01;camera.far=100;camera.updateProjectionMatrix();controls.minDistance=Math.max(.75,distance*.52);controls.maxDistance=Math.max(8,distance*3);controls.update();controls.saveState();controls.enableDamping=damping}
-window.__ALVIS_AVATAR_DEBUG__={setFaceCloseup:(angle=0)=>setFaceCloseup(angle),getReport:()=>{let maxDelta=0;for(const entry of localShapeEntries){const a=entry.mesh.geometry.attributes.position.array;for(let i=0;i<a.length;i++)maxDelta=Math.max(maxDelta,Math.abs(a[i]-entry.base[i]));}bodyRoot?.updateMatrixWorld(true);hairRoot?.updateMatrixWorld(true);const bodyBox=bodyRoot?new THREE.Box3().setFromObject(bodyRoot):null,hairBox=hairRoot?new THREE.Box3().setFromObject(hairRoot):null;const boxData=b=>b?{min:b.min.toArray(),max:b.max.toArray(),size:b.getSize(new THREE.Vector3()).toArray(),center:b.getCenter(new THREE.Vector3()).toArray()}:null;return {...sharedRigReport,geometryBounds:{body:boxData(bodyBox),hair:boxData(hairBox),hairMeshes:hairMeshes.map(m=>m.name),outfitMeshes:outfitMeshes.map(m=>m.name)},hairAttachment,sharedRigReport,hairBindingReport:hairMeshes.length?{bound:hairMeshes.filter(m=>m.isSkinnedMesh&&m.skeleton===bodyMeshes.find(b=>b.isSkinnedMesh&&b.name==="Body")?.skeleton).length,total:hairMeshes.filter(m=>m.isSkinnedMesh).length}:null,outfitBindingReport:outfitMeshes.length?{bound:outfitMeshes.filter(m=>m.isSkinnedMesh&&m.skeleton===bodyMeshes.find(b=>b.isSkinnedMesh&&b.name==="Body")?.skeleton).length,total:outfitMeshes.filter(m=>m.isSkinnedMesh).length}:null,lastMorphResetCount:window.__ALVIS_AVATAR_DEBUG__.lastMorphResetCount??0,meshNames:bodyMeshes.map(m=>m.name),skinnedMeshes:bodyMeshes.filter(m=>m.isSkinnedMesh).map(m=>({name:m.name,bones:m.skeleton?.bones?.length||0,morphs:Object.keys(m.morphTargetDictionary||{}).length})),bodyValues:{...bodyValues},localShapeValues:{...localShapeValues},localShapeMesh:localShapeMesh?.name||null,localShapeVertexCount:localShapeEntries.reduce((n,x)=>n+x.mesh.geometry.attributes.position.count,0),localShapeMeshCount:localShapeEntries.length,localShapeMaxVertexDelta:maxDelta,camera:{position:camera.position.toArray(),target:controls.target.toArray(),aspect:camera.aspect},morphWeights:Object.fromEntries(["gender_female","gender_male","weight_min","weight_max","muscle_min","muscle_max","height_tall","proportions_ideal","breast_cup_min","breast_cup_max","breast_firm_min","breast_firm_max"].map(name=>[name,bodyMeshes.find(m=>m.morphTargetDictionary?.[name]!==undefined)?.morphTargetInfluences?.[bodyMeshes.find(m=>m.morphTargetDictionary?.[name]!==undefined)?.morphTargetDictionary?.[name]]??null]))}}};
+window.__ALVIS_AVATAR_DEBUG__={setFaceCloseup:(angle=0)=>setFaceCloseup(angle),getReport:()=>{let maxDelta=0;for(const entry of localShapeEntries){const a=entry.mesh.geometry.attributes.position.array;for(let i=0;i<a.length;i++)maxDelta=Math.max(maxDelta,Math.abs(a[i]-entry.base[i]));}bodyRoot?.updateMatrixWorld(true);hairRoot?.updateMatrixWorld(true);const bodyBox=bodyRoot?new THREE.Box3().setFromObject(bodyRoot):null,hairBox=hairRoot?new THREE.Box3().setFromObject(hairRoot):null;const boxData=b=>b?{min:b.min.toArray(),max:b.max.toArray(),size:b.getSize(new THREE.Vector3()).toArray(),center:b.getCenter(new THREE.Vector3()).toArray()}:null;return {...sharedRigReport,geometryBounds:{body:boxData(bodyBox),hair:boxData(hairBox),hairMeshes:hairMeshes.map(m=>m.name),outfitMeshes:outfitMeshes.map(m=>m.name)},hairAttachment,sharedRigReport,hairBindingReport:hairMeshes.length?{bound:hairMeshes.filter(m=>m.isSkinnedMesh&&m.skeleton===bodyMeshes.find(b=>b.isSkinnedMesh&&b.name==="Body")?.skeleton).length,total:hairMeshes.filter(m=>m.isSkinnedMesh).length}:null,outfitBindingReport:outfitMeshes.length?{bound:outfitMeshes.filter(m=>m.isSkinnedMesh&&m.skeleton===bodyMeshes.find(b=>b.isSkinnedMesh&&b.name==="Body")?.skeleton).length,total:outfitMeshes.filter(m=>m.isSkinnedMesh).length}:null,lastMorphResetCount:window.__ALVIS_AVATAR_DEBUG__.lastMorphResetCount??0,meshNames:bodyMeshes.map(m=>m.name),skinnedMeshes:bodyMeshes.filter(m=>m.isSkinnedMesh).map(m=>({name:m.name,bones:m.skeleton?.bones?.length||0,morphs:Object.keys(m.morphTargetDictionary||{}).length})),bodyValues:{...bodyValues},localShapeValues:{...localShapeValues},localShapeMesh:localShapeMesh?.name||null,localShapeVertexCount:localShapeEntries.reduce((n,x)=>n+x.mesh.geometry.attributes.position.count,0),localShapeMeshCount:localShapeEntries.length,localShapeMaxVertexDelta:maxDelta,camera:{position:camera.position.toArray(),target:controls.target.toArray(),aspect:camera.aspect},idleAnimation:window.__ALVIS_AVATAR_DEBUG__.idleAnimation||{active:false},morphWeights:Object.fromEntries(["gender_female","gender_male","weight_min","weight_max","muscle_min","muscle_max","height_tall","proportions_ideal","breast_cup_min","breast_cup_max","breast_firm_min","breast_firm_max"].map(name=>[name,bodyMeshes.find(m=>m.morphTargetDictionary?.[name]!==undefined)?.morphTargetInfluences?.[bodyMeshes.find(m=>m.morphTargetDictionary?.[name]!==undefined)?.morphTargetDictionary?.[name]]??null]))}}};
 async function load(){const button=document.querySelector("#load");button.disabled=true;try{status.textContent="モデル読み込みを開始…";if(!bodyRoot){const data=await getAsset("body",ASSETS.body);const gltf=await parseGLB(data);bodyRoot=gltf.scene;bodyMeshes=collectMeshes(bodyRoot);scene.add(bodyRoot);prepareLocalShapeMesh();sharedRigReport=bindMeshesToBodySkeleton();listMorphs();for(const spec of BODY_SLIDERS)applyBodyMorph(spec.id,bodyValues[spec.id]||0);buildAccessories();}await loadHair(document.querySelector("#hair").value);await loadOutfit(document.querySelector("#outfit").value);recolor(bodyMeshes,"eye",document.querySelector("#eyeColor").value);frameUpperBody();status.textContent="読み込み完了。上半身を中心に表示。人体メッシュ "+bodyMeshes.length+"個 / 服装 "+(outfitMeshes.length?"適用":"なし")+" / 共有骨格接続: "+sharedRigReport.bound+" メッシュ / "+sharedRigReport.bones+" ボーン / 顔変形 "+morphControls.length+"項目。上半身を基準位置に自動調整しました。"+(sharedRigReport.reason?"\n骨格診断: "+sharedRigReport.reason:"")+" 髪・服も人体と同じ骨格／体型変形に同期しています。次回は端末内キャッシュから起動できます。"}catch(e){status.textContent="読み込みエラー: "+e.message+"\n通信状態を確認して再試行してください。"}finally{button.disabled=false}}
 document.querySelector("#load").addEventListener("click",load);
 document.querySelector("#hair").addEventListener("change",()=>{if(bodyRoot)loadHair(document.querySelector("#hair").value).catch(e=>status.textContent=e.message)});
@@ -427,8 +427,61 @@ document.querySelector("#frontView").addEventListener("click",()=>setReferenceVi
 document.querySelector("#threeQuarterView").addEventListener("click",()=>setReferenceView(Math.PI/4));
 document.querySelector("#profileView").addEventListener("click",()=>setReferenceView(Math.PI/2));
 document.querySelector("#backView").addEventListener("click",()=>setReferenceView(Math.PI));
+// Procedural idle performance: use authored facial morphs when present; never invent geometry offsets.
+const avatarIdle={head:null,headRest:null,lastBlink:0,blinkStart:0,nextBlink:3.4,gazeStart:0,gazeX:0,gazeY:0,nextGaze:2.2,active:false};
+function findMorphTarget(names){
+ const wanted=new Set(names);
+ for(const mesh of bodyMeshes){const dict=mesh.morphTargetDictionary||{};for(const name of wanted)if(dict[name]!==undefined)return {mesh,index:dict[name],name};}
+ return null;
+}
+function writeIdleMorph(names,value){
+ const target=findMorphTarget(names);if(target&&target.mesh.morphTargetInfluences)target.mesh.morphTargetInfluences[target.index]=value;
+ return !!target;
+}
+function updateAvatarIdle(seconds){
+ if(!bodyRoot)return;
+ if(!avatarIdle.active){
+  avatarIdle.head=findHeadBone();
+  avatarIdle.headRest=avatarIdle.head?.quaternion.clone()||null;
+  avatarIdle.nextBlink=seconds+2.2;
+  avatarIdle.nextGaze=seconds+1.4;
+  avatarIdle.active=true;
+ }
+ // Blink only if the imported model exposes these exact authored controls.
+ let blink=0;
+ if(seconds>=avatarIdle.nextBlink&&!avatarIdle.blinkStart)avatarIdle.blinkStart=seconds;
+ if(avatarIdle.blinkStart){
+  const phase=(seconds-avatarIdle.blinkStart)/.16;
+  if(phase>=1){avatarIdle.blinkStart=0;avatarIdle.nextBlink=seconds+2.8+Math.random()*2.5;}
+  else blink=Math.sin(Math.PI*phase);
+ }
+ const hasLeft=writeIdleMorph(["blink_left"],blink);
+ const hasRight=writeIdleMorph(["blink_right"],blink);
+ // Gentle gaze shifts are slow and bounded; neutral is restored between glances.
+ if(seconds>=avatarIdle.nextGaze){
+  avatarIdle.gazeStart=seconds;
+  avatarIdle.gazeX=(Math.random()-.5)*.16;
+  avatarIdle.gazeY=(Math.random()-.5)*.08;
+  avatarIdle.nextGaze=seconds+2.8+Math.random()*2.8;
+ }
+ const gazeFade=Math.max(0,1-(seconds-avatarIdle.gazeStart)/1.15);
+ const gx=avatarIdle.gazeX*gazeFade,gy=avatarIdle.gazeY*gazeFade;
+ const hasLook=writeIdleMorph(["look_left"],Math.max(0,-gx))||writeIdleMorph(["look_right"],Math.max(0,gx));
+ const hasUp=writeIdleMorph(["look_up"],Math.max(0,gy))||writeIdleMorph(["look_down"],Math.max(0,-gy));
+ // A restrained, nearly imperceptible head motion follows the gaze without moving the hair independently.
+ if(avatarIdle.head&&avatarIdle.headRest){
+  const yaw=Math.sin(seconds*.47)*.018+gx*.10;
+  const pitch=Math.sin(seconds*.63+.8)*.009-gy*.06;
+  avatarIdle.head.quaternion.copy(avatarIdle.headRest);
+  avatarIdle.head.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch,yaw,0,"XYZ")));
+ }
+ // Smile is intentionally not fabricated: only drive a real authored smile morph if available.
+ const smile=Math.max(0,Math.sin(seconds*.22+.5))*.025;
+ const hasSmile=writeIdleMorph(["face_smile_incr","smile"],smile);
+ window.__ALVIS_AVATAR_DEBUG__.idleAnimation={active:true,blink:hasLeft||hasRight,gaze:hasLook||hasUp,head:!!avatarIdle.head,smile:hasSmile};
+}
 function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
 new ResizeObserver(resize).observe(host);resize();
-renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera)});
+renderer.setAnimationLoop((time)=>{controls.update();updateAvatarIdle(time*.001);renderer.render(scene,camera)});
 </script>
 </body></html>
