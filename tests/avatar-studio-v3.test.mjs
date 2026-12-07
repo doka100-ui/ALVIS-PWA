@@ -200,5 +200,6 @@ test("v3 avoids a detached procedural scalp cap and frames the upper torso more 
 
 test("v3 preserves the imported shirt geometry instead of applying an unverified body-fit deformation", () => {
   assert.match(html, /Preserve the garment's authored fit/);
-  assert.doesNotMatch(html, /async function loadOutfit\(style\)[\s\S]{0,650}prepareOutfitShapeBases\(\)/);
+  const outfitLoader = html.slice(html.indexOf("async function loadOutfit(style)"), html.indexOf("function frameUpperBody"));
+  assert.doesNotMatch(outfitLoader, /prepareOutfitShapeBases\(\)/);
 });
