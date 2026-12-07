@@ -108,7 +108,7 @@ jobs:
         env:
           ALVIS_PREVIEW_URL: ${{ steps.preview.outputs.url }}
         run: node tests/dashboard-preview-smoke.mjs
-      - name: Verify Avatar Studio v3 human mesh and shared skeleton
+      - name: Verify Avatar Studio v3 human mesh and live shape deformation (baseline isolation)
         env:
           ALVIS_PREVIEW_URL: ${{ steps.preview.outputs.url }}
         run: node tests/avatar-studio-v3-browser-smoke.mjs
