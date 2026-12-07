@@ -70,8 +70,8 @@ try{
  // than guessing which mesh best matches the 18-go reference.
  for (const style of ["bob01","short02","long01"]) {
   await page.locator("#hair").selectOption(style);
-  await page.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("読み込み完了") || !document.querySelector("#status")?.textContent.includes("：最新版を確認中"),null,{timeout:45000}).catch(()=>{});
-  await page.waitForTimeout(250);
+  await page.waitForFunction(style=>window.__ALVIS_AVATAR_DEBUG__?.hairStyle===style,style,{timeout:45000});
+  await page.waitForTimeout(350);
   await page.locator("#frontView").click();
   await writeFile("artifacts/avatar-studio-v3-hair-"+style+".png",await canvas.screenshot());
  }
