@@ -101,14 +101,14 @@ jobs:
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium webkit
-      - name: Verify the deployed ALVIS dashboard
-        env:
-          ALVIS_PREVIEW_URL: ${{ steps.preview.outputs.url }}
-        run: node tests/dashboard-preview-smoke.mjs
       - name: Verify Avatar Studio v3 human mesh and live shape deformation (baseline isolation)
         env:
           ALVIS_PREVIEW_URL: ${{ steps.preview.outputs.url }}
         run: node tests/avatar-studio-v3-browser-smoke.mjs
+      - name: Verify the deployed ALVIS dashboard
+        env:
+          ALVIS_PREVIEW_URL: ${{ steps.preview.outputs.url }}
+        run: node tests/dashboard-preview-smoke.mjs
       - name: Upload deployed dashboard and Avatar Studio v3 screenshots
         if: always()
         uses: actions/upload-artifact@v4
