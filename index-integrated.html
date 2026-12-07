@@ -3667,9 +3667,43 @@ function selectRelevantLearnings(query, history, learnings){
 
 function formatApprovedLearningForPrompt(item,citationNumber=null){
   const text=String(item?.text||"").trim();
-  if(item?.sourceType==="external_ai")return "【外部AI由来の参考情報・ユーザー承認済み・未検証／出典："+String(item.sourceProvider||"外部AI")+"／元質問："+String(item.sourceQuestion||"不明")+"】\n"+text;
-  if(item?.sourceType==="external_research")return "【外部公開情報・ユーザー承認済み・未検証／出典："+String(item.sourceProvider||"公開情報")+"／URL："+String(item.sourceUrl||"不明")+"／検索テーマ："+String(item.sourceQuestion||"不明")+"】"+(Number.isInteger(citationNumber)&&citationNumber>0?"／回答内引用："+`[出典${citationNumber}]`:"")+"\n"+text;
-  return "【ALVISの学び】\n"+text;
+  if(item?.sourceType==="external_ai")return "【外部AI由来の参考情報・ユーザー承認済み・未検証／出典："+String(item.sourceProvider||"外部AI")+"／元質問："+String(item.sourceQuestion||"不明")+"】\n"+text.slice(0,520);
+  if(item?.sourceType==="external_research"){
+    const record=item?.sourceWorkerRecord;
+    let compactText=text.slice(0,560);
+    if(record&&typeof record==="object"){
+      const claims=(Array.isArray(record.findings)?record.findings:[])
+        .slice(0,4).map(entry=>"・"+String(entry?.claim||"").trim().slice(0,86)).filter(line=>line!=="・");
+      compactText=[
+        "要約："+String(record.summary||"").trim().slice(0,180),
+        ...claims,
+        "確信度："+({high:"高",medium:"中",low:"低"}[record.confidence]||"低")
+      ].filter(Boolean).join("\n");
+    }
+    return "【外部公開情報・ユーザー承認済み・未検証／出典："+String(item.sourceProvider||"公開情報")+"／URL："+String(item.sourceUrl||"不明")+"／検索テーマ："+String(item.sourceQuestion||"不明")+"】"+(Number.isInteger(citationNumber)&&citationNumber>0?"／回答内引用：[出典"+citationNumber+"]":"")+"\n"+compactText;
+  }
+  return "【ALVISの学び】\n"+text.slice(0,520);
+}
+
+function buildApprovedLearningContext(items,maxChars=760){
+  const blocks=[];
+  let used=0;
+  for(const value of Array.isArray(items)?items:[]){
+    const block=String(value||"").trim();
+    if(!block)continue;
+    const separator=blocks.length?1:0;
+    const remaining=maxChars-used-separator;
+    if(remaining<140)break;
+    if(block.length<=remaining){
+      blocks.push(block);used+=separator+block.length;
+      continue;
+    }
+    const marker="（参考情報の続きは学習メモで確認）";
+    const bodyLimit=Math.max(0,remaining-marker.length);
+    if(bodyLimit>=120)blocks.push(block.slice(0,bodyLimit)+marker);
+    break;
+  }
+  return blocks.join("\n");
 }
 
 function extractApprovedResearchCitations(value,sources){
@@ -4241,14 +4275,14 @@ async function sendToAlvis(){
     const memoryText=relevantMemories.map(item=>item.text).join("\n").slice(0,180);
     const relevantLearnings=selectRelevantLearnings(text,data.history,data.learnings);
     const numberedResearchSources=[];
-    const learningContext=relevantLearnings.map(item=>{
+    const learningContext=buildApprovedLearningContext(relevantLearnings.map(item=>{
       if(item.sourceType==="external_research"&&/^https:\/\//i.test(String(item.sourceUrl||""))){
         let sourceIndex=numberedResearchSources.findIndex(source=>source.url===item.sourceUrl);
         if(sourceIndex<0){sourceIndex=numberedResearchSources.length;numberedResearchSources.push({title:String(item.text||"").split("\n")[0].slice(0,180)||"公開情報",url:String(item.sourceUrl)});}
         return formatApprovedLearningForPrompt(item,sourceIndex+1);
       }
       return formatApprovedLearningForPrompt(item);
-    }).join("\n").slice(0,420);
+    }),760);
     // 保存済みの全履歴は保持し、推論時だけ直近の関連会話に絞る。
     const recent=buildConversationMessages(data.history,text);
     let onlineReferenceText="";
