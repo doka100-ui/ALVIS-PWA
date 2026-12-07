@@ -892,3 +892,10 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - Development-only refinement: scalp cap topology increased from 24×64 to 80×160; subtle directional surface relief added to imply flowing hair texture; cap edge receives a small irregular wave; blonde base/light materials shifted from near-ivory to warmer natural blonde and rougher response.
 - This is an incremental visual experiment, not a claim that the helmet appearance is fixed. Re-run browser smoke and inspect front/profile screenshots before further geometry changes.
 - No main/production edits, no paid services, no external reference-image upload, and no user data/store changes.
+
+
+## 2026-12-07 Avatar Studio v3 verification priority
+- Dashboard preview browser smoke now runs `tests/avatar-studio-v3-browser-smoke.mjs` before the legacy v2 browser test.
+- The legacy v2 rendering/GLB export step is explicitly non-blocking (`continue-on-error: true`); v2 is retained only as a legacy diagnostic and must not prevent v3 verification from running.
+- The previously running workflow run `47740410452` was still executing the v2 step while v3 remained pending; its logs endpoint returned NOT_FOUND while the job was in progress. A fresh run from commit `d8bbf5757d47484bec67782a954e1bc189d5aa84` is required to verify the reordered workflow.
+- Do not claim v3 visual/browser verification until the new run's v3 step succeeds and its screenshot artifact is inspected. No ALVIS user data or production/main branch was changed.
