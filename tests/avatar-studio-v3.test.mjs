@@ -55,15 +55,15 @@ test("v3 uses paired negative and positive morphs for human face shaping", () =>
   assert.match(html, /setMorph\("gender_female",1\)/);
 });
 
-test("v3 fits the full human mesh to the viewport and offers a white top", () => {
-  assert.match(html, /function frameFullBody\(\)/);
+test("v3 defaults to an upper-body camera composition and offers a white top", () => {
+  assert.match(html, /function frameUpperBody\(\)/);
   assert.match(html, /new THREE\.Box3\(\)\.setFromObject\(bodyRoot\)/);
   assert.match(html, /id="outfit"/);
   assert.match(html, /clothing_tshirt\.glb/);
   assert.match(html, /<option value="none">服なし（体型確認用）<\/option>/);
   assert.match(html, /白いトップスは別メッシュの試着用/);
   assert.match(html, /async function loadOutfit\(style\)/);
-  assert.match(html, /frameFullBody\(\)/);
+  assert.match(html, /frameUpperBody\(\)/);
 });
 
 test("v3 offers 18-go reference views and defaults to the white top", () => {
