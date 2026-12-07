@@ -17,6 +17,11 @@ test("v3 loads a CC0 human mesh and caches downloaded GLBs locally", () => {
   assert.match(html, /最新版を取得・保存/);
 });
 
+test("v3 defaults to the face-visible blonde bob selected from 18-go visual comparison", () => {
+  assert.match(html, /<option value="long01" selected>ブロンドボブ（18号向け・顔が見える）/);
+  assert.match(html, /window\.__ALVIS_AVATAR_DEBUG__\.hairStyle=style/);
+});
+
 test("v3 exposes human face morphs and separate hair and eye color controls", () => {
   assert.match(html, /morphTargetDictionary/);
   assert.match(html, /morphTargetInfluences/);
