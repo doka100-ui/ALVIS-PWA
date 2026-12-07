@@ -1,3 +1,10 @@
+## 2026-12-07 — Avatar Studio v3を最新版の正式入口に統一（v414）
+- 最新版の基準は `tools/avatar-studio-v3.html`。旧 `tools/avatar-studio.html` はv2の旧試作として扱い、今後のAvatar開発・見た目確認・引き継ぎではv3を必ず優先する。
+- ALVIS統合画面の「3Dアバターを制作・調整」リンクが旧v2を開いていたため、v3へ変更し、表示にもv3を明記。
+- アプリBuild IDをv414、Service Worker cacheを `alvis-cache-v414-integrated` へ更新。旧キャッシュによりv2リンクが残る問題を避ける。
+- v3専用テストに統合画面リンク検査を追加し、dashboard/offline-firstテストの期待Build IDもv414へ更新。
+- 変更対象はdevelopmentのみ。v2ファイル自体、v3のモデル・IndexedDB、ALVISの記憶/履歴/Drive/暗号化データは変更しない。配信・CI結果は別途確認する。
+
 ## 2026-12-07 — 承認済み学習の安全境界テストを追加
 - v413の会話反映ロジックを継続検証。selectRelevantLearnings は従来どおり status === "approved" のみを選択することを明示的にテストし、pending / rejected の公開学習候補がQwen3の会話コンテキストへ混入しない回帰テストを追加。
 - 先行テストでテスト変数名の重複が見つかったため修正し、再実行で解消を確認。
