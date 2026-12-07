@@ -1,3 +1,12 @@
+## 2026-12-07 — 承認済み学習の会話反映コンテキストを改善（v413）
+- 原因: 承認済み学習をQwen3へ渡す直前に、複数候補の結合テキストを420文字で一律切り詰めていた。外部公開学習Workerの構造化データ（summary/findings/sourceWorkerRecord）を活かせず、重要な主張や出典が途中で欠落する可能性があった。
+- 修正: 外部公開学習は保存済みの構造化データから要約・最大4件の主張・確信度を優先して会話用に整形し、出典URLと回答内引用番号を維持する。承認済み学習コンテキストは最大760文字で安全に組み立て、切り詰めが必要な場合は「続きは学習メモで確認」と明示する。候補の承認状態や暗号化保管庫内の本文は変更しない。
+- 安全性: `selectRelevantLearnings` は従来どおり `status==="approved"` の項目だけを選択。関連性の基準と最大3件の選択を維持。外部公開情報は未検証参考情報として出典を付ける。
+- 回帰テスト: 構造化要約・findings・出典URL・引用番号の保持、760文字上限、切り詰め時の案内、旧420文字一律切り詰めの撤去を追加検証。Offline-first regression run `47727912630` success、dashboard-image job success、background autonomy audit run `47727912672` success。
+- アプリ/Service Workerを `v413` / `alvis-cache-v413-integrated` に更新し、古いキャッシュ済みHTMLが残る問題を避ける。
+- Pages preview deployment run `47727850243` はCloudflare Pages API token validationで失敗（GitHub Actions Secret `CLOUDFLARE_PAGES_API_TOKEN` 未設定）。コードはdevelopment branchに反映済みだが、開発版URLへの配信は未確認。トークンを追加するまでライブ反映済みと扱わない。
+- 既存の端末内暗号化保管庫、長期記憶、会話履歴、写真、Driveバックアップ、Cloudflare KV学習結果は読み書きしていない。main/productionは変更なし。development only。
+
 ## 2026-12-07 — Worker自身による公開ソース・GitHubミラーの実接続テスト成功
 - Workerに認証付き `/source-check` を追加。`alvis-handoff` の新しい公開要約URLをCloudflare Worker自身から取得し、実測3,787 bytes、上限49,152 bytes以内、`withinLimit=true` を確認。GitHub Actions run `47720335743` success。AI推論は未実行、AI quota消費なし。
 - 同じWorkflowで `/status-mirror-test` を実行し、Worker自身からGitHub Contents APIへprobeファイルを作成。HTTP 200、`ok=true`、`status=published`。GitHub Actions側のContents read/write権限probeもsuccess。Worker Secret `GITHUB_STATUS_TOKEN` は設定済み。
