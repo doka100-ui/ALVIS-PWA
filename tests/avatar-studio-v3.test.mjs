@@ -223,6 +223,18 @@ test("v3 never applies unmeasured global offsets or scale to imported hair", () 
   assert.match(html, /hairAttachment="shared:/);
 });
 
+test("v3 adds conservative procedural idle animation using authored facial morphs and the shared head bone", () => {
+  assert.match(html, /const avatarIdle=\{head:null,headRest:null,lastBlink:0,blinkStart:0,nextBlink:3\.4/);
+  assert.match(html, /function updateAvatarIdle\(seconds\)/);
+  assert.match(html, /writeIdleMorph\(\["blink_left"\]/);
+  assert.match(html, /writeIdleMorph\(\["look_left"\]/);
+  assert.match(html, /findHeadBone\(\)/);
+  assert.match(html, /head\.quaternion\.copy\(avatarIdle\.headRest\)/);
+  assert.match(html, /updateAvatarIdle\(time\*\.001\)/);
+  assert.match(html, /idleAnimation:window\.__ALVIS_AVATAR_DEBUG__\.idleAnimation/);
+  assert.match(html, /Smile is intentionally not fabricated/);
+});
+
 test("v3 upper-body framing fits the full body width using the actual viewport aspect ratio", () => {
   const frameStart = html.indexOf("function frameUpperBody()");
   const framing = html.slice(frameStart, html.indexOf("window.__ALVIS_AVATAR_DEBUG__=", frameStart));
