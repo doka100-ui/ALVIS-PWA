@@ -1,5 +1,11 @@
 
 
+## 2026-12-07 — v3 visual artifact review and scalp-cover correction
+- Run 47745833516 deployed commit 813a24d successfully. Avatar Studio v3 geometry/morph/skeleton-preflight browser test passed. Dashboard smoke failed separately in WebKit because the outer orbital ring C animation timing check returned no matching animation; Chromium checks and vault login tests passed. All 9 visual/JSON artifacts uploaded (artifact 16027782232).
+- Inspected actual v3 screenshots. First scalp-cover implementation is visibly wrong: full sphere appears as a large cap/helmet over the forehead and hides the eyes. Do not keep that implementation. Replace with an upper hemisphere only, move it down to the crown, and use double-sided hair material; verify screenshot before accepting. Hair long01 remains not yet close enough to reference. White top asset still has severe clipping/holes around bust/underarms; do not mark outfit as fixed.
+- Continue visual work only on development. Preserve body mesh, morphs, skeleton, exports, user data. No claim of visual success until new screenshots confirm both eyes visible and no scalp patch/helmet effect.
+
+
 ## 2026-12-07 — Avatar Studio v3の頭頂部カバー・アクセサリー縮小・視覚証拠の保存改善
 - 最新の既存ブラウザ成果物（run 47744471932）を実画像で確認。long01は顔の両目を見せられる一方、頭頂部の肌色ドームが露出し、フープピアスが大きすぎる。白トップスGLBは肩〜胸の形状が人体と合わず、胸部を覆い切れていない。これは現状の品質問題として扱い、完成扱いにしない。
 - v3の髪読み込み時、人体メッシュの頭頂Y座標から位置を求める小さなブロンドのスカルプカバーを追加。髪色変更にも追従する。耳飾りのトーラス半径を0.016mから0.009m、チューブ径を0.0022mから0.0015mへ縮小。
