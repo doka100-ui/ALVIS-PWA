@@ -970,3 +970,10 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - これは比較に基づく暫定選択。long01は参照シートのサイドパート短めボブと完全一致せず、頭頂部の肌色露出も残る。髪型完成とは扱わない。次は頭頂部の被覆と分け目、顔形状の改善。
 - unit testで標準髪型を確認し、browser smokeは比較後にlong01へ戻して最終v3画像を保存する。
 - model commit e64b52473415f693cb80d637fca37a9b83189597; unit test b6dcbd09d5ee8bf8360d83305b79d8da4d403e9c; browser test 8eec118fdcbbee93ce7186bcca68d26b087da5b5。
+
+
+## 2026-12-07 — v3頭部/髪の寸法診断を追加
+- 髪型の位置・スケールを根拠なく動かすことを避けるため、Avatar Studio v3の診断レポートにbodyRootとhairRootのワールド座標AABB（min/max/size/center）および髪メッシュ名を追加。読み取り専用で、モデル形状・保存資産・リグを変更しない。
+- ブラウザsmokeはlong01を最終選択した状態の `avatar-studio-v3-geometry-report.json` をスクリーンショットと一緒にartifactへ保存し、寸法診断が取得できない場合は失敗する。
+- 次工程では頭部/髪の実寸を比較してから可逆的な位置・スケール補正を検討する。寸法情報なしで補正値を推測しない。
+- commits: 9d428eba20a88dda6387444f4ffe6fd82338e5c0, 94dd99cd5a769d565ecd2a705bb9a7384c9c8a26, 328e97a1b55a8bb2effc272b3bd8214675696241。
