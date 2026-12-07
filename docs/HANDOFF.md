@@ -1,3 +1,12 @@
+## 2026-12-07 — 定期学習の開始ハートビートと巨大ソースの修正
+- 原因特定: 03:00 JST相当の直近Cron記録は `source-fetch` 失敗、sourceId=`alvis-handoff`。`docs/HANDOFF.md` は約76,342文字でWorkerの `MAX_SOURCE_BYTES=48 KiB` を超過しており、`readBoundedText` が拒否していた。
+- 修正: 公開学習用の要約資料 `docs/runtime/public-learning-context.md` を新設（3,787文字）。Workerの `alvis-handoff` ソースをこの小型資料へ変更し、引き継ぎ全文を直接取得しない。テストも新URLへ更新。
+- 監視改善: scheduled実行開始直後に `running / started` をGitHubへミラーし、完了時に `success / completed` または `error / stage` で上書きする。実行開始の証拠と、完了結果を分離して確認できる。手動実行はミラーしない。
+- CI: heartbeatテスト run `47719232268` success、background audit run `47719232287` success。ソース要約変更後のWorker tests run `47719421614` success、background audit run `47719421607` success。Runtime verification run `47719337488` success。
+- Deploy: run `47719417982` success。GitHub status secret設定、Cloudflare Worker deploy、health checkの全step success。Worker Version ID `52abbad8-7cca-44f2-9c10-d47e745b78d8`、Cron `0 */6 * * *`。deployment logで登録を確認。
+- 現在の定期学習結果: 最後に確認できた記録は source-fetch失敗。新しい小型ソースを使ったCron実行はまだ未確認。初期状態ファイル `docs/runtime/public-learning-status.json` に原因と修正内容、次回確認待ちを記録済み。デプロイ成功を学習成功とは扱わない。
+- development branch only。main/production、KV内の既存学習結果、暗号化保管庫、長期記憶、会話履歴、写真、Driveバックアップは変更しない。
+
 ## 2026-12-07 — 定期学習結果の可視化・監視経路を有効化
 - Workerの定期実行成功・失敗時に、非機密スナップショットをGitHub Contents APIで `docs/runtime/public-learning-status.json` へdevelopment branch限定で公開する実装を追加。
 - GitHub Actions Secret `ALVIS_AGENT_GITHUB_TOKEN` をWorker Secret `GITHUB_STATUS_TOKEN` として登録するデプロイを実行。deploy run `47717144144` attempt 2 success。GitHub status mirror secret設定、Cloudflare Worker deploy、デプロイ後 `/health` 検証の全step success。Worker Version ID `db0e04a9-1ed4-479f-b115-b8123ca5660f`。Cron `0 */6 * * *` の登録をログで確認。
