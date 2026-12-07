@@ -203,7 +203,7 @@ test("v3 avoids the failed floating scalp cap and preserves original hair geomet
   assert.doesNotMatch(html, /hairRoot\.scale\.y=\.68|hairTop\*\(1-\.68\)/);
   assert.match(html, /const targetY=bounds\.min\.y\+size\.y\*\.77/);
   assert.match(html, /const vertical=Math\.max\(size\.y\*\.52,\.72\)/);
-  assert.ok(html.includes("horizontal=Math.max(size.x*.76,.62)"));
+  assert.ok(html.includes("horizontal=Math.max(size.x*1.12,.8)"));
 });
 
 test("v3 preserves the imported shirt geometry instead of applying an unverified body-fit deformation", () => {
