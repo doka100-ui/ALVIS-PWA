@@ -991,3 +991,6 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 
 - 2026-12-07 follow-up: v3 smokeの白トップスassertが `outfitMeshes` を誤った階層（report直下）で参照していた。実際は `geometryBounds.outfitMeshes` 内にあるため、assert参照を修正。実メッシュ一覧を確認する目的は維持。commit 7cc12b9d3cd20a2f6d6f205069ecf02ae9aa6f6a。
 - 以前のrun 47744849123はこの階層参照ミスでsmoke失敗。最新assert修正後のrun結果を確認してから白トップス読込を判定する。
+
+- 2026-12-07 Avatar Studio v3 visual review: successful browser artifact from run 47745033022 confirmed white top mesh loads, but the render still exposes the scalp dome, earrings are oversized, and the imported shirt fit is distorted. On development, reduced hoop radius/tube and moved earrings slightly inward; disabled the extra procedural outfit vertex deformation so the original garment fit is preserved pending visual comparison. Commit 3ffe32912b0846ae37b15f14de332429662ab90c.
+- Added `bob02` to the browser screenshot comparison set so all available bob candidates can be compared under identical lighting/camera. Commit 85bc30b1cf9fe872013a7326a74d82f0ef5f8874. Do not set a new default hairstyle until screenshot inspection.
