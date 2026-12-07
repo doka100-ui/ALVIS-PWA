@@ -1149,6 +1149,6 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 
 ## 2026-12-07 — v3読み込み/リセット構図のブラウザ回帰検査を追加
 - 既存のブラウザスモークは人体メッシュ/髪型/服装の画像を保存していたが、「モデルを読み込む」と「表示をリセット」のカメラ位置が一致するかは直接比較していなかった。
-- `window.__ALVIS_AVATAR_DEBUG__.getReport()` にカメラ位置・controls target・aspectを追加。Playwrightで初回読み込み時の値を基準として保存し、体型スライダーを変更した後のリセット、および再読み込み後に同一値へ戻ることを検査する。
-- 変更: source commit `91834a0fdf3e33eb75a699acbe71d1861133c9d8`、browser test commit `711d0298009a628b3481716497c7bbe30f3cd9e8`。development only。
+- `window.__ALVIS_AVATAR_DEBUG__.getReport()` にカメラ位置・controls target・aspectを追加。Playwrightで初回読み込み時の値を基準として保存し、体型スライダーを変更した後にリセットし、初回ロード時の体型/カメラ位置へ戻ること、および再読み込み後も同一カメラ位置になることを検査する。
+- 変更: source commit `91834a0fdf3e33eb75a699acbe71d1861133c9d8`、browser test commit `5672e3d4eab1af81d3975c3d71b2fa24df1c119e`。development only。
 - 前のブラウザ検証 run 47755232136 は確認時点でAvatar Studio v3検査中。新しいテストを含むcommitのActions runはまだ確認できていない。成功/視覚的合格とは扱わない。
