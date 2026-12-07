@@ -75,8 +75,9 @@ try{
   await page.locator("#frontView").click();
   await writeFile("artifacts/avatar-studio-v3-hair-"+style+".png",await canvas.screenshot());
  }
- await page.locator("#hair").selectOption("bob02");
- await page.waitForTimeout(250);
+ await page.locator("#hair").selectOption("long01");
+ await page.waitForFunction(()=>window.__ALVIS_AVATAR_DEBUG__?.hairStyle==="long01",null,{timeout:45000});
+ await page.waitForTimeout(350);
  await page.locator("#frontView").click();
  await writeFile("artifacts/avatar-studio-v3-human-mesh.png",await canvas.screenshot());
  assert.deepEqual(errors,[],"Avatar Studio v3 must not throw runtime errors");
