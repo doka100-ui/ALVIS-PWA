@@ -126,10 +126,12 @@ test("v3 exposes independent shoulder, bust, waist, hip, thigh and calf silhouet
   assert.ok(html.includes("localShapeValues:{...localShapeValues}"));
 });
 
-test("v3 disables experimental skeleton rebinding during clean-mesh repair", () => {
-  assert.ok(html.includes("joint offsets and skeleton rebinding disabled for clean baseline"));
-  assert.ok(html.includes("骨格補正:停止中"));
-  assert.ok(html.includes("Skeleton sidecar offsets intentionally disabled"));
+test("v3 performs a read-only shared-skeleton compatibility preflight without rebinding meshes", () => {
+  assert.ok(html.includes("function inspectSharedSkeletonCompatibility()"));
+  assert.ok(html.includes("mode:\"preflight-only\""));
+  assert.ok(html.includes("共有骨格適合性:事前診断のみ（接続は未実施）"));
+  assert.ok(html.includes("sharedRigReport=inspectSharedSkeletonCompatibility()"));
+  assert.ok(html.includes("function bindMeshesToBodySkeleton()"));
   assert.doesNotMatch(html, /sharedRigReport=bindMeshesToBodySkeleton\(\)/);
   assert.doesNotMatch(html, /await loadJoints\(\);initSkeletonRest\(\)/);
 });
