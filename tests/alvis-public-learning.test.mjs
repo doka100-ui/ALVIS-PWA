@@ -434,6 +434,34 @@ test("scheduled run publishes a safe status snapshot to the development GitHub b
   assert.equal((await env.RESULTS.get("state:status-mirror", "json")).status, "published");
 });
 
+test("status mirror reports GitHub permission failures without failing the learning job", async () => {
+  const env = makeEnv();
+  env.GITHUB_STATUS_TOKEN = "test-github-status-token";
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options = {}) => {
+    if (String(url).includes("developers.cloudflare.com")) return sourceResponse("# Public\\nMirror permission test.");
+    if (options.method === "GET") return new Response(JSON.stringify({ sha: "existing-sha" }), { status: 200 });
+    if (options.method === "PUT") return new Response("Forbidden", { status: 403 });
+    throw new Error("unexpected request");
+  };
+  try {
+    await worker.scheduled({}, env);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  const mirror = await env.RESULTS.get("state:status-mirror", "json");
+  assert.equal(mirror.status, "error");
+  assert.equal(mirror.reason, "forbidden");
+  assert.equal(mirror.httpStatus, 403);
+  const response = await worker.fetch(new Request("https://worker.example/health", {
+    headers: { Origin: "https://development.alvis-pwa.pages.dev" }
+  }), env);
+  const health = await response.json();
+  assert.equal(health.lastScheduledRun.status, "success");
+  assert.equal(health.statusMirror.reason, "forbidden");
+  assert.equal(health.statusMirror.httpStatus, 403);
+});
+
 test("scheduled handler records a successful run and exposes only safe status fields", async () => {
   const env = makeEnv();
   const originalFetch = globalThis.fetch;
