@@ -23,7 +23,7 @@ test("v3 exposes read-only world-space body and hair bounds for fit diagnosis", 
 });
 
 test("v3 defaults to the face-visible blonde bob selected from 18-go visual comparison", () => {
-  assert.match(html, /<option value="long01" selected>ブロンドボブ（18号向け・顔が見える）/);
+  assert.match(html, /<option value="bob01" selected>サイドパート・ボブ（18号向け）/);
   assert.match(html, /window\.__ALVIS_AVATAR_DEBUG__\.hairStyle=style/);
 });
 
