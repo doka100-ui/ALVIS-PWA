@@ -50,7 +50,7 @@ const status=document.querySelector("#status"),host=document.querySelector("#sta
 const BASE="https://raw.githubusercontent.com/kblood/CharacterCreator/master/output/";
 const ASSETS={body:BASE+"base_body.glb",bob02:BASE+"hair_bob02.glb",bob01:BASE+"hair_bob01.glb",short02:BASE+"hair_short02.glb",long01:BASE+"hair_long01.glb",tshirt:BASE+"clothing_tshirt.glb"};
 const DB="alvis-avatar-assets-v1",STORE="glb";
-let dbPromise,bodyRoot=null,hairRoot=null,outfitRoot=null,bodyMeshes=[],hairMeshes=[],outfitMeshes=[],morphControls=[],bodyControls=[],bodyValues={weight:0,muscle:0,height:0,proportions:0,breastSize:0,breastFirmness:0,breastHeight:0,breastSpacing:0,breastProjection:0},accessoryRoot=null,jointsData=null,skeletonRest=null,sharedRigReport={bound:0,unbound:0};
+let dbPromise,bodyRoot=null,hairRoot=null,outfitRoot=null,scalpCover=null,bodyMeshes=[],hairMeshes=[],outfitMeshes=[],morphControls=[],bodyControls=[],bodyValues={weight:0,muscle:0,height:0,proportions:0,breastSize:0,breastFirmness:0,breastHeight:0,breastSpacing:0,breastProjection:0},accessoryRoot=null,jointsData=null,skeletonRest=null,sharedRigReport={bound:0,unbound:0};
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1220);
 const camera=new THREE.PerspectiveCamera(32,1,.1,100);camera.position.set(0,1.30,2.05);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:"low-power"});
@@ -340,9 +340,24 @@ function listMorphs(){
  buildBodyControls();applyTargetPreset();
  window.__ALVIS_AVATAR_DEBUG__.lastMorphResetCount=resetCount;
 }
-async function loadHair(style){if(hairRoot){scene.remove(hairRoot);hairRoot=null;hairMeshes=[]}const data=await getAsset(style,ASSETS[style]);const gltf=await parseGLB(data);hairRoot=gltf.scene;hairMeshes=collectMeshes(hairRoot);
- // Do not add a procedural scalp cap: the imported hair asset already contains its own scalp geometry.
- scene.add(hairRoot);recolor(hairMeshes,"hair",document.querySelector("#hairColor").value);if(window.__ALVIS_AVATAR_DEBUG__)window.__ALVIS_AVATAR_DEBUG__.hairStyle=style}
+function updateScalpCoverage(){
+ if(scalpCover){scene.remove(scalpCover);scalpCover.geometry.dispose();scalpCover.material.dispose();scalpCover=null}
+ if(!bodyRoot||!hairRoot)return;
+ bodyRoot.updateMatrixWorld(true);hairRoot.updateMatrixWorld(true);
+ const bodyBounds=new THREE.Box3().setFromObject(bodyRoot),hairBounds=new THREE.Box3().setFromObject(hairRoot);
+ const top=bodyBounds.max.y,centerZ=hairBounds.getCenter(new THREE.Vector3()).z;
+ const color=document.querySelector("#hairColor").value;
+ scalpCover=new THREE.Mesh(
+  new THREE.SphereGeometry(1,40,24,0,Math.PI*2,0,Math.PI*.5),
+  new THREE.MeshStandardMaterial({color,roughness:.88,metalness:0,side:THREE.DoubleSide})
+ );
+ scalpCover.name="ALVIS-18-scalp-coverage";
+ scalpCover.scale.set(.125,.055,.145);
+ scalpCover.position.set(0,top-.055,centerZ);
+ scalpCover.renderOrder=2;
+ scene.add(scalpCover);
+}
+async function loadHair(style){if(hairRoot){scene.remove(hairRoot);hairRoot=null;hairMeshes=[]}const data=await getAsset(style,ASSETS[style]);const gltf=await parseGLB(data);hairRoot=gltf.scene;hairMeshes=collectMeshes(hairRoot);scene.add(hairRoot);recolor(hairMeshes,"hair",document.querySelector("#hairColor").value);updateScalpCoverage();if(window.__ALVIS_AVATAR_DEBUG__)window.__ALVIS_AVATAR_DEBUG__.hairStyle=style}
 let outfitShapeBases=[];
 function prepareOutfitShapeBases(){
  outfitShapeBases=[];
@@ -388,7 +403,7 @@ async function load(){const button=document.querySelector("#load");button.disabl
 document.querySelector("#load").addEventListener("click",load);
 document.querySelector("#hair").addEventListener("change",()=>{if(bodyRoot)loadHair(document.querySelector("#hair").value).catch(e=>status.textContent=e.message)});
 document.querySelector("#outfit").addEventListener("change",()=>{if(bodyRoot)loadOutfit(document.querySelector("#outfit").value).catch(e=>status.textContent="服装読み込みエラー: "+e.message)});
-document.querySelector("#hairColor").addEventListener("input",e=>recolor(hairMeshes,"hair",e.target.value));
+document.querySelector("#hairColor").addEventListener("input",e=>{recolor(hairMeshes,"hair",e.target.value);if(scalpCover)scalpCover.material.color.set(e.target.value)});
 document.querySelector("#eyeColor").addEventListener("input",e=>recolor(bodyMeshes,"eye",e.target.value));
 document.querySelector("#accessories").addEventListener("change",e=>{if(accessoryRoot)accessoryRoot.visible=e.target.checked});
 document.querySelector("#reset").addEventListener("click",()=>{frameUpperBody();for(const m of morphControls){m.input.value="0";m.input.dispatchEvent(new Event("input"))}setMorph("gender_female",1);setMorph("gender_male",0);for(const c of bodyControls){c.input.value="0";c.out.textContent="0.00";if(BODY_SLIDERS.some(x=>x.id===c.spec.id))applyBodyMorph(c.spec.id,0);else applyLocalShapeValue(c.spec.id,0)}applyLocalBodyShapes()});
