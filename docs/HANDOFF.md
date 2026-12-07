@@ -977,3 +977,9 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - ブラウザsmokeはlong01を最終選択した状態の `avatar-studio-v3-geometry-report.json` をスクリーンショットと一緒にartifactへ保存し、寸法診断が取得できない場合は失敗する。
 - 次工程では頭部/髪の実寸を比較してから可逆的な位置・スケール補正を検討する。寸法情報なしで補正値を推測しない。
 - commits: 9d428eba20a88dda6387444f4ffe6fd82338e5c0, 94dd99cd5a769d565ecd2a705bb9a7384c9c8a26, 328e97a1b55a8bb2effc272b3bd8214675696241。
+
+
+## 2026-12-07 — v3視覚検証アーティファクトと服装条件の修正
+- geometry report JSONをsmokeが生成していたが、workflowのupload-artifactは `artifacts/*.png` のみで、JSONが成果物から除外されていた。upload対象に `artifacts/*.json` を追加。
+- ブラウザsmokeは従来 `#outfit=none` を強制していたため、顔/髪比較画像が裸の人体になっていた。撮影時は `tshirt` を選択し、18号標準の白トップスを含む見た目で比較するよう変更。既定UIはもともと白トップス選択済み。
+- commits: workflow a46b4b8a5b103efb2ec2f1cefa6f6674beef9314; smoke 5fc57042195657b363cd5c19fb9deba985855b21。
