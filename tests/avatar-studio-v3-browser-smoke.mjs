@@ -18,7 +18,7 @@ try{
  assert.ok(response?.ok(),"Avatar Studio v3 must return HTTP 200");
  await page.waitForFunction(()=>!!document.querySelector("#stage canvas")||!!document.querySelector("#status")?.textContent?.includes("読み込みエラー"),null,{timeout:30000}).catch(()=>{});
  if(!await page.locator("#stage canvas").count()) throw new Error("3D renderer did not create a canvas. URL="+url+" title="+await page.title()+" status="+await page.locator("#status").textContent()+" errors="+JSON.stringify(errors));
- await page.locator("#outfit").selectOption("none");
+ await page.locator("#outfit").selectOption("tshirt");
  await page.locator("#load").click();
  try{await page.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("読み込み完了")||document.querySelector("#status")?.textContent.includes("読み込みエラー"),null,{timeout:45000});}catch(e){throw new Error("Avatar GLB load stalled. status="+await page.locator("#status").textContent()+" errors="+JSON.stringify(errors)+" wait="+e.message)}
  const loadStatus=await page.locator("#status").textContent();
