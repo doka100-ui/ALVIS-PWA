@@ -1,5 +1,10 @@
 
 
+## 2026-12-07 — Update camera framing unit test
+- The upper-body camera change correctly replaced `frameFullBody()` with `frameUpperBody()`, but the existing unit test still required the legacy function name and caused one stale assertion failure (24/25 tests passed).
+- Updated the test to assert the new upper-body framing function and reset behavior. No production code change in this test-only correction.
+
+
 ## 2026-12-07 — Upper-body framing visual proof
 - Added a dedicated browser-smoke screenshot `avatar-studio-v3-upper-body-default.png` captured immediately after the model finishes loading and before any camera/view button is pressed. This distinguishes the requested default composition from the existing front/profile diagnostic shots.
 - Camera-only change remains in commit 95b84d91; prototype/browser smoke is the verification path. Dedicated Cloudflare Pages deployment is still blocked because GitHub Actions secret CLOUDFLARE_PAGES_API_TOKEN is absent; browser preview smoke can verify only the currently served development alias until the deployment credential is supplied.
