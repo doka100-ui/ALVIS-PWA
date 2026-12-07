@@ -870,3 +870,10 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - Worker実装のデプロイ run 47659560655 success（commit 85315f750e8ea3be1f91d8b25ba89413d7e465e8）。その後のテスト専用修正はWorker本体を変更していない。
 - 次回CronでsourceIdとHTTP statusを使って実際の失敗ソースを特定し、必要なら固定URLを正規URLに修正する。今回の強化は一時的な取得失敗への耐性であり、全13ソースが現在も有効であることをまだ保証しない。
 - 追加の予防テスト: 固定13ソースすべてについてID重複なし、HTTPS、許可ホスト内であることをCIで検証。新しい資料URL追加時に許可リスト漏れ・HTTP URL・ID重複を検出する。Worker tests run 47661785869 success、background autonomy audit run 47661785944 success（commit 5f14dfc00b709751e08ec765cc1a3fbce693f1f6）。
+
+## 2026-12-07 — Avatar Studio crown hair flow refinement
+- 最新のブラウザ成果物を目視確認し、正面で頭頂部が滑らかな帽子状に見え、横顔で頭皮キャップの境界が硬く見える課題を確認。
+- `tools/avatar-studio.html` に頭皮キャップの球面パラメータと同じ座標式で36本の細い毛流れストランドを追加。前髪側は既存の可変ヘアラインへ追従し、側頭部・後頭部はキャップ表面に沿って流れる。毛先はテーパー化し、正面だけでなく横顔で浮遊・貫通しにくい配置にした。
+- Avatar Studio回帰テストに本数・座標追従・命名の検査を追加。既存の顔メッシュ、表情モーフ、Humanoid骨格、VRM出力、保存データには変更なし。
+- この修正は頭頂部の毛流れ密度を改善する局所変更であり、ヘルメット状の外観が解消した、または18号の類似度が達成されたとはまだ判定しない。次のChromium/WebKitスクリーンショットで正面・横顔を再評価する。
+- developmentのみ。main/production、IndexedDB、暗号化記憶、履歴、写真、Driveバックアップ、Cloudflare KVは変更なし。
