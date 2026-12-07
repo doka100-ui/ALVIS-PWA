@@ -986,3 +986,5 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 
 - 追加: `__ALVIS_AVATAR_DEBUG__.getReport()` に `outfitMeshes` を含め、v3ブラウザsmokeで白トップスのメッシュ読み込みを必須assertにした。選択値だけでなく実際に服メッシュが読み込まれたことを検証する。
 - commits: outfit diagnostic de8e616e2cf071c0bdd47c2845039919d61840d2; outfit assertion 755d34cb511224b4903f9e6f48fd135181deb85b.
+
+- 追加修正: outfitMeshes診断項目の追加で、既存の単体テストが古いgeometryBounds完全一致正規表現のままになり1件失敗した。診断仕様に合わせてテストを更新（24/25ではなく再実行で全件確認予定）。commit a658aaa069a5b39a9b5dc6666a117c21d3ce43c3。
