@@ -13,7 +13,9 @@ const rootFiles = await readdir(new URL("../", import.meta.url));
 assert.deepEqual(rootFiles.filter(name => /^refresh-v\d+\.html$/.test(name)), [], "version-specific refresh pages must not return to the published root");
 assert.match(app,/id="alvisPhotoTalkingLink"[^>]*href="\.\/tools\/avatar-talking-v2\.html"/,"Avatar mode must expose the isolated photo talking experiment");
 assert.match(photoTalking,/window\.speechSynthesis/,"the talking page must use the device speech synthesis engine");
-assert.match(photoTalking,/class="talk-ref"/,"the full portrait must remain visible with a separate speaking-expression inset");
+assert.match(photoTalking,/id="expressionPreview"/,"the full portrait must remain visible with a separate expression preview");
+assert.match(photoTalking,/function applyExpression\(name\)/,"the photo talking page must support selectable expressions");
+for (const label of ["通常","微笑み","話す","怒り","目を閉じる","驚き","悲しみ","横顔","舌出し"]) assert.ok(photoTalking.includes(`data-label="${label}"`),`the expression picker must include ${label}`);
 assert.match(photoTalking,/id="stop"/,"the talking page must provide an explicit stop control");
  
 // v276: offline Face ID unlock uses an iOS platform passkey PRF to wrap
