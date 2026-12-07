@@ -1206,3 +1206,14 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - Source commit: `0b735ff6c10f8c078a18121b3fe6aeadea649ece`; regression test commit: `12ab1882c3ab55f80154738179fe5f7dc33e59b6`（development only）。テストは新しいY値を固定確認。
 - 次: Actionsのprototype testsとbrowser smokeの実行結果を確認し、同一カメラのbob01正面/斜め/横/背面画像で変化を判定する。もし頭部に合わなければ、次は髪GLBの独立Armatureを人体Head骨格へ安全に追従させられるか、bone名・bind matrix・skin indexを読み取り検証する。さらにY値を勘で動かさない。
 - 無料限定。fal/Hi3D/Hunyuan等の有料・クレジット消費APIは使用しない。参照画像の外部アップロードなし。main/productionとALVIS記憶・履歴・Drive/IndexedDBデータは変更しない。
+
+
+## 2026-12-07 — Avatar Studio v3に自然な待機アニメーションを追加
+- ユーザー要望: ゲームのように自然で豊かな人物表情をALVISアバターへ応用する。
+- tools/avatar-studio-v3.html に軽量なプロシージャル待機アニメーションを追加。既存モデルの実在する表情モーフのみを使用し、まばたき（blink_left/right）、視線（look_left/right/up/down）、頭部ボーンの微小な動きを時間ベースで更新する。左右/上下の反対側モーフも毎フレーム必ず更新して、視線が片側に残らないようにする。
+- 頭部ボーンの基準Quaternionを保存し、基準姿勢からごく小さな回転を適用。髪・衣装を独立移動させず、共有スケルトンの連動を維持する。
+- smileは既存モデルに実際の face_smile_incr または smile モーフがある場合のみ微小に適用。未収録の表情や口形は生成しない。音声同期、音素/viseme、感情推定、物理髪揺れは未実装。
+- window.__ALVIS_AVATAR_DEBUG__.getReport() にidleAnimationの状態を追加。Playwrightブラウザスモークに頭部ボーンで待機アニメーションが起動する検査を追加。静的テストにも待機処理と視線リセット検査を追加。
+- Source commits: a5333faa692c099c55d159b7c6b13b3b5bcbc5f3, 10a7dd181d0831e2279633ed5e7432089241eccc; test commits: 0cb8a6f3ed6d76b85c63d99947e6cc7fd7b88fd0, caf4b29bff919904aca5968102de196caa60d393（development only）。
+- Browser smoke run 47776987457 は確認時点で実行中。preview deployment待機ステップは成功したが、Avatar Studioブラウザ検査・スクリーンショット・視覚確認は未完了。成功を確認してから状態を更新する。
+- まだ音声口パクや表情の会話連動は行っていない。iPad/iPhone実機の動作と見た目も未確認。main/productionおよびALVISの記憶・履歴・同期データは変更しない。
