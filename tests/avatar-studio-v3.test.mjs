@@ -211,7 +211,7 @@ test("v3 preserves the imported shirt geometry instead of applying an unverified
 });
 
 
-test("v3 slightly enlarges and raises the imported hair to reduce exposed scalp", () => {
-  assert.match(html, /hairRoot\.scale\.setScalar\(1\.08\);hairRoot\.position\.set\(0,\.045,\.015\)/);
+test("v3 raises the imported hair root to correct its low placement", () => {
+  assert.match(html, /hairRoot\\.scale\\.setScalar\\(1\\.08\\);hairRoot\\.position\\.set\\(0,\\.145,\\.015\\)/);
   assert.doesNotMatch(html, /updateScalpCoverage|scalpCover|ALVIS-18-scalp-coverage/);
 });
