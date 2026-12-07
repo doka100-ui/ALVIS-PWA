@@ -3,49 +3,18 @@
   "service": "alvis-public-learning",
   "branch": "development",
   "schedule": "0 */6 * * *",
-  "generatedAt": "2026-12-07T00:08:45.793Z",
-  "monitoring": {
-    "status": "armed",
-    "meaning": "Worker is deployed with start/completion mirroring and explicit GitHub API User-Agent. A no-inference probe successfully created and removed a temporary file through the Worker.",
-    "workerDeploymentRun": "47719984341",
-    "workerDeploymentConclusion": "success",
-    "githubStatusSecretConfigured": true,
-    "githubContentsWritePermission": "verified",
-    "workerHealthCheck": "success",
-    "startHeartbeatEnabled": true,
-    "sourceDocument": "docs/runtime/public-learning-context.md",
-    "sourceDocumentChars": 3787,
-    "maxSourceBytes": 49152,
-    "workerMirrorProbe": {
-      "status": "success",
-      "checkedAt": "2026-12-07T00:08:45.793Z",
-      "aiCallsUsed": 0,
-      "temporarySecretRemoved": true,
-      "probeFileRemoved": true
-    },
-    "sourceCheck": {
-      "status": "success",
-      "sourceId": "alvis-handoff",
-      "characters": 3787,
-      "byteLength": 3787,
-      "maxBytes": 49152,
-      "withinLimit": true,
-      "aiCallsUsed": 0
-    }
-  },
+  "generatedAt": "2026-12-07T06:00:47.123Z",
   "lastScheduledRun": {
-    "status": "success",
+    "status": "running",
     "trigger": "scheduled",
-    "startedAt": "2026-12-07T00:00:46.871Z",
-    "completedAt": "2026-12-07T00:00:55.922Z",
-    "topicId": "alvis-autonomy",
-    "resultCount": 1,
-    "modelId": "@cf/google/gemma-4-26b-a4b-it",
-    "stage": "completed",
+    "startedAt": "2026-12-07T06:00:46.854Z",
+    "completedAt": null,
+    "topicId": null,
+    "resultCount": 0,
+    "modelId": null,
+    "stage": "started",
     "sourceId": null,
     "httpStatus": null,
-    "reason": null,
-    "verificationSource": "live Worker health endpoint"
-  },
-  "note": "09:00 JST scheduled run was verified successful from live Worker health and reconciled above. The previous full HANDOFF.md source was confirmed too large; the replacement public context source was fetched live by the Worker and measured 3,787 bytes, within the 49,152-byte limit. The Worker status mirror also successfully wrote a GitHub probe (HTTP 200). Both checks used zero AI calls; temporary token and probe file were removed. Automatic scheduled status publication will be verified on the next Cron."
+    "reason": null
+  }
 }
