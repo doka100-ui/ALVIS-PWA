@@ -62,6 +62,23 @@ select{width:100%;background:#0a1b2c}
 .note{font-size:11px;color:#91a9be;margin-top:10px;line-height:1.65}
 @media(max-width:720px){main{padding:10px}.layout{grid-template-columns:1fr}.visual{max-width:760px;margin:auto;width:100%}.controls{padding:14px}}
  .back-link{display:inline-flex;margin-top:10px;padding:8px 12px;border:1px solid #3b6682;border-radius:9px;color:#c8efff;text-decoration:none;font-size:13px;background:#10283a}.back-link:active{opacity:.75}
+/* Large-screen visibility: keep the avatar and expression preview comfortably in view. */
+@media(min-width:721px){
+ main{max-width:1500px;padding:18px 22px}
+ .layout{grid-template-columns:minmax(0,1.45fr) minmax(320px,.75fr);gap:20px}
+ .visual{min-width:0}
+ .frame{width:100%;max-height:calc(100vh - 190px);aspect-ratio:4/5.15}
+ .expression-preview{width:clamp(190px,30%,280px);max-width:280px;right:18px;bottom:18px}
+ .expression-preview-label{right:18px;bottom:18px;font-size:12px;padding:6px 10px}
+}
+@media(min-width:721px) and (max-height:700px){
+ .frame{max-height:calc(100vh - 150px)}
+}
+@media(max-width:720px){
+ .expression-preview{width:36%;max-width:190px;min-width:118px;right:10px;bottom:10px}
+ .expression-preview-label{right:10px;bottom:10px}
+}
+
 </style>
 </head>
 <body><main>
