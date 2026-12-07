@@ -1,3 +1,10 @@
+## 2026-12-07 — Avatar Studio v3の読み込み/表示リセットのカメラ範囲修正
+- 原因: 「モデルを読み込む」と「表示をリセット」は同じ `frameUpperBody()` を呼んでいたが、水平フレーム幅を人体boundsの76%に縮め、さらに横FOV計算でviewport aspectを最低0.65に固定していた。実際の表示領域より狭い範囲で距離を計算するため、画面比率によって両ボタンとも腕・肩などが切れ、意図した構図にならなかった。
+- 修正: 水平フレーム幅を人体全幅の112%に拡大し、横FOVは実際の `camera.aspect` を使って計算。読み込みとリセットは従来どおり同じ決定的な上半身フレーム関数を共有するため、両操作で同じ構図になる。
+- 回帰テスト: 全幅を含むこと、実viewport aspectを使うこと、load/resetの双方が同じ関数を呼ぶことを追加検証。Avatar Studio prototype tests run `47768691947` success（31 tests）。
+- ブラウザ視覚検証 run `47768692022` は実行中。専用Cloudflare Pages deploy run `47768612469` は `CLOUDFLARE_PAGES_API_TOKEN` の検証で失敗し、専用デプロイ未実施。視覚確認・公開反映は完了扱いにしない。
+- development branch only。main/production、ALVISの記憶/履歴/暗号化保管庫/Driveバックアップ、ユーザーデータは変更しない。
+
 
 
 ## 2026-12-07 — v3ロールバック後の実画像確認
