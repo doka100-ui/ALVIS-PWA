@@ -1,4 +1,6 @@
-## 2026-12-07 — 18号写真ベースおしゃべりモードをALVISへ試験統合（v415）
+- Offline-first regression run `47800459542` success（offline-first、dashboard-image、Avatar Studio regressionを含む）。Cloudflare Pages development deploy run `47800459575` success。`https://development.alvis-pwa.pages.dev/index-integrated.html` がBuild ID `v415` を返すことを確認。
+- Dashboard preview browser smoke run `47800459585` は実行中。写真おしゃべりページ自体のPlaywright実機相当テスト、およびiPhone/iPad Safari実機での音声再生・ボタン動作は未確認。これらの確認前に完成扱いしない。
+- 作業はdevelopment branch only。main/productionとユーザーデータは未変更。## 2026-12-07 — 18号写真ベースおしゃべりモードをALVISへ試験統合（v415）
 - Avatar Studio v3は現行の3D制作入口として維持。別方式の比較用に、写真ベースおしゃべり試作v2を `tools/avatar-talking-v2.html` として独立配置し、統合アプリのアバターモードから開けるリンクを追加。
 - 元画像は保管済み「ALVISプレビュー2倍版」の同じ画像データを使用。話している間も上半身全体の構図を維持し、右下に資料の「話す（口パク）」表情を小さく表示する。顔・髪・服・アクセサリーを描き直さない。
 - 音声は端末標準の `SpeechSynthesis`。ブラウザー内で再生し、音声データ/会話/記憶を外部送信しない。これは音声再生に連動した表情表示であり、音素同期の精密な口パクや連続した顔メッシュ変形ではない。
