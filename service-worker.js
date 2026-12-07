@@ -127,7 +127,8 @@ self.addEventListener("fetch", (event) => {
       const response = makeServiceWorkerSafeResponse(await fetch(request));
       // Cache same-origin app assets after they are actually requested. This keeps
       // Avatar-only assets, including the bundled photo-based 18 talking page, and
-      // dashboard artwork available offline without delaying the login-critical install.
+      // dashboard artwork available offline after first access. The talking page has
+      // no remote image/audio dependency and does not delay the login-critical install.
       if (url.origin === self.location.origin && !url.pathname.includes("/sync/") &&
           response.ok && response.type !== "opaque" && request.headers.get("range") === null) {
         const cache = await caches.open(CACHE_NAME);
