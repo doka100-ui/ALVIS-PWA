@@ -69,6 +69,14 @@ try{
  await page.waitForTimeout(250);
  await page.locator("#frontView").click();
  await writeFile("artifacts/avatar-studio-v3-white-top-front.png",await canvas.screenshot());
+ for (const garment of ["shirt","dress","tshirt"]) {
+  await page.locator("#outfit").selectOption(garment);
+  await page.waitForFunction(garment=>window.__ALVIS_AVATAR_DEBUG__?.getReport?.().geometryBounds?.outfitMeshes?.length>0,garment,{timeout:15000});
+  await page.waitForTimeout(250);
+  await writeFile("artifacts/avatar-studio-v3-garment-"+garment+".png",await canvas.screenshot());
+ }
+ await page.locator("#outfit").selectOption("tshirt");
+ await page.waitForFunction(()=>window.__ALVIS_AVATAR_DEBUG__?.getReport?.().geometryBounds?.outfitMeshes?.length>0,null,{timeout:15000});
  // Capture the actual v3 face at reference angles. Legacy v2 screenshots are
  // separate artifacts and must never be used as evidence for v3 appearance.
  await page.locator("#faceView").click();
