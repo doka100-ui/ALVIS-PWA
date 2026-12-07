@@ -64,6 +64,15 @@ jobs:
           console.log(JSON.stringify(result));
           if (result.ok !== true || result.status !== "published") throw new Error("Worker could not publish its GitHub status mirror probe.");
           NODE
+          curl --fail --silent --show-error --max-time 45 --request POST --header "Origin: https://development.alvis-pwa.pages.dev" --header "Authorization: Bearer $TOKEN" --header "Accept: application/json" --output "$RUNNER_TEMP/source-check.json" "$WORKER_URL/source-check"
+          node - "$RUNNER_TEMP/source-check.json" <<'NODE'
+          const fs = require("node:fs");
+          const result = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+          console.log("Bounded source check: " + JSON.stringify(result));
+          if (result.ok !== true || result.sourceId !== "alvis-handoff" || result.withinLimit !== true) {
+            throw new Error("The ALVIS public context source did not pass the live size check.");
+          }
+          NODE
       - name: Remove temporary Worker secret
         if: always() && steps.mirror_probe.outputs.secret_installed == 'true'
         env:
