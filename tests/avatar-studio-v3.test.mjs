@@ -219,7 +219,8 @@ test("v3 raises the imported hair root to correct its low placement", () => {
 });
 
 test("v3 upper-body framing clears OrbitControls damping deltas for deterministic load and reset views", () => {
-  const framing = html.slice(html.indexOf("function frameUpperBody()"), html.indexOf("window.__ALVIS_AVATAR_DEBUG__"));
+  const frameStart = html.indexOf("function frameUpperBody()");
+  const framing = html.slice(frameStart, html.indexOf("window.__ALVIS_AVATAR_DEBUG__=", frameStart));
   assert.match(framing, /const damping=controls\.enableDamping;controls\.enableDamping=false/);
   assert.match(framing, /controls\.update\(\);controls\.enableDamping=damping/);
   const reset = html.slice(html.indexOf('document.querySelector("#reset")'), html.indexOf("function setFaceCloseup"));
