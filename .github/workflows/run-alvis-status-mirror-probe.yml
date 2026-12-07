@@ -1,0 +1,77 @@
+name: Run ALVIS status mirror probe
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - ".github/workflows/run-alvis-status-mirror-probe.yml"
+permissions:
+  contents: read
+concurrency:
+  group: alvis-public-learning-worker-deploy
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Check out development only
+        uses: actions/checkout@v4
+        with:
+          ref: development
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Prepare temporary Wrangler config
+        env:
+          ALVIS_PUBLIC_LEARNING_KV_ID: ${{ vars.ALVIS_PUBLIC_LEARNING_KV_ID }}
+        run: |
+          set -euo pipefail
+          node workers/prepare-wrangler.mjs
+          test -s workers/wrangler.deploy.toml
+      - name: Install temporary diagnostic token and probe Worker mirror
+        id: mirror_probe
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_AUTONOMY_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WORKER_URL: https://alvis-public-learning.dokodemodoa100.workers.dev
+        run: |
+          set -euo pipefail
+          TOKEN="$(openssl rand -hex 32)"
+          echo "::add-mask::$TOKEN"
+          printf "%s" "$TOKEN" | npx --yes wrangler@4.170.0 secret put MANUAL_RUN_TOKEN --config workers/wrangler.deploy.toml
+          echo "secret_installed=true" >> "$GITHUB_OUTPUT"
+          READY=false
+          for attempt in $(seq 1 10); do
+            if curl --fail --silent --show-error --max-time 15 --header "Origin: https://development.alvis-pwa.pages.dev" "$WORKER_URL/health" -o "$RUNNER_TEMP/health.json"; then
+              if node - "$RUNNER_TEMP/health.json" <<'NODE'
+          const fs = require("node:fs");
+          const health = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+          process.exit(health.ok === true && health.manualRunConfigured === true ? 0 : 1);
+          NODE
+              then READY=true; break; fi
+            fi
+            sleep 2
+          done
+          test "$READY" = true || { echo "Temporary diagnostic token did not become active."; exit 1; }
+          STATUS="$(curl --silent --show-error --max-time 45 --request POST --header "Origin: https://development.alvis-pwa.pages.dev" --header "Authorization: Bearer $TOKEN" --header "Accept: application/json" --output "$RUNNER_TEMP/probe.json" --write-out "%{http_code}" "$WORKER_URL/status-mirror-test")"
+          echo "Worker mirror probe HTTP status: $STATUS"
+          node - "$RUNNER_TEMP/probe.json" <<'NODE'
+          const fs = require("node:fs");
+          const result = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+          console.log(JSON.stringify(result));
+          if (result.ok !== true || result.status !== "published") throw new Error("Worker could not publish its GitHub status mirror probe.");
+          NODE
+      - name: Remove temporary Worker secret
+        if: always() && steps.mirror_probe.outputs.secret_installed == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_AUTONOMY_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          printf "%s" '{"MANUAL_RUN_TOKEN":null}' | npx --yes wrangler@4.170.0 secret bulk --config workers/wrangler.deploy.toml
+      - name: Remove temporary deployment config
+        if: always()
+        run: rm -f workers/wrangler.deploy.toml
