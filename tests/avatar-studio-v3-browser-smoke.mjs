@@ -41,6 +41,17 @@ try{
  assert.equal(report.morphWeights.breast_cup_min,0,"breast shape must start from neutral baseline");
  assert.ok(report.localShapeMaxVertexDelta>0.0001,"target body preset must visibly deform base human-mesh vertices");
  assert.equal(report.localShapeValues.waist,-0.72,"slim waist target must be applied on initial load");
+ const initialCamera=report.camera;
+ assert.ok(initialCamera?.position?.length===3&&initialCamera?.target?.length===3,"camera framing must be available for reset regression checks");
+ await page.locator("#reset").click();
+ const resetReport=await page.evaluate(()=>window.__ALVIS_AVATAR_DEBUG__.getReport());
+ assert.equal(resetReport.bodyValues.weight,-0.35,"reset must restore the initial body preset");
+ assert.equal(resetReport.localShapeValues.waist,-0.72,"reset must restore the initial local waist shape");
+ assert.deepEqual(resetReport.camera,initialCamera,"reset must reproduce the exact initial upper-body camera framing");
+ await page.locator("#load").click();
+ await page.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("読み込み完了"),null,{timeout:45000});
+ const reloadReport=await page.evaluate(()=>window.__ALVIS_AVATAR_DEBUG__.getReport());
+ assert.deepEqual(reloadReport.camera,initialCamera,"repeated model loading must reproduce the same upper-body camera framing");
  const weightSlider=page.locator("#bodyMorphs input[type=range]").nth(0);
  await weightSlider.evaluate(el=>{el.value="-0.55";el.dispatchEvent(new Event("input",{bubbles:true}))});
  const changed=await page.evaluate(()=>window.__ALVIS_AVATAR_DEBUG__.getReport());
