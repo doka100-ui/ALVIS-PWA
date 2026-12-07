@@ -80,6 +80,9 @@ try{
  await page.waitForTimeout(350);
  await page.locator("#frontView").click();
  await writeFile("artifacts/avatar-studio-v3-human-mesh.png",await canvas.screenshot());
+ const finalReport=await page.evaluate(()=>window.__ALVIS_AVATAR_DEBUG__.getReport());
+ await writeFile("artifacts/avatar-studio-v3-geometry-report.json",JSON.stringify(finalReport,null,2));
+ assert.ok(finalReport.geometryBounds?.body&&finalReport.geometryBounds?.hair,"body and hair world-space bounds must be captured for fit diagnosis");
  assert.deepEqual(errors,[],"Avatar Studio v3 must not throw runtime errors");
  console.log("PASS Avatar Studio v3 mesh baseline + read-only shared-skeleton preflight + live morph influence + local vertex deformation: "+JSON.stringify({report,afterSlider:changed.morphWeights,afterLocalShape:shaped.localShapeMaxVertexDelta}));
 }finally{await browser.close();}
