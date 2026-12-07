@@ -59,6 +59,16 @@ try{
  await mkdir("artifacts",{recursive:true});
  // Capture the initial camera composition before any view button is pressed.
  await writeFile("artifacts/avatar-studio-v3-upper-body-default.png",await canvas.screenshot());
+ // Keep garment and body-only captures side by side to diagnose fit without
+ // confusing missing clothing with a renderer or body-mesh failure.
+ await page.locator("#outfit").selectOption("none");
+ await page.waitForFunction(()=>window.__ALVIS_AVATAR_DEBUG__?.getReport?.().geometryBounds?.outfitMeshes?.length===0,null,{timeout:15000});
+ await writeFile("artifacts/avatar-studio-v3-body-no-outfit.png",await canvas.screenshot());
+ await page.locator("#outfit").selectOption("tshirt");
+ await page.waitForFunction(()=>window.__ALVIS_AVATAR_DEBUG__?.getReport?.().geometryBounds?.outfitMeshes?.length>0,null,{timeout:15000});
+ await page.waitForTimeout(250);
+ await page.locator("#frontView").click();
+ await writeFile("artifacts/avatar-studio-v3-white-top-front.png",await canvas.screenshot());
  // Capture the actual v3 face at reference angles. Legacy v2 screenshots are
  // separate artifacts and must never be used as evidence for v3 appearance.
  await page.locator("#faceView").click();
