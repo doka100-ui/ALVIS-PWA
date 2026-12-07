@@ -657,6 +657,46 @@ assert.equal(selectedLearning.sourceUrl,approvedResearch.sourceUrl);
 assert.equal(selectedLearning.sourceProvider,"Wikipedia");
 assert.equal(selectedLearning.sourceQuestion,"富士山");
 
+// Approved research context must preserve structured findings and provenance without
+// injecting pending candidates or exceeding the mobile prompt budget.
+const formatterStart=app.indexOf("function formatApprovedLearningForPrompt(");
+const formatterEnd=app.indexOf("function extractApprovedResearchCitations(",formatterStart);
+assert.ok(formatterStart>=0&&formatterEnd>formatterStart,"approved-learning formatter and bounded context builder must exist");
+const learningPromptHelpers=new Function(
+  app.slice(formatterStart,formatterEnd)+"; return {formatApprovedLearningForPrompt,buildApprovedLearningContext};"
+)();
+const structuredApprovedResearch={
+  sourceType:"external_research",
+  sourceProvider:"ALVIS公開学習Worker",
+  sourceUrl:"https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/index.md",
+  sourceQuestion:"Cloudflare Workers AI model",
+  sourceWorkerRecord:{
+    summary:"Gemma 4のモデル仕様。256,000トークンのコンテキストウィンドウを持つ。",
+    findings:[
+      {claim:"モデルIDはgemma-4-26b-a4b-it"},
+      {claim:"ReasoningとVisionに対応"},
+      {claim:"Function callingに対応"},
+      {claim:"コンテキスト窓は256,000 tokens"},
+      {claim:"料金は入力・出力で異なる"}
+    ],
+    confidence:"high"
+  },
+  text:"長い表示用の全文メモ"
+};
+const formattedResearch=learningPromptHelpers.formatApprovedLearningForPrompt(structuredApprovedResearch,1);
+assert.match(formattedResearch,/256,000トークン/,"structured research summary must survive prompt formatting");
+assert.match(formattedResearch,/ReasoningとVision/,"approved findings must be included in model context");
+assert.match(formattedResearch,/developers\\.cloudflare\\.com/,"approved research provenance must remain visible");
+assert.match(formattedResearch,/\\[出典1\\]/,"approved research citations must retain their source number");
+const boundedLearningContext=learningPromptHelpers.buildApprovedLearningContext([formattedResearch,"2番目の参考情報"],760);
+assert.ok(boundedLearningContext.length<=760,"approved learning prompt context must stay within the mobile character budget");
+assert.ok(boundedLearningContext.includes("256,000トークン"),"bounded context must preserve the first structured finding");
+const oversizedLearningContext=learningPromptHelpers.buildApprovedLearningContext(["重要情報".repeat(300)],760);
+assert.ok(oversizedLearningContext.length<=760,"oversized approved learning must never exceed the context budget");
+assert.match(oversizedLearningContext,/続きは学習メモで確認/,"truncated learning must explicitly direct ALVIS to the full note");
+assert.match(app,/buildApprovedLearningContext\\(relevantLearnings\\.map/,"conversation generation must use the bounded learning-context builder");
+assert.doesNotMatch(app,/\\.join\\("\\\\n"\\)\\.slice\\(0,420\\)/,"the old silent 420-character truncation must be removed");
+
 
 // Every Qwen inference request must be serialized, and unload must wait for active inference.
 const inferenceGuardStart=app.indexOf("function serializeAlvisInference(");
