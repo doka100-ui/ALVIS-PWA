@@ -198,12 +198,13 @@ test("the ALVIS dashboard opens the latest Avatar Studio v3, not the legacy v2 p
 });
 
 
-test("v3 avoids the failed floating scalp cap and preserves original hair geometry", () => {
-  assert.doesNotMatch(html, /updateScalpCoverage|scalpCover|ALVIS-18-scalp-coverage/);
-  assert.doesNotMatch(html, /hairRoot\.scale\.y=\.68|hairTop\*\(1-\.68\)/);
-  assert.match(html, /const targetY=bounds\.min\.y\+size\.y\*\.77/);
-  assert.match(html, /const vertical=Math\.max\(size\.y\*\.52,\.72\)/);
-  assert.ok(html.includes("horizontal=Math.max(size.x*1.12,.8)"));
+test("v3 attaches hair to the body's head bone and removes the floating scalp-cap overlay", () => {
+  assert.match(html, /function findHeadBone\(\)/);
+  assert.match(html, /headBone\.attach\(hairRoot\)/);
+  assert.match(html, /hairRoot\.parent\?\.remove\(hairRoot\)/);
+  assert.match(html, /hairAttachment=headBone\.name/);
+  assert.doesNotMatch(html, /hairCapRoot|short04/);
+  assert.match(html, /hairAttachment\}\}/);
 });
 
 test("v3 preserves the imported shirt geometry instead of applying an unverified body-fit deformation", () => {
@@ -213,13 +214,10 @@ test("v3 preserves the imported shirt geometry instead of applying an unverified
 });
 
 
-test("v3 shortens the bob vertically while preserving its crown height", () => {
+test("v3 preserves the selected hairstyle scale while parenting it to the head rig", () => {
   assert.match(html, /hairRoot\.scale\.set\(\.88,\.88,\.92\);hairRoot\.position\.set\(0,\.256,-\.005\)/);
-  assert.match(html, /let hairCapRoot=null/);
-  assert.match(html, /style==="bob01"\|\|style==="bob02"/);
-  assert.match(html, /getAsset\("short04",ASSETS\.short04\)/);
-  assert.match(html, /hairCapRoot\.position\.set\(0,\.256,\.015\)/);
-  assert.doesNotMatch(html, /updateScalpCoverage|scalpCover|ALVIS-18-scalp-coverage/);
+  assert.match(html, /headBone\.attach\(hairRoot\)/);
+  assert.doesNotMatch(html, /hairCapRoot|getAsset\("short04"/);
 });
 
 test("v3 upper-body framing fits the full body width using the actual viewport aspect ratio", () => {
