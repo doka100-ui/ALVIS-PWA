@@ -307,7 +307,7 @@ async function publishScheduledStatus(env, runRecord, targetPath = GITHUB_STATUS
       generatedAt: new Date().toISOString(),
       lastScheduledRun: {
         status: runRecord.status,
-        trigger: "scheduled",
+        trigger: runRecord.trigger === "diagnostic" ? "diagnostic" : "scheduled",
         startedAt: runRecord.startedAt,
         completedAt: runRecord.completedAt,
         topicId: runRecord.topicId ?? null,
@@ -413,6 +413,23 @@ export default {
     const origin = request.headers.get("Origin") || "";
     if (origin !== ALLOWED_ORIGIN) return new Response("Forbidden", { status: 403 });
     if (request.method === "OPTIONS") return corsPreflight();
+    if (url.pathname === "/status-mirror-test") {
+      if (request.method !== "POST") return jsonResponse({ error: "Method not allowed" }, 405);
+      const expectedToken = env?.MANUAL_RUN_TOKEN;
+      const authorization = request.headers.get("Authorization") || "";
+      const suppliedToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+      if (!constantTimeTokenMatch(suppliedToken, expectedToken)) return jsonResponse({ error: "Not found" }, 404);
+      const now = new Date().toISOString();
+      const published = await publishScheduledStatus(env, {
+        status: "probe", trigger: "diagnostic", startedAt: now, completedAt: now,
+        topicId: "status-mirror-probe", resultCount: 0, modelId: null, stage: "monitor-test"
+      }, "docs/runtime/public-learning-mirror-probe.json");
+      const mirror = await env.RESULTS.get(STATUS_MIRROR_KEY, "json").catch(() => null);
+      return jsonResponse({
+        ok: published, status: mirror?.status || "unknown", reason: mirror?.reason || null,
+        httpStatus: Number.isInteger(mirror?.httpStatus) ? mirror.httpStatus : null
+      }, published ? 200 : 502);
+    }
     if (url.pathname === "/run-now") {
       if (request.method !== "POST") return jsonResponse({ error: "Method not allowed" }, 405);
       const expectedToken = env?.MANUAL_RUN_TOKEN;
