@@ -340,7 +340,7 @@ function listMorphs(){
  buildBodyControls();applyTargetPreset();
  window.__ALVIS_AVATAR_DEBUG__.lastMorphResetCount=resetCount;
 }
-async function loadHair(style){if(hairRoot){scene.remove(hairRoot);hairRoot=null;hairMeshes=[]}const data=await getAsset(style,ASSETS[style]);const gltf=await parseGLB(data);hairRoot=gltf.scene;hairRoot.scale.setScalar(1.08);hairRoot.position.set(0,.045,.015);hairMeshes=collectMeshes(hairRoot);scene.add(hairRoot);recolor(hairMeshes,"hair",document.querySelector("#hairColor").value);if(window.__ALVIS_AVATAR_DEBUG__)window.__ALVIS_AVATAR_DEBUG__.hairStyle=style}
+async function loadHair(style){if(hairRoot){scene.remove(hairRoot);hairRoot=null;hairMeshes=[]}const data=await getAsset(style,ASSETS[style]);const gltf=await parseGLB(data);hairRoot=gltf.scene;hairRoot.scale.setScalar(1.08);hairRoot.position.set(0,.145,.015);hairMeshes=collectMeshes(hairRoot);scene.add(hairRoot);recolor(hairMeshes,"hair",document.querySelector("#hairColor").value);if(window.__ALVIS_AVATAR_DEBUG__)window.__ALVIS_AVATAR_DEBUG__.hairStyle=style}
 let outfitShapeBases=[];
 function prepareOutfitShapeBases(){
  outfitShapeBases=[];
