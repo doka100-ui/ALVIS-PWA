@@ -1,5 +1,14 @@
 
 
+## 2026-12-07 — v3ロールバック後の実画像確認
+- development commit `a37bc6881344daef73e28971423d9a5de268e7b4` のブラウザスモーク run `47752257602` は全工程 success。Avatar Studio v3、統合ダッシュボード、スクリーンショットArtifactの生成まで完了。
+- Artifact `16029964672` の実画像を確認。頭頂部の人工的なカバーは除去され、前回の帽子状の異常は解消。髪型GLBの元形状を保持している。
+- 同じ画像で白トップスの重大な未達を再確認。胸部前面に左右の大きな穴があり、横顔では脇〜背面にも衣服の欠落/フィット不良が見える。現行 `clothing_tshirt.glb` は人体に合っておらず、完成・合格扱いにしない。
+- geometry report: body 53 bones / 8 skinned meshes / 92 morphs each。shared rig は引き続き `preflight-only`（実接続なし）。人体ローカル形状変形は20,754 verticesへ反映。これらは構造・操作検証であり、顔の参照一致や服の品質を保証しない。
+- 次工程: 既存の `clothing_shirt.glb` / `clothing_dress.glb` を同一カメラ・同一人体で比較し、最も破綻の少ない衣装を確認。いずれも不適合なら、人体/リグ/exportを変えず、適切な衣服メッシュを用意する方法を調査する。体メッシュへの近似変形を安易に再導入しない。
+- 作業はdevelopmentのみ。ユーザーデータ、IndexedDB、暗号化保管庫、Driveバックアップ、KV、main/productionは未変更。
+
+
 ## 2026-12-07 — Update camera framing unit test
 - The upper-body camera change correctly replaced `frameFullBody()` with `frameUpperBody()`, but the existing unit test still required the legacy function name and caused one stale assertion failure (24/25 tests passed).
 - Updated the test to assert the new upper-body framing function and reset behavior. No production code change in this test-only correction.
