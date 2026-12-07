@@ -66,8 +66,18 @@ try{
  await page.locator("#profileView").click();
  await page.waitForTimeout(300);
  await writeFile("artifacts/avatar-studio-v3-face-profile.png",await canvas.screenshot());
+ // Compare the available v3 hair assets on the same face and camera, rather
+ // than guessing which mesh best matches the 18-go reference.
+ for (const style of ["bob01","short02","long01"]) {
+  await page.locator("#hair").selectOption(style);
+  await page.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("読み込み完了") || !document.querySelector("#status")?.textContent.includes("：最新版を確認中"),null,{timeout:45000}).catch(()=>{});
+  await page.waitForTimeout(250);
+  await page.locator("#frontView").click();
+  await writeFile("artifacts/avatar-studio-v3-hair-"+style+".png",await canvas.screenshot());
+ }
+ await page.locator("#hair").selectOption("bob02");
+ await page.waitForTimeout(250);
  await page.locator("#frontView").click();
- await page.waitForTimeout(200);
  await writeFile("artifacts/avatar-studio-v3-human-mesh.png",await canvas.screenshot());
  assert.deepEqual(errors,[],"Avatar Studio v3 must not throw runtime errors");
  console.log("PASS Avatar Studio v3 mesh baseline + read-only shared-skeleton preflight + live morph influence + local vertex deformation: "+JSON.stringify({report,afterSlider:changed.morphWeights,afterLocalShape:shaped.localShapeMaxVertexDelta}));
