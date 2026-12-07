@@ -240,6 +240,7 @@ test("v3 upper-body framing clears OrbitControls damping deltas for deterministi
   assert.match(framing, /const damping=controls\.enableDamping;controls\.enableDamping=false;controls\.reset\(\)/);
   assert.match(framing, /controls\.update\(\);controls\.saveState\(\);controls\.enableDamping=damping/);
   const reset = html.slice(html.indexOf('document.querySelector("#reset")'), html.indexOf("function setFaceCloseup"));
-  assert.ok(reset.indexOf("applyTargetPreset()") < reset.indexOf("frameUpperBody()"));
-  assert.match(reset, /bodyRoot\?\.updateMatrixWorld\(true\);frameUpperBody\(\)/);
+  assert.doesNotMatch(reset, /applyTargetPreset\(\)|setMorph\(|m\.input\.dispatchEvent/);
+  assert.match(reset, /frameUpperBody\(\)/);
+  assert.match(reset, /髪・服・体型は変更していません/);
 });
