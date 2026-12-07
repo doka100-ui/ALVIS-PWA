@@ -214,7 +214,11 @@ test("v3 preserves the imported shirt geometry instead of applying an unverified
 
 
 test("v3 shortens the bob vertically while preserving its crown height", () => {
-  assert.match(html, /hairRoot\.scale\.set\(1\.08,\.88,1\.08\);hairRoot\.position\.set\(0,\.122,\.015\)/);
+  assert.match(html, /hairRoot\.scale\.set\(\.88,\.88,\.92\);hairRoot\.position\.set\(0,\.256,-\.005\)/);
+  assert.match(html, /let hairCapRoot=null/);
+  assert.match(html, /style==="bob01"\|\|style==="bob02"/);
+  assert.match(html, /getAsset\("short04",ASSETS\.short04\)/);
+  assert.match(html, /hairCapRoot\.position\.set\(0,\.256,\.015\)/);
   assert.doesNotMatch(html, /updateScalpCoverage|scalpCover|ALVIS-18-scalp-coverage/);
 });
 
