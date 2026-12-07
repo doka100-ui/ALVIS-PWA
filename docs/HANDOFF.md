@@ -1152,3 +1152,9 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - `window.__ALVIS_AVATAR_DEBUG__.getReport()` にカメラ位置・controls target・aspectを追加。Playwrightで初回読み込み時の値を基準として保存し、体型スライダーを変更した後にリセットし、初回ロード時の体型/カメラ位置へ戻ること、および再読み込み後も同一カメラ位置になることを検査する。
 - 変更: source commit `91834a0fdf3e33eb75a699acbe71d1861133c9d8`、browser test commit `5672e3d4eab1af81d3975c3d71b2fa24df1c119e`。development only。
 - 前のブラウザ検証 run 47755232136 は確認時点でAvatar Studio v3検査中。新しいテストを含むcommitのActions runはまだ確認できていない。成功/視覚的合格とは扱わない。
+
+
+## 2026-12-07 — Run 1480の画像確認とbob01位置の再調整
+- Run 1480 / artifact 16031778132 の正面・斜め・横・背面を確認。`y=+0.145` は髪が頭頂部から浮き、頭皮が露出する。髪のworld bounds最下端が頭部bounds上端とほぼ同じで、頭部を包む重なりが不足している。
+- 以前の `+0.045` は低すぎるとの指摘があったため、中間の `+0.095` へ0.05下げて再検証。倍率1.08、X/Z、髪GLB形状は維持。これは暫定値であり、次の4方向画像で浮き/めり込みを確認するまで合格扱いにしない。
+- Run 1480では人体メッシュ/モーフ/カメラリセット/ダッシュボードのPlaywright検査がsuccess。ただし髪の見た目は不合格。source/testはdevelopmentのみ。
