@@ -413,6 +413,23 @@ export default {
     const origin = request.headers.get("Origin") || "";
     if (origin !== ALLOWED_ORIGIN) return new Response("Forbidden", { status: 403 });
     if (request.method === "OPTIONS") return corsPreflight();
+    if (url.pathname === "/source-check") {
+      if (request.method !== "POST") return jsonResponse({ error: "Method not allowed" }, 405);
+      const expectedToken = env?.MANUAL_RUN_TOKEN;
+      const authorization = request.headers.get("Authorization") || "";
+      const suppliedToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+      if (!constantTimeTokenMatch(suppliedToken, expectedToken)) return jsonResponse({ error: "Not found" }, 404);
+      const source = SOURCES.find(item => item.id === "alvis-handoff");
+      if (!source) return jsonResponse({ ok: false, reason: "source_not_found" }, 500);
+      try {
+        const response = await fetchPublicSource(fetch, source);
+        const content = await readBoundedText(response);
+        const byteLength = new TextEncoder().encode(content).length;
+        return jsonResponse({ ok: true, sourceId: source.id, characters: content.length, byteLength, maxBytes: MAX_SOURCE_BYTES, withinLimit: byteLength <= MAX_SOURCE_BYTES });
+      } catch (error) {
+        return jsonResponse({ ok: false, sourceId: source.id, reason: error?.name === "TimeoutError" ? "timeout" : "source_read_failed", httpStatus: Number.isInteger(error?.httpStatus) ? error.httpStatus : null }, 502);
+      }
+    }
     if (url.pathname === "/status-mirror-test") {
       if (request.method !== "POST") return jsonResponse({ error: "Method not allowed" }, 405);
       const expectedToken = env?.MANUAL_RUN_TOKEN;
