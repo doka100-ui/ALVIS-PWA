@@ -3,20 +3,40 @@
   "service": "alvis-public-learning",
   "branch": "development",
   "schedule": "0 */6 * * *",
-  "generatedAt": "2026-12-07T00:00:00.000Z",
+  "generatedAt": "2026-12-07T00:06:05.176Z",
   "monitoring": {
     "status": "armed",
-    "meaning": "Worker is deployed with start and completion status mirroring. The next Cron will publish running immediately, then success or error.",
-    "workerDeploymentRun": "47719417982",
+    "meaning": "Worker is deployed with start/completion mirroring and explicit GitHub API User-Agent. A no-inference probe successfully created and removed a temporary file through the Worker.",
+    "workerDeploymentRun": "47719984341",
     "workerDeploymentConclusion": "success",
-    "workerVersionId": "52abbad8-7cca-44f2-9c10-d47e745b78d8",
     "githubStatusSecretConfigured": true,
+    "githubContentsWritePermission": "verified",
     "workerHealthCheck": "success",
     "startHeartbeatEnabled": true,
     "sourceDocument": "docs/runtime/public-learning-context.md",
-    "sourceDocumentBytes": 3787,
-    "maxSourceBytes": 49152
+    "sourceDocumentChars": 3787,
+    "maxSourceBytes": 49152,
+    "workerMirrorProbe": {
+      "status": "success",
+      "checkedAt": "2026-12-07T00:06:05.176Z",
+      "aiCallsUsed": 0,
+      "temporarySecretRemoved": true,
+      "probeFileRemoved": true
+    }
   },
-  "lastScheduledRun": null,
-  "note": "The latest verified scheduled run remains the previous failure at source-fetch because the former full HANDOFF.md exceeded the 48 KiB source limit. The oversized source has now been replaced with a bounded public context document. The next scheduled run will verify this fix; deployment and unit tests are not counted as a scheduled learning success."
+  "lastScheduledRun": {
+    "status": "success",
+    "trigger": "scheduled",
+    "startedAt": "2026-12-07T00:00:46.871Z",
+    "completedAt": "2026-12-07T00:00:55.922Z",
+    "topicId": "alvis-autonomy",
+    "resultCount": 1,
+    "modelId": "@cf/google/gemma-4-26b-a4b-it",
+    "stage": "completed",
+    "sourceId": null,
+    "httpStatus": null,
+    "reason": null,
+    "verificationSource": "live Worker health endpoint"
+  },
+  "note": "09:00 JST scheduled run was verified successful from the live Worker health endpoint. Its original GitHub status mirror write failed; the Worker was updated with explicit User-Agent and a no-inference probe then successfully wrote to and removed a temporary GitHub file. The 09:00 run record above was reconciled manually from live health; the next Cron will test automatic publication."
 }
