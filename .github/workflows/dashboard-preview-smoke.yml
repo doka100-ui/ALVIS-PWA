@@ -114,5 +114,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: alvis-dashboard-preview-${{ github.sha }}
-          path: artifacts/*.png
+          path: |
+            artifacts/*.png
+            artifacts/*.json
           if-no-files-found: warn
