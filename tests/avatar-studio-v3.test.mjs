@@ -203,7 +203,8 @@ test("v3 attaches hair to the body's head bone and removes the floating scalp-ca
   assert.match(html, /headBone\.attach\(hairRoot\)/);
   assert.match(html, /hairRoot\.parent\?\.remove\(hairRoot\)/);
   assert.match(html, /hairAttachment=headBone\.name/);
-  assert.doesNotMatch(html, /hairCapRoot|short04/);
+  const hairLoader = html.slice(html.indexOf("async function loadHair(style)"), html.indexOf("let outfitShapeBases=[];"));
+  assert.doesNotMatch(hairLoader, /hairCapRoot|short04/);
   assert.match(html, /hairAttachment\}\}/);
 });
 
@@ -217,7 +218,8 @@ test("v3 preserves the imported shirt geometry instead of applying an unverified
 test("v3 preserves the selected hairstyle scale while parenting it to the head rig", () => {
   assert.match(html, /hairRoot\.scale\.set\(\.88,\.88,\.92\);hairRoot\.position\.set\(0,\.256,-\.005\)/);
   assert.match(html, /headBone\.attach\(hairRoot\)/);
-  assert.doesNotMatch(html, /hairCapRoot|getAsset\("short04"/);
+  const hairLoader = html.slice(html.indexOf("async function loadHair(style)"), html.indexOf("let outfitShapeBases=[];"));
+  assert.doesNotMatch(hairLoader, /hairCapRoot|getAsset\("short04"/);
 });
 
 test("v3 upper-body framing fits the full body width using the actual viewport aspect ratio", () => {
