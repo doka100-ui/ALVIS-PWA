@@ -27,13 +27,10 @@ on:
       - "assets/alvis-dashboard-reference.avif"
       - "tests/alvis-dashboard.test.mjs"
       - "tests/dashboard-preview-smoke.mjs"
-      - "tools/avatar-studio.html"
       - "tools/avatar-studio-v3.html"
       - "tests/avatar-studio-v3.test.mjs"
       - "tests/avatar-studio-v3-browser-smoke.mjs"
       - "tools/vendor/**"
-      - "tests/avatar-studio.test.mjs"
-      - "tests/avatar-studio-browser-smoke.mjs"
       - "docs/HANDOFF.md"
       - "docs/ARCHITECTURE.md"
       - "docs/CHANGELOG.md"
@@ -97,7 +94,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-browsers-ubuntu-latest-${{ hashFiles('tests/avatar-studio-browser-smoke.mjs') }}
+          key: playwright-browsers-ubuntu-latest-${{ hashFiles('tests/avatar-studio-v3-browser-smoke.mjs') }}
           restore-keys: |
             playwright-browsers-ubuntu-latest-
       - name: Install Playwright browsers
@@ -119,8 +116,3 @@ jobs:
           name: alvis-dashboard-preview-${{ github.sha }}
           path: artifacts/*.png
           if-no-files-found: warn
-      - name: Verify legacy Avatar Studio v2 rendering and GLB morph export (non-blocking, 2-minute limit)
-        continue-on-error: true
-        env:
-          ALVIS_PREVIEW_URL: ${{ steps.preview.outputs.url }}
-        run: timeout 120s node tests/avatar-studio-browser-smoke.mjs
