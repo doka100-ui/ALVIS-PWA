@@ -340,23 +340,31 @@ function listMorphs(){
  buildBodyControls();applyTargetPreset();
  window.__ALVIS_AVATAR_DEBUG__.lastMorphResetCount=resetCount;
 }
-let hairCapRoot=null;
+function findHeadBone(){
+ const bones=[];const seen=new Set();
+ for(const mesh of bodyMeshes)if(mesh.isSkinnedMesh&&mesh.skeleton)for(const bone of mesh.skeleton.bones)if(!seen.has(bone)){seen.add(bone);bones.push(bone)}
+ const normalize=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+ const ranked=bones.map(bone=>{const n=normalize(bone.name);let score=0;
+  if(n==="head"||n==="j_bip_c_head"||n==="mixamorighead")score=100;
+  else if(n.endsWith("head")&&!n.includes("eye")&&!n.includes("end")&&!n.includes("top"))score=90;
+  else if(n.includes("head")&&!n.includes("eye")&&!n.includes("end")&&!n.includes("top"))score=70;
+  return {bone,score};
+ }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
+ return ranked[0]?.bone||null;
+}
+let hairAttachment="not-attached";
 async function loadHair(style){
- if(hairRoot){scene.remove(hairRoot);hairRoot=null}
- if(hairCapRoot){scene.remove(hairCapRoot);hairCapRoot=null}
- hairMeshes=[];
- // Bob assets lack crown coverage. Add the CC0 short-hair scalp layer underneath.
- if(style==="bob01"||style==="bob02"){
-  const capData=await getAsset("short04",ASSETS.short04),capGltf=await parseGLB(capData);
-  hairCapRoot=capGltf.scene;hairCapRoot.scale.set(1.08,.88,1.08);
-  hairCapRoot.position.set(0,.256,.015);scene.add(hairCapRoot);
-  hairMeshes.push(...collectMeshes(hairCapRoot));
- }
+ if(hairRoot){hairRoot.parent?.remove(hairRoot);hairRoot=null}
+ hairMeshes=[];hairAttachment="not-attached";
  const data=await getAsset(style,ASSETS[style]),gltf=await parseGLB(data);
  hairRoot=gltf.scene;
- // Compress the bob and raise its crown to lift the lower fringe away from the face.
+ // Keep the authored head-space fit, then attach the hair to the actual head bone.
  hairRoot.scale.set(.88,.88,.92);hairRoot.position.set(0,.256,-.005);
- const selectedMeshes=collectMeshes(hairRoot);hairMeshes.push(...selectedMeshes);scene.add(hairRoot);
+ const selectedMeshes=collectMeshes(hairRoot);hairMeshes.push(...selectedMeshes);
+ scene.add(hairRoot);scene.updateMatrixWorld(true);
+ const headBone=findHeadBone();
+ if(headBone){headBone.attach(hairRoot);hairAttachment=headBone.name;}
+ else {hairAttachment="HEAD_BONE_NOT_FOUND";status.textContent="注意: 頭部ボーンが見つからないため髪を固定できません";}
  recolor(hairMeshes,"hair",document.querySelector("#hairColor").value);
  if(window.__ALVIS_AVATAR_DEBUG__)window.__ALVIS_AVATAR_DEBUG__.hairStyle=style;
 }
@@ -400,7 +408,7 @@ async function loadOutfit(style){
  recolor(outfitMeshes,"shirt","#f4f2ed");
 }
 function frameUpperBody(){if(!bodyRoot)return;bodyRoot.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(bodyRoot),size=bounds.getSize(new THREE.Vector3());const targetY=bounds.min.y+size.y*.77;const vertical=Math.max(size.y*.52,.72),horizontal=Math.max(size.x*1.12,.8);const vfov=THREE.MathUtils.degToRad(camera.fov),aspect=Math.max(camera.aspect,.1),hfov=2*Math.atan(Math.tan(vfov/2)*aspect);const distance=Math.max(vertical/(2*Math.tan(vfov/2)),horizontal/(2*Math.tan(hfov/2)))*1.08;const damping=controls.enableDamping;controls.enableDamping=false;controls.reset();controls.target.set((bounds.min.x+bounds.max.x)/2,targetY,(bounds.min.z+bounds.max.z)/2);camera.position.set(controls.target.x,targetY,controls.target.z+distance);camera.near=.01;camera.far=100;camera.updateProjectionMatrix();controls.minDistance=Math.max(.75,distance*.52);controls.maxDistance=Math.max(8,distance*3);controls.update();controls.saveState();controls.enableDamping=damping}
-window.__ALVIS_AVATAR_DEBUG__={setFaceCloseup:(angle=0)=>setFaceCloseup(angle),getReport:()=>{let maxDelta=0;for(const entry of localShapeEntries){const a=entry.mesh.geometry.attributes.position.array;for(let i=0;i<a.length;i++)maxDelta=Math.max(maxDelta,Math.abs(a[i]-entry.base[i]));}bodyRoot?.updateMatrixWorld(true);hairRoot?.updateMatrixWorld(true);const bodyBox=bodyRoot?new THREE.Box3().setFromObject(bodyRoot):null,hairBox=hairRoot?new THREE.Box3().setFromObject(hairRoot):null;const boxData=b=>b?{min:b.min.toArray(),max:b.max.toArray(),size:b.getSize(new THREE.Vector3()).toArray(),center:b.getCenter(new THREE.Vector3()).toArray()}:null;return {...sharedRigReport,geometryBounds:{body:boxData(bodyBox),hair:boxData(hairBox),hairMeshes:hairMeshes.map(m=>m.name),outfitMeshes:outfitMeshes.map(m=>m.name)},lastMorphResetCount:window.__ALVIS_AVATAR_DEBUG__.lastMorphResetCount??0,meshNames:bodyMeshes.map(m=>m.name),skinnedMeshes:bodyMeshes.filter(m=>m.isSkinnedMesh).map(m=>({name:m.name,bones:m.skeleton?.bones?.length||0,morphs:Object.keys(m.morphTargetDictionary||{}).length})),bodyValues:{...bodyValues},localShapeValues:{...localShapeValues},localShapeMesh:localShapeMesh?.name||null,localShapeVertexCount:localShapeEntries.reduce((n,x)=>n+x.mesh.geometry.attributes.position.count,0),localShapeMeshCount:localShapeEntries.length,localShapeMaxVertexDelta:maxDelta,camera:{position:camera.position.toArray(),target:controls.target.toArray(),aspect:camera.aspect},morphWeights:Object.fromEntries(["gender_female","gender_male","weight_min","weight_max","muscle_min","muscle_max","height_tall","proportions_ideal","breast_cup_min","breast_cup_max","breast_firm_min","breast_firm_max"].map(name=>[name,bodyMeshes.find(m=>m.morphTargetDictionary?.[name]!==undefined)?.morphTargetInfluences?.[bodyMeshes.find(m=>m.morphTargetDictionary?.[name]!==undefined)?.morphTargetDictionary?.[name]]??null]))}}};
+window.__ALVIS_AVATAR_DEBUG__={setFaceCloseup:(angle=0)=>setFaceCloseup(angle),getReport:()=>{let maxDelta=0;for(const entry of localShapeEntries){const a=entry.mesh.geometry.attributes.position.array;for(let i=0;i<a.length;i++)maxDelta=Math.max(maxDelta,Math.abs(a[i]-entry.base[i]));}bodyRoot?.updateMatrixWorld(true);hairRoot?.updateMatrixWorld(true);const bodyBox=bodyRoot?new THREE.Box3().setFromObject(bodyRoot):null,hairBox=hairRoot?new THREE.Box3().setFromObject(hairRoot):null;const boxData=b=>b?{min:b.min.toArray(),max:b.max.toArray(),size:b.getSize(new THREE.Vector3()).toArray(),center:b.getCenter(new THREE.Vector3()).toArray()}:null;return {...sharedRigReport,geometryBounds:{body:boxData(bodyBox),hair:boxData(hairBox),hairMeshes:hairMeshes.map(m=>m.name),outfitMeshes:outfitMeshes.map(m=>m.name)},hairAttachment,lastMorphResetCount:window.__ALVIS_AVATAR_DEBUG__.lastMorphResetCount??0,meshNames:bodyMeshes.map(m=>m.name),skinnedMeshes:bodyMeshes.filter(m=>m.isSkinnedMesh).map(m=>({name:m.name,bones:m.skeleton?.bones?.length||0,morphs:Object.keys(m.morphTargetDictionary||{}).length})),bodyValues:{...bodyValues},localShapeValues:{...localShapeValues},localShapeMesh:localShapeMesh?.name||null,localShapeVertexCount:localShapeEntries.reduce((n,x)=>n+x.mesh.geometry.attributes.position.count,0),localShapeMeshCount:localShapeEntries.length,localShapeMaxVertexDelta:maxDelta,camera:{position:camera.position.toArray(),target:controls.target.toArray(),aspect:camera.aspect},morphWeights:Object.fromEntries(["gender_female","gender_male","weight_min","weight_max","muscle_min","muscle_max","height_tall","proportions_ideal","breast_cup_min","breast_cup_max","breast_firm_min","breast_firm_max"].map(name=>[name,bodyMeshes.find(m=>m.morphTargetDictionary?.[name]!==undefined)?.morphTargetInfluences?.[bodyMeshes.find(m=>m.morphTargetDictionary?.[name]!==undefined)?.morphTargetDictionary?.[name]]??null]))}}};
 async function load(){const button=document.querySelector("#load");button.disabled=true;try{status.textContent="モデル読み込みを開始…";if(!bodyRoot){const data=await getAsset("body",ASSETS.body);const gltf=await parseGLB(data);bodyRoot=gltf.scene;bodyMeshes=collectMeshes(bodyRoot);scene.add(bodyRoot);prepareLocalShapeMesh();sharedRigReport=inspectSharedSkeletonCompatibility();listMorphs();buildAccessories();}await loadHair(document.querySelector("#hair").value);await loadOutfit(document.querySelector("#outfit").value);recolor(bodyMeshes,"eye",document.querySelector("#eyeColor").value);frameUpperBody();status.textContent="読み込み完了。上半身を中心に表示。人体メッシュ "+bodyMeshes.length+"個 / 服装 "+(outfitMeshes.length?"適用":"なし")+" / 共有骨格適合性:事前診断のみ（接続は未実施） / 顔変形 "+morphControls.length+"項目。上半身を基準位置に自動調整しました。"+(sharedRigReport.reason?"\n骨格診断: "+sharedRigReport.reason:"")+" 次回は端末内キャッシュから起動できます。"}catch(e){status.textContent="読み込みエラー: "+e.message+"\n通信状態を確認して再試行してください。"}finally{button.disabled=false}}
 document.querySelector("#load").addEventListener("click",load);
 document.querySelector("#hair").addEventListener("change",()=>{if(bodyRoot)loadHair(document.querySelector("#hair").value).catch(e=>status.textContent=e.message)});
