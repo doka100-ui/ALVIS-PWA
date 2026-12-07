@@ -908,3 +908,12 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - Legacy v2 browser smoke is still non-blocking and now has a hard 120-second shell timeout, so it cannot consume the remaining job budget indefinitely or prevent v3 artifacts from being uploaded.
 - v3 browser smoke passed on run `47740961294` for deployed dashboard, human skinned mesh load, authored morph influence, local vertex deformation, and WebGL context/runtime errors. This does not validate shared-skeleton rebinding; current v3 code explicitly disables it and test asserts `bound=0`.
 - Shared skeleton remains a separate unfinished task. Do not enable it until source bone mappings, skin index remap integrity, bind matrices, and multi-mesh deformation are validated. No ALVIS user data or production/main branch changed.
+
+
+## 2026-12-07 — Avatar Studio v3 共有骨格の読み取り専用適合性診断
+- v3に inspectSharedSkeletonCompatibility() を追加。Bodyの共有骨格に対して、各SkinnedMeshのbone名対応とskinIndex範囲を読み取り専用で事前検査する。
+- 診断は compatible / unbound / reason / bones / skinned / mode=preflight-only を返す。skinIndex、Skeleton、bindMatrix、メッシュ変形は変更しない。
+- 実際の共有骨格接続 (bindMeshesToBodySkeleton) とjoint sidecar適用は引き続き未実施。診断で全パーツが適合しても接続成功とは扱わない。
+- 目的: いきなりメッシュを再バインドして顔/身体が崩れるリスクを避け、どのメッシュのbone名またはskinIndexが接続を妨げるかを先に特定する。
+- development only。ALVIS本体、記憶/履歴、写真、Drive、同期、暗号化データは変更しない。
+- 変更コミット: v3 98da037378c4aca88356270194536d8135e55d63、回帰テスト 6925010bd368151ee967a5cf7f0e482384b903c9。
