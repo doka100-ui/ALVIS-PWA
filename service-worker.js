@@ -126,8 +126,8 @@ self.addEventListener("fetch", (event) => {
     try {
       const response = makeServiceWorkerSafeResponse(await fetch(request));
       // Cache same-origin app assets after they are actually requested. This keeps
-      // Avatar-only assets and dashboard artwork available offline without delaying
-      // the login-critical Service Worker install.
+      // Avatar-only assets, including the bundled photo-based 18 talking page, and
+      // dashboard artwork available offline without delaying the login-critical install.
       if (url.origin === self.location.origin && !url.pathname.includes("/sync/") &&
           response.ok && response.type !== "opaque" && request.headers.get("range") === null) {
         const cache = await caches.open(CACHE_NAME);
