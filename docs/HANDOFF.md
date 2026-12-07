@@ -988,3 +988,6 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - commits: outfit diagnostic de8e616e2cf071c0bdd47c2845039919d61840d2; outfit assertion 755d34cb511224b4903f9e6f48fd135181deb85b.
 
 - 追加修正: outfitMeshes診断項目の追加で、既存の単体テストが古いgeometryBounds完全一致正規表現のままになり1件失敗した。診断仕様に合わせてテストを更新（24/25ではなく再実行で全件確認予定）。commit a658aaa069a5b39a9b5dc6666a117c21d3ce43c3。
+
+- 2026-12-07 follow-up: v3 smokeの白トップスassertが `outfitMeshes` を誤った階層（report直下）で参照していた。実際は `geometryBounds.outfitMeshes` 内にあるため、assert参照を修正。実メッシュ一覧を確認する目的は維持。commit 7cc12b9d3cd20a2f6d6f205069ecf02ae9aa6f6a。
+- 以前のrun 47744849123はこの階層参照ミスでsmoke失敗。最新assert修正後のrun結果を確認してから白トップス読込を判定する。
