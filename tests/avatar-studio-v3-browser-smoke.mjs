@@ -28,11 +28,14 @@ try{
  assert.ok(report.meshNames.length>0,"human mesh parts must be loaded");
  assert.ok(report.skinnedMeshes.length>0,"CC0 body GLB must contain skinned meshes");
  assert.equal(report.localShapeMeshCount,report.skinnedMeshes.length,"regional silhouette deformation must cover every skinned body part");
- assert.equal(report.bound,0,"preflight must never claim that meshes have been rebound");
- assert.equal(report.mode,"preflight-only","shared skeleton check must remain read-only");
- assert.equal(report.compatible+report.unbound,report.skinnedMeshes.length-1,"every non-base skinned mesh must be accounted for by the compatibility preflight");
- assert.ok(Number.isInteger(report.bones)&&report.bones>0,"Body skeleton bone count must be reported");
- assert.equal(report.skinned,report.skinnedMeshes.length,"diagnostic skinned-mesh count must match loaded meshes");
+ assert.ok(report.bound>0,"body submeshes must be rebound to the base body's skeleton");
+ assert.equal(report.unbound,0,"every body skinned mesh must pass name and skin-index validation");
+ assert.ok(Number.isInteger(report.bones)&&report.bones===53,"the authored humanoid rig must expose 53 bones");
+ assert.equal(report.skinned,report.skinnedMeshes.length,"bound body-mesh count must match loaded meshes minus the base mesh");
+ assert.ok(report.hairBindingReport?.bound>0,"hair must share the body's skeleton");
+ assert.equal(report.hairBindingReport.bound,report.hairBindingReport.total,"every hair skinned mesh must use the shared body skeleton");
+ assert.ok(report.outfitBindingReport?.bound>0,"clothing must share the body's skeleton");
+ assert.equal(report.outfitBindingReport.bound,report.outfitBindingReport.total,"every garment skinned mesh must use the shared body skeleton");
  assert.ok(report.morphWeights.gender_female>0,"female base morph must be active");
  assert.equal(report.morphWeights.gender_male,0,"male base morph must be inactive");
  assert.ok(report.morphWeights.weight_min>0,"slim body preset must activate weight_min");
@@ -137,5 +140,5 @@ try{
  assert.ok(finalReport.geometryBounds?.outfitMeshes?.length>0,"the intended white top must load in the v3 visual smoke");
  assert.ok(finalReport.geometryBounds?.body&&finalReport.geometryBounds?.hair,"body and hair world-space bounds must be captured for fit diagnosis");
  assert.deepEqual(errors,[],"Avatar Studio v3 must not throw runtime errors");
- console.log("PASS Avatar Studio v3 mesh baseline + read-only shared-skeleton preflight + live morph influence + local vertex deformation: "+JSON.stringify({report,afterSlider:changed.morphWeights,afterLocalShape:shaped.localShapeMaxVertexDelta}));
+ console.log("PASS Avatar Studio v3 mesh baseline + shared-skeleton binding + live morph influence + local vertex deformation: "+JSON.stringify({report,afterSlider:changed.morphWeights,afterLocalShape:shaped.localShapeMaxVertexDelta}));
 }finally{await browser.close();}
