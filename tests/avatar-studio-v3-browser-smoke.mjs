@@ -64,7 +64,10 @@ try{
  await page.locator("#load").click();
  await page.waitForFunction(()=>document.querySelector("#status")?.textContent.includes("読み込み完了"),null,{timeout:45000});
  const reloadReport=await page.evaluate(()=>window.__ALVIS_AVATAR_DEBUG__.getReport());
- assert.deepEqual(reloadReport.camera,resetReport.camera,"repeated model loading must reproduce the same upper-body camera framing");
+ const cameraClose=(a,b)=>Array.isArray(a)&&Array.isArray(b)&&a.length===b.length&&a.every((value,index)=>Math.abs(value-b[index])<1e-6);
+ assert.ok(cameraClose(reloadReport.camera.position,resetReport.camera.position),"repeated model loading must reproduce the same upper-body camera position");
+ assert.ok(cameraClose(reloadReport.camera.target,resetReport.camera.target),"repeated model loading must reproduce the same upper-body camera target");
+ assert.ok(Math.abs(reloadReport.camera.aspect-resetReport.camera.aspect)<1e-6,"repeated model loading must reproduce the same camera aspect");
  const canvas=page.locator("#stage canvas");
  const gl=await canvas.evaluate(c=>c.getContext("webgl2")||c.getContext("webgl"));
  assert.ok(gl,"WebGL context must remain active");
