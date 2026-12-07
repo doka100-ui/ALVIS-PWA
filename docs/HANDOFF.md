@@ -1145,3 +1145,10 @@ ALVIS本体・復旧ページの両方が使えない場合も、ユーザーが
 - 回帰テストを「全スライダーを0」から「読み込み時の同一目標体型へ復帰」に変更。OrbitControlsの残留dampingデルタ除去テストも維持。
 - Commits: source `a5a01d972065986ee8f7bcd7a8a932afd0296ad0`; test updates `2ceb8fd6eb676d57f22e342214b042928cc1e2cc`, `55d442d338d3ebfae7b83713641a9fb3d09936f5`（development only）。
 - 未確認: CI実行結果、実機表示、顔/髪の視覚的一致。見た目の合格判定は行わない。
+
+
+## 2026-12-07 — v3読み込み/リセット構図のブラウザ回帰検査を追加
+- 既存のブラウザスモークは人体メッシュ/髪型/服装の画像を保存していたが、「モデルを読み込む」と「表示をリセット」のカメラ位置が一致するかは直接比較していなかった。
+- `window.__ALVIS_AVATAR_DEBUG__.getReport()` にカメラ位置・controls target・aspectを追加。Playwrightで初回読み込み時の値を基準として保存し、体型スライダーを変更した後のリセット、および再読み込み後に同一値へ戻ることを検査する。
+- 変更: source commit `91834a0fdf3e33eb75a699acbe71d1861133c9d8`、browser test commit `711d0298009a628b3481716497c7bbe30f3cd9e8`。development only。
+- 前のブラウザ検証 run 47755232136 は確認時点でAvatar Studio v3検査中。新しいテストを含むcommitのActions runはまだ確認できていない。成功/視覚的合格とは扱わない。
