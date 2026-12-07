@@ -397,6 +397,31 @@ test("uses the active Gemma 4 model rather than the deprecated Llama 3.2 1B mode
 });
 
 
+test("authenticated source check verifies bounded ALVIS context without AI inference", async () => {
+  const env = makeEnv();
+  env.MANUAL_RUN_TOKEN = "manual-test-token-with-sufficient-length";
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async url => {
+    assert.equal(String(url), "https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/docs/runtime/public-learning-context.md");
+    return sourceResponse("# ALVIS public context\\nBounded source content.");
+  };
+  try {
+    const response = await worker.fetch(new Request("https://worker.example/source-check", {
+      method: "POST",
+      headers: { Origin: "https://development.alvis-pwa.pages.dev", Authorization: "Bearer manual-test-token-with-sufficient-length" }
+    }), env);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.ok, true);
+    assert.equal(body.sourceId, "alvis-handoff");
+    assert.equal(body.withinLimit, true);
+    assert.ok(body.byteLength > 0 && body.byteLength < body.maxBytes);
+    assert.equal(await env.RESULTS.get("state:last-run", "json"), null);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("authenticated status mirror probe writes a separate file without AI inference", async () => {
   const env = makeEnv();
   env.MANUAL_RUN_TOKEN = "manual-test-token-with-sufficient-length";
