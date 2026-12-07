@@ -233,6 +233,8 @@ test("v3 adds conservative procedural idle animation using authored facial morph
   assert.match(html, /updateAvatarIdle\(time\*\.001\)/);
   assert.match(html, /idleAnimation:window\.__ALVIS_AVATAR_DEBUG__\.idleAnimation/);
   assert.match(html, /Smile is intentionally not fabricated/);
+  assert.match(html, /const lookLeft=writeIdleMorph/);
+  assert.match(html, /const lookUp=writeIdleMorph/);
 });
 
 test("v3 upper-body framing fits the full body width using the actual viewport aspect ratio", () => {
