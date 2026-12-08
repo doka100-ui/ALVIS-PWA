@@ -80,24 +80,39 @@ self.addEventListener("fetch", (event) => {
 
     const appCache = await caches.open(CACHE_NAME);
 
-    // v284: serve the verified app shell immediately on repeat visits.
-    // The page registers/updates this versioned worker after first paint, and
-    // the install step precaches each new deployed shell before skipWaiting.
+    // Home-screen PWA: fetch the integrated HTML on every launch when online.
+    // This makes app deployments visible even when the Service Worker source
+    // itself did not change. Keep the last good shell as the offline fallback.
     if (isIntegratedShellNavigation) {
-      const cachedShell = await appCache.match("./index-integrated.html");
-      if (cachedShell) return makeServiceWorkerSafeResponse(cachedShell);
+      const shellUrl = new URL("./index-integrated.html", self.registration.scope).href;
       try {
-        const response = makeServiceWorkerSafeResponse(await fetch(request));
+        const response = makeServiceWorkerSafeResponse(await fetch(request, { cache: "no-store" }));
         if (response.ok && response.type !== "opaque") {
-          const shellUrl = new URL("./index-integrated.html", self.registration.scope).href;
           try { await appCache.put(shellUrl, response.clone()); } catch (cacheError) {}
           return response;
         }
-        return response;
-      } catch (networkError) {
-        const fallback = await appCache.match("./index.html");
-        if (fallback) return makeServiceWorkerSafeResponse(fallback);
-      }
+      } catch (networkError) {}
+      const cachedShell = await appCache.match(shellUrl) || await appCache.match("./index-integrated.html");
+      if (cachedShell) return makeServiceWorkerSafeResponse(cachedShell);
+      const fallback = await appCache.match("./index.html");
+      if (fallback) return makeServiceWorkerSafeResponse(fallback);
+    }
+
+    // Refresh same-origin code assets online so HTML, CSS and modules move
+    // together after deployment. Preserve the last cached copy for offline use.
+    const isFreshCodeAsset = url.origin === self.location.origin &&
+      (request.destination === "script" || request.destination === "style" ||
+       /\\.(?:mjs|js|css)$/.test(url.pathname));
+    if (isFreshCodeAsset) {
+      try {
+        const response = makeServiceWorkerSafeResponse(await fetch(request, { cache: "no-store" }));
+        if (response.ok && response.type !== "opaque") {
+          try { await appCache.put(request, response.clone()); } catch (cacheError) {}
+          return response;
+        }
+      } catch (networkError) {}
+      const cachedCode = await appCache.match(request, { ignoreSearch: true });
+      if (cachedCode) return makeServiceWorkerSafeResponse(cachedCode);
     }
 
     // Search only ALVIS-owned caches for normal app assets. CacheStorage.match()
