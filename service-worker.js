@@ -102,7 +102,7 @@ self.addEventListener("fetch", (event) => {
     // together after deployment. Preserve the last cached copy for offline use.
     const isFreshCodeAsset = url.origin === self.location.origin &&
       (request.destination === "script" || request.destination === "style" ||
-       /\\.(?:mjs|js|css)$/.test(url.pathname));
+       /\.(?:mjs|js|css)$/.test(url.pathname));
     if (isFreshCodeAsset) {
       try {
         const response = makeServiceWorkerSafeResponse(await fetch(request, { cache: "no-store" }));
