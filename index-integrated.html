@@ -748,7 +748,11 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v419";
+const ALVIS_APP_BUILD_ID="v420";
+function getAlvisStorageContextLabel(){
+  const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
+  return standalone?"ホーム画面Webアプリ専用領域（Safariとは分離）":"Safariブラウザ領域（ホーム画面Webアプリとは分離）";
+}
 let unlocked = false;
 let autoSyncEnabled = false;
 let localDirty = false;
@@ -4962,6 +4966,8 @@ $("runDeviceDiagnostics").addEventListener("click",async()=>{
     lines.push("この画面のコード版："+ALVIS_APP_BUILD_ID);
     lines.push("接続状態の目安："+(navigator.onLine?"オンライン":"オフライン/接続なし"));
     lines.push("ALVIS端末プロファイル："+ALVIS_DEVICE_PROFILE.deviceType);
+    lines.push("起動形態："+(getAlvisStorageContextLabel().startsWith("ホーム画面")?"ホーム画面Webアプリ（standalone）":"Safariブラウザ")); 
+    lines.push("保存領域の区分："+getAlvisStorageContextLabel());
     lines.push("自動選択モデル："+ALVIS_MODEL_LABEL+"（コンテキスト "+ALVIS_CONTEXT_WINDOW+"）");
     lines.push("ブラウザ："+(navigator.userAgentData?.brands?.map(item=>item.brand+" "+item.version).join(", ")||navigator.userAgent));
     lines.push("WebGPU："+yesNo(!!navigator.gpu));
@@ -5092,6 +5098,7 @@ $("runDeviceDiagnostics").addEventListener("click",async()=>{
         }
       }
       lines.push("WebLLM保存方式：Cache API（WebLLMの既定方式。保存先の変更なし）");
+    lines.push("保存領域の注意：ここに表示されるモデル・Cache Storage・IndexedDBの状態は、この起動形態の中だけの情報です。Safariとホーム画面Webアプリ間では共有されません。");
       lines.push("WebLLMキャッシュ内訳：モデル重み "+webllmCacheCounts["webllm/model"]+" / 設定 "+webllmCacheCounts["webllm/config"]+" / WASM "+webllmCacheCounts["webllm/wasm"]);
     }else{
       lines.push("Cache Storage：利用不可");
