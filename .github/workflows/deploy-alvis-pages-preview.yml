@@ -192,7 +192,7 @@ jobs:
                   if (!shiftHtml.includes("<title>シフト自動生成</title>") || !shiftHtml.includes("ReactDOM.createRoot")) {
                     throw new Error("Shift scheduler page did not return the expected app HTML.");
                   }
-                  for (const marker of ["nightDisabled", "onToggleNight", 'getCands("夜").filter', "夜×"]) {
+                  for (const marker of ["nightDisabled", "onToggleNight", 'getCands("夜").filter', "夜×", "newNightDisabled", "夜勤できない"]) {
                     if (!shiftHtml.includes(marker)) {
                       throw new Error("Shift scheduler deployment is missing night-eligibility feature marker: " + marker);
                     }
