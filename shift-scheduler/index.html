@@ -672,13 +672,28 @@ function remapByStaffId(data,fromIds,toStaff){
   const out={}; if(!data) return out;
   const ids=Array.isArray(fromIds)?fromIds:[];
   if(!ids.length) return data;
-  toStaff.forEach((member,newIndex)=>{ const oldIndex=ids.indexOf(member.id); if(oldIndex>=0&&Object.prototype.hasOwnProperty.call(data,oldIndex)) out[newIndex]=data[oldIndex]; });
+  let matched=0;
+  toStaff.forEach((member,newIndex)=>{
+    const oldIndex=ids.indexOf(member.id);
+    if(oldIndex>=0&&Object.prototype.hasOwnProperty.call(data,oldIndex)){ out[newIndex]=data[oldIndex]; matched++; }
+  });
+  // 旧版で画面側と月別保存側に別々のIDが発行されたデータは、同じ職員順で復旧する。
+  if(matched===0){
+    toStaff.forEach((member,newIndex)=>{ if(Object.prototype.hasOwnProperty.call(data,newIndex)) out[newIndex]=data[newIndex]; });
+  }
   return out;
 }
 function remapShiftByStaffId(shift,fromIds,toStaff){
   if(!shift) return null;
   if(!Array.isArray(fromIds)||!fromIds.length) return shift;
-  const out={}; toStaff.forEach((member,newIndex)=>{ const oldIndex=fromIds.indexOf(member.id); if(oldIndex>=0&&shift[oldIndex]) out[newIndex]=shift[oldIndex]; });
+  const out={}; let matched=0;
+  toStaff.forEach((member,newIndex)=>{
+    const oldIndex=fromIds.indexOf(member.id);
+    if(oldIndex>=0&&shift[oldIndex]){ out[newIndex]=shift[oldIndex]; matched++; }
+  });
+  if(matched===0){
+    toStaff.forEach((member,newIndex)=>{ if(shift[newIndex]) out[newIndex]=shift[newIndex]; });
+  }
   return out;
 }
 
@@ -686,9 +701,11 @@ function App(){
   const now=new Date();
   const [saved]=useState(loadSaved);
   const [savedStaff]=useState(loadSavedStaff);
+  // 画面用の職員IDを一度だけ発行し、月別データ側でも必ず同じIDを使う。
+  const [initialStaff]=useState(()=>ensureStaffIds(saved&&Array.isArray(saved.staff)&&saved.staff.length?saved.staff:(savedStaff&&Array.isArray(savedStaff)&&savedStaff.length?savedStaff:DEFAULT_STAFF)));
   const [year,setYear]=useState(saved&&saved.year?saved.year:now.getFullYear());
   const [month,setMonth]=useState(saved&&saved.month?saved.month:now.getMonth()+1);
-  const [staff,setStaff]=useState(()=>ensureStaffIds(saved&&Array.isArray(saved.staff)&&saved.staff.length?saved.staff:(savedStaff&&Array.isArray(savedStaff)&&savedStaff.length?savedStaff:DEFAULT_STAFF)));
+  const [staff,setStaff]=useState(initialStaff);
   const [staffSaveMsg,setStaffSaveMsg]=useState("");
   const [wishes,setWishes]=useState(saved?toSetMap(saved.wishes):{});
   const [yukyuDays,setYukyuDays]=useState(saved?toSetMap(saved.yukyuDays):{});
@@ -703,7 +720,7 @@ function App(){
   const [syncMsg,setSyncMsg]=useState("");
   const [monthStore,setMonthStore]=useState(()=>{
     const store=saved&&saved.monthStore?saved.monthStore:{};
-    const ids=ensureStaffIds(saved&&Array.isArray(saved.staff)&&saved.staff.length?saved.staff:(savedStaff&&Array.isArray(savedStaff)&&savedStaff.length?savedStaff:DEFAULT_STAFF)).map(x=>x.id);
+    const ids=initialStaff.map(x=>x.id);
     // 旧版の月別保存データに職員IDがない場合、移行時点の名簿順を記録しておく。
     return Object.fromEntries(Object.entries(store).map(([key,value])=>[key,value&&value.staffIds?value:{...(value||{}),staffIds:ids}]));
   }); // 他の月の入力内容・シフト表も記憶
