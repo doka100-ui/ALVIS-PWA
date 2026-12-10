@@ -688,7 +688,7 @@ function App(){
   const [savedStaff]=useState(loadSavedStaff);
   const [year,setYear]=useState(saved&&saved.year?saved.year:now.getFullYear());
   const [month,setMonth]=useState(saved&&saved.month?saved.month:now.getMonth()+1);
-  const [staff,setStaff]=useState(()=>ensureStaffIds(savedStaff&&Array.isArray(savedStaff)&&savedStaff.length?savedStaff:(saved&&Array.isArray(saved.staff)&&saved.staff.length?saved.staff:DEFAULT_STAFF)));
+  const [staff,setStaff]=useState(()=>ensureStaffIds(saved&&Array.isArray(saved.staff)&&saved.staff.length?saved.staff:(savedStaff&&Array.isArray(savedStaff)&&savedStaff.length?savedStaff:DEFAULT_STAFF)));
   const [staffSaveMsg,setStaffSaveMsg]=useState("");
   const [wishes,setWishes]=useState(saved?toSetMap(saved.wishes):{});
   const [yukyuDays,setYukyuDays]=useState(saved?toSetMap(saved.yukyuDays):{});
@@ -701,7 +701,12 @@ function App(){
   const [genCount,setGenCount]=useState(0);
   const [confirmReset,setConfirmReset]=useState(false);
   const [syncMsg,setSyncMsg]=useState("");
-  const [monthStore,setMonthStore]=useState(saved&&saved.monthStore?saved.monthStore:{}); // 他の月の入力内容・シフト表も記憶
+  const [monthStore,setMonthStore]=useState(()=>{
+    const store=saved&&saved.monthStore?saved.monthStore:{};
+    const ids=ensureStaffIds(saved&&Array.isArray(saved.staff)&&saved.staff.length?saved.staff:(savedStaff&&Array.isArray(savedStaff)&&savedStaff.length?savedStaff:DEFAULT_STAFF)).map(x=>x.id);
+    // 旧版の月別保存データに職員IDがない場合、移行時点の名簿順を記録しておく。
+    return Object.fromEntries(Object.entries(store).map(([key,value])=>[key,value&&value.staffIds?value:{...(value||{}),staffIds:ids}]));
+  }); // 他の月の入力内容・シフト表も記憶
   const savedAtRef=useRef(saved&&saved.savedAt?saved.savedAt:0);
   const skipPushRef=useRef(true); // 起動直後や、クラウドから読み込んだ直後はクラウドへ書き戻さない
   const cloudRef=useRef(null);
