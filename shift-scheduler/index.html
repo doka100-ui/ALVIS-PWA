@@ -200,18 +200,22 @@ function generateShift(required, staff, numDays, wishes, yukyuDays, akeDays, kib
     pickBest("早", needEarlyLeft).forEach(si=>{ shift[si][d]="早"; });
     pickBest("遅", needLateLeft ).forEach(si=>{ shift[si][d]="遅"; });
 
-    const nightCandsAll = getCands("夜").filter(si=>!staff[si].nightDisabled);
-    // 翌日が希望休の人には夜勤を割り当てない（夜勤の翌日いきなり希望休、を禁止）
+    // 夜勤は「早・日・遅」を1〜2日続けた後だけ候補にする。
+    // 休み明けや勤務実績のない人へ無理に夜勤を割り当てず、候補不足なら夜勤は空けておく。
+    const nightCandsAll = getCands("夜").filter(si=>
+      !staff[si].nightDisabled &&
+      ["早","日","遅"].includes(lastS[si]) &&
+      consec[si]>=1 && consec[si]<=2
+    );
+    // 夜勤の翌日が希望休になる人は候補から除外する。
     const nightSafe = nightCandsAll.filter(si=>!(wishes[si]||new Set()).has(d+1));
-    const nightPool = nightSafe.length>0 ? nightSafe : nightCandsAll; // 他に候補がいない場合のみ止むを得ず許可
-    const nightCands = nightPool.slice().sort((a,b)=>{
+    const nightCands = nightSafe.slice().sort((a,b)=>{
       const sA=score(a,"夜"), sB=score(b,"夜");
       if(sA!==sB) return sB-sA;
       return yoruCnt[a]-yoruCnt[b] || Math.random()-0.5;
     });
-    const nightPreferred = nightCands.filter(si=>!(lastS[si]==="夜"&&last2S[si]==="夜"));
-    const nightPick = (nightPreferred.length>=needNightLeft ? nightPreferred : nightCands).slice(0,needNightLeft);
-    nightPick.forEach(si=>{ shift[si][d]="夜"; yoruCnt[si]++; });
+    // 条件に合う人がいない場合は、必要人数に届かなくても夜勤を追加しない。
+    nightCands.slice(0,needNightLeft).forEach(si=>{ shift[si][d]="夜"; yoruCnt[si]++; });
 
     if(needDayLeft>0) getCands("日").slice(0,needDayLeft).forEach(si=>{ shift[si][d]="日"; });
 
@@ -266,9 +270,10 @@ function generateShift(required, staff, numDays, wishes, yukyuDays, akeDays, kib
       const s=shift[si][d]||"";
       last2S[si]=lastS[si];
       lastS[si]=s;
-      if(isRest(s)){ consec[si]=0; }
-      else if(s==="明"){ /* 明けは実勤務としてカウントしない（増減なし） */ }
-      else{ consec[si]++; }
+      if(isRest(s) || s===""){ consec[si]=0; }
+      else if(s==="明"){ /* 明けは実勤務としてカウントしない（勤務連続数は維持） */ }
+      else if(["早","日","遅","夜"].includes(s)){ consec[si]++; }
+      else{ consec[si]=0; }
     }
   }
 
@@ -306,6 +311,26 @@ function generateShift(required, staff, numDays, wishes, yukyuDays, akeDays, kib
       if(!next2Backward && !lockedDays[si].has(d+1)){
         // 翌日を出勤にして、次の勤務ブロックにくっつける（翌々日より出勤時刻が早くならない場合のみ）
         shift[si][d+1]="日"; shift[si][d]="休";
+      }
+    }
+  }
+
+  // 最終調整後にも5連勤が残らないよう確認する。希望勤務として固定された日だけは例外扱い。
+  for(let si of fullIdxs){
+    let workRun=0;
+    for(let d=1;d<=numDays;d++){
+      const s=shift[si][d]||"";
+      if(["早","日","遅","夜"].includes(s)){
+        workRun++;
+        if(workRun>=5 && !lockedDays[si].has(d)){
+          shift[si][d]="休";
+          kyuCnt[si]++;
+          workRun=0;
+        }
+      } else if(s==="明"){
+        // 明けは実勤務日数に含めず、勤務ブロックの連続判定は維持する。
+      } else {
+        workRun=0;
       }
     }
   }
@@ -970,7 +995,7 @@ function App(){
             </select>
             <span style={{color:"#90caf9",fontSize:15,fontWeight:700}}>シフト自動生成</span>
           </div>
-          <div style={{color:"#b0bec5",fontSize:10}}>優先順位：夜勤→早→遅→日（任意）／ 基本：早→遅→夜の流れ ／ 夜→明→希望休の並びを優先・夜勤の翌日いきなり希望休は禁止 ／ 公休{MAX_KYU}回 ／ パート全日出勤 ／ ヘルプは借用日のみ出勤</div>
+          <div style={{color:"#b0bec5",fontSize:10}}>優先順位：早・遅・日を1〜2日勤務した後の夜勤を優先（条件に合う人がいなければ夜勤なし）／ 5連勤は原則回避（固定希望勤務のみ例外）／ 公休{MAX_KYU}回 ／ パート全日出勤 ／ ヘルプは借用日のみ出勤</div>
         </div>
         <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:6}}>
           <div style={{display:"flex",gap:8}}>
@@ -1100,7 +1125,7 @@ function App(){
         </div>
       )}
       <div style={{marginTop:12,color:"#78909c",fontSize:10}}>
-        ※ /=公休（明け除く）　×=希望休（赤枠）　早7:00-16:00・日9:00-18:00・遅10:30-19:30 ／ 早の次は遅、遅の次は夜を優先し、早早夜・遅遅夜・早遅夜のいずれも良い並びとして扱います／ 前回より出勤時刻が早くなる並び（遅→早・遅→日・日→早）は避けます ／ 夜勤の翌日は必ず明け、明けの翌日は必ず休み（希望勤務の事前指定より優先）／ 夜勤→明け→希望休の並びを優先し、夜勤の翌日いきなり希望休にはしません ／ 公休欄赤=9回以外（再生成推奨）／ ヘルプは「出」ボタンで指定した借用日のみ出勤し、不足シフトを優先的に埋めます ／ 常勤・ヘルプとも「勤」ボタンで自動生成前に早番・夜勤などを指定できます（ただし夜勤明け・明け明けの休みは優先されます） ／ ヘルプが早・遅・夜に入るとその分だけ常勤の必要人数を減らし被らないようにします（日勤は対象外） ／ 実勤務（早・日・遅・夜）は4連続までとし、明けを挟む場合はカウントしないので明けを含む5日並びは許容します ／ 休み→出勤→休みの孤立した1日出勤は前後の勤務ブロックにくっつけて解消します ／ 生成後は表のマスをクリックすると手動でシフトを変更できます
+        ※ /=公休（明け除く）　×=希望休（赤枠）　早7:00-16:00・日9:00-18:00・遅10:30-19:30 ／ 早の次は遅、遅の次は夜を優先し、早早夜・遅遅夜・早遅夜のいずれも良い並びとして扱います／ 前回より出勤時刻が早くなる並び（遅→早・遅→日・日→早）は避けます ／ 夜勤の翌日は必ず明け、明けの翌日は必ず休み（希望勤務の事前指定より優先）／ 夜勤→明け→希望休の並びを優先し、夜勤の翌日いきなり希望休にはしません ／ 公休欄赤=9回以外（再生成推奨）／ ヘルプは「出」ボタンで指定した借用日のみ出勤し、不足シフトを優先的に埋めます ／ 常勤・ヘルプとも「勤」ボタンで自動生成前に早番・夜勤などを指定できます（ただし夜勤明け・明け明けの休みは優先されます） ／ ヘルプが早・遅・夜に入るとその分だけ常勤の必要人数を減らし被らないようにします（日勤は対象外） ／ 夜勤は早・日・遅を1〜2日勤務した後だけ割り当て、該当者がいない日は無理に夜勤を入れません ／ 実勤務5連勤は原則回避し、固定された希望勤務で避けられない場合のみ例外とします（明けは実勤務日数に含めません） ／ 休み→出勤→休みの孤立した1日出勤は前後の勤務ブロックにくっつけて解消します ／ 生成後は表のマスをクリックすると手動でシフトを変更できます
       </div>
       {editingCell && shift && (
         <ShiftPickerModal
