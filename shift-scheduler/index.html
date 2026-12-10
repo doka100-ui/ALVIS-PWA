@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>シフト自動生成</title>
+<meta name="theme-color" content="#1a3a5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="シフト表">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  :root {
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #f5f7fa;
+    font-family: 'Hiragino Kaku Gothic ProN', 'Meiryo', 'Yu Gothic', sans-serif;
+  }
+  #root { min-height: 100vh; }
+  ::-webkit-scrollbar { height: 10px; width: 10px; }
+  ::-webkit-scrollbar-thumb { background: #b0bec5; border-radius: 6px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useCallback, useMemo, useEffect, useRef } = React;
+
+const DEFAULT_STAFF = [
+  {name:"釜谷",  type:"full"},
+  {name:"小屋町",type:"full"},
+  {name:"ポン",  type:"full"},
+  {name:"中村",  type:"full"},
+  {name:"金子",  type:"full"},
+  {name:"加藤",  type:"full"},
+  {name:"千葉",  type:"full"},
+  {name:"プー",  type:"full"},
+  {name:"小山",  type:"full"},
+  {name:"金川",  type:"full"},
+];
+
+const DISP = { 早:"早", 日:"日", 遅:"遅", 夜:"夜", 明:"明", 休:"/", 希:"/", 有:"有", "":"" };
+
+const SHIFT_COLOR = {
+  早: {bg:"#d4edda", text:"#155724", label:"早番 7:00-16:00"},
+  日: {bg:"#fff3cd", text:"#856404", label:"日勤 9:00-18:00"},
+  遅: {bg:"#ffe0b2", text:"#8d4600", label:"遅番 10:30-19:30"},
+  夜: {bg:"#d1c4e9", text:"#311b92", label:"夜勤"},
+  明: {bg:"#cfd8dc", text:"#37474f", label:"明け"},
+  休: {bg:"#f5f5f5", text:"#888",    label:"/ 公休"},
+  希: {bg:"#ffcdd2", text:"#c62828", label:"× 希望休"},
+  有: {bg:"#e1f5fe", text:"#01579b", label:"有給"},
+  "": {bg:"#ffffff", text:"#ccc",    label:""},
+};
+
+const SHIFT_KEYS = ["早","日","遅","夜"];
+const SHIFT_ORDER = {早:1, 日:2, 遅:3}; // 出勤時刻の早さ（夜勤は別扱い）
+const MAX_KYU = 9;
+
+const PREFERRED_NEXT = { 早:"遅", 遅:"夜", 夜:"明", 明:"休", 休:"夜", "/":"夜", "":"夜", 有:"夜", 希:"夜" };
+
+function getDaysInMonth(y,m){ return new Date(y,m,0).getDate(); }
+function getDow(y,m,d){ return new Date(y,m-1,d).getDay(); }
+function dowLabel(y,m,d){ return ["日","月","火","水","木","金","土"][getDow(y,m,d)]; }
+function isSat(y,m,d){ return getDow(y,m,d)===6; }
+function isSun(y,m,d){ return getDow(y,m,d)===0; }
+
+function generateShift(required, staff, numDays, wishes, yukyuDays, akeDays, kibouDays, kibouShifts) {
+  const shift = {};
+  for(let si=0;si<staff.length;si++) shift[si]={};
+
+  const fullIdxs = staff.map((_,i)=>i).filter(i=>staff[i].type==="full");
+  const helpIdxs = staff.map((_,i)=>i).filter(i=>staff[i].type==="help");
+
+  const lockedDays = {}; // si -> Set(days) 希望勤務で確定済みの日（自動処理で上書きしない）
+  for(let si of fullIdxs) lockedDays[si] = new Set();
+
+  for(let si=0;si<staff.length;si++){
+    (yukyuDays[si]||new Set()).forEach(d=>{ shift[si][d]="有"; });
+    (wishes[si]  ||new Set()).forEach(d=>{ if(!shift[si][d]) shift[si][d]="希"; });
+    (akeDays[si] ||new Set()).forEach(d=>{ if(!shift[si][d]) shift[si][d]="明_希"; });
+    if(staff[si].type==="full" || staff[si].type==="help"){
+      const ks = kibouShifts[si]||{};
+      Object.keys(ks).forEach(dStr=>{
+        const d=Number(dStr);
+        if(!shift[si][d]){
+          shift[si][d]=ks[dStr];
+          if(staff[si].type==="full") lockedDays[si].add(d);
+        }
+      });
+    }
+  }
+
+  const lastS   = new Array(staff.length).fill("");
+  const last2S  = new Array(staff.length).fill("");
+  const kyuCnt  = new Array(staff.length).fill(0);
+  const yoruCnt = new Array(staff.length).fill(0);
+  const consec  = new Array(staff.length).fill(0);
+
+  for(let si of fullIdxs){
+    (wishes[si]||new Set()).forEach(()=>{ kyuCnt[si]++; });
+  }
+
+  function isRest(s){ return s==="休"||s==="希"||s==="有"; }
+
+  const needEarly = required["早"]||1;
+  const needLate  = required["遅"]||1;
+  const needNight = required["夜"]||1;
+  const needDay   = required["日"]||0;
+
+  for(let d=1; d<=numDays; d++){
+    const daysRemain = numDays - d + 1;
+
+    // 夜勤の翌日は必ず明け、明けの翌日は必ず休み（希望勤務の事前指定より優先。ただし希望休・有給はそのまま尊重）
+    for(let si of fullIdxs){
+      const preset = shift[si][d];
+      const presetIsRestKind = preset==="有" || preset==="希";
+      if(!presetIsRestKind){
+        if(lastS[si]==="夜"){ shift[si][d]="明"; continue; }
+        if(lastS[si]==="明"){ if(shift[si][d]!=="休"){ shift[si][d]="休"; kyuCnt[si]++; } continue; }
+      }
+      if(shift[si][d]==="明_希"){ shift[si][d]="明"; continue; }
+      if(shift[si][d]!==undefined) continue;
+    }
+
+    // ヘルプ職員も夜勤の翌日は必ず明け、明けの翌日は必ず休み（希望勤務の事前指定より優先）
+    for(let si of helpIdxs){
+      if(lastS[si]==="夜"){ shift[si][d]="明"; continue; }
+      if(lastS[si]==="明"){ shift[si][d]=""; continue; }
+      if(shift[si][d]!==undefined) continue;
+    }
+
+    for(let si of fullIdxs){
+      if(shift[si][d]!==undefined) continue;
+      if(consec[si]>=4){
+        const kibouSet=kibouDays[si]||new Set();
+        if(!kibouSet.has(d)){
+          shift[si][d]="休"; kyuCnt[si]++;
+        }
+      }
+    }
+
+    function getCands(need){
+      return fullIdxs.filter(si=>{
+        if(shift[si][d]!==undefined) return false;
+        if(consec[si]>=4) return false;
+        const lastOrder = SHIFT_ORDER[lastS[si]], needOrder = SHIFT_ORDER[need];
+        if(lastOrder && needOrder && needOrder < lastOrder) return false; // 前回の出勤時刻より早いシフトは避ける（遅→早／遅→日／日→早など）
+        return true;
+      });
+    }
+
+    function score(si, need){
+      if(lastS[si]===need && last2S[si]===need) return -10; // 3連続は避ける
+      if(lastS[si]===need){
+        // 早・遅の2連続は「早早夜」「遅遅夜」のような夜勤への繋ぎとして許容するのでペナルティを弱める
+        return (need==="早"||need==="遅") ? -1 : -3;
+      }
+      const pref = PREFERRED_NEXT[lastS[si]]||"夜";
+      let sc = 0;
+      if(pref===need) sc = 3;
+      else if(need==="遅" && lastS[si]==="早") sc = 2;
+      else if(need==="夜" && (lastS[si]==="遅" || lastS[si]==="早")) sc = 3; // 早→夜、遅→夜のどちらも良い並びとして優遇（早遅夜／遅遅夜／早早夜を許容）
+      if(need==="夜" && (wishes[si]||new Set()).has(d+2)) sc += 4; // 夜→明→希望休の並びを優先
+      return sc;
+    }
+
+    function pickBest(need, n){
+      const cands = getCands(need);
+      cands.sort((a,b)=> score(b,need)-score(a,need) || Math.random()-0.5);
+      const preferred = cands.filter(si=> !(lastS[si]===need && last2S[si]===need));
+      return (preferred.length>=n ? preferred : cands).slice(0,n);
+    }
+
+    // 希望勤務（事前指定）で既に埋まっている人数を必要数から差し引く
+    // ヘルプ職員が早・遅・夜に入っている場合はその分、常勤の必要人数を減らして被らないようにする（日勤は対象外）
+    const alreadyCountAll = sc=>{
+      let c=0;
+      for(let si=0;si<staff.length;si++) if(shift[si][d]===sc) c++;
+      return c;
+    };
+    const alreadyCountFull = sc=>{
+      let c=0;
+      for(let si of fullIdxs) if(shift[si][d]===sc) c++;
+      return c;
+    };
+    const needEarlyLeft = Math.max(0, needEarly - alreadyCountAll("早"));
+    const needLateLeft  = Math.max(0, needLate  - alreadyCountAll("遅"));
+    const needNightLeft = Math.max(0, needNight - alreadyCountAll("夜"));
+    const needDayLeft   = Math.max(0, needDay   - alreadyCountFull("日"));
+
+    pickBest("早", needEarlyLeft).forEach(si=>{ shift[si][d]="早"; });
+    pickBest("遅", needLateLeft ).forEach(si=>{ shift[si][d]="遅"; });
+
+    const nightCandsAll = getCands("夜");
+    // 翌日が希望休の人には夜勤を割り当てない（夜勤の翌日いきなり希望休、を禁止）
+    const nightSafe = nightCandsAll.filter(si=>!(wishes[si]||new Set()).has(d+1));
+    const nightPool = nightSafe.length>0 ? nightSafe : nightCandsAll; // 他に候補がいない場合のみ止むを得ず許可
+    const nightCands = nightPool.slice().sort((a,b)=>{
+      const sA=score(a,"夜"), sB=score(b,"夜");
+      if(sA!==sB) return sB-sA;
+      return yoruCnt[a]-yoruCnt[b] || Math.random()-0.5;
+    });
+    const nightPreferred = nightCands.filter(si=>!(lastS[si]==="夜"&&last2S[si]==="夜"));
+    const nightPick = (nightPreferred.length>=needNightLeft ? nightPreferred : nightCands).slice(0,needNightLeft);
+    nightPick.forEach(si=>{ shift[si][d]="夜"; yoruCnt[si]++; });
+
+    if(needDayLeft>0) getCands("日").slice(0,needDayLeft).forEach(si=>{ shift[si][d]="日"; });
+
+    // ヘルプ職員（指定した借用日のみ出勤・不足シフトを優先的に埋める）
+    for(let si of helpIdxs){
+      if(shift[si][d]!==undefined) continue;
+      const kibouSet = kibouDays[si]||new Set();
+      if(!kibouSet.has(d)){ shift[si][d]=""; continue; }
+      const countFor = sc=>{
+        let c=0;
+        for(let s2=0;s2<staff.length;s2++) if(shift[s2][d]===sc) c++;
+        return c;
+      };
+      const lastOrder = SHIFT_ORDER[lastS[si]];
+      const backward = sc=>{
+        const scOrder = SHIFT_ORDER[sc];
+        return lastOrder && scOrder && scOrder < lastOrder;
+      };
+      let filled=false;
+      for(const sc of ["夜","早","遅"]){
+        if(backward(sc)) continue; // 前回の出勤時刻より早いシフトは避ける
+        if(countFor(sc) < (required[sc]||0)){ shift[si][d]=sc; filled=true; break; }
+      }
+      if(!filled){ shift[si][d] = backward("日") ? "" : "日"; }
+    }
+
+    for(let si of fullIdxs){
+      if(shift[si][d]!==undefined) continue;
+      const kibouSet = kibouDays[si]||new Set();
+      const isKibou  = kibouSet.has(d);
+      const kyuLeft  = MAX_KYU - kyuCnt[si];
+      const afterOsoi = lastS[si]==="遅"; // 遅番の翌日は日勤を避けたい
+      const forceRest= !isKibou && kyuLeft>0 && daysRemain<=kyuLeft;
+      const forceWork= kyuLeft<=0 || isKibou;
+      if(forceRest){ shift[si][d]="休"; kyuCnt[si]++; }
+      else if(forceWork){ shift[si][d]="日"; } // 出勤必須のため、遅番の翌日でも已む無く日勤
+      else if(afterOsoi && kyuLeft>0){ shift[si][d]="休"; kyuCnt[si]++; } // 遅番の翌日は日勤より休みを優先
+      else{
+        const p = kyuLeft/daysRemain;
+        if(Math.random()<p){ shift[si][d]="休"; kyuCnt[si]++; }
+        else{ shift[si][d]="日"; }
+      }
+    }
+
+    for(let si=0;si<staff.length;si++){
+      if(staff[si].type!=="part") continue;
+      if(shift[si][d]!==undefined) continue;
+      shift[si][d]="日";
+    }
+
+    for(let si=0;si<staff.length;si++){
+      const s=shift[si][d]||"";
+      last2S[si]=lastS[si];
+      lastS[si]=s;
+      if(isRest(s)){ consec[si]=0; }
+      else if(s==="明"){ /* 明けは実勤務としてカウントしない（増減なし） */ }
+      else{ consec[si]++; }
+    }
+  }
+
+  for(let si of fullIdxs){
+    let shortage = MAX_KYU - kyuCnt[si];
+    for(let d=numDays; d>=1&&shortage>0; d--){
+      const s=shift[si][d], prev=shift[si][d-1]||"", next=shift[si][d+1]||"";
+      if(s==="日" && !lockedDays[si].has(d) && prev!=="夜"&&prev!=="明"&&next!=="夜"){
+        shift[si][d]="休"; kyuCnt[si]++; shortage--;
+      }
+    }
+    let excess = kyuCnt[si] - MAX_KYU;
+    for(let d=1; d<=numDays&&excess>0; d++){
+      if(shift[si][d]==="休" && (shift[si][d-1]||"")!=="明" && (shift[si][d-1]||"")!=="遅"){
+        shift[si][d]="日"; kyuCnt[si]--; excess--;
+      }
+    }
+  }
+
+  // 「休み→出勤→休み」の孤立した1日出勤を解消（前後どちらかの勤務ブロックにくっつける）
+  for(let si of fullIdxs){
+    for(let d=2; d<=numDays-1; d++){
+      if(lockedDays[si].has(d)) continue;
+      if(shift[si][d]!=="日") continue; // 日勤のみ対象（早/遅/夜/明は必要人数やローテーションに直結するため対象外）
+      const prev=shift[si][d-1]||"", next=shift[si][d+1]||"";
+      if(prev!=="休" || next!=="休") continue; // 前後とも「普通の公休」の場合のみ調整（希望休・有給・明けは動かさない）
+      const prev2=shift[si][d-2]||"";
+      if(prev2!=="明" && prev2!=="遅" && !lockedDays[si].has(d-1)){
+        // 前日を出勤にして、前の勤務ブロックにくっつける（明け直後の休み・遅番の翌日にはしない）
+        shift[si][d-1]="日"; shift[si][d]="休";
+        continue;
+      }
+      const next2=shift[si][d+2]||"";
+      const next2Backward = SHIFT_ORDER[next2] && SHIFT_ORDER[next2] < SHIFT_ORDER["日"];
+      if(!next2Backward && !lockedDays[si].has(d+1)){
+        // 翌日を出勤にして、次の勤務ブロックにくっつける（翌々日より出勤時刻が早くならない場合のみ）
+        shift[si][d+1]="日"; shift[si][d]="休";
+      }
+    }
+  }
+
+  return shift;
+}
+
+function buildRows(shift,required,staff,year,month,numDays){
+  const rows=[];
+  const h1=["名前","種別"];
+  for(let d=1;d<=numDays;d++) h1.push(d);
+  h1.push("/公休","明け","早","日","遅","夜","有給");
+  rows.push(h1);
+  const h2=["曜日",""];
+  for(let d=1;d<=numDays;d++) h2.push(dowLabel(year,month,d));
+  rows.push(h2);
+  for(let si=0;si<staff.length;si++){
+    const row=[staff[si].name,staff[si].type==="part"?"P":staff[si].type==="help"?"ヘルプ":"正"];
+    let rest=0,ake=0,hay=0,ni=0,os=0,yo=0,yuk=0;
+    for(let d=1;d<=numDays;d++){
+      const s=shift[si][d]||"";
+      row.push(DISP[s]||s);
+      if(s==="休"||s==="希") rest++;
+      if(s==="明") ake++;
+      if(s==="早") hay++;
+      if(s==="日") ni++;
+      if(s==="遅") os++;
+      if(s==="夜") yo++;
+      if(s==="有") yuk++;
+    }
+    row.push(rest,ake,hay,ni,os,yo,yuk);
+    rows.push(row);
+  }
+  rows.push([]);
+  const ch=["人数集計",""];
+  for(let d=1;d<=numDays;d++) ch.push(d);
+  rows.push(ch);
+  for(const sc of SHIFT_KEYS){
+    const row=[sc,""];
+    for(let d=1;d<=numDays;d++){
+      let cnt=0;
+      for(let si=0;si<staff.length;si++) if(shift[si][d]===sc) cnt++;
+      row.push(cnt);
+    }
+    rows.push(row);
+  }
+  return rows;
+}
+
+function buildWorkbook(shift,required,staff,year,month,numDays){
+  const wb=XLSX.utils.book_new();
+  const rows=buildRows(shift,required,staff,year,month,numDays);
+  const ws=XLSX.utils.aoa_to_sheet(rows);
+  ws["!cols"]=[{wch:10},{wch:4},...Array(numDays).fill({wch:4}),{wch:6},{wch:5},{wch:5},{wch:5},{wch:5},{wch:5},{wch:5}];
+  XLSX.utils.book_append_sheet(wb,ws,"シフト表");
+  return wb;
+}
+
+function buildTSV(shift,required,staff,year,month,numDays){
+  const rows=buildRows(shift,required,staff,year,month,numDays);
+  return rows.map(row=>row.join("\t")).join("\n");
+}
+
+function ShiftPickerModal({staffName,day,dow,current,onSelect,onClose}){
+  const options = ["早","日","遅","夜","明","休","希","有",""];
+  return(
+    <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.55)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:1100}}>
+      <div style={{background:"#fff",borderRadius:14,padding:"22px",boxShadow:"0 8px 32px rgba(0,0,0,0.25)",minWidth:280,maxWidth:340}}>
+        <div style={{fontWeight:700,fontSize:16,marginBottom:2,color:"#1a3a5c"}}>{staffName}</div>
+        <div style={{fontSize:12,color:"#90a4ae",marginBottom:14}}>{day}日（{dow}）のシフトを選択</div>
+        <div style={{display:"flex",flexWrap:"wrap",gap:8,marginBottom:16}}>
+          {options.map(opt=>{
+            const sc = SHIFT_COLOR[opt]||SHIFT_COLOR[""];
+            const isCurrent = current===opt;
+            return(
+              <button key={opt||"blank"} onClick={()=>onSelect(opt)} style={{background:sc.bg,color:sc.text,border:isCurrent?"2px solid #1a3a5c":"1px solid #ddd",borderRadius:8,padding:"8px 12px",cursor:"pointer",fontWeight:700,fontSize:13,minWidth:64}}>
+                {DISP[opt]||"（空白）"}{sc.label?` ${sc.label}`:""}
+              </button>
+            );
+          })}
+        </div>
+        <div style={{display:"flex",justifyContent:"flex-end"}}>
+          <button onClick={onClose} style={{padding:"8px 18px",borderRadius:7,border:"1px solid #ccc",background:"#f5f5f5",cursor:"pointer",fontSize:13}}>閉じる</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ShiftCalModal({staffName,year,month,numDays,selected,onClose,onSave}){
+  const [sel,setSel]=useState({...selected});
+  const cycle=["","早","日","遅","夜"];
+  const cycleDay=d=>{
+    const cur=sel[d]||"";
+    const idx=cycle.indexOf(cur);
+    const next=cycle[(idx+1)%cycle.length];
+    const n={...sel};
+    if(next==="") delete n[d]; else n[d]=next;
+    setSel(n);
+  };
+  const weeks=[];let week=[];
+  const fd=getDow(year,month,1);
+  for(let i=0;i<fd;i++) week.push(null);
+  for(let d=1;d<=numDays;d++){ week.push(d); if(week.length===7){weeks.push(week);week=[];} }
+  if(week.length){while(week.length<7)week.push(null);weeks.push(week);}
+  const cnt=Object.keys(sel).length;
+  return(
+    <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.55)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:1000}}>
+      <div style={{background:"#fff",borderRadius:14,padding:"24px",boxShadow:"0 8px 32px rgba(0,0,0,0.25)",minWidth:320,maxWidth:380}}>
+        <div style={{fontWeight:700,fontSize:16,marginBottom:2,color:"#1a3a5c"}}>{staffName} の希望勤務</div>
+        <div style={{fontSize:12,color:"#90a4ae",marginBottom:14}}>{year}年{month}月　クリックで なし→早→日→遅→夜 と切替</div>
+        <table style={{borderCollapse:"collapse",width:"100%",marginBottom:12}}>
+          <thead><tr>{["日","月","火","水","木","金","土"].map((l,i)=>(
+            <th key={i} style={{textAlign:"center",padding:"4px",fontSize:12,color:i===0?"#c62828":i===6?"#1565c0":"#555"}}>{l}</th>
+          ))}</tr></thead>
+          <tbody>{weeks.map((wk,wi)=>(
+            <tr key={wi}>{wk.map((d,di)=>{
+              const sat=di===6,sun=di===0;
+              const val=d?(sel[d]||""):"";
+              const sc=SHIFT_COLOR[val]||SHIFT_COLOR[""];
+              return(<td key={di} style={{padding:"3px",textAlign:"center"}}>
+                {d?(
+                  <button onClick={()=>cycleDay(d)} style={{width:36,height:36,borderRadius:8,border:val?`2px solid ${sc.text}`:"none",cursor:"pointer",fontWeight:700,fontSize:11,background:val?sc.bg:sat?"#e3f2fd":sun?"#ffebee":"#f5f5f5",color:val?sc.text:sat?"#1565c0":sun?"#c62828":"#333",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",lineHeight:1.1}}>
+                    <span style={{fontSize:11}}>{d}</span>
+                    {val && <span style={{fontSize:9,fontWeight:700}}>{val}</span>}
+                  </button>
+                ):<span style={{display:"inline-block",width:36}}/>}
+              </td>);
+            })}</tr>
+          ))}</tbody>
+        </table>
+        <div style={{fontSize:12,color:"#333",marginBottom:14,fontWeight:700}}>指定日数: {cnt}日</div>
+        <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}>
+          <button onClick={onClose} style={{padding:"8px 18px",borderRadius:7,border:"1px solid #ccc",background:"#f5f5f5",cursor:"pointer",fontSize:13}}>キャンセル</button>
+          <button onClick={()=>onSave(sel)} style={{padding:"8px 18px",borderRadius:7,border:"none",background:"#00838f",color:"#fff",cursor:"pointer",fontSize:13,fontWeight:700}}>保存</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CalModal({staffName,label,color,year,month,numDays,selected,onClose,onSave}){
+  const [sel,setSel]=useState(new Set(selected));
+  const toggle=d=>{ const n=new Set(sel); n.has(d)?n.delete(d):n.add(d); setSel(n); };
+  const weeks=[];let week=[];
+  const fd=getDow(year,month,1);
+  for(let i=0;i<fd;i++) week.push(null);
+  for(let d=1;d<=numDays;d++){ week.push(d); if(week.length===7){weeks.push(week);week=[];} }
+  if(week.length){while(week.length<7)week.push(null);weeks.push(week);}
+  return(
+    <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.55)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:1000}}>
+      <div style={{background:"#fff",borderRadius:14,padding:"24px",boxShadow:"0 8px 32px rgba(0,0,0,0.25)",minWidth:320,maxWidth:380}}>
+        <div style={{fontWeight:700,fontSize:16,marginBottom:2,color:"#1a3a5c"}}>{staffName} の{label}</div>
+        <div style={{fontSize:12,color:"#90a4ae",marginBottom:14}}>{year}年{month}月　クリックで選択</div>
+        <table style={{borderCollapse:"collapse",width:"100%",marginBottom:12}}>
+          <thead><tr>{["日","月","火","水","木","金","土"].map((l,i)=>(
+            <th key={i} style={{textAlign:"center",padding:"4px",fontSize:12,color:i===0?"#c62828":i===6?"#1565c0":"#555"}}>{l}</th>
+          ))}</tr></thead>
+          <tbody>{weeks.map((wk,wi)=>(
+            <tr key={wi}>{wk.map((d,di)=>{
+              const sat=di===6,sun=di===0,picked=d&&sel.has(d);
+              return(<td key={di} style={{padding:"3px",textAlign:"center"}}>
+                {d?(<button onClick={()=>toggle(d)} style={{width:36,height:36,borderRadius:8,border:"none",cursor:"pointer",fontWeight:700,fontSize:13,background:picked?color:sat?"#e3f2fd":sun?"#ffebee":"#f5f5f5",color:picked?"#fff":sat?"#1565c0":sun?"#c62828":"#333"}}>{d}</button>):<span style={{display:"inline-block",width:36}}/>}
+              </td>);
+            })}</tr>
+          ))}</tbody>
+        </table>
+        <div style={{fontSize:12,color,marginBottom:14,fontWeight:700}}>選択中: {sel.size}日</div>
+        <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}>
+          <button onClick={onClose} style={{padding:"8px 18px",borderRadius:7,border:"1px solid #ccc",background:"#f5f5f5",cursor:"pointer",fontSize:13}}>キャンセル</button>
+          <button onClick={()=>onSave(sel)} style={{padding:"8px 18px",borderRadius:7,border:"none",background:color,color:"#fff",cursor:"pointer",fontSize:13,fontWeight:700}}>保存</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MemberChip({idx,member,editIdx,editVal,onStartEdit,onCommitEdit,onEditVal,onCancelEdit,onToggleType,onDelete,onWish,onYukyu,onAke,onKibou,onKibouShift,wishCount,yukyuCount,akeCount,kibouCount,kibouShiftCount}){
+  const isPart=member.type==="part";
+  const isHelp=member.type==="help";
+  const isFull=member.type==="full";
+  const bc=isHelp?"#80cbc4":isPart?"#ffcc80":"#90caf9";
+  const bg=isHelp?"#e0f2f1":isPart?"#fff3e0":"#e3f2fd";
+  const tc=isHelp?"#00695c":isPart?"#e65100":"#1565c0";
+  const typeLabel=isHelp?"ヘルプ":isPart?"P":"正";
+  if(editIdx===idx) return(
+    <div style={{display:"flex",alignItems:"center",gap:4}}>
+      <input value={editVal} onChange={e=>onEditVal(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")onCommitEdit();if(e.key==="Escape")onCancelEdit();}} autoFocus style={{width:72,padding:"4px 6px",border:"2px solid #2e6da4",borderRadius:6,fontSize:12,fontWeight:700}}/>
+      <button onClick={onCommitEdit} style={{background:"#2e7d32",color:"#fff",border:"none",borderRadius:5,padding:"4px 8px",cursor:"pointer",fontSize:11}}>✓</button>
+      <button onClick={onCancelEdit} style={{background:"#eee",color:"#555",border:"none",borderRadius:5,padding:"4px 8px",cursor:"pointer",fontSize:11}}>✕</button>
+    </div>
+  );
+  return(
+    <div style={{display:"flex",alignItems:"center",background:bg,borderRadius:6,overflow:"hidden",border:`1px solid ${bc}`}}>
+      <span onClick={()=>onStartEdit(idx)} style={{padding:"4px 7px",fontSize:12,fontWeight:700,color:tc,cursor:"pointer"}}>{member.name}</span>
+      <button onClick={()=>onToggleType(idx)} style={{background:"transparent",color:tc,border:"none",padding:"2px 4px",cursor:"pointer",fontSize:10,fontWeight:700}}>[{typeLabel}]</button>
+      {!isPart && <button onClick={onKibouShift} title="希望勤務（早番・夜勤などを事前指定）" style={{background:kibouShiftCount>0?"#00838f":"#e0e0e0",color:kibouShiftCount>0?"#fff":"#777",border:"none",padding:"3px 5px",cursor:"pointer",fontSize:10,fontWeight:700}}>勤{kibouShiftCount>0?kibouShiftCount:""}</button>}
+      {!isHelp && <button onClick={onWish}  title="希望休" style={{background:wishCount>0?"#c62828":"#e0e0e0",color:wishCount>0?"#fff":"#777",border:"none",padding:"3px 5px",cursor:"pointer",fontSize:10,fontWeight:700}}>×{wishCount>0?wishCount:""}</button>}
+      {!isHelp && <button onClick={onAke}   title="明け希望" style={{background:akeCount>0?"#37474f":"#e0e0e0",color:akeCount>0?"#fff":"#777",border:"none",padding:"3px 5px",cursor:"pointer",fontSize:10,fontWeight:700}}>明{akeCount>0?akeCount:""}</button>}
+      {!isFull && <button onClick={onKibou} title={isHelp?"出勤日（借用日）":"希望出勤"} style={{background:kibouCount>0?"#2e7d32":"#e0e0e0",color:kibouCount>0?"#fff":"#777",border:"none",padding:"3px 5px",cursor:"pointer",fontSize:10,fontWeight:700}}>出{kibouCount>0?kibouCount:""}</button>}
+      {!isHelp && <button onClick={onYukyu} title="有給希望" style={{background:yukyuCount>0?"#01579b":"#e0e0e0",color:yukyuCount>0?"#fff":"#777",border:"none",padding:"3px 5px",cursor:"pointer",fontSize:10,fontWeight:700}}>有{yukyuCount>0?yukyuCount:""}</button>}
+      <button onClick={()=>onDelete(idx)} style={{background:"#ef9a9a",color:"#b71c1c",border:"none",padding:"3px 5px",cursor:"pointer",fontSize:11,fontWeight:700}}>削</button>
+    </div>
+  );
+}
+
+function StaffPanel({staff,wishes,yukyuDays,akeDays,kibouDays,kibouShifts,year,month,numDays,onStaffChange,onWishChange,onYukyuChange,onAkeChange,onKibouChange,onKibouShiftChange}){
+  const [editIdx,setEditIdx]=useState(null);const [editVal,setEditVal]=useState("");
+  const [newName,setNewName]=useState("");const [newType,setNewType]=useState("full");
+  const [modal,setModal]=useState(null);
+  const startEdit=i=>{ setEditIdx(i);setEditVal(staff[i].name); };
+  const commitEdit=()=>{ if(editVal.trim()){const n=[...staff];n[editIdx]={...n[editIdx],name:editVal.trim()};onStaffChange(n);}setEditIdx(null); };
+  const nextType=t=>t==="full"?"part":t==="part"?"help":"full";
+  const toggleType=i=>{ const n=[...staff];n[i]={...n[i],type:nextType(n[i].type)};onStaffChange(n); };
+  const deleteMember=i=>onStaffChange(staff.filter((_,idx)=>idx!==i));
+  const addMember=()=>{ if(newName.trim()){onStaffChange([...staff,{name:newName.trim(),type:newType}]);setNewName("");} };
+  const chipProps=i=>({
+    idx:i,member:staff[i],editIdx,editVal,
+    onStartEdit:startEdit,onCommitEdit:commitEdit,onEditVal:setEditVal,onCancelEdit:()=>setEditIdx(null),
+    onToggleType:toggleType,onDelete:deleteMember,
+    onWish: ()=>setModal({si:i,kind:"wish"}),
+    onAke:  ()=>setModal({si:i,kind:"ake"}),
+    onKibou:()=>setModal({si:i,kind:"kibou"}),
+    onYukyu:()=>setModal({si:i,kind:"yukyu"}),
+    onKibouShift:()=>setModal({si:i,kind:"kibouShift"}),
+    wishCount: (wishes[i]  ||new Set()).size,
+    akeCount:  (akeDays[i] ||new Set()).size,
+    kibouCount:(kibouDays[i]||new Set()).size,
+    yukyuCount:(yukyuDays[i]||new Set()).size,
+    kibouShiftCount: Object.keys(kibouShifts[i]||{}).length,
+  });
+
+  const modalConfig = {
+    wish:  {label:"× 希望休（明けを含む）", color:"#c62828", data:wishes,    onChange:onWishChange},
+    ake:   {label:"明け希望",               color:"#37474f", data:akeDays,   onChange:onAkeChange},
+    kibou: {label:"希望出勤",               color:"#2e7d32", data:kibouDays, onChange:onKibouChange},
+    yukyu: {label:"有給希望",               color:"#01579b", data:yukyuDays, onChange:onYukyuChange},
+  };
+
+  return(
+    <>
+      {modal&&modal.kind==="kibouShift"&&(
+        <ShiftCalModal
+          staffName={staff[modal.si].name}
+          year={year} month={month} numDays={numDays}
+          selected={kibouShifts[modal.si]||{}}
+          onClose={()=>setModal(null)}
+          onSave={sel=>{ onKibouShiftChange(modal.si,sel); setModal(null); }}
+        />
+      )}
+      {modal&&modal.kind!=="kibouShift"&&(()=>{
+        const cfg=modalConfig[modal.kind];
+        return <CalModal
+          staffName={staff[modal.si].name} label={cfg.label} color={cfg.color}
+          year={year} month={month} numDays={numDays}
+          selected={cfg.data[modal.si]||new Set()}
+          onClose={()=>setModal(null)}
+          onSave={sel=>{ cfg.onChange(modal.si,sel); setModal(null); }}
+        />;
+      })()}
+      <div style={{background:"#fff",borderRadius:10,padding:"14px 20px",boxShadow:"0 2px 8px rgba(0,0,0,0.08)",marginBottom:12}}>
+        <div style={{fontWeight:700,color:"#37474f",fontSize:13,marginBottom:6}}>👤 職員管理</div>
+        <div style={{fontSize:11,color:"#90a4ae",marginBottom:10}}>
+          名前=編集　[正/P/ヘルプ]=クリックで種別切替　<span style={{color:"#00838f",fontWeight:700}}>勤=希望勤務（早番・夜勤などを事前指定）</span>　<span style={{color:"#c62828",fontWeight:700}}>×=希望休</span>　<span style={{color:"#37474f",fontWeight:700}}>明=明け希望</span>　<span style={{color:"#2e7d32",fontWeight:700}}>出=希望出勤／ヘルプの出勤日</span>　<span style={{color:"#01579b",fontWeight:700}}>有=有給希望</span>　削=削除
+        </div>
+        <div style={{fontSize:11,fontWeight:700,color:"#1565c0",marginBottom:5}}>● 常勤</div>
+        <div style={{display:"flex",flexWrap:"wrap",gap:7,marginBottom:12}}>{staff.map((m,i)=>m.type!=="full"?null:<MemberChip key={i} {...chipProps(i)}/>)}</div>
+        <div style={{fontSize:11,fontWeight:700,color:"#e65100",marginBottom:5}}>● パート（日勤のみ・希望休以外全日出勤）</div>
+        <div style={{display:"flex",flexWrap:"wrap",gap:7,marginBottom:12}}>
+          {staff.map((m,i)=>m.type!=="part"?null:<MemberChip key={i} {...chipProps(i)}/>)}
+          {staff.filter(m=>m.type==="part").length===0&&<span style={{fontSize:12,color:"#bbb"}}>パートなし</span>}
+        </div>
+        <div style={{fontSize:11,fontWeight:700,color:"#00695c",marginBottom:5}}>● ヘルプ（応援・「出」で指定した借用日のみ出勤し、不足シフトを優先的に埋めます）</div>
+        <div style={{display:"flex",flexWrap:"wrap",gap:7,marginBottom:12}}>
+          {staff.map((m,i)=>m.type!=="help"?null:<MemberChip key={i} {...chipProps(i)}/>)}
+          {staff.filter(m=>m.type==="help").length===0&&<span style={{fontSize:12,color:"#bbb"}}>ヘルプなし</span>}
+        </div>
+        <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+          <input value={newName} onChange={e=>setNewName(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")addMember();}} placeholder="新しい職員名..." style={{padding:"6px 10px",border:"1px solid #ccc",borderRadius:6,fontSize:12,width:140}}/>
+          <select value={newType} onChange={e=>setNewType(e.target.value)} style={{padding:"6px 8px",border:"1px solid #ccc",borderRadius:6,fontSize:12}}>
+            <option value="full">常勤</option><option value="part">パート</option><option value="help">ヘルプ</option>
+          </select>
+          <button onClick={addMember} style={{background:"#1565c0",color:"#fff",border:"none",borderRadius:6,padding:"6px 14px",cursor:"pointer",fontSize:12,fontWeight:700}}>＋ 追加</button>
+          <span style={{fontSize:11,color:"#90a4ae"}}>常勤 {staff.filter(m=>m.type==="full").length}人 ／ パート {staff.filter(m=>m.type==="part").length}人 ／ ヘルプ {staff.filter(m=>m.type==="help").length}人</span>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function RequiredPanel({required,onChange,fullCount}){
+  const config=[{key:"早",color:"#155724",bg:"#d4edda",label:"早番 7:00-16:00"},{key:"日",color:"#856404",bg:"#fff3cd",label:"日勤 9:00-18:00"},{key:"遅",color:"#8d4600",bg:"#ffe0b2",label:"遅番 10:30-19:30"},{key:"夜",color:"#311b92",bg:"#d1c4e9",label:"夜勤"}];
+  return(
+    <div style={{background:"#fff",borderRadius:10,padding:"12px 20px",boxShadow:"0 2px 8px rgba(0,0,0,0.08)",marginBottom:12,display:"flex",alignItems:"center",gap:18,flexWrap:"wrap"}}>
+      <div style={{fontWeight:700,color:"#37474f",fontSize:13,whiteSpace:"nowrap"}}>⚙ 1日の必要人数</div>
+      {config.map(({key,color,bg,label})=>(
+        <div key={key} style={{display:"flex",alignItems:"center",gap:5}}>
+          <span style={{background:bg,color,border:`1px solid ${color}44`,borderRadius:5,padding:"2px 7px",fontSize:11,fontWeight:700}}>{key} {label}</span>
+          <button onClick={()=>onChange(key,Math.max(0,required[key]-1))} style={{width:24,height:24,borderRadius:5,border:"1px solid #ccc",background:"#f5f5f5",cursor:"pointer",fontSize:14,fontWeight:700,color:"#555"}}>−</button>
+          <span style={{width:24,textAlign:"center",fontWeight:700,fontSize:14,color:"#1a3a5c"}}>{required[key]}</span>
+          <button onClick={()=>onChange(key,Math.min(fullCount,required[key]+1))} style={{width:24,height:24,borderRadius:5,border:"1px solid #ccc",background:"#f5f5f5",cursor:"pointer",fontSize:14,fontWeight:700,color:"#555"}}>＋</button>
+          <span style={{fontSize:10,color:"#90a4ae"}}>人</span>
+        </div>
+      ))}
+      <div style={{fontSize:11,color:"#78909c",marginLeft:"auto",whiteSpace:"nowrap"}}>
+        優先：夜→早→遅→日（任意）／ 基本の流れ：早→遅→夜
+      </div>
+    </div>
+  );
+}
+
+// Claudeの公開ページ以外（普通のブラウザで直接開いた場合）用のファイル保存
+function saveBlobFallback(filename, blob){
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url; a.download=filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),10000);
+}
+const STORAGE_KEY="shift-scheduler-v1";
+function loadSaved(){
+  try{ const raw=localStorage.getItem(STORAGE_KEY); return raw?JSON.parse(raw):null; }catch(e){ return null; }
+}
+function toSetMap(obj){ const r={}; Object.keys(obj||{}).forEach(k=>{ r[k]=new Set(obj[k]); }); return r; }
+function fromSetMap(m){ const r={}; Object.keys(m||{}).forEach(k=>{ r[k]=Array.from(m[k]); }); return r; }
+
+function App(){
+  const now=new Date();
+  const [saved]=useState(loadSaved);
+  const [year,setYear]=useState(saved&&saved.year?saved.year:now.getFullYear());
+  const [month,setMonth]=useState(saved&&saved.month?saved.month:now.getMonth()+1);
+  const [staff,setStaff]=useState(saved&&Array.isArray(saved.staff)&&saved.staff.length?saved.staff:DEFAULT_STAFF);
+  const [wishes,setWishes]=useState(saved?toSetMap(saved.wishes):{});
+  const [yukyuDays,setYukyuDays]=useState(saved?toSetMap(saved.yukyuDays):{});
+  const [akeDays,setAkeDays]=useState(saved?toSetMap(saved.akeDays):{});
+  const [kibouDays,setKibouDays]=useState(saved?toSetMap(saved.kibouDays):{});
+  const [kibouShifts,setKibouShifts]=useState(saved&&saved.kibouShifts?saved.kibouShifts:{});
+  const [required,setRequired]=useState(saved&&saved.required?saved.required:{早:1,日:0,遅:1,夜:1});
+  const [shift,setShift]=useState(saved&&saved.shift?saved.shift:null);
+  const [generating,setGenerating]=useState(false);
+  const [genCount,setGenCount]=useState(0);
+  const [confirmReset,setConfirmReset]=useState(false);
+  const [syncMsg,setSyncMsg]=useState("");
+  const [monthStore,setMonthStore]=useState(saved&&saved.monthStore?saved.monthStore:{}); // 他の月の入力内容・シフト表も記憶
+  const savedAtRef=useRef(saved&&saved.savedAt?saved.savedAt:0);
+  const skipPushRef=useRef(true); // 起動直後や、クラウドから読み込んだ直後はクラウドへ書き戻さない
+  const cloudRef=useRef(null);
+  const latestRef=useRef(null);
+  const pushingRef=useRef(false);
+  const pushTimerRef=useRef(null);
+  const [downloadsCap,setDownloadsCap]=useState(undefined); // undefined=checking, null=unavailable, obj=ready
+  const [downloadMsg,setDownloadMsg]=useState("");
+  const [copyMsg,setCopyMsg]=useState("");
+  const [imageMsg,setImageMsg]=useState("");
+  const [editingCell,setEditingCell]=useState(null); // {si,d}
+  const tableWrapRef=useRef(null);
+
+  // クラウド（アカウント単位・本人のみ閲覧可）へ書き込む。連続した変更はまとめて送る
+  const pushNow=async ()=>{
+    const cloud=cloudRef.current;
+    if(!cloud || pushingRef.current) return;
+    pushingRef.current=true;
+    try{
+      let sent=null;
+      while(latestRef.current && latestRef.current!==sent){
+        sent=latestRef.current;
+        await cloud.set({savedAt:sent.savedAt, payload:JSON.stringify(sent)});
+      }
+      setSyncMsg("☁ クラウドに保存済み");
+    }catch(e){
+      setSyncMsg("☁ 同期できませんでした（この端末には保存済み）");
+    }finally{
+      pushingRef.current=false;
+    }
+  };
+
+  // クラウドから受け取った内容を画面に反映する
+  const applyState=(obj)=>{
+    skipPushRef.current=true;
+    savedAtRef.current=obj.savedAt||Date.now();
+    const n=new Date();
+    setYear(obj.year||n.getFullYear());
+    setMonth(obj.month||n.getMonth()+1);
+    setStaff(Array.isArray(obj.staff)&&obj.staff.length?obj.staff:DEFAULT_STAFF);
+    setRequired(obj.required||{早:1,日:0,遅:1,夜:1});
+    setWishes(toSetMap(obj.wishes));
+    setYukyuDays(toSetMap(obj.yukyuDays));
+    setAkeDays(toSetMap(obj.akeDays));
+    setKibouDays(toSetMap(obj.kibouDays));
+    setKibouShifts(obj.kibouShifts||{});
+    setShift(obj.shift||null);
+    setMonthStore(obj.monthStore||{});
+  };
+
+  // 入力内容を自動保存（この端末に保存し、利用できる場合はクラウドにも保存して端末間で引き継ぐ）
+  useEffect(()=>{
+    const skip=skipPushRef.current;
+    let ts;
+    if(skip){ skipPushRef.current=false; ts=savedAtRef.current; }
+    else{ ts=Date.now(); savedAtRef.current=ts; }
+    const payload={
+      year,month,staff,required,
+      wishes:fromSetMap(wishes), yukyuDays:fromSetMap(yukyuDays),
+      akeDays:fromSetMap(akeDays), kibouDays:fromSetMap(kibouDays),
+      kibouShifts, shift, monthStore, savedAt:ts
+    };
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); }catch(e){}
+    if(!skip && cloudRef.current){
+      latestRef.current=payload;
+      setSyncMsg("☁ 保存中...");
+      if(pushTimerRef.current) clearTimeout(pushTimerRef.current);
+      pushTimerRef.current=setTimeout(pushNow,1500);
+    }
+  },[year,month,staff,required,wishes,yukyuDays,akeDays,kibouDays,kibouShifts,shift,monthStore]);
+
+  // 起動時と、画面に戻ってきたときにクラウドの最新データを確認する
+  useEffect(()=>{
+    let cancelled=false;
+    let onVis=null;
+    (async ()=>{
+      try{
+        if(!(window.claude && typeof window.claude.use==="function")){ setSyncMsg("💾 この端末に自動保存"); return; }
+        const user=await window.claude.use("user");
+        const db=await window.claude.use("db");
+        const uid=user?await user.id():null;
+        if(!db || !uid){ setSyncMsg("💾 この端末に自動保存（端末間の同期は利用できません）"); return; }
+        const ref=db.doc("data/users/"+uid+"/shift_state");
+        cloudRef.current=ref;
+        const pull=async (initial)=>{
+          try{
+            const snap=await ref.get();
+            if(cancelled) return;
+            const d=snap.exists?snap.data():null;
+            if(d && d.savedAt && d.savedAt>savedAtRef.current && typeof d.payload==="string"){
+              applyState(JSON.parse(d.payload));
+              setSyncMsg("☁ 他の端末の最新データを読み込みました");
+              return;
+            }
+            if(initial){
+              // クラウドが空、またはこの端末の方が新しい場合は、この端末の内容をクラウドへ
+              const raw=localStorage.getItem(STORAGE_KEY);
+              if(raw){
+                const obj=JSON.parse(raw);
+                if(obj.savedAt && (!d || !d.savedAt || obj.savedAt>d.savedAt)){
+                  await ref.set({savedAt:obj.savedAt, payload:raw});
+                }
+              }
+            }
+            setSyncMsg("☁ 同期済み");
+          }catch(e){
+            setSyncMsg("☁ 同期できませんでした（この端末には保存済み）");
+          }
+        };
+        await pull(true);
+        onVis=()=>{ if(!document.hidden) pull(false); };
+        document.addEventListener("visibilitychange",onVis);
+      }catch(e){
+        setSyncMsg("💾 この端末に自動保存");
+      }
+    })();
+    return ()=>{ cancelled=true; if(onVis) document.removeEventListener("visibilitychange",onVis); };
+  },[]);
+
+  const handleReset=()=>{
+    if(!confirmReset){ setConfirmReset(true); setTimeout(()=>setConfirmReset(false),4000); return; }
+    try{ localStorage.removeItem(STORAGE_KEY); }catch(e){}
+    const n=new Date();
+    setYear(n.getFullYear()); setMonth(n.getMonth()+1);
+    setStaff(DEFAULT_STAFF); setRequired({早:1,日:0,遅:1,夜:1});
+    setWishes({}); setYukyuDays({}); setAkeDays({}); setKibouDays({}); setKibouShifts({});
+    setShift(null); setMonthStore({}); setConfirmReset(false);
+  };
+
+  useEffect(()=>{
+    let cancelled=false;
+    (async ()=>{
+      try{
+        if(window.claude && typeof window.claude.use === "function"){
+          const d = await window.claude.use("downloads");
+          if(!cancelled) setDownloadsCap(d);
+        } else {
+          if(!cancelled) setDownloadsCap(null);
+        }
+      }catch(e){
+        if(!cancelled) setDownloadsCap(null);
+      }
+    })();
+    return ()=>{ cancelled=true; };
+  },[]);
+
+  const numDays=useMemo(()=>getDaysInMonth(year,month),[year,month]);
+  const fullCount=useMemo(()=>staff.filter(m=>m.type==="full").length,[staff]);
+
+  const handleYM=(y,m)=>{
+    const curKey=year+"-"+month, nextKey=y+"-"+m;
+    if(curKey===nextKey) return;
+    // 今の月の内容を保存してから、切り替え先の月の内容を読み込む（月ごとに記憶）
+    const snapshot={wishes:fromSetMap(wishes),yukyuDays:fromSetMap(yukyuDays),akeDays:fromSetMap(akeDays),kibouDays:fromSetMap(kibouDays),kibouShifts,shift};
+    const nextStore={...monthStore,[curKey]:snapshot};
+    const t=nextStore[nextKey]||{};
+    setMonthStore(nextStore);
+    setYear(y);setMonth(m);
+    setWishes(toSetMap(t.wishes));setYukyuDays(toSetMap(t.yukyuDays));
+    setAkeDays(toSetMap(t.akeDays));setKibouDays(toSetMap(t.kibouDays));
+    setKibouShifts(t.kibouShifts||{});setShift(t.shift||null);
+  };
+  const handleStaffChange=useCallback(n=>{ setStaff(n);setShift(null); },[]);
+  const handleWishChange =useCallback((si,sel)=>{ setWishes(p=>({...p,[si]:sel}));setShift(null); },[]);
+  const handleYukyuChange=useCallback((si,sel)=>{ setYukyuDays(p=>({...p,[si]:sel}));setShift(null); },[]);
+  const handleAkeChange  =useCallback((si,sel)=>{ setAkeDays(p=>({...p,[si]:sel}));setShift(null); },[]);
+  const handleKibouChange=useCallback((si,sel)=>{ setKibouDays(p=>({...p,[si]:sel}));setShift(null); },[]);
+  const handleKibouShiftChange=useCallback((si,map)=>{ setKibouShifts(p=>({...p,[si]:map}));setShift(null); },[]);
+  const handleReqChange  =useCallback((key,val)=>{ setRequired(p=>({...p,[key]:val}));setShift(null); },[]);
+  const handleGenerate=useCallback(()=>{
+    setGenerating(true);
+    setTimeout(()=>{ setShift(generateShift(required,staff,numDays,wishes,yukyuDays,akeDays,kibouDays,kibouShifts)); setGenCount(c=>c+1); setGenerating(false); },300);
+  },[required,staff,numDays,wishes,yukyuDays,akeDays,kibouDays,kibouShifts]);
+
+  const handleManualSet=useCallback((si,d,val)=>{
+    setShift(prev=>{
+      if(!prev) return prev;
+      const next={...prev, [si]:{...prev[si]}};
+      if(val===""){ delete next[si][d]; } else { next[si][d]=val; }
+      return next;
+    });
+    setEditingCell(null);
+  },[]);
+
+  const handleDownload=useCallback(async ()=>{
+    if(!shift) return;
+    setDownloadMsg("");
+    const wb = buildWorkbook(shift,required,staff,year,month,numDays);
+    const wbout = XLSX.write(wb, {bookType:"xlsx", type:"array"});
+    const blob = new Blob([wbout], {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+    const filename = `シフト表_${year}年${month}月.xlsx`;
+    if(downloadsCap){
+      try{
+        const res = await downloadsCap.save({filename, data: blob});
+        setDownloadMsg(res.status === "saved" ? "保存しました" : "送信しました");
+      }catch(err){
+        if(err && err.code === "declined"){
+          setDownloadMsg("");
+        } else {
+          setDownloadMsg("保存できませんでした。もう一度お試しください。");
+        }
+      }
+    } else {
+      try{ saveBlobFallback(filename, blob); setDownloadMsg("ダウンロードしました（iPhoneは共有メニューから「ファイルに保存」）"); }
+      catch(err){ setDownloadMsg("保存できませんでした。"); }
+    }
+  },[shift,required,staff,year,month,numDays,downloadsCap]);
+
+  const handleCopy=useCallback(async ()=>{
+    if(!shift) return;
+    setCopyMsg("");
+    const tsv = buildTSV(shift,required,staff,year,month,numDays);
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        await navigator.clipboard.writeText(tsv);
+        setCopyMsg("コピーしました。表計算ソフトや他のAIチャットに貼り付けできます");
+        return;
+      }
+      throw new Error("clipboard api unavailable");
+    }catch(e){
+      try{
+        const ta=document.createElement("textarea");
+        ta.value=tsv;
+        ta.style.position="fixed"; ta.style.opacity="0"; ta.style.top="0"; ta.style.left="0";
+        document.body.appendChild(ta);
+        ta.focus(); ta.select();
+        const ok=document.execCommand("copy");
+        document.body.removeChild(ta);
+        setCopyMsg(ok ? "コピーしました。表計算ソフトや他のAIチャットに貼り付けできます" : "コピーできませんでした。もう一度お試しください。");
+      }catch(e2){
+        setCopyMsg("コピーできませんでした。もう一度お試しください。");
+      }
+    }
+  },[shift,required,staff,year,month,numDays]);
+
+  const handleSaveImage=useCallback(async ()=>{
+    if(!shift || !tableWrapRef.current) return;
+    setImageMsg("");
+    try{
+      if(!window.html2canvas){ setImageMsg("画像生成の準備ができていません。少し待って再度お試しください。"); return; }
+      const el = tableWrapRef.current;
+      const fullWidth = Math.max(el.scrollWidth, el.offsetWidth);
+      const fullHeight = Math.max(el.scrollHeight, el.offsetHeight);
+      const canvas = await window.html2canvas(el, {
+        backgroundColor:"#ffffff",
+        scale:2,
+        width: fullWidth,
+        height: fullHeight,
+        windowWidth: fullWidth,
+        windowHeight: fullHeight
+      });
+      // 画像の上部に「○年○月 シフト表」のタイトルを付ける
+      const sc = 2;
+      const headerH = 64 * sc;
+      const out = document.createElement("canvas");
+      out.width = canvas.width;
+      out.height = canvas.height + headerH;
+      const ctx = out.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, out.width, out.height);
+      ctx.fillStyle = "#1a3a5c";
+      ctx.font = `bold ${28*sc}px 'Hiragino Kaku Gothic ProN','Meiryo','Yu Gothic',sans-serif`;
+      ctx.textBaseline = "middle";
+      ctx.fillText(`${year}年${month}月 シフト表`, 16*sc, headerH/2);
+      ctx.drawImage(canvas, 0, headerH);
+      out.toBlob(async blob=>{
+        if(!blob){ setImageMsg("画像の生成に失敗しました。"); return; }
+        const filename = `シフト表_${year}年${month}月.png`;
+        if(downloadsCap){
+          try{
+            const res = await downloadsCap.save({filename, data: blob});
+            setImageMsg(res && res.status==="saved" ? "画像を保存しました" : "画像を送信しました");
+          }catch(err){
+            if(err && err.code==="declined"){ setImageMsg(""); }
+            else{ setImageMsg("保存できませんでした。もう一度お試しください。"); }
+          }
+        } else {
+          try{ saveBlobFallback(filename, blob); setImageMsg("画像をダウンロードしました"); }
+          catch(err){ setImageMsg("保存できませんでした。"); }
+        }
+      }, "image/png");
+    }catch(e){
+      setImageMsg("画像の生成に失敗しました。もう一度お試しください。");
+    }
+  },[shift,year,month,downloadsCap]);
+
+  const counts=useMemo(()=>{
+    if(!shift) return null;
+    const c={};
+    for(let d=1;d<=numDays;d++){ c[d]={早:0,日:0,遅:0,夜:0}; for(let si=0;si<staff.length;si++){ const s=shift[si]?.[d]; if(c[d][s]!==undefined) c[d][s]++; } }
+    return c;
+  },[shift,staff,numDays]);
+
+  const allWishDays=useMemo(()=>{
+    const m={};
+    for(let si=0;si<staff.length;si++){ (wishes[si]||new Set()).forEach(d=>{ if(!m[d])m[d]=[]; m[d].push(staff[si].name); }); }
+    return m;
+  },[staff,wishes]);
+
+  const thS={padding:"5px 3px",fontSize:10,fontWeight:700,border:"1px solid #37474f",whiteSpace:"nowrap",textAlign:"center"};
+  const tdS={padding:"4px 2px",fontSize:10,border:"1px solid #e0e0e0",whiteSpace:"nowrap",textAlign:"center"};
+
+  return(
+    <div style={{fontFamily:"'Hiragino Kaku Gothic ProN','Meiryo',sans-serif",background:"#f5f7fa",minHeight:"100vh",padding:"16px"}}>
+      <div style={{background:"linear-gradient(135deg,#1a3a5c 0%,#2e6da4 100%)",borderRadius:12,padding:"16px 24px",marginBottom:12,display:"flex",alignItems:"center",justifyContent:"space-between",boxShadow:"0 4px 16px rgba(0,0,0,0.18)",flexWrap:"wrap",gap:10}}>
+        <div>
+          <div style={{color:"#90caf9",fontSize:11,letterSpacing:2,marginBottom:3}}>SHIFT SCHEDULER</div>
+          <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:3}}>
+            <select value={year} onChange={e=>handleYM(Number(e.target.value),month)} style={{fontSize:18,fontWeight:700,color:"#fff",background:"transparent",border:"none",cursor:"pointer",outline:"none"}}>
+              {[2024,2025,2026,2027].map(y=><option key={y} value={y} style={{color:"#000",background:"#fff"}}>{y}年</option>)}
+            </select>
+            <select value={month} onChange={e=>handleYM(year,Number(e.target.value))} style={{fontSize:18,fontWeight:700,color:"#fff",background:"transparent",border:"none",cursor:"pointer",outline:"none"}}>
+              {Array.from({length:12},(_,i)=>i+1).map(m=><option key={m} value={m} style={{color:"#000",background:"#fff"}}>{m}月</option>)}
+            </select>
+            <span style={{color:"#90caf9",fontSize:15,fontWeight:700}}>シフト自動生成</span>
+          </div>
+          <div style={{color:"#b0bec5",fontSize:10}}>優先順位：夜勤→早→遅→日（任意）／ 基本：早→遅→夜の流れ ／ 夜→明→希望休の並びを優先・夜勤の翌日いきなり希望休は禁止 ／ 公休{MAX_KYU}回 ／ パート全日出勤 ／ ヘルプは借用日のみ出勤</div>
+        </div>
+        <div style={{display:"flex",flexDirection:"column",alignItems:"flex-end",gap:6}}>
+          <div style={{display:"flex",gap:8}}>
+            <button onClick={handleGenerate} disabled={generating} style={{background:generating?"#546e7a":"#ff6f00",color:"#fff",border:"none",borderRadius:8,padding:"10px 20px",fontSize:14,fontWeight:700,cursor:generating?"not-allowed":"pointer",boxShadow:"0 2px 8px rgba(0,0,0,0.25)"}}>
+              {generating?"生成中...":"▶ 自動生成"}
+            </button>
+            {shift&&<button onClick={handleDownload} style={{background:"#2e7d32",color:"#fff",border:"none",borderRadius:8,padding:"10px 16px",fontSize:13,fontWeight:700,cursor:"pointer"}}>⬇ Excel保存</button>}
+            {shift&&<button onClick={handleCopy} style={{background:"#5e35b1",color:"#fff",border:"none",borderRadius:8,padding:"10px 16px",fontSize:13,fontWeight:700,cursor:"pointer"}}>📋 表をコピー</button>}
+            {shift&&<button onClick={handleSaveImage} style={{background:"#00838f",color:"#fff",border:"none",borderRadius:8,padding:"10px 16px",fontSize:13,fontWeight:700,cursor:"pointer"}}>🖼 画像で保存</button>}
+          </div>
+          {downloadMsg && <div style={{color:"#fff",fontSize:11,background:"rgba(0,0,0,0.25)",padding:"3px 10px",borderRadius:6}}>{downloadMsg}</div>}
+          {copyMsg && <div style={{color:"#fff",fontSize:11,background:"rgba(0,0,0,0.25)",padding:"3px 10px",borderRadius:6}}>{copyMsg}</div>}
+          {imageMsg && <div style={{color:"#fff",fontSize:11,background:"rgba(0,0,0,0.25)",padding:"3px 10px",borderRadius:6}}>{imageMsg}</div>}
+          <div style={{display:"flex",alignItems:"center",gap:8}}>
+            <span style={{color:"#b0bec5",fontSize:10}}>{syncMsg||"💾 入力内容は自動保存されます"}</span>
+            <button onClick={handleReset} style={{background:confirmReset?"#c62828":"rgba(255,255,255,0.15)",color:"#fff",border:"1px solid rgba(255,255,255,0.35)",borderRadius:6,padding:"3px 10px",fontSize:11,cursor:"pointer"}}>{confirmReset?"もう一度押すと全消去":"🗑 リセット"}</button>
+          </div>
+        </div>
+      </div>
+
+      <StaffPanel staff={staff} wishes={wishes} yukyuDays={yukyuDays} akeDays={akeDays} kibouDays={kibouDays} kibouShifts={kibouShifts}
+        year={year} month={month} numDays={numDays}
+        onStaffChange={handleStaffChange} onWishChange={handleWishChange} onYukyuChange={handleYukyuChange}
+        onAkeChange={handleAkeChange} onKibouChange={handleKibouChange} onKibouShiftChange={handleKibouShiftChange}/>
+      <RequiredPanel required={required} onChange={handleReqChange} fullCount={fullCount}/>
+
+      {Object.keys(allWishDays).length>0&&(
+        <div style={{background:"#fff8f8",borderRadius:10,padding:"10px 16px",marginBottom:12,boxShadow:"0 2px 8px rgba(0,0,0,0.06)",border:"1px solid #ffcdd2"}}>
+          <div style={{fontWeight:700,fontSize:12,color:"#c62828",marginBottom:6}}>× 希望休一覧</div>
+          <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
+            {Array.from({length:numDays},(_,i)=>i+1).filter(d=>allWishDays[d]).map(d=>(              <div key={d} style={{background:"#ffebee",borderRadius:6,padding:"3px 8px",fontSize:11,border:"1px solid #ef9a9a"}}>
+                <span style={{fontWeight:700,color:"#c62828"}}>{d}日({dowLabel(year,month,d)})</span>
+                <span style={{color:"#555",marginLeft:4}}>{allWishDays[d].join("・")}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div style={{display:"flex",gap:6,marginBottom:12,flexWrap:"wrap",alignItems:"center"}}>
+        {Object.entries(SHIFT_COLOR).filter(([k])=>k).map(([k,v])=>(
+          <span key={k} style={{background:v.bg,color:v.text,border:`1px solid ${v.text}33`,borderRadius:5,padding:"2px 8px",fontSize:11,fontWeight:600}}>{DISP[k]||k} {v.label}</span>
+        ))}
+        {genCount>0&&<span style={{marginLeft:"auto",color:"#607d8b",fontSize:11}}>生成 {genCount}回</span>}
+      </div>
+
+      {!shift?(
+        <div style={{background:"#fff",borderRadius:12,padding:"50px 0",textAlign:"center",color:"#90a4ae",fontSize:15,boxShadow:"0 2px 8px rgba(0,0,0,0.07)"}}>設定後「▶ 自動生成」を押してください</div>
+      ):(
+        <div style={{overflowX:"auto", background:"#fff"}}>
+          <table ref={tableWrapRef} style={{borderCollapse:"collapse",fontSize:10,background:"#fff",boxShadow:"0 2px 12px rgba(0,0,0,0.09)",minWidth:"100%"}}>
+            <thead>
+              <tr style={{background:"#fff8f8"}}>
+                <th colSpan={2} style={{...thS,color:"#c62828",background:"#ffebee",fontSize:9}}>× 希望休</th>
+                {Array.from({length:numDays},(_,i)=>i+1).map(d=>{
+                  const names=allWishDays[d];
+                  return <th key={d} style={{...thS,background:names?"#ffcdd2":"#fff8f8",color:"#c62828",fontSize:9,padding:"2px 1px"}}>{names?names.map(n=>n[0]).join(""):""}</th>;
+                })}
+                {[...Array(7)].map((_,i)=><th key={i} style={{...thS,background:"#ffebee"}}/>)}
+              </tr>
+              <tr style={{background:"#1a3a5c"}}>
+                <th style={{...thS,width:68,color:"#90caf9",fontSize:11}}>名前</th>
+                <th style={{...thS,width:20,color:"#90caf9"}}>種別</th>
+                {Array.from({length:numDays},(_,i)=>i+1).map(d=>(
+                  <th key={d} style={{...thS,width:24,color:isSat(year,month,d)?"#64b5f6":isSun(year,month,d)?"#ef9a9a":"#cfd8dc",background:isSat(year,month,d)?"#1c3d5c":isSun(year,month,d)?"#3a1c1c":"#1a3a5c"}}>{d}</th>
+                ))}
+                {["/公休","明け","早","日","遅","夜","有給"].map(l=>(
+                  <th key={l} style={{...thS,background:"#263238",color:"#ffd54f",width:28}}>{l}</th>
+                ))}
+              </tr>
+              <tr style={{background:"#263238"}}>
+                <th style={{...thS,color:"#90a4ae"}}>曜日</th><th style={thS}/>
+                {Array.from({length:numDays},(_,i)=>i+1).map(d=>(
+                  <th key={d} style={{...thS,color:isSat(year,month,d)?"#64b5f6":isSun(year,month,d)?"#ef9a9a":"#90a4ae",fontWeight:(isSat(year,month,d)||isSun(year,month,d))?700:400}}>{dowLabel(year,month,d)}</th>
+                ))}
+                {[...Array(7)].map((_,i)=><th key={i} style={thS}/>)}
+              </tr>
+            </thead>
+            <tbody>
+              {staff.map((m,si)=>{
+                const ss=shift[si]||{};const isPart=m.type==="part";const isHelp=m.type==="help";const isFlex=isPart||isHelp;
+                let rest=0,ake=0,hay=0,ni=0,os=0,yo=0,yuk=0;
+                for(let d=1;d<=numDays;d++){
+                  const s=ss[d]||"";
+                  if(s==="休"||s==="希") rest++;if(s==="明") ake++;if(s==="早") hay++;
+                  if(s==="日") ni++;if(s==="遅") os++;if(s==="夜") yo++;if(s==="有") yuk++;
+                }
+                const kyuNG=!isFlex&&rest!==MAX_KYU;
+                const rowBg=isHelp?"#e0f2f1":isPart?"#fff8f0":"#fff";
+                const nameColor=isHelp?"#00695c":isPart?"#e65100":"#1565c0";
+                const nameBg=isHelp?"#b2dfdb":isPart?"#fff3e0":"#e3f2fd";
+                const typeText=isHelp?"ヘルプ":isPart?"P":"正";
+                return(
+                  <tr key={si} style={{borderBottom:"1px solid #eceff1",background:rowBg}}>
+                    <td style={{...tdS,fontWeight:700,background:nameBg,color:nameColor}}>{m.name}</td>
+                    <td style={{...tdS,fontSize:9,fontWeight:700,color:nameColor,background:nameBg}}>{typeText}</td>
+                    {Array.from({length:numDays},(_,i)=>i+1).map(d=>{
+                      const s=ss[d]||"";const sc=SHIFT_COLOR[s]||SHIFT_COLOR[""];
+                      let bg=sc.bg;
+                      if(!s&&isSat(year,month,d)) bg="#e8f4fd";
+                      if(!s&&isSun(year,month,d)) bg="#fde8e8";
+                      const isWish=s==="希";
+                      return(<td key={d} onClick={()=>setEditingCell({si,d})} title="クリックしてシフトを変更" style={{...tdS,background:bg,color:isWish?"#c62828":sc.text,fontWeight:s?700:400,outline:isWish?"2px solid #e53935":"none",outlineOffset:"-1px",cursor:"pointer"}}>{DISP[s]||s}</td>);
+                    })}
+                    <td style={{...tdS,fontWeight:700,background:kyuNG&&!isFlex?"#ff8a80":isFlex?"#f5f5f5":"#fce4ec",color:kyuNG&&!isFlex?"#fff":isFlex?"#999":"#b71c1c"}}>{isFlex?"-":rest}</td>
+                    <td style={{...tdS,background:"#eceff1",fontWeight:700,color:"#37474f"}}>{isFlex?"-":ake}</td>
+                    <td style={{...tdS,background:"#e8f5e9",fontWeight:700,color:"#2e7d32"}}>{hay||"-"}</td>
+                    <td style={{...tdS,background:"#fffde7",fontWeight:700,color:"#f57f17"}}>{ni||"-"}</td>
+                    <td style={{...tdS,background:"#fff3e0",fontWeight:700,color:"#e65100"}}>{os||"-"}</td>
+                    <td style={{...tdS,background:"#ede7f6",fontWeight:700,color:"#4527a0"}}>{yo||"-"}</td>
+                    <td style={{...tdS,background:"#e1f5fe",fontWeight:700,color:"#01579b"}}>{yuk||"-"}</td>
+                  </tr>
+                );
+              })}
+              {SHIFT_KEYS.map(sc=>(
+                <tr key={sc} style={{borderTop:sc==="早"?"2px solid #aed581":"none",background:"#f1f8e9"}}>
+                  <td colSpan={2} style={{...tdS,fontWeight:700,color:"#33691e",background:"#dcedc8"}}>{sc}人数<span style={{fontSize:9,color:"#558b2f"}}>(必{required[sc]})</span></td>
+                  {Array.from({length:numDays},(_,i)=>i+1).map(d=>{
+                    const cnt=counts?.[d]?.[sc]||0,req=required[sc]||0;
+                    return <td key={d} style={{...tdS,fontWeight:700,color:cnt>=req?(cnt>req?"#1565c0":"#33691e"):"#c62828",background:cnt>=req?(cnt>req?"#e3f2fd":"#f1f8e9"):"#ffebee"}}>{cnt}</td>;
+                  })}
+                  <td colSpan={7} style={tdS}/>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <div style={{marginTop:12,color:"#78909c",fontSize:10}}>
+        ※ /=公休（明け除く）　×=希望休（赤枠）　早7:00-16:00・日9:00-18:00・遅10:30-19:30 ／ 早の次は遅、遅の次は夜を優先し、早早夜・遅遅夜・早遅夜のいずれも良い並びとして扱います／ 前回より出勤時刻が早くなる並び（遅→早・遅→日・日→早）は避けます ／ 夜勤の翌日は必ず明け、明けの翌日は必ず休み（希望勤務の事前指定より優先）／ 夜勤→明け→希望休の並びを優先し、夜勤の翌日いきなり希望休にはしません ／ 公休欄赤=9回以外（再生成推奨）／ ヘルプは「出」ボタンで指定した借用日のみ出勤し、不足シフトを優先的に埋めます ／ 常勤・ヘルプとも「勤」ボタンで自動生成前に早番・夜勤などを指定できます（ただし夜勤明け・明け明けの休みは優先されます） ／ ヘルプが早・遅・夜に入るとその分だけ常勤の必要人数を減らし被らないようにします（日勤は対象外） ／ 実勤務（早・日・遅・夜）は4連続までとし、明けを挟む場合はカウントしないので明けを含む5日並びは許容します ／ 休み→出勤→休みの孤立した1日出勤は前後の勤務ブロックにくっつけて解消します ／ 生成後は表のマスをクリックすると手動でシフトを変更できます
+      </div>
+      {editingCell && shift && (
+        <ShiftPickerModal
+          staffName={staff[editingCell.si].name}
+          day={editingCell.d}
+          dow={dowLabel(year,month,editingCell.d)}
+          current={shift[editingCell.si][editingCell.d]||""}
+          onSelect={val=>handleManualSet(editingCell.si, editingCell.d, val)}
+          onClose={()=>setEditingCell(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
