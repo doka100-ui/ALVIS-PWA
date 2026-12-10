@@ -656,18 +656,40 @@ function saveBlobFallback(filename, blob){
   setTimeout(()=>URL.revokeObjectURL(url),10000);
 }
 const STORAGE_KEY="shift-scheduler-v1";
+const STAFF_STORAGE_KEY="shift-scheduler-staff-v1";
 function loadSaved(){
   try{ const raw=localStorage.getItem(STORAGE_KEY); return raw?JSON.parse(raw):null; }catch(e){ return null; }
 }
+function loadSavedStaff(){
+  try{ const raw=localStorage.getItem(STAFF_STORAGE_KEY); return raw?JSON.parse(raw):null; }catch(e){ return null; }
+}
+function ensureStaffIds(list){
+  return (Array.isArray(list)?list:DEFAULT_STAFF).map((m,i)=>({...m,id:m.id||("staff-"+i+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,8))}));
+}
 function toSetMap(obj){ const r={}; Object.keys(obj||{}).forEach(k=>{ r[k]=new Set(obj[k]); }); return r; }
 function fromSetMap(m){ const r={}; Object.keys(m||{}).forEach(k=>{ r[k]=Array.from(m[k]); }); return r; }
+function remapByStaffId(data,fromIds,toStaff){
+  const out={}; if(!data) return out;
+  const ids=Array.isArray(fromIds)?fromIds:[];
+  if(!ids.length) return data;
+  toStaff.forEach((member,newIndex)=>{ const oldIndex=ids.indexOf(member.id); if(oldIndex>=0&&Object.prototype.hasOwnProperty.call(data,oldIndex)) out[newIndex]=data[oldIndex]; });
+  return out;
+}
+function remapShiftByStaffId(shift,fromIds,toStaff){
+  if(!shift) return null;
+  if(!Array.isArray(fromIds)||!fromIds.length) return shift;
+  const out={}; toStaff.forEach((member,newIndex)=>{ const oldIndex=fromIds.indexOf(member.id); if(oldIndex>=0&&shift[oldIndex]) out[newIndex]=shift[oldIndex]; });
+  return out;
+}
 
 function App(){
   const now=new Date();
   const [saved]=useState(loadSaved);
+  const [savedStaff]=useState(loadSavedStaff);
   const [year,setYear]=useState(saved&&saved.year?saved.year:now.getFullYear());
   const [month,setMonth]=useState(saved&&saved.month?saved.month:now.getMonth()+1);
-  const [staff,setStaff]=useState(saved&&Array.isArray(saved.staff)&&saved.staff.length?saved.staff:DEFAULT_STAFF);
+  const [staff,setStaff]=useState(()=>ensureStaffIds(savedStaff&&Array.isArray(savedStaff)&&savedStaff.length?savedStaff:(saved&&Array.isArray(saved.staff)&&saved.staff.length?saved.staff:DEFAULT_STAFF)));
+  const [staffSaveMsg,setStaffSaveMsg]=useState("");
   const [wishes,setWishes]=useState(saved?toSetMap(saved.wishes):{});
   const [yukyuDays,setYukyuDays]=useState(saved?toSetMap(saved.yukyuDays):{});
   const [akeDays,setAkeDays]=useState(saved?toSetMap(saved.akeDays):{});
@@ -728,6 +750,13 @@ function App(){
     setKibouShifts(obj.kibouShifts||{});
     setShift(obj.shift||null);
     setMonthStore(obj.monthStore||{});
+  };
+
+  // 名簿は月別シフトとは独立して保存する。
+  useEffect(()=>{ try{ localStorage.setItem(STAFF_STORAGE_KEY,JSON.stringify(staff)); }catch(e){} },[staff]);
+  const saveStaffNow=()=>{
+    try{ localStorage.setItem(STAFF_STORAGE_KEY,JSON.stringify(staff)); setStaffSaveMsg("名簿をこの端末に保存しました"); }
+    catch(e){ setStaffSaveMsg("保存できませんでした。端末の空き容量を確認してください。"); }
   };
 
   // 入力内容を自動保存（この端末に保存し、利用できる場合はクラウドにも保存して端末間で引き継ぐ）
@@ -832,17 +861,25 @@ function App(){
   const handleYM=(y,m)=>{
     const curKey=year+"-"+month, nextKey=y+"-"+m;
     if(curKey===nextKey) return;
-    // 今の月の内容を保存してから、切り替え先の月の内容を読み込む（月ごとに記憶）
-    const snapshot={wishes:fromSetMap(wishes),yukyuDays:fromSetMap(yukyuDays),akeDays:fromSetMap(akeDays),kibouDays:fromSetMap(kibouDays),kibouShifts,shift};
-    const nextStore={...monthStore,[curKey]:snapshot};
-    const t=nextStore[nextKey]||{};
-    setMonthStore(nextStore);
-    setYear(y);setMonth(m);
-    setWishes(toSetMap(t.wishes));setYukyuDays(toSetMap(t.yukyuDays));
-    setAkeDays(toSetMap(t.akeDays));setKibouDays(toSetMap(t.kibouDays));
-    setKibouShifts(t.kibouShifts||{});setShift(t.shift||null);
+    const snapshot={staffIds:staff.map(x=>x.id),wishes:fromSetMap(wishes),yukyuDays:fromSetMap(yukyuDays),akeDays:fromSetMap(akeDays),kibouDays:fromSetMap(kibouDays),kibouShifts,shift};
+    const nextStore={...monthStore,[curKey]:snapshot}, t=nextStore[nextKey]||{}, ids=t.staffIds||[];
+    setMonthStore(nextStore); setYear(y); setMonth(m);
+    setWishes(toSetMap(remapByStaffId(t.wishes,ids,staff)));
+    setYukyuDays(toSetMap(remapByStaffId(t.yukyuDays,ids,staff)));
+    setAkeDays(toSetMap(remapByStaffId(t.akeDays,ids,staff)));
+    setKibouDays(toSetMap(remapByStaffId(t.kibouDays,ids,staff)));
+    setKibouShifts(remapByStaffId(t.kibouShifts,ids,staff));
+    setShift(remapShiftByStaffId(t.shift,ids,staff));
   };
-  const handleStaffChange=useCallback(n=>{ setStaff(n);setShift(null); },[]);
+  const handleStaffChange=useCallback(n=>{
+    const next=ensureStaffIds(n), oldIds=staff.map(x=>x.id);
+    setWishes(p=>toSetMap(remapByStaffId(fromSetMap(p),oldIds,next)));
+    setYukyuDays(p=>toSetMap(remapByStaffId(fromSetMap(p),oldIds,next)));
+    setAkeDays(p=>toSetMap(remapByStaffId(fromSetMap(p),oldIds,next)));
+    setKibouDays(p=>toSetMap(remapByStaffId(fromSetMap(p),oldIds,next)));
+    setKibouShifts(p=>remapByStaffId(p,oldIds,next));
+    setShift(null); setStaff(next); setStaffSaveMsg("名簿を自動保存しました");
+  },[staff]);
   const handleWishChange =useCallback((si,sel)=>{ setWishes(p=>({...p,[si]:sel}));setShift(null); },[]);
   const handleYukyuChange=useCallback((si,sel)=>{ setYukyuDays(p=>({...p,[si]:sel}));setShift(null); },[]);
   const handleAkeChange  =useCallback((si,sel)=>{ setAkeDays(p=>({...p,[si]:sel}));setShift(null); },[]);
@@ -990,7 +1027,7 @@ function App(){
           <div style={{color:"#90caf9",fontSize:11,letterSpacing:2,marginBottom:3}}>SHIFT SCHEDULER</div>
           <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:3}}>
             <select value={year} onChange={e=>handleYM(Number(e.target.value),month)} style={{fontSize:18,fontWeight:700,color:"#fff",background:"transparent",border:"none",cursor:"pointer",outline:"none"}}>
-              {[2024,2025,2026,2027].map(y=><option key={y} value={y} style={{color:"#000",background:"#fff"}}>{y}年</option>)}
+              {Array.from({length:21},(_,i)=>2024+i).map(y=><option key={y} value={y} style={{color:"#000",background:"#fff"}}>{y}年</option>)}
             </select>
             <select value={month} onChange={e=>handleYM(year,Number(e.target.value))} style={{fontSize:18,fontWeight:700,color:"#fff",background:"transparent",border:"none",cursor:"pointer",outline:"none"}}>
               {Array.from({length:12},(_,i)=>i+1).map(m=><option key={m} value={m} style={{color:"#000",background:"#fff"}}>{m}月</option>)}
