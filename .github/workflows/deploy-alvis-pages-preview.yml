@@ -192,7 +192,12 @@ jobs:
                   if (!shiftHtml.includes("<title>シフト自動生成</title>") || !shiftHtml.includes("ReactDOM.createRoot")) {
                     throw new Error("Shift scheduler page did not return the expected app HTML.");
                   }
-                  console.log("Verified " + shiftUrl + ": standalone shift scheduler HTML");
+                  for (const marker of ["nightDisabled", "onToggleNight", 'getCands("夜").filter', "夜×"]) {
+                    if (!shiftHtml.includes(marker)) {
+                      throw new Error("Shift scheduler deployment is missing night-eligibility feature marker: " + marker);
+                    }
+                  }
+                  console.log("Verified " + shiftUrl + ": standalone shift scheduler HTML with night-eligibility controls and generation filter");
                   process.exit(0);
                 }
                 console.log(`Expected ${expectedBuild}; received ${actualBuild || "unknown"}`);
