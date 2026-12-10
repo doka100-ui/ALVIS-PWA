@@ -181,6 +181,18 @@ jobs:
                 const actualBuild = html.match(/ALVIS_APP_BUILD_ID\s*=\s*["'](v\d+)["']/)?.[1];
                 if (actualBuild === expectedBuild) {
                   console.log(`Verified ${url}: ${actualBuild}`);
+                  const shiftUrl = "https://development.alvis-pwa.pages.dev/shift-scheduler/";
+                  const shiftResponse = await fetch(shiftUrl + "?deploy=" + process.env.GH_SHA, {
+                    cache: "no-store",
+                    headers: { "Cache-Control": "no-cache" },
+                    signal: AbortSignal.timeout(10000)
+                  });
+                  if (!shiftResponse.ok) throw new Error("Shift scheduler page returned HTTP " + shiftResponse.status);
+                  const shiftHtml = await shiftResponse.text();
+                  if (!shiftHtml.includes("<title>シフト自動生成</title>") || !shiftHtml.includes("ReactDOM.createRoot")) {
+                    throw new Error("Shift scheduler page did not return the expected app HTML.");
+                  }
+                  console.log("Verified " + shiftUrl + ": standalone shift scheduler HTML");
                   process.exit(0);
                 }
                 console.log(`Expected ${expectedBuild}; received ${actualBuild || "unknown"}`);
