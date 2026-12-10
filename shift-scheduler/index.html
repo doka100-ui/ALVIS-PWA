@@ -538,7 +538,7 @@ function MemberChip({idx,member,editIdx,editVal,onStartEdit,onCommitEdit,onEditV
   );
 }
 
-function StaffPanel({staff,wishes,yukyuDays,akeDays,kibouDays,kibouShifts,year,month,numDays,onStaffChange,onWishChange,onYukyuChange,onAkeChange,onKibouChange,onKibouShiftChange}){
+function StaffPanel({staff,wishes,yukyuDays,akeDays,kibouDays,kibouShifts,year,month,numDays,onStaffChange,onWishChange,onYukyuChange,onAkeChange,onKibouChange,onKibouShiftChange,onSaveStaff,staffSaveMsg}){
   const [editIdx,setEditIdx]=useState(null);const [editVal,setEditVal]=useState("");
   const [newName,setNewName]=useState("");const [newType,setNewType]=useState("full");const [newNightDisabled,setNewNightDisabled]=useState(false);
   const [modal,setModal]=useState(null);
@@ -611,6 +611,8 @@ function StaffPanel({staff,wishes,yukyuDays,akeDays,kibouDays,kibouShifts,year,m
           {staff.filter(m=>m.type==="help").length===0&&<span style={{fontSize:12,color:"#bbb"}}>ヘルプなし</span>}
         </div>
         <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+          <button onClick={onSaveStaff} style={{background:"#00695c",color:"#fff",border:"none",borderRadius:6,padding:"7px 12px",cursor:"pointer",fontSize:12,fontWeight:700}}>名簿を保存</button>
+          {staffSaveMsg&&<span style={{fontSize:11,color:"#00695c"}}>{staffSaveMsg}</span>}
           <input value={newName} onChange={e=>setNewName(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")addMember();}} placeholder="新しい職員名..." style={{padding:"6px 10px",border:"1px solid #ccc",borderRadius:6,fontSize:12,width:140}}/>
           <select value={newType} onChange={e=>setNewType(e.target.value)} style={{padding:"6px 8px",border:"1px solid #ccc",borderRadius:6,fontSize:12}}>
             <option value="full">常勤</option><option value="part">パート</option><option value="help">ヘルプ</option>
@@ -717,7 +719,7 @@ function App(){
     const n=new Date();
     setYear(obj.year||n.getFullYear());
     setMonth(obj.month||n.getMonth()+1);
-    setStaff(Array.isArray(obj.staff)&&obj.staff.length?obj.staff:DEFAULT_STAFF);
+    setStaff(ensureStaffIds(Array.isArray(obj.staff)&&obj.staff.length?obj.staff:DEFAULT_STAFF));
     setRequired(obj.required||{早:1,日:0,遅:1,夜:1});
     setWishes(toSetMap(obj.wishes));
     setYukyuDays(toSetMap(obj.yukyuDays));
@@ -799,10 +801,10 @@ function App(){
 
   const handleReset=()=>{
     if(!confirmReset){ setConfirmReset(true); setTimeout(()=>setConfirmReset(false),4000); return; }
-    try{ localStorage.removeItem(STORAGE_KEY); }catch(e){}
+    try{ localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(STAFF_STORAGE_KEY); }catch(e){}
     const n=new Date();
     setYear(n.getFullYear()); setMonth(n.getMonth()+1);
-    setStaff(DEFAULT_STAFF); setRequired({早:1,日:0,遅:1,夜:1});
+    setStaff(ensureStaffIds(DEFAULT_STAFF)); setStaffSaveMsg(""); setRequired({早:1,日:0,遅:1,夜:1});
     setWishes({}); setYukyuDays({}); setAkeDays({}); setKibouDays({}); setKibouShifts({});
     setShift(null); setMonthStore({}); setConfirmReset(false);
   };
@@ -1019,7 +1021,8 @@ function App(){
       <StaffPanel staff={staff} wishes={wishes} yukyuDays={yukyuDays} akeDays={akeDays} kibouDays={kibouDays} kibouShifts={kibouShifts}
         year={year} month={month} numDays={numDays}
         onStaffChange={handleStaffChange} onWishChange={handleWishChange} onYukyuChange={handleYukyuChange}
-        onAkeChange={handleAkeChange} onKibouChange={handleKibouChange} onKibouShiftChange={handleKibouShiftChange}/>
+        onAkeChange={handleAkeChange} onKibouChange={handleKibouChange} onKibouShiftChange={handleKibouShiftChange}
+        onSaveStaff={saveStaffNow} staffSaveMsg={staffSaveMsg}/>
       <RequiredPanel required={required} onChange={handleReqChange} fullCount={fullCount}/>
 
       {Object.keys(allWishDays).length>0&&(
