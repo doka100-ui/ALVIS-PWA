@@ -515,7 +515,7 @@ function MemberChip({idx,member,editIdx,editVal,onStartEdit,onCommitEdit,onEditV
 
 function StaffPanel({staff,wishes,yukyuDays,akeDays,kibouDays,kibouShifts,year,month,numDays,onStaffChange,onWishChange,onYukyuChange,onAkeChange,onKibouChange,onKibouShiftChange}){
   const [editIdx,setEditIdx]=useState(null);const [editVal,setEditVal]=useState("");
-  const [newName,setNewName]=useState("");const [newType,setNewType]=useState("full");
+  const [newName,setNewName]=useState("");const [newType,setNewType]=useState("full");const [newNightDisabled,setNewNightDisabled]=useState(false);
   const [modal,setModal]=useState(null);
   const startEdit=i=>{ setEditIdx(i);setEditVal(staff[i].name); };
   const commitEdit=()=>{ if(editVal.trim()){const n=[...staff];n[editIdx]={...n[editIdx],name:editVal.trim()};onStaffChange(n);}setEditIdx(null); };
@@ -523,7 +523,7 @@ function StaffPanel({staff,wishes,yukyuDays,akeDays,kibouDays,kibouShifts,year,m
   const toggleType=i=>{ const n=[...staff];n[i]={...n[i],type:nextType(n[i].type)};onStaffChange(n); };
   const toggleNight=i=>{ const n=[...staff];n[i]={...n[i],nightDisabled:!n[i].nightDisabled};onStaffChange(n); };
   const deleteMember=i=>onStaffChange(staff.filter((_,idx)=>idx!==i));
-  const addMember=()=>{ if(newName.trim()){onStaffChange([...staff,{name:newName.trim(),type:newType,nightDisabled:false}]);setNewName("");} };
+  const addMember=()=>{ if(newName.trim()){onStaffChange([...staff,{name:newName.trim(),type:newType,nightDisabled:newType==="full"&&newNightDisabled}]);setNewName("");setNewNightDisabled(false);} };
   const chipProps=i=>({
     idx:i,member:staff[i],editIdx,editVal,
     onStartEdit:startEdit,onCommitEdit:commitEdit,onEditVal:setEditVal,onCancelEdit:()=>setEditIdx(null),
@@ -590,6 +590,7 @@ function StaffPanel({staff,wishes,yukyuDays,akeDays,kibouDays,kibouShifts,year,m
           <select value={newType} onChange={e=>setNewType(e.target.value)} style={{padding:"6px 8px",border:"1px solid #ccc",borderRadius:6,fontSize:12}}>
             <option value="full">常勤</option><option value="part">パート</option><option value="help">ヘルプ</option>
           </select>
+          {newType==="full"&&<select value={newNightDisabled?"no":"yes"} onChange={e=>setNewNightDisabled(e.target.value==="no")} aria-label="常勤の夜勤可否" style={{padding:"6px 8px",border:"1px solid #ccc",borderRadius:6,fontSize:12}}><option value="yes">夜勤できる</option><option value="no">夜勤できない</option></select>}
           <button onClick={addMember} style={{background:"#1565c0",color:"#fff",border:"none",borderRadius:6,padding:"6px 14px",cursor:"pointer",fontSize:12,fontWeight:700}}>＋ 追加</button>
           <span style={{fontSize:11,color:"#90a4ae"}}>常勤 {staff.filter(m=>m.type==="full").length}人 ／ パート {staff.filter(m=>m.type==="part").length}人 ／ ヘルプ {staff.filter(m=>m.type==="help").length}人</span>
         </div>
