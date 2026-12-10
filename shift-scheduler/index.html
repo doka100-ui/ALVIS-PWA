@@ -869,7 +869,10 @@ function App(){
 
   const handleReset=()=>{
     if(!confirmReset){ setConfirmReset(true); setTimeout(()=>setConfirmReset(false),4000); return; }
-    try{ localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(STAFF_STORAGE_KEY); }catch(e){}
+    try{
+      localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(STAFF_STORAGE_KEY);
+      for(let i=localStorage.length-1;i>=0;i--){ const key=localStorage.key(i); if(key&&key.startsWith(MONTH_STORAGE_PREFIX)) localStorage.removeItem(key); }
+    }catch(e){}
     const n=new Date();
     setYear(n.getFullYear()); setMonth(n.getMonth()+1);
     setStaff(ensureStaffIds(DEFAULT_STAFF)); setStaffSaveMsg(""); setRequired({早:1,日:0,遅:1,夜:1});
