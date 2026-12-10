@@ -91,7 +91,7 @@ function generateShift(required, staff, numDays, wishes, yukyuDays, akeDays, kib
       const ks = kibouShifts[si]||{};
       Object.keys(ks).forEach(dStr=>{
         const d=Number(dStr);
-        if(!shift[si][d]){
+        if(!shift[si][d] && !(staff[si].type==="full" && staff[si].nightDisabled && ks[dStr]==="夜")){
           shift[si][d]=ks[dStr];
           if(staff[si].type==="full") lockedDays[si].add(d);
         }
@@ -200,7 +200,7 @@ function generateShift(required, staff, numDays, wishes, yukyuDays, akeDays, kib
     pickBest("早", needEarlyLeft).forEach(si=>{ shift[si][d]="早"; });
     pickBest("遅", needLateLeft ).forEach(si=>{ shift[si][d]="遅"; });
 
-    const nightCandsAll = getCands("夜");
+    const nightCandsAll = getCands("夜").filter(si=>!staff[si].nightDisabled);
     // 翌日が希望休の人には夜勤を割り当てない（夜勤の翌日いきなり希望休、を禁止）
     const nightSafe = nightCandsAll.filter(si=>!(wishes[si]||new Set()).has(d+1));
     const nightPool = nightSafe.length>0 ? nightSafe : nightCandsAll; // 他に候補がいない場合のみ止むを得ず許可
@@ -323,7 +323,7 @@ function buildRows(shift,required,staff,year,month,numDays){
   for(let d=1;d<=numDays;d++) h2.push(dowLabel(year,month,d));
   rows.push(h2);
   for(let si=0;si<staff.length;si++){
-    const row=[staff[si].name,staff[si].type==="part"?"P":staff[si].type==="help"?"ヘルプ":"正"];
+    const row=[staff[si].name,staff[si].type==="part"?"P":staff[si].type==="help"?"ヘルプ":staff[si].nightDisabled?"正(夜×)":"正"];
     let rest=0,ake=0,hay=0,ni=0,os=0,yo=0,yuk=0;
     for(let d=1;d<=numDays;d++){
       const s=shift[si][d]||"";
@@ -483,7 +483,7 @@ function CalModal({staffName,label,color,year,month,numDays,selected,onClose,onS
   );
 }
 
-function MemberChip({idx,member,editIdx,editVal,onStartEdit,onCommitEdit,onEditVal,onCancelEdit,onToggleType,onDelete,onWish,onYukyu,onAke,onKibou,onKibouShift,wishCount,yukyuCount,akeCount,kibouCount,kibouShiftCount}){
+function MemberChip({idx,member,editIdx,editVal,onStartEdit,onCommitEdit,onEditVal,onCancelEdit,onToggleType,onToggleNight,onDelete,onWish,onYukyu,onAke,onKibou,onKibouShift,wishCount,yukyuCount,akeCount,kibouCount,kibouShiftCount}){
   const isPart=member.type==="part";
   const isHelp=member.type==="help";
   const isFull=member.type==="full";
@@ -502,6 +502,7 @@ function MemberChip({idx,member,editIdx,editVal,onStartEdit,onCommitEdit,onEditV
     <div style={{display:"flex",alignItems:"center",background:bg,borderRadius:6,overflow:"hidden",border:`1px solid ${bc}`}}>
       <span onClick={()=>onStartEdit(idx)} style={{padding:"4px 7px",fontSize:12,fontWeight:700,color:tc,cursor:"pointer"}}>{member.name}</span>
       <button onClick={()=>onToggleType(idx)} style={{background:"transparent",color:tc,border:"none",padding:"2px 4px",cursor:"pointer",fontSize:10,fontWeight:700}}>[{typeLabel}]</button>
+      {isFull && <button onClick={()=>onToggleNight(idx)} title="夜勤の自動割り当て可否を切り替え" style={{background:member.nightDisabled?"#c62828":"#2e7d32",color:"#fff",border:"none",padding:"3px 5px",cursor:"pointer",fontSize:10,fontWeight:700}}>{member.nightDisabled?"夜×":"夜○"}</button>}
       {!isPart && <button onClick={onKibouShift} title="希望勤務（早番・夜勤などを事前指定）" style={{background:kibouShiftCount>0?"#00838f":"#e0e0e0",color:kibouShiftCount>0?"#fff":"#777",border:"none",padding:"3px 5px",cursor:"pointer",fontSize:10,fontWeight:700}}>勤{kibouShiftCount>0?kibouShiftCount:""}</button>}
       {!isHelp && <button onClick={onWish}  title="希望休" style={{background:wishCount>0?"#c62828":"#e0e0e0",color:wishCount>0?"#fff":"#777",border:"none",padding:"3px 5px",cursor:"pointer",fontSize:10,fontWeight:700}}>×{wishCount>0?wishCount:""}</button>}
       {!isHelp && <button onClick={onAke}   title="明け希望" style={{background:akeCount>0?"#37474f":"#e0e0e0",color:akeCount>0?"#fff":"#777",border:"none",padding:"3px 5px",cursor:"pointer",fontSize:10,fontWeight:700}}>明{akeCount>0?akeCount:""}</button>}
@@ -520,12 +521,13 @@ function StaffPanel({staff,wishes,yukyuDays,akeDays,kibouDays,kibouShifts,year,m
   const commitEdit=()=>{ if(editVal.trim()){const n=[...staff];n[editIdx]={...n[editIdx],name:editVal.trim()};onStaffChange(n);}setEditIdx(null); };
   const nextType=t=>t==="full"?"part":t==="part"?"help":"full";
   const toggleType=i=>{ const n=[...staff];n[i]={...n[i],type:nextType(n[i].type)};onStaffChange(n); };
+  const toggleNight=i=>{ const n=[...staff];n[i]={...n[i],nightDisabled:!n[i].nightDisabled};onStaffChange(n); };
   const deleteMember=i=>onStaffChange(staff.filter((_,idx)=>idx!==i));
-  const addMember=()=>{ if(newName.trim()){onStaffChange([...staff,{name:newName.trim(),type:newType}]);setNewName("");} };
+  const addMember=()=>{ if(newName.trim()){onStaffChange([...staff,{name:newName.trim(),type:newType,nightDisabled:false}]);setNewName("");} };
   const chipProps=i=>({
     idx:i,member:staff[i],editIdx,editVal,
     onStartEdit:startEdit,onCommitEdit:commitEdit,onEditVal:setEditVal,onCancelEdit:()=>setEditIdx(null),
-    onToggleType:toggleType,onDelete:deleteMember,
+    onToggleType:toggleType,onToggleNight:toggleNight,onDelete:deleteMember,
     onWish: ()=>setModal({si:i,kind:"wish"}),
     onAke:  ()=>setModal({si:i,kind:"ake"}),
     onKibou:()=>setModal({si:i,kind:"kibou"}),
@@ -569,7 +571,7 @@ function StaffPanel({staff,wishes,yukyuDays,akeDays,kibouDays,kibouShifts,year,m
       <div style={{background:"#fff",borderRadius:10,padding:"14px 20px",boxShadow:"0 2px 8px rgba(0,0,0,0.08)",marginBottom:12}}>
         <div style={{fontWeight:700,color:"#37474f",fontSize:13,marginBottom:6}}>👤 職員管理</div>
         <div style={{fontSize:11,color:"#90a4ae",marginBottom:10}}>
-          名前=編集　[正/P/ヘルプ]=クリックで種別切替　<span style={{color:"#00838f",fontWeight:700}}>勤=希望勤務（早番・夜勤などを事前指定）</span>　<span style={{color:"#c62828",fontWeight:700}}>×=希望休</span>　<span style={{color:"#37474f",fontWeight:700}}>明=明け希望</span>　<span style={{color:"#2e7d32",fontWeight:700}}>出=希望出勤／ヘルプの出勤日</span>　<span style={{color:"#01579b",fontWeight:700}}>有=有給希望</span>　削=削除
+          名前=編集　[正/P/ヘルプ]=クリックで種別切替　<span style={{color:"#2e7d32",fontWeight:700}}>夜○/夜×=常勤の夜勤可否</span>　<span style={{color:"#00838f",fontWeight:700}}>勤=希望勤務（早番・夜勤などを事前指定）</span>　<span style={{color:"#c62828",fontWeight:700}}>×=希望休</span>　<span style={{color:"#37474f",fontWeight:700}}>明=明け希望</span>　<span style={{color:"#2e7d32",fontWeight:700}}>出=希望出勤／ヘルプの出勤日</span>　<span style={{color:"#01579b",fontWeight:700}}>有=有給希望</span>　削=削除
         </div>
         <div style={{fontSize:11,fontWeight:700,color:"#1565c0",marginBottom:5}}>● 常勤</div>
         <div style={{display:"flex",flexWrap:"wrap",gap:7,marginBottom:12}}>{staff.map((m,i)=>m.type!=="full"?null:<MemberChip key={i} {...chipProps(i)}/>)}</div>
@@ -825,6 +827,7 @@ function App(){
   },[required,staff,numDays,wishes,yukyuDays,akeDays,kibouDays,kibouShifts]);
 
   const handleManualSet=useCallback((si,d,val)=>{
+    if(val==="夜" && staff[si]?.type==="full" && staff[si]?.nightDisabled) return;
     setShift(prev=>{
       if(!prev) return prev;
       const next={...prev, [si]:{...prev[si]}};
@@ -1058,7 +1061,7 @@ function App(){
                 const rowBg=isHelp?"#e0f2f1":isPart?"#fff8f0":"#fff";
                 const nameColor=isHelp?"#00695c":isPart?"#e65100":"#1565c0";
                 const nameBg=isHelp?"#b2dfdb":isPart?"#fff3e0":"#e3f2fd";
-                const typeText=isHelp?"ヘルプ":isPart?"P":"正";
+                const typeText=isHelp?"ヘルプ":isPart?"P":m.nightDisabled?"正(夜×)":"正";
                 return(
                   <tr key={si} style={{borderBottom:"1px solid #eceff1",background:rowBg}}>
                     <td style={{...tdS,fontWeight:700,background:nameBg,color:nameColor}}>{m.name}</td>
