@@ -657,6 +657,13 @@ function saveBlobFallback(filename, blob){
 }
 const STORAGE_KEY="shift-scheduler-v1";
 const STAFF_STORAGE_KEY="shift-scheduler-staff-v1";
+const MONTH_STORAGE_PREFIX="shift-scheduler-month-v2:";
+function loadMonthSnapshot(y,m){
+  try{ const raw=localStorage.getItem(MONTH_STORAGE_PREFIX+y+"-"+m); return raw?JSON.parse(raw):null; }catch(e){ return null; }
+}
+function saveMonthSnapshot(y,m,snapshot){
+  try{ localStorage.setItem(MONTH_STORAGE_PREFIX+y+"-"+m,JSON.stringify(snapshot)); return true; }catch(e){ return false; }
+}
 function loadSaved(){
   try{ const raw=localStorage.getItem(STORAGE_KEY); return raw?JSON.parse(raw):null; }catch(e){ return null; }
 }
@@ -701,20 +708,23 @@ function App(){
   const now=new Date();
   const [saved]=useState(loadSaved);
   const [savedStaff]=useState(loadSavedStaff);
+  const initialYear=saved&&saved.year?saved.year:now.getFullYear();
+  const initialMonth=saved&&saved.month?saved.month:now.getMonth()+1;
+  const initialMonthSnapshot=loadMonthSnapshot(initialYear,initialMonth);
   // 画面用の職員IDを一度だけ発行し、月別データ側でも必ず同じIDを使う。
   // 名簿専用保存を最優先。古いシフト本体に残った名簿で上書きされないようにする。
   const [initialStaff]=useState(()=>ensureStaffIds(savedStaff&&Array.isArray(savedStaff)&&savedStaff.length?savedStaff:(saved&&Array.isArray(saved.staff)&&saved.staff.length?saved.staff:DEFAULT_STAFF)));
-  const [year,setYear]=useState(saved&&saved.year?saved.year:now.getFullYear());
-  const [month,setMonth]=useState(saved&&saved.month?saved.month:now.getMonth()+1);
+  const [year,setYear]=useState(initialYear);
+  const [month,setMonth]=useState(initialMonth);
   const [staff,setStaff]=useState(initialStaff);
   const [staffSaveMsg,setStaffSaveMsg]=useState("");
-  const [wishes,setWishes]=useState(saved?toSetMap(saved.wishes):{});
-  const [yukyuDays,setYukyuDays]=useState(saved?toSetMap(saved.yukyuDays):{});
-  const [akeDays,setAkeDays]=useState(saved?toSetMap(saved.akeDays):{});
-  const [kibouDays,setKibouDays]=useState(saved?toSetMap(saved.kibouDays):{});
-  const [kibouShifts,setKibouShifts]=useState(saved&&saved.kibouShifts?saved.kibouShifts:{});
+  const [wishes,setWishes]=useState(initialMonthSnapshot?toSetMap(initialMonthSnapshot.wishes):saved?toSetMap(saved.wishes):{});
+  const [yukyuDays,setYukyuDays]=useState(initialMonthSnapshot?toSetMap(initialMonthSnapshot.yukyuDays):saved?toSetMap(saved.yukyuDays):{});
+  const [akeDays,setAkeDays]=useState(initialMonthSnapshot?toSetMap(initialMonthSnapshot.akeDays):saved?toSetMap(saved.akeDays):{});
+  const [kibouDays,setKibouDays]=useState(initialMonthSnapshot?toSetMap(initialMonthSnapshot.kibouDays):saved?toSetMap(saved.kibouDays):{});
+  const [kibouShifts,setKibouShifts]=useState(initialMonthSnapshot&&initialMonthSnapshot.kibouShifts?initialMonthSnapshot.kibouShifts:saved&&saved.kibouShifts?saved.kibouShifts:{});
   const [required,setRequired]=useState(saved&&saved.required?saved.required:{早:1,日:0,遅:1,夜:1});
-  const [shift,setShift]=useState(saved&&saved.shift?saved.shift:null);
+  const [shift,setShift]=useState(initialMonthSnapshot&&Object.prototype.hasOwnProperty.call(initialMonthSnapshot,"shift")?initialMonthSnapshot.shift:saved&&saved.shift?saved.shift:null);
   const [generating,setGenerating]=useState(false);
   const [genCount,setGenCount]=useState(0);
   const [confirmReset,setConfirmReset]=useState(false);
@@ -795,6 +805,12 @@ function App(){
       kibouShifts, shift, monthStore, savedAt:ts
     };
     try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); }catch(e){}
+    // 希望入力・希望勤務・生成後シフトを、月単位の独立キーへ変更のたびに保存する。
+    saveMonthSnapshot(year,month,{
+      staffIds:staff.map(x=>x.id),
+      wishes:payload.wishes,yukyuDays:payload.yukyuDays,akeDays:payload.akeDays,
+      kibouDays:payload.kibouDays,kibouShifts,shift
+    });
     if(!skip && cloudRef.current){
       latestRef.current=payload;
       setSyncMsg("☁ 保存中...");
@@ -886,7 +902,9 @@ function App(){
     if(curKey===nextKey) return;
     // 月移動イベント内で現在月を先にlocalStorageへ同期保存し、Reactの描画・更新順に依存させない。
     const snapshot={staffIds:staff.map(x=>x.id),wishes:fromSetMap(wishes),yukyuDays:fromSetMap(yukyuDays),akeDays:fromSetMap(akeDays),kibouDays:fromSetMap(kibouDays),kibouShifts,shift};
-    const nextStore={...monthStore,[curKey]:snapshot}, t=nextStore[nextKey]||{}, ids=t.staffIds||[];
+    // 現在月は独立キーへ即時保存。月別保存のReact state反映タイミングに依存させない。
+    saveMonthSnapshot(year,month,snapshot);
+    const nextStore={...monthStore,[curKey]:snapshot}, t=loadMonthSnapshot(y,m)||nextStore[nextKey]||{}, ids=t.staffIds||[];
     const nextWishes=toSetMap(remapByStaffId(t.wishes,ids,staff));
     const nextYukyu=toSetMap(remapByStaffId(t.yukyuDays,ids,staff));
     const nextAke=toSetMap(remapByStaffId(t.akeDays,ids,staff));
@@ -897,6 +915,7 @@ function App(){
     try{
       localStorage.setItem(STORAGE_KEY,JSON.stringify(payload));
       localStorage.setItem(STAFF_STORAGE_KEY,JSON.stringify(staff));
+      saveMonthSnapshot(y,m,{staffIds:staff.map(x=>x.id),wishes:payload.wishes,yukyuDays:payload.yukyuDays,akeDays:payload.akeDays,kibouDays:payload.kibouDays,kibouShifts:nextKibouShifts,shift:nextShift});
     }catch(e){}
     savedAtRef.current=payload.savedAt;
     setMonthStore(nextStore); setYear(y); setMonth(m);
