@@ -29,7 +29,7 @@ p{margin:4px 0;color:#b9ccdd;line-height:1.55}
 .frame.talking .hud-wave{opacity:1}
 .frame.talking:before{border-color:#70dfff66;box-shadow:0 0 32px #38bfff24,inset 0 0 28px #38bfff16}
 #portrait{position:absolute;inset:0;width:100%;height:100%;background-repeat:no-repeat;background-size:contain;background-position:center center;background-color:#07111c;image-rendering:auto;transition:filter .25s,background-position .18s ease}
-#mouthOverlay{position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;background-size:contain;background-position:center center;opacity:0;mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);mask-size:29% 22%;mask-position:66% 83%;mask-repeat:no-repeat;-webkit-mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);-webkit-mask-size:29% 22%;-webkit-mask-position:66% 83%;-webkit-mask-repeat:no-repeat}
+#mouthOverlay{position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;background-size:contain;background-position:center center;opacity:0;z-index:2;mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);mask-size:29% 22%;mask-position:72.5% 79.7%;mask-repeat:no-repeat;-webkit-mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);-webkit-mask-size:29% 22%;-webkit-mask-position:72.5% 79.7%;-webkit-mask-repeat:no-repeat}
 .frame.talking #mouthOverlay{animation:mouthPulse .24s steps(2,end) infinite}
 @keyframes mouthPulse{0%,38%{opacity:0}39%,100%{opacity:.98}}
 .expression-option{aspect-ratio:auto;min-height:48px;background-image:none;background:#102b42}
