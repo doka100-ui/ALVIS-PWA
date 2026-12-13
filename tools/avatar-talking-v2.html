@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#081523">
-<title>ALVIS 18号｜おしゃべりモード（試験）</title>
+<title>ALVIS 18号｜アバターモード</title>
 <link rel="preload" as="image" href="../assets/alvis-18-preview-clean-hq.jpg" fetchpriority="high">
 <style>
 :root{color-scheme:dark;--cyan:#8be1ff;--line:#345b78;--panel:#10243a;--text:#eff8ff}
@@ -79,10 +79,11 @@ select{width:100%;background:#0a1b2c}
  .back-link{display:inline-flex;margin-top:10px;padding:8px 12px;border:1px solid #3b6682;border-radius:9px;color:#c8efff;text-decoration:none;font-size:13px;background:#10283a}.back-link:active{opacity:.75}
 /* Keep the original avatar framing and preview dimensions unchanged. */
 
+.embedded .back-link{display:none!important}
 </style>
 </head>
 <body><main>
-<header><h1>ALVIS 18号｜おしゃべりモード</h1><p>ALVIS内の写真ベース音声試験。元画像の上半身構図を維持します。</p><a class="back-link" href="../index-integrated.html#chatPage" onclick="if(history.length>1){history.back();return false;}">← ALVISへ戻る</a></header>
+<header><h1>ALVIS 18号｜アバターモード</h1><p>写真ベースの標準アバター。元画像の高画質と上半身構図を維持します。</p><a class="back-link" href="../index-integrated.html#chatPage" onclick="if(history.length>1){history.back();return false;}">← ALVISへ戻る</a></header>
 <div class="layout">
 <section class="card visual">
 <div class="frame" id="frame">
@@ -122,6 +123,7 @@ select{width:100%;background:#0a1b2c}
 <div class="note">表情画像は元の素材をそのまま使用し、アプリ側で再生成・加工しません。ZIP読込後は端末内に保存され、次回から自動復元します。音声は端末の音声合成です。発話中は既存の「話す」画像を使って口元を近似的に動かし、母音・句読点・音声の一時停止に合わせて開閉を切り替えます。音声波形を解析する本格的なリップシンクではありません。顔や髪など元画像のデザインは変更しません。</div>
 </section></div></main>
 <script>
+if(new URLSearchParams(location.search).get('mode')==='embedded')document.body.classList.add('embedded');
 const synth=window.speechSynthesis, frame=document.getElementById('frame'), pill=document.getElementById('pill'), pauseButton=document.getElementById('pause');
 const portraitImage='../assets/alvis-18-preview-clean-hq.jpg';
 const expressionItems=[['normal','通常'],['smile','微笑み'],['talk','話す'],['angry','怒り'],['eyes','目を閉じる'],['surprised','驚き'],['sad','悲しみ'],['profile','横顔'],['tongue','舌出し']];
