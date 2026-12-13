@@ -85,13 +85,13 @@ select{width:100%;background:#0a1b2c}
 <button type="button" class="expression-option" data-expression="sad" data-label="悲しみ" aria-label="悲しみ"></button>
 <button type="button" class="expression-option" data-expression="profile" data-label="横顔" aria-label="横顔"></button>
 <button type="button" class="expression-option" data-expression="tongue" data-label="舌出し" aria-label="舌出し"></button>
-</div><div class="row"><button type="button" class="secondary" id="importExpressions">表情画像9枚を読み込む</button><button type="button" class="secondary" id="clearExpressions">画像を解除</button></div><input id="expressionFiles" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden><p class="note" id="expressionImportNote">表情画像はこの端末内に保存できます。ZIPを解凍し、expression_01〜09の9枚をまとめて選択してください。</p></div><label for="speech">ALVISに話させる文章</label>
+</div><div class="row"><button type="button" class="secondary" id="importZip">ZIPから9枚を読み込む</button><button type="button" class="secondary" id="clearExpressions">画像を解除</button></div><input id="expressionZip" type="file" accept=".zip,application/zip" hidden><input id="expressionFiles" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden><p class="note" id="expressionImportNote">9枚の表情画像ZIPを1つ選択すると、自動で展開してこの端末内に保存します。</p></div><label for="speech">ALVISに話させる文章</label>
 <textarea id="speech">こんにちは。私はALVIS、18号です。今日も一緒に頑張ろうね。</textarea>
 <label for="voice">音声</label><select id="voice"><option value="">端末の日本語音声（自動選択）</option></select>
 <button class="primary" id="speak">▶ 話してみる</button>
 <div class="row"><button class="secondary" id="stop">■ 停止</button><button class="secondary" id="reset">待機状態</button></div>
 <div class="status" id="status" aria-live="polite">準備完了。文章を入力して「話してみる」を押してください。</div>
-<div class="note">高解像度の原本画像をメイン表示に使用します。低解像度の表情画像による切り替えは画質を損なうため停止しています。表情ボタンは選択状態の確認用です。音声は端末の音声合成です。口の動きと表情の自然な連動は、各表情の高解像度素材を用意してから実装します。</div>
+<div class="note">表情画像は元の素材をそのまま使用し、アプリ側で再生成・加工しません。ZIP読込後は端末内に保存され、次回から自動復元します。音声は端末の音声合成です。口の動きと表情の自然な連動は、各表情の高画質素材を整えてから実装します。</div>
 </section></div></main>
 <script>
 const synth=window.speechSynthesis, frame=document.getElementById('frame'), pill=document.getElementById('pill');
@@ -101,6 +101,7 @@ const portrait=document.getElementById('portrait');
 const expressionCurrent=document.getElementById('expressionCurrent');
 const expressionButtons=[...document.querySelectorAll('.expression-option')];
 const fileInput=document.getElementById('expressionFiles');
+const zipInput=document.getElementById('expressionZip');
 const importNote=document.getElementById('expressionImportNote');
 const imageUrls=new Map();
 let selectedExpression='normal';
@@ -135,7 +136,7 @@ function setImageMap(entries){
   button.disabled=false;
  });
  const count=imageUrls.size;
- importNote.textContent=count===9?'9枚の表情画像を読み込みました。この端末内に保存済みです。':'表情画像はこの端末内に保存できます。ZIPを解凍し、expression_01〜09の9枚をまとめて選択してください。';
+ importNote.textContent=count===9?'9枚の表情画像を読み込みました。この端末内に保存済みです。':'9枚の表情画像ZIPを1つ選択すると、自動で展開してこの端末内に保存します。';
 }
 function applyExpression(name){
  const index=expressionItems.findIndex(item=>item[0]===name);
@@ -154,7 +155,56 @@ expressionButtons.forEach(button=>button.addEventListener('click',()=>{
  selectedExpression=button.dataset.expression;
  if(!frame.classList.contains('talking'))applyExpression(selectedExpression);
 }));
-document.getElementById('importExpressions').addEventListener('click',()=>fileInput.click());
+document.getElementById('importZip').addEventListener('click',()=>zipInput.click());
+zipInput.addEventListener('change',async()=>{
+ const file=zipInput.files?.[0];if(!file)return;
+ importNote.textContent='ZIPを確認しています…';
+ try{
+  const entries=await extractExpressionZip(file);
+  await openExpressionDB();
+  for(const [key,blob] of entries)await saveImage(key,blob);
+  setImageMap(entries);applyExpression(selectedExpression);
+  importNote.textContent='ZIPから表情画像9枚を読み込み、端末内に保存しました。次回から自動で復元します。';
+ }catch(error){importNote.textContent='ZIPを読み込めませんでした：'+error.message;}
+ zipInput.value='';
+});
+async function extractExpressionZip(file){
+ const bytes=await file.arrayBuffer(),view=new DataView(bytes),decoder=new TextDecoder();
+ const min=Math.max(0,bytes.byteLength-65557);let eocd=-1;
+ for(let p=bytes.byteLength-22;p>=min;p--){if(view.getUint32(p,true)===0x06054b50){eocd=p;break;}}
+ if(eocd<0)throw new Error('ZIPの管理情報が見つかりません');
+ const count=view.getUint16(eocd+10,true),centralOffset=view.getUint32(eocd+16,true);
+ if(count===0xffff||centralOffset===0xffffffff)throw new Error('巨大ZIP形式には対応していません');
+ let p=centralOffset;const found=new Map();
+ for(let n=0;n<count;n++){
+  if(view.getUint32(p,true)!==0x02014b50)throw new Error('ZIPのファイル一覧が壊れています');
+  const method=view.getUint16(p+10,true),compressedSize=view.getUint32(p+20,true);
+  const nameLen=view.getUint16(p+28,true),extraLen=view.getUint16(p+30,true),commentLen=view.getUint16(p+32,true);
+  const localOffset=view.getUint32(p+42,true);
+  const name=decoder.decode(new Uint8Array(bytes,p+46,nameLen)).split('/').pop();
+  const match=name.match(/^ALVIS18_expression_0([1-9])_2x\.(png|jpe?g|webp)$/i);
+  if(match){
+   const key=match[1];
+   if(found.has(key))throw new Error('同じ番号の画像が重複しています：'+key);
+   if(view.getUint32(localOffset,true)!==0x04034b50)throw new Error('画像データの位置を確認できません');
+   const localNameLen=view.getUint16(localOffset+26,true),localExtraLen=view.getUint16(localOffset+28,true);
+   const start=localOffset+30+localNameLen+localExtraLen;
+   const compressed=bytes.slice(start,start+compressedSize);
+   let blob;
+   if(method===0)blob=new Blob([compressed]);
+   else if(method===8){
+    if(typeof DecompressionStream==='undefined')throw new Error('このSafariではZIP展開機能を利用できません');
+    const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    blob=await new Response(stream).blob();
+   }else throw new Error('未対応のZIP圧縮方式です');
+   if(!blob.size)throw new Error('空の画像ファイルがあります：'+name);
+   found.set(key,blob);
+  }
+  p+=46+nameLen+extraLen+commentLen;
+ }
+ if(found.size!==9||![1,2,3,4,5,6,7,8,9].every(i=>found.has(String(i))))throw new Error('指定形式の画像が9枚そろっていません（検出 '+found.size+' 枚）');
+ return [...found.entries()].sort((a,b)=>Number(a[0])-Number(b[0])).map(([key,blob])=>[key.padStart(2,'0'),blob]);
+}
 fileInput.addEventListener('change',async()=>{
  const files=[...fileInput.files];
  if(files.length!==9){importNote.textContent='9枚すべてを一度に選択してください。読み込み枚数：'+files.length+'枚';fileInput.value='';return;}
