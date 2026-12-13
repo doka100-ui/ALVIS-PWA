@@ -3043,6 +3043,37 @@ async function unlock(){
     }
     setStatus("appStatus","保管庫を解除しました。");
     setAutoState("未接続（同期状態を確認してください）");
+    // ログイン後、端末に保存済みのモデルだけを自動起動する。
+    // 未保存モデルの初回取得（大容量通信）はユーザーの明示操作なしに開始しない。
+    window.setTimeout(async()=>{
+      if(!unlocked||aiEngine||aiLoading)return;
+      try{
+        setStatus("aiStatus",ALVIS_MODEL_LABEL+"の保存状態を確認しています…");
+        if(!CreateMLCEngine){
+          const webllm=await import("https://esm.run/@mlc-ai/web-llm@0.2.87");
+          CreateMLCEngine=webllm.CreateMLCEngine;
+          alvisHasModelInCache=typeof webllm.hasModelInCache==="function"?webllm.hasModelInCache:null;
+          alvisWebLLMVersion="0.2.87（CDN指定）";
+        }
+        if(!unlocked||aiEngine||aiLoading)return;
+        if(typeof alvisHasModelInCache!=="function"){
+          setStatus("aiStatus",ALVIS_MODEL_LABEL+"の保存状態を確認できません。初回取得を始める場合は「"+ALVIS_MODEL_LABEL+"を読み込む」を押してください。");
+          return;
+        }
+        const cached=await alvisHasModelInCache(ALVIS_MODEL_ID);
+        if(!unlocked||aiEngine||aiLoading)return;
+        if(cached){
+          setStatus("aiStatus",ALVIS_MODEL_LABEL+"の保存済みモデルを検出しました。自動起動します…");
+          $("loadAiModel")?.click();
+        }else{
+          setStatus("aiStatus",ALVIS_MODEL_LABEL+"は未保存です。初回取得には大きな通信量が必要な場合があります。Wi-Fi接続時に「"+ALVIS_MODEL_LABEL+"を読み込む」を押してください。");
+        }
+      }catch(error){
+        if(unlocked&&!aiEngine&&!aiLoading){
+          setStatus("aiStatus",ALVIS_MODEL_LABEL+"の自動起動確認に失敗しました。必要なら「"+ALVIS_MODEL_LABEL+"を読み込む」を押してください。詳細："+String(error?.message||error).slice(0,140));
+        }
+      }
+    },Math.max(transitionDuration,0)+180);
   }catch(error){
     const message=hasStoredVault&&error?.name==="OperationError"
       ?"パスワードが一致しないか、保管庫を復号できませんでした。パスワードを確認してください。"
