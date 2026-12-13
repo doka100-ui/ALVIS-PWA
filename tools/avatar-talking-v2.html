@@ -29,13 +29,10 @@ p{margin:4px 0;color:#b9ccdd;line-height:1.55}
 .frame.talking .hud-wave{opacity:1}
 .frame.talking:before{border-color:#70dfff66;box-shadow:0 0 32px #38bfff24,inset 0 0 28px #38bfff16}
 #portrait{position:absolute;inset:0;width:100%;height:100%;background-repeat:no-repeat;background-size:contain;background-position:center center;background-color:#07111c;image-rendering:auto;transition:filter .25s,background-position .18s ease}
-/* Blink overlay uses the exact 1230x1285 source-image coordinate system. */
-.blink-overlay{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:visible}
-.blink-overlay .lid{opacity:0;transform:scaleY(.025);transform-box:fill-box;transform-origin:center top;transition:transform .095s cubic-bezier(.2,.72,.25,1),opacity .07s linear}
-.frame.blinking .blink-overlay .lid{opacity:1;transform:scaleY(1)}
-@media(prefers-reduced-motion:reduce){.blink-overlay .lid{transition:none}}
-.blink-overlay .crease{fill:none;stroke:#8f625c;stroke-width:2.2;stroke-linecap:round;opacity:.38}
-.blink-overlay .lash{fill:none;stroke:#49363a;stroke-width:3.4;stroke-linecap:round;opacity:.9}
+/* Five-stage eye sprite made from the user's supplied blink material. */
+#blinkSprite{position:absolute;left:42.76%;top:19.45%;width:45.2%;height:20.25%;z-index:3;pointer-events:none;opacity:0;background-image:url("../assets/alvis18-blink-sprite.webp");background-size:100% 500%;background-position:0 0;background-repeat:no-repeat;transition:opacity .025s linear}
+.frame.blinking #blinkSprite{opacity:1}
+@media(prefers-reduced-motion:reduce){#blinkSprite{transition:none}}
 #mouthOverlay{position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;background-size:contain;background-position:center center;opacity:0;z-index:2;mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);mask-size:24% 16%;mask-position:75% 87%;mask-repeat:no-repeat;-webkit-mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);-webkit-mask-size:24% 16%;-webkit-mask-position:75% 87%;-webkit-mask-repeat:no-repeat}
 .frame.talking.mouth-fallback #mouthOverlay{animation:mouthPulse .24s steps(2,end) infinite}
 #mouthOverlay.pulse{animation:mouthPulseOnce .17s steps(2,end) 1}
@@ -105,17 +102,7 @@ select{width:100%;background:#0a1b2c}
 <div class="layout">
 <section class="card visual">
 <div class="frame" id="frame">
-<div id="portrait" role="img" aria-label="ALVIS 18号 表情"></div><div id="mouthOverlay" aria-hidden="true"></div><svg class="blink-overlay" viewBox="0 0 1230 1285" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-<defs>
-<linearGradient id="alvisLeftLidSkin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7b4ad"/><stop offset=".55" stop-color="#d0a7a0"/><stop offset="1" stop-color="#c99c96"/></linearGradient>
-<linearGradient id="alvisRightLidSkin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#76534f"/><stop offset=".55" stop-color="#815b56"/><stop offset="1" stop-color="#916762"/></linearGradient>
-</defs>
-<g class="lid">
-<path d="M526 294 C566 251 635 251 690 322 C650 360 574 354 526 294 Z" fill="url(#alvisLeftLidSkin)"/>
-<path d="M894 421 C939 382 1025 385 1082 445 C1035 484 950 483 894 421 Z" fill="url(#alvisRightLidSkin)"/>
-<path class="crease" d="M540 286 C584 245 645 259 679 309 M908 414 C955 375 1031 392 1067 433"/>
-<path class="lash" d="M528 294 C574 326 644 344 690 322 M896 421 C949 451 1034 469 1081 445"/>
-</g></svg><div class="hud-top"><span class="hud-chip"><strong>ALVIS</strong> / AVATAR 18</span><span class="hud-chip" id="voiceState">SYSTEM ONLINE</span></div><div class="hud-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div id="portrait" role="img" aria-label="ALVIS 18号 表情"></div><div id="mouthOverlay" aria-hidden="true"></div><div id="blinkSprite" aria-hidden="true"></div><div class="hud-top"><span class="hud-chip"><strong>ALVIS</strong> / AVATAR 18</span><span class="hud-chip" id="voiceState">SYSTEM ONLINE</span></div><div class="hud-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 
 <div class="pill" id="pill">待機中</div>
 </div>
@@ -157,21 +144,40 @@ let selectedExpression='normal';
 let activeExpression='normal';
 let alvisBlinkTimer=0;
 let alvisBlinkRun=0;
+const blinkSprite=document.getElementById('blinkSprite');
+function setBlinkStage(stage){
+ blinkSprite.style.backgroundPosition='0 '+(stage*25)+'%';
+}
+function playAlvisBlink(){
+ const run=++alvisBlinkRun;
+ const steps=[[0,0],[42,1],[84,2],[126,3],[168,4],[246,3],[284,2],[322,1],[360,0]];
+ frame.classList.add('blinking');
+ steps.forEach(([delay,stage])=>setTimeout(()=>{
+  if(run===alvisBlinkRun)setBlinkStage(stage);
+ },delay));
+ setTimeout(()=>{
+  if(run!==alvisBlinkRun)return;
+  frame.classList.remove('blinking');
+  alvisBlinkTimer=setTimeout(scheduleAlvisBlink,220+Math.random()*360);
+ },420);
+}
 function scheduleAlvisBlink(){
  clearTimeout(alvisBlinkTimer);
  if(document.hidden||activeExpression==='eyes')return;
- const delay=3400+Math.random()*2700;
  alvisBlinkTimer=setTimeout(()=>{
   if(document.hidden||activeExpression==='eyes'){scheduleAlvisBlink();return;}
-  frame.classList.add('blinking');
-  setTimeout(()=>frame.classList.remove('blinking'),125);
-  alvisBlinkTimer=setTimeout(scheduleAlvisBlink,180+Math.random()*260);
- },delay);
+  playAlvisBlink();
+ },3400+Math.random()*2700);
+}
+function stopAlvisBlink(){
+ clearTimeout(alvisBlinkTimer);
+ alvisBlinkRun++;
+ frame.classList.remove('blinking');
+ setBlinkStage(0);
 }
 document.addEventListener('visibilitychange',()=>{
- clearTimeout(alvisBlinkTimer);
- frame.classList.remove('blinking');
- if(!document.hidden)scheduleAlvisBlink();
+ if(document.hidden)stopAlvisBlink();
+ else scheduleAlvisBlink();
 });
 
 let db=null;
@@ -219,7 +225,7 @@ function applyExpression(name){
  expressionCurrent.textContent=expressionItems[safeIndex][1];
  expressionButtons.forEach((button,i)=>button.classList.toggle('selected',i===safeIndex));
  activeExpression=expressionItems[safeIndex][0];
- if(activeExpression==='eyes'){clearTimeout(alvisBlinkTimer);frame.classList.remove('blinking');}else scheduleAlvisBlink();
+ if(activeExpression==='eyes'){stopAlvisBlink();}else scheduleAlvisBlink();
 }
 expressionButtons.forEach(button=>button.addEventListener('click',()=>{
  selectedExpression=button.dataset.expression;
@@ -419,5 +425,5 @@ pauseButton.addEventListener('click',()=>{
 });
 document.getElementById('stop').addEventListener('click',stop);
 document.getElementById('reset').addEventListener('click',()=>{stop();statusEl.textContent='待機状態に戻りました。';});
-window.addEventListener('pagehide',()=>{if(synth)synth.cancel();for(const url of imageUrls.values())URL.revokeObjectURL(url);});
+window.addEventListener('pagehide',()=>{stopAlvisBlink();if(synth)synth.cancel();for(const url of imageUrls.values())URL.revokeObjectURL(url);});
 </script></body></html>
