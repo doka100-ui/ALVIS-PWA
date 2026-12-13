@@ -265,7 +265,7 @@ function vowelAt(text,index){
  const s=text.slice(Math.max(0,index),Math.min(text.length,index+8));
  const kana=s.match(/[ぁ-ゖァ-ヺー]/);
  if(!kana)return '';
- const ch=kana[0],row=ch.normalize('NFD').replace(/[\\u3099\\u309a]/g,'');
+ const row=kana[0];
  if(/[あかさたなはまやらわがざだばぱぁゃアカサタナハマヤラワガザダバパァャ]/.test(row))return 'a';
  if(/[いきしちにひみりぎじぢびぴぃイキシチニヒミリギジヂビピィ]/.test(row))return 'i';
  if(/[うくすつぬふむゆるぐずづぶぷぅゅウクスツヌフムユルグズヅブプゥュ]/.test(row))return 'u';
