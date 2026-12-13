@@ -264,16 +264,26 @@ function loadVoices(){
 if(synth){loadVoices();synth.onvoiceschanged=loadVoices;}
 let boundarySeen=false,fallbackTimer=null,pulseTimer=null,speechRunId=0;
 function vowelAt(text,index){
- const s=text.slice(Math.max(0,index),Math.min(text.length,index+8));
- const kana=s.match(/[ぁ-ゖァ-ヺー]/);
- if(!kana)return '';
- const row=kana[0];
- if(/[あかさたなはまやらわがざだばぱぁゃアカサタナハマヤラワガザダバパァャ]/.test(row))return 'a';
- if(/[いきしちにひみりぎじぢびぴぃイキシチニヒミリギジヂビピィ]/.test(row))return 'i';
- if(/[うくすつぬふむゆるぐずづぶぷぅゅウクスツヌフムユルグズヅブプゥュ]/.test(row))return 'u';
- if(/[えけせてねへめれげぜでべぺぇエケセテネヘメレゲゼデベペェ]/.test(row))return 'e';
- if(/[おこそとのほもよろをごぞどぼぽぉょオコソトノホモヨロゴゾドボポォョ]/.test(row))return 'o';
- return '';
+ const s=text.slice(Math.max(0,index),Math.min(text.length,index+12));
+ const rows={
+  a:'あかさたなはまやらわがざだばぱぁアカサタナハマヤラワガザダバパァ',
+  i:'いきしちにひみりぎじぢびぴぃイキシチニヒミリギジヂビピィ',
+  u:'うくすつぬふむゆるぐずづぶぷぅウクスツヌフムユルグズヅブプゥ',
+  e:'えけせてねへめれげぜでべぺぇエケセテネヘメレゲゼデベペェ',
+  o:'おこそとのほもよろをごぞどぼぽぉオコソトノホモヨロゴゾドボポォ'
+ };
+ const small={ゃ:'a',ャ:'a',ゅ:'u',ュ:'u',ょ:'o',ョ:'o'};
+ let previous='';
+ for(let i=0;i<s.length;i++){
+  const ch=s[i];
+  if(ch==='っ'||ch==='ッ')continue;
+  if(ch==='ー'){if(previous)return previous;continue;}
+  if(small[ch]&&previous==='i')return small[ch];
+  for(const [vowel,chars] of Object.entries(rows)){
+   if(chars.includes(ch)){previous=vowel;return vowel;}
+  }
+ }
+ return previous;
 }
 function pulseMouth(vowel){
  if(vowel)mouthOverlay.dataset.vowel=vowel;else delete mouthOverlay.dataset.vowel;
