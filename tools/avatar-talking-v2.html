@@ -196,7 +196,7 @@ function applyExpression(name){
  expressionCurrent.textContent=expressionItems[safeIndex][1];
  expressionButtons.forEach((button,i)=>button.classList.toggle('selected',i===safeIndex));
  activeExpression=expressionItems[safeIndex][0];
- if(activeExpression==='eyes')frame.classList.remove('blinking');
+ if(activeExpression==='eyes'){clearTimeout(alvisBlinkTimer);frame.classList.remove('blinking');}else scheduleAlvisBlink();
 }
 expressionButtons.forEach(button=>button.addEventListener('click',()=>{
  selectedExpression=button.dataset.expression;
