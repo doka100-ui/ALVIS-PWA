@@ -102,7 +102,7 @@ select{width:100%;background:#0a1b2c}
 <button class="primary" id="speak">▶ 話してみる</button>
 <div class="row"><button class="secondary" id="stop">■ 停止</button><button class="secondary" id="reset">待機状態</button></div>
 <div class="status" id="status" aria-live="polite">準備完了。文章を入力して「話してみる」を押してください。</div>
-<div class="note">表情画像は元の素材をそのまま使用し、アプリ側で再生成・加工しません。ZIP読込後は端末内に保存され、次回から自動復元します。音声は端末の音声合成です。口の動きと表情の自然な連動は、各表情の高画質素材を整えてから実装します。</div>
+<div class="note">表情画像は元の素材をそのまま使用し、アプリ側で再生成・加工しません。ZIP読込後は端末内に保存され、次回から自動復元します。音声は端末の音声合成です。発話中は既存の「話す」画像を使って口元を近似的に動かし、母音と句読点に合わせて開閉を切り替えます。音声波形を解析する本格的なリップシンクではありません。顔や髪など元画像のデザインは変更しません。</div>
 </section></div></main>
 <script>
 const synth=window.speechSynthesis, frame=document.getElementById('frame'), pill=document.getElementById('pill');
@@ -298,8 +298,29 @@ document.getElementById('speak').addEventListener('click',()=>{
  if(!synth||typeof SpeechSynthesisUtterance==='undefined'){statusEl.textContent='このブラウザは音声合成に対応していません。';return;}
  synth.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.rate=.96;u.pitch=1.02;
  if(voiceSel.value!==''){const v=voices[Number(voiceSel.value)];if(v)u.voice=v;}
- u.onstart=()=>{setTalking(true);boundarySeen=false;fallbackTimer=setTimeout(()=>{if(!boundarySeen&&frame.classList.contains('talking'))frame.classList.add('mouth-fallback');},850);statusEl.textContent='音声を再生しています。';};
- u.onboundary=e=>{boundarySeen=true;clearTimeout(fallbackTimer);frame.classList.remove('mouth-fallback');pulseMouth(vowelAt(text,Number(e.charIndex)||0));};
+ let lastBoundaryIndex=0;
+ u.onstart=()=>{
+  clearTimeout(fallbackTimer);clearTimeout(pulseTimer);
+  mouthOverlay.classList.remove('pulse','active');
+  delete mouthOverlay.dataset.vowel;
+  lastBoundaryIndex=0;setTalking(true);boundarySeen=false;
+  fallbackTimer=setTimeout(()=>{if(!boundarySeen&&frame.classList.contains('talking'))frame.classList.add('mouth-fallback');},850);
+  statusEl.textContent='音声を再生しています。';
+ };
+ u.onboundary=e=>{
+  boundarySeen=true;clearTimeout(fallbackTimer);clearTimeout(pulseTimer);
+  frame.classList.remove('mouth-fallback');
+  const index=Math.max(0,Math.min(text.length,Number(e.charIndex)||0));
+  const between=text.slice(lastBoundaryIndex,index);
+  lastBoundaryIndex=Math.max(lastBoundaryIndex,index);
+  const pause=/[、。，．！？!?…]+[」』）】]?$/.test(between);
+  const nextVowel=vowelAt(text,index);
+  if(pause){
+   mouthOverlay.classList.remove('active','pulse');
+   delete mouthOverlay.dataset.vowel;
+   pulseTimer=setTimeout(()=>{if(frame.classList.contains('talking'))pulseMouth(nextVowel);},110);
+  }else pulseMouth(nextVowel);
+ };
  u.onend=()=>{setTalking(false);statusEl.textContent='おしゃべりが終わりました。';};
  u.onerror=e=>{setTalking(false);statusEl.textContent='音声再生エラー：'+e.error+'。端末の音声設定を確認してください。';};
  synth.speak(u);
