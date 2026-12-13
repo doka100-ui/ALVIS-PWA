@@ -28,9 +28,10 @@ p{margin:4px 0;color:#b9ccdd;line-height:1.55}
 .frame.talking .hud-wave i{animation-duration:.28s;opacity:1}
 .frame.talking .hud-wave{opacity:1}
 .frame.talking:before{border-color:#70dfff66;box-shadow:0 0 32px #38bfff24,inset 0 0 28px #38bfff16}
-#portrait{position:absolute;inset:0;width:100%;height:100%;background-repeat:no-repeat;background-size:contain;background-position:center center;background-color:#07111c;image-rendering:auto;transition:filter .25s,background-position .18s ease}
-/* Five-stage eye sprite made from the user's supplied blink material. */
-#blinkSprite{position:absolute;left:43.996%;top:22.8%;width:56.004%;height:17.689%;z-index:3;pointer-events:none;opacity:0;background-image:url("../assets/alvis18-blink-sprite.webp");background-size:100% 500%;background-position:0 0;background-repeat:no-repeat;transition:opacity .025s linear}
+#portraitStage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;overflow:visible}
+#portrait{position:absolute;inset:0;width:100%;height:100%;background-repeat:no-repeat;background-size:100% 100%;background-position:center center;background-color:#07111c;image-rendering:auto;transition:filter .25s}
+/* Blink coordinates are relative to the selected portrait image, not the outer card. */
+#blinkSprite{position:absolute;left:43.996%;top:35.68%;width:56.004%;height:17.689%;z-index:3;pointer-events:none;opacity:0;background-image:url("../assets/alvis18-blink-sprite.webp");background-size:100% 500%;background-position:0 0;background-repeat:no-repeat;transition:opacity .025s linear}
 .frame.blinking #blinkSprite{opacity:1}
 @media(prefers-reduced-motion:reduce){#blinkSprite{transition:none}}
 #mouthOverlay{position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;background-size:contain;background-position:center center;opacity:0;z-index:2;mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);mask-size:24% 16%;mask-position:75% 87%;mask-repeat:no-repeat;-webkit-mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);-webkit-mask-size:24% 16%;-webkit-mask-position:75% 87%;-webkit-mask-repeat:no-repeat}
@@ -102,7 +103,7 @@ select{width:100%;background:#0a1b2c}
 <div class="layout">
 <section class="card visual">
 <div class="frame" id="frame">
-<div id="portrait" role="img" aria-label="ALVIS 18号 表情"></div><div id="mouthOverlay" aria-hidden="true"></div><div id="blinkSprite" aria-hidden="true"></div><div class="hud-top"><span class="hud-chip"><strong>ALVIS</strong> / AVATAR 18</span><span class="hud-chip" id="voiceState">SYSTEM ONLINE</span></div><div class="hud-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div id="portraitStage"><div id="portrait" role="img" aria-label="ALVIS 18号 表情"></div><div id="blinkSprite" aria-hidden="true"></div></div><div id="mouthOverlay" aria-hidden="true"></div><div class="hud-top"><span class="hud-chip"><strong>ALVIS</strong> / AVATAR 18</span><span class="hud-chip" id="voiceState">SYSTEM ONLINE</span></div><div class="hud-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 
 <div class="pill" id="pill">待機中</div>
 </div>
@@ -133,7 +134,28 @@ const synth=window.speechSynthesis, frame=document.getElementById('frame'), pill
 const portraitImage='../assets/alvis-18-preview-clean-hq.jpg';
 const expressionItems=[['normal','通常'],['smile','微笑み'],['talk','話す'],['angry','怒り'],['eyes','目を閉じる'],['surprised','驚き'],['sad','悲しみ'],['profile','横顔'],['tongue','舌出し']];
 const portrait=document.getElementById('portrait');
+const portraitStage=document.getElementById('portraitStage');
 const mouthOverlay=document.getElementById('mouthOverlay');
+let currentPortraitUrl=portraitImage;
+let portraitLayoutToken=0;
+function fitPortraitStage(url){
+ currentPortraitUrl=url||portraitImage;
+ const token=++portraitLayoutToken;
+ const probe=new Image();
+ probe.onload=()=>{
+  if(token!==portraitLayoutToken)return;
+  const ratio=probe.naturalWidth/Math.max(1,probe.naturalHeight);
+  const fw=frame.clientWidth,fh=frame.clientHeight;
+  if(!ratio||!fw||!fh)return;
+  let width=fw,height=fh;
+  if(fw/fh>ratio){width=fh*ratio;}else{height=fw/ratio;}
+  portraitStage.style.width=width+'px';
+  portraitStage.style.height=height+'px';
+ };
+ probe.onerror=()=>{if(token===portraitLayoutToken){portraitStage.style.width='100%';portraitStage.style.height='100%';}};
+ probe.src=currentPortraitUrl;
+}
+window.addEventListener('resize',()=>fitPortraitStage(currentPortraitUrl),{passive:true});
 const expressionCurrent=document.getElementById('expressionCurrent');
 const expressionButtons=[...document.querySelectorAll('.expression-option')];
 const fileInput=document.getElementById('expressionFiles');
@@ -222,8 +244,9 @@ function applyExpression(name){
  const key=String(safeIndex+1).padStart(2,'0');
  const url=imageUrls.get(key);
  portrait.style.backgroundImage='url("'+(url||portraitImage)+'")';
- portrait.style.backgroundSize='contain';
+ portrait.style.backgroundSize='100% 100%';
  portrait.style.backgroundPosition='center center';
+ fitPortraitStage(url||portraitImage);
  portrait.dataset.expression=expressionItems[safeIndex][0];
  expressionCurrent.textContent=expressionItems[safeIndex][1];
  expressionButtons.forEach((button,i)=>button.classList.toggle('selected',i===safeIndex));
