@@ -80,6 +80,24 @@ select{width:100%;background:#0a1b2c}
 /* Keep the original avatar framing and preview dimensions unchanged. */
 
 .embedded .back-link{display:none!important}
+/* Embedded ALVIS view: remove the standalone-page framing and use the full
+   available width. Keep the photo large, with controls directly below it. */
+.embedded body{background:#07111e}
+.embedded main{max-width:none;margin:0;padding:0}
+.embedded header{display:none}
+.embedded .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:0;align-items:start}
+.embedded .card.visual{width:100%;max-width:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
+.embedded .frame{width:min(100%,520px);margin:0 auto;border-radius:10px;aspect-ratio:4/5.15}
+.embedded .caption{display:none}
+.embedded .controls{width:100%;max-width:760px;margin:0 auto;padding:12px}
+.embedded .expression-picker{margin:8px 0 10px}
+.embedded .note{margin-top:6px}
+.embedded .back-link{display:none!important}
+@media(max-width:720px){
+  .embedded .frame{width:100%;max-width:520px}
+  .embedded .controls{padding:10px}
+}
+
 </style>
 </head>
 <body><main>
