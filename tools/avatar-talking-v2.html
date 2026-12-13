@@ -29,13 +29,13 @@ p{margin:4px 0;color:#b9ccdd;line-height:1.55}
 .frame.talking .hud-wave{opacity:1}
 .frame.talking:before{border-color:#70dfff66;box-shadow:0 0 32px #38bfff24,inset 0 0 28px #38bfff16}
 #portrait{position:absolute;inset:0;width:100%;height:100%;background-repeat:no-repeat;background-size:contain;background-position:center center;background-color:#07111c;image-rendering:auto;transition:filter .25s,background-position .18s ease}
-/* Natural blink overlay: aligned to the original portrait's 1230x1285 canvas. */
+/* Blink overlay uses the exact 1230x1285 source-image coordinate system. */
 .blink-overlay{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:visible}
-.blink-overlay .lid{opacity:0;transform:scaleY(.035);transform-box:fill-box;transform-origin:center top;transition:transform .085s cubic-bezier(.2,.72,.25,1),opacity .065s linear}
+.blink-overlay .lid{opacity:0;transform:scaleY(.025);transform-box:fill-box;transform-origin:center top;transition:transform .095s cubic-bezier(.2,.72,.25,1),opacity .07s linear}
 .frame.blinking .blink-overlay .lid{opacity:1;transform:scaleY(1)}
 @media(prefers-reduced-motion:reduce){.blink-overlay .lid{transition:none}}
-.blink-overlay .crease{fill:none;stroke:#8f625c;stroke-width:3;stroke-linecap:round;opacity:.42}
-.blink-overlay .lash{fill:none;stroke:#49363a;stroke-width:5;stroke-linecap:round;opacity:.88}
+.blink-overlay .crease{fill:none;stroke:#8f625c;stroke-width:2.2;stroke-linecap:round;opacity:.38}
+.blink-overlay .lash{fill:none;stroke:#49363a;stroke-width:3.4;stroke-linecap:round;opacity:.9}
 #mouthOverlay{position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;background-size:contain;background-position:center center;opacity:0;z-index:2;mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);mask-size:24% 16%;mask-position:75% 87%;mask-repeat:no-repeat;-webkit-mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);-webkit-mask-size:24% 16%;-webkit-mask-position:75% 87%;-webkit-mask-repeat:no-repeat}
 .frame.talking.mouth-fallback #mouthOverlay{animation:mouthPulse .24s steps(2,end) infinite}
 #mouthOverlay.pulse{animation:mouthPulseOnce .17s steps(2,end) 1}
@@ -86,13 +86,16 @@ select{width:100%;background:#0a1b2c}
 <div class="layout">
 <section class="card visual">
 <div class="frame" id="frame">
-<div id="portrait" role="img" aria-label="ALVIS 18号 表情"></div><div id="mouthOverlay" aria-hidden="true"></div><svg class="blink-overlay" viewBox="0 0 1800 2220" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-<defs><linearGradient id="alvisLidSkin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4aaa0"/><stop offset=".48" stop-color="#c99c94"/><stop offset="1" stop-color="#b98782"/></linearGradient></defs>
+<div id="portrait" role="img" aria-label="ALVIS 18号 表情"></div><div id="mouthOverlay" aria-hidden="true"></div><svg class="blink-overlay" viewBox="0 0 1230 1285" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+<defs>
+<linearGradient id="alvisLeftLidSkin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7b4ad"/><stop offset=".55" stop-color="#d0a7a0"/><stop offset="1" stop-color="#c99c96"/></linearGradient>
+<linearGradient id="alvisRightLidSkin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#76534f"/><stop offset=".55" stop-color="#815b56"/><stop offset="1" stop-color="#916762"/></linearGradient>
+</defs>
 <g class="lid">
-<path d="M826 391 C885 332 987 334 1050 401 C997 451 895 450 826 391 Z" fill="url(#alvisLidSkin)"/>
-<path d="M1232 483 C1296 426 1404 430 1463 489 C1406 539 1300 539 1232 483 Z" fill="url(#alvisLidSkin)"/>
-<path class="crease" d="M839 381 C906 329 994 339 1037 389 M1245 475 C1310 423 1409 438 1448 479"/>
-<path class="lash" d="M828 393 C893 433 989 435 1047 401 M1234 485 C1300 522 1406 526 1462 490"/>
+<path d="M526 294 C566 251 635 251 690 322 C650 360 574 354 526 294 Z" fill="url(#alvisLeftLidSkin)"/>
+<path d="M894 421 C939 382 1025 385 1082 445 C1035 484 950 483 894 421 Z" fill="url(#alvisRightLidSkin)"/>
+<path class="crease" d="M540 286 C584 245 645 259 679 309 M908 414 C955 375 1031 392 1067 433"/>
+<path class="lash" d="M528 294 C574 326 644 344 690 322 M896 421 C949 451 1034 469 1081 445"/>
 </g></svg><div class="hud-top"><span class="hud-chip"><strong>ALVIS</strong> / AVATAR 18</span><span class="hud-chip" id="voiceState">SYSTEM ONLINE</span></div><div class="hud-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 
 <div class="pill" id="pill">待機中</div>
