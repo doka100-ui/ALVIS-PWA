@@ -4150,7 +4150,8 @@ function renderChatImagePreview(){
 function updateChatSendButton(){
   const input=$("chatInput"),button=$("sendChat");
   if(!input||!button)return;
-  button.disabled=(!input.value.trim()&&!pendingChatImage)||alvisResponseInProgress||aiLoading;
+  // モデル読み込み中も送信ボタンを無反応に見せない。押された場合は状態を案内する。
+  button.disabled=(!input.value.trim()&&!pendingChatImage)||alvisResponseInProgress;
 }
 
 function resolveExplicitMemorySaveCommand(command,history){
@@ -4168,6 +4169,10 @@ function resolveExplicitMemorySaveCommand(command,history){
 async function sendToAlvis(){
   // Enterキー連打などによる複数ターンの重複開始を防ぐ。
   if(alvisResponseInProgress)return;
+  if(aiLoading){
+    setStatus("aiStatus",ALVIS_MODEL_LABEL+"を読み込み中です。読み込み完了後に、もう一度送信してください。");
+    return;
+  }
   const input=$("chatInput");
   const text=input.value.trim();
   const {calculateAlvisAge}=await import("./assets/alvis-age-calculator.mjs");
@@ -4557,7 +4562,13 @@ async function sendToAlvis(){
     }
   }
 }
-$("sendChat").addEventListener("click",sendToAlvis);
+$("sendChat").addEventListener("click",()=>{
+  sendToAlvis().catch(error=>{
+    const detail=String(error?.message||error||"不明なエラー");
+    setStatus("aiStatus","送信処理を開始できませんでした: "+detail+"。入力内容は消去していません。");
+    updateChatSendButton();
+  });
+});
 $("attachChatImage").addEventListener("click",()=>$("chatImageInput").click());
 $("chatImageInput").addEventListener("change",async event=>{
   const file=event.target.files?.[0];if(!file)return;
