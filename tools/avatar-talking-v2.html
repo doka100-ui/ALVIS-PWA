@@ -30,7 +30,7 @@ p{margin:4px 0;color:#b9ccdd;line-height:1.55}
 .frame.talking:before{border-color:#70dfff66;box-shadow:0 0 32px #38bfff24,inset 0 0 28px #38bfff16}
 #portrait{position:absolute;inset:0;width:100%;height:100%;background-repeat:no-repeat;background-size:contain;background-position:center center;background-color:#07111c;image-rendering:auto;transition:filter .25s,background-position .18s ease}
 /* Five-stage eye sprite made from the user's supplied blink material. */
-#blinkSprite{position:absolute;left:43.996%;top:35.688%;width:56.004%;height:17.689%;z-index:3;pointer-events:none;opacity:0;background-image:url("../assets/alvis18-blink-sprite.webp");background-size:100% 500%;background-position:0 0;background-repeat:no-repeat;transition:opacity .025s linear}
+#blinkSprite{position:absolute;left:43.996%;top:22.8%;width:56.004%;height:17.689%;z-index:3;pointer-events:none;opacity:0;background-image:url("../assets/alvis18-blink-sprite.webp");background-size:100% 500%;background-position:0 0;background-repeat:no-repeat;transition:opacity .025s linear}
 .frame.blinking #blinkSprite{opacity:1}
 @media(prefers-reduced-motion:reduce){#blinkSprite{transition:none}}
 #mouthOverlay{position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;background-size:contain;background-position:center center;opacity:0;z-index:2;mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);mask-size:24% 16%;mask-position:75% 87%;mask-repeat:no-repeat;-webkit-mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);-webkit-mask-size:24% 16%;-webkit-mask-position:75% 87%;-webkit-mask-repeat:no-repeat}
@@ -150,16 +150,18 @@ function setBlinkStage(stage){
 }
 function playAlvisBlink(){
  const run=++alvisBlinkRun;
- const steps=[[0,0],[42,1],[84,2],[126,3],[168,4],[246,3],[284,2],[322,1],[360,0]];
+ const steps=[[0,1],[55,2],[110,3],[165,4],[250,3],[300,2],[350,1]];
+ setBlinkStage(1);
  frame.classList.add('blinking');
  steps.forEach(([delay,stage])=>setTimeout(()=>{
   if(run===alvisBlinkRun)setBlinkStage(stage);
  },delay));
  setTimeout(()=>{
   if(run!==alvisBlinkRun)return;
+  setBlinkStage(0);
   frame.classList.remove('blinking');
-  alvisBlinkTimer=setTimeout(scheduleAlvisBlink,220+Math.random()*360);
- },420);
+  alvisBlinkTimer=setTimeout(scheduleAlvisBlink,260+Math.random()*360);
+ },405);
 }
 function scheduleAlvisBlink(){
  clearTimeout(alvisBlinkTimer);
