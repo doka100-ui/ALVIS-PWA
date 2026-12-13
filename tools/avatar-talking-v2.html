@@ -32,6 +32,10 @@ p{margin:4px 0;color:#b9ccdd;line-height:1.55}
 #mouthOverlay{position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;background-size:contain;background-position:center center;opacity:0;z-index:2;mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);mask-size:29% 22%;mask-position:72.5% 79.7%;mask-repeat:no-repeat;-webkit-mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);-webkit-mask-size:29% 22%;-webkit-mask-position:72.5% 79.7%;-webkit-mask-repeat:no-repeat}
 .frame.talking.mouth-fallback #mouthOverlay{animation:mouthPulse .24s steps(2,end) infinite}
 #mouthOverlay.pulse{animation:mouthPulseOnce .17s steps(2,end) 1}
+#mouthOverlay[data-vowel="a"],#mouthOverlay[data-vowel="o"]{-webkit-mask-size:33% 25%;mask-size:33% 25%}
+#mouthOverlay[data-vowel="i"]{-webkit-mask-size:24% 15%;mask-size:24% 15%}
+#mouthOverlay[data-vowel="u"]{-webkit-mask-size:27% 19%;mask-size:27% 19%}
+#mouthOverlay[data-vowel="e"]{-webkit-mask-size:30% 22%;mask-size:30% 22%}
 @keyframes mouthPulse{0%,38%{opacity:0}39%,100%{opacity:.98}}
 @keyframes mouthPulseOnce{0%,100%{opacity:0}20%,78%{opacity:.98}}
 .expression-option{aspect-ratio:auto;min-height:48px;background-image:none;background:#102b42}
@@ -257,7 +261,20 @@ function loadVoices(){
 }
 if(synth){loadVoices();synth.onvoiceschanged=loadVoices;}
 let boundarySeen=false,fallbackTimer=null,pulseTimer=null;
-function pulseMouth(){
+function vowelAt(text,index){
+ const s=text.slice(Math.max(0,index),Math.min(text.length,index+8));
+ const kana=s.match(/[ぁ-ゖァ-ヺー]/);
+ if(!kana)return '';
+ const ch=kana[0],row=ch.normalize('NFD').replace(/[\\u3099\\u309a]/g,'');
+ if(/[あかさたなはまやらわがざだばぱぁゃアカサタナハマヤラワガザダバパァャ]/.test(row))return 'a';
+ if(/[いきしちにひみりぎじぢびぴぃイキシチニヒミリギジヂビピィ]/.test(row))return 'i';
+ if(/[うくすつぬふむゆるぐずづぶぷぅゅウクスツヌフムユルグズヅブプゥュ]/.test(row))return 'u';
+ if(/[えけせてねへめれげぜでべぺぇエケセテネヘメレゲゼデベペェ]/.test(row))return 'e';
+ if(/[おこそとのほもよろをごぞどぼぽぉょオコソトノホモヨロゴゾドボポォョ]/.test(row))return 'o';
+ return '';
+}
+function pulseMouth(vowel){
+ if(vowel)mouthOverlay.dataset.vowel=vowel;else delete mouthOverlay.dataset.vowel;
  mouthOverlay.classList.remove('pulse');
  void mouthOverlay.offsetWidth;
  mouthOverlay.classList.add('pulse');
@@ -282,7 +299,7 @@ document.getElementById('speak').addEventListener('click',()=>{
  synth.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.rate=.96;u.pitch=1.02;
  if(voiceSel.value!==''){const v=voices[Number(voiceSel.value)];if(v)u.voice=v;}
  u.onstart=()=>{setTalking(true);boundarySeen=false;fallbackTimer=setTimeout(()=>{if(!boundarySeen&&frame.classList.contains('talking'))frame.classList.add('mouth-fallback');},850);statusEl.textContent='音声を再生しています。';};
- u.onboundary=()=>{boundarySeen=true;clearTimeout(fallbackTimer);frame.classList.remove('mouth-fallback');pulseMouth();};
+ u.onboundary=e=>{boundarySeen=true;clearTimeout(fallbackTimer);frame.classList.remove('mouth-fallback');pulseMouth(vowelAt(text,Number(e.charIndex)||0));};
  u.onend=()=>{setTalking(false);statusEl.textContent='おしゃべりが終わりました。';};
  u.onerror=e=>{setTalking(false);statusEl.textContent='音声再生エラー：'+e.error+'。端末の音声設定を確認してください。';};
  synth.speak(u);
