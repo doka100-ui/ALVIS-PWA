@@ -29,7 +29,7 @@ p{margin:4px 0;color:#b9ccdd;line-height:1.55}
 .frame.talking .hud-wave{opacity:1}
 .frame.talking:before{border-color:#70dfff66;box-shadow:0 0 32px #38bfff24,inset 0 0 28px #38bfff16}
 #portrait{position:absolute;inset:0;width:100%;height:100%;background-repeat:no-repeat;background-size:contain;background-position:center center;background-color:#07111c;image-rendering:auto;transition:filter .25s,background-position .18s ease}
-.expression-option{aspect-ratio:auto;min-height:48px;background-image:none!important;background:#102b42}
+.expression-option{aspect-ratio:auto;min-height:48px;background-image:none;background:#102b42}
 .expression-option:after{content:attr(data-label);position:static;display:block;padding:10px 4px;background:none;color:#eff8ff;font-size:12px;text-align:center}
 .frame.talking #portrait{filter:brightness(1.035) saturate(1.04)}
 .frame:after{content:"";position:absolute;inset:0;border:1px solid #70dfff22;border-radius:12px;pointer-events:none}
@@ -43,7 +43,7 @@ p{margin:4px 0;color:#b9ccdd;line-height:1.55}
 .expression-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .expression-option{position:relative;min-width:0;aspect-ratio:120/106;padding:0;border:1px solid #41617d;border-radius:9px;overflow:hidden;background-color:#071625;background-repeat:no-repeat;background-size:auto;transition:border-color .15s,transform .15s}
 .expression-option:after{content:attr(data-label);position:absolute;left:0;right:0;bottom:0;padding:4px 2px;background:linear-gradient(transparent,#061522f2 35%);color:#eff8ff;font-size:10px;text-align:center;text-shadow:0 1px 4px #000}
-.expression-option.selected{border:2px solid #8be1ff;box-shadow:0 0 12px #50caff66}.expression-option.has-image{background-size:cover!important;background-position:center!important}.expression-option:disabled{opacity:.55;cursor:default}
+.expression-option.selected{border:2px solid #8be1ff;box-shadow:0 0 12px #50caff66}.expression-option.has-image{background-size:cover!important;background-position:center!important;background-repeat:no-repeat}.expression-option:disabled{opacity:.55;cursor:default}
 .expression-option:active{transform:scale(.97)}
 @media(max-width:720px){.expression-option:after{font-size:9px}.expression-grid{gap:6px}.expression-picker{padding:10px}}
 
