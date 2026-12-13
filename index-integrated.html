@@ -52,7 +52,12 @@ textarea{min-height:90px;resize:vertical}
 .display-dock .mode-stage{margin-bottom:0}
 @media(max-width:600px){.display-dock{top:auto;padding:6px 0 8px}.display-dock .mode-stage{min-height:174px}.display-dock .jarvis-stage{grid-template-columns:1fr 1.15fr 1fr;gap:4px;padding:10px 6px}.display-dock .hud-metric{width:58px;height:58px;font-size:10px}.display-dock .hud-metric strong{font-size:13px}.display-dock .hud-metric span{font-size:9px}.display-dock .hud-core{width:min(30vw,118px)}.display-dock .hud-ai-metric{width:58px;height:58px}.display-dock .hud-ai-metric strong{font-size:13px}.display-dock .hud-ai-metric span{font-size:9px}.display-dock .avatar-stage{min-height:174px;padding:12px;gap:12px}.display-dock .avatar-placeholder{transform:scale(.85)}.display-dock .avatar-copy{max-width:160px}}
 
-.mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+.mode-switch{display:none!important}
+/* Keep the photo avatar unobstructed on narrow iPhone screens. */
+.display-dock .avatar-stage{display:block!important;min-height:0!important;padding:0!important}
+#alvisPhotoAvatarFrame{height:clamp(680px,78vh,900px)!important;max-height:none;border:0!important;border-radius:12px;background:#07111e}
+@media(max-width:600px){#alvisPhotoAvatarFrame{height:clamp(680px,78vh,900px)!important}}
+
 #lockPanel{position:relative;isolation:isolate;overflow:hidden;max-width:520px;margin:clamp(28px,8vh,90px) auto!important;padding:clamp(22px,5vw,38px)!important;border:1px solid #38bdf866!important;border-radius:20px!important;background:radial-gradient(ellipse at 50% 0%,#07598566,transparent 52%),linear-gradient(155deg,#0b1d35f2,#030914f7 72%)!important;box-shadow:0 0 34px #0284c733,inset 0 1px #dff8ff20!important}
 #lockPanel:before{content:"";position:absolute;z-index:-1;inset:10px;border:1px solid #38bdf822;border-radius:14px;pointer-events:none}
 #lockPanel .login-emblem{width:112px;height:112px;margin:0 auto 18px;display:grid;place-items:center;position:relative;border:1px solid #67e8f988;border-radius:50%;background:radial-gradient(circle,#0e749055 0%,#06172c 65%);box-shadow:0 0 24px #0ea5e955,inset 0 0 22px #38bdf844}
@@ -202,10 +207,6 @@ window.ALVISUpdateAccessMask=()=>{};
 <div class="panel">
 <h2>ALVISとの会話</h2>
 <div class="display-dock" aria-label="固定表示エリア">
-<div class="mode-switch" role="group" aria-label="ALVIS表示モード">
-<button id="jarvisModeButton" type="button" data-display-mode="jarvis" aria-pressed="true">ALVISモード</button>
-<button id="avatarModeButton" type="button" data-display-mode="avatar" aria-pressed="false">アバターモード</button>
-</div>
 <div class="mode-stage avatar-stage" aria-label="ALVIS 18号 アバターモード">
 <div style="width:100%;min-width:0">
 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px">
@@ -5386,9 +5387,10 @@ function applyAlvisDisplayMode(mode,save=true){
 }
 $("jarvisModeButton")?.addEventListener("click",()=>applyAlvisDisplayMode("jarvis"));
 $("avatarModeButton")?.addEventListener("click",()=>applyAlvisDisplayMode("avatar"));
-let initialDisplayMode="jarvis";
-try{initialDisplayMode=localStorage.getItem(ALVIS_DISPLAY_MODE_KEY)==="avatar"?"avatar":"jarvis";}catch(error){}
-applyAlvisDisplayMode(initialDisplayMode,false);
+// Photo-based ALVIS 18 is the default and only standard avatar display.
+// Keep the JARVIS HUD code available internally, but never require a mode switch.
+let initialDisplayMode="avatar";
+applyAlvisDisplayMode(initialDisplayMode,true);
 
 /* v160: animate the independent CSS rotate property, not transform.
    v153 deliberately locks transform:none!important to preserve the orbit center.
