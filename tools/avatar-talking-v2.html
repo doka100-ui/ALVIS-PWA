@@ -43,7 +43,7 @@ p{margin:4px 0;color:#b9ccdd;line-height:1.55}
 .expression-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .expression-option{position:relative;min-width:0;aspect-ratio:120/106;padding:0;border:1px solid #41617d;border-radius:9px;overflow:hidden;background-color:#071625;background-repeat:no-repeat;background-size:auto;transition:border-color .15s,transform .15s}
 .expression-option:after{content:attr(data-label);position:absolute;left:0;right:0;bottom:0;padding:4px 2px;background:linear-gradient(transparent,#061522f2 35%);color:#eff8ff;font-size:10px;text-align:center;text-shadow:0 1px 4px #000}
-.expression-option.selected{border:2px solid #8be1ff;box-shadow:0 0 12px #50caff66}
+.expression-option.selected{border:2px solid #8be1ff;box-shadow:0 0 12px #50caff66}.expression-option.has-image{background-size:cover!important;background-position:center!important}.expression-option:disabled{opacity:.55;cursor:default}
 .expression-option:active{transform:scale(.97)}
 @media(max-width:720px){.expression-option:after{font-size:9px}.expression-grid{gap:6px}.expression-picker{padding:10px}}
 
@@ -85,7 +85,7 @@ select{width:100%;background:#0a1b2c}
 <button type="button" class="expression-option" data-expression="sad" data-label="悲しみ" aria-label="悲しみ"></button>
 <button type="button" class="expression-option" data-expression="profile" data-label="横顔" aria-label="横顔"></button>
 <button type="button" class="expression-option" data-expression="tongue" data-label="舌出し" aria-label="舌出し"></button>
-</div></div><label for="speech">ALVISに話させる文章</label>
+</div><div class="row"><button type="button" class="secondary" id="importExpressions">表情画像9枚を読み込む</button><button type="button" class="secondary" id="clearExpressions">画像を解除</button></div><input id="expressionFiles" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden><p class="note" id="expressionImportNote">表情画像はこの端末内に保存できます。ZIPを解凍し、expression_01〜09の9枚をまとめて選択してください。</p></div><label for="speech">ALVISに話させる文章</label>
 <textarea id="speech">こんにちは。私はALVIS、18号です。今日も一緒に頑張ろうね。</textarea>
 <label for="voice">音声</label><select id="voice"><option value="">端末の日本語音声（自動選択）</option></select>
 <button class="primary" id="speak">▶ 話してみる</button>
@@ -100,27 +100,85 @@ const expressionItems=[['normal','通常'],['smile','微笑み'],['talk','話す
 const portrait=document.getElementById('portrait');
 const expressionCurrent=document.getElementById('expressionCurrent');
 const expressionButtons=[...document.querySelectorAll('.expression-option')];
+const fileInput=document.getElementById('expressionFiles');
+const importNote=document.getElementById('expressionImportNote');
+const imageUrls=new Map();
 let selectedExpression='normal';
+let activeExpression='normal';
+let db=null;
+function openExpressionDB(){
+ return new Promise((resolve,reject)=>{
+  if(!('indexedDB' in window)){reject(new Error('このブラウザでは端末内保存に対応していません'));return;}
+  const req=indexedDB.open('ALVIS18Expressions',1);
+  req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('images'))req.result.createObjectStore('images');};
+  req.onsuccess=()=>{db=req.result;resolve(db);};
+  req.onerror=()=>reject(req.error||new Error('保存領域を開けません'));
+ });
+}
+function saveImage(key,blob){
+ return new Promise((resolve,reject)=>{const tx=db.transaction('images','readwrite');tx.objectStore('images').put(blob,key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
+}
+function readAllImages(){
+ return new Promise((resolve,reject)=>{const tx=db.transaction('images','readonly'),store=tx.objectStore('images'),req=store.getAll(),keys=store.getAllKeys();tx.oncomplete=()=>resolve(keys.result.map((key,i)=>[key,req.result[i]]));tx.onerror=()=>reject(tx.error);});
+}
+function clearSavedImages(){
+ return new Promise((resolve,reject)=>{const tx=db.transaction('images','readwrite');tx.objectStore('images').clear();tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
+}
+function setImageMap(entries){
+ for(const url of imageUrls.values())URL.revokeObjectURL(url);
+ imageUrls.clear();
+ entries.forEach(([key,blob])=>imageUrls.set(key,URL.createObjectURL(blob)));
+ expressionButtons.forEach((button,i)=>{
+  const key=String(i+1).padStart(2,'0'),url=imageUrls.get(key);
+  button.style.backgroundImage=url?'url("'+url+'")':'none';
+  button.classList.toggle('has-image',!!url);
+  button.disabled=false;
+ });
+ const count=imageUrls.size;
+ importNote.textContent=count===9?'9枚の表情画像を読み込みました。この端末内に保存済みです。':'表情画像はこの端末内に保存できます。ZIPを解凍し、expression_01〜09の9枚をまとめて選択してください。';
+}
 function applyExpression(name){
  const index=expressionItems.findIndex(item=>item[0]===name);
  const safeIndex=index<0?0:index;
- portrait.style.backgroundImage='url("'+portraitImage+'")';
+ const key=String(safeIndex+1).padStart(2,'0');
+ const url=imageUrls.get(key);
+ portrait.style.backgroundImage='url("'+(url||portraitImage)+'")';
  portrait.style.backgroundSize='contain';
  portrait.style.backgroundPosition='center center';
  portrait.dataset.expression=expressionItems[safeIndex][0];
- const label=expressionItems[safeIndex][1];
- expressionCurrent.textContent=label;
+ expressionCurrent.textContent=expressionItems[safeIndex][1];
  expressionButtons.forEach((button,i)=>button.classList.toggle('selected',i===safeIndex));
+ activeExpression=expressionItems[safeIndex][0];
 }
-expressionButtons.forEach((button,index)=>{
- button.style.backgroundImage='none';
- button.style.backgroundPosition='center';
- button.addEventListener('click',()=>{
-  selectedExpression=button.dataset.expression;
-  if(!frame.classList.contains('talking'))applyExpression(selectedExpression);
- });
+expressionButtons.forEach(button=>button.addEventListener('click',()=>{
+ selectedExpression=button.dataset.expression;
+ if(!frame.classList.contains('talking'))applyExpression(selectedExpression);
+}));
+document.getElementById('importExpressions').addEventListener('click',()=>fileInput.click());
+fileInput.addEventListener('change',async()=>{
+ const files=[...fileInput.files];
+ if(files.length!==9){importNote.textContent='9枚すべてを一度に選択してください。読み込み枚数：'+files.length+'枚';fileInput.value='';return;}
+ const sorted=files.map(file=>({file,match:file.name.match(/(?:expression[_-]?)(0?[1-9])/i)})).sort((a,b)=>(Number(a.match?.[1]||99)-Number(b.match?.[1]||99)));
+ if(sorted.some((item,i)=>!item.match||Number(item.match[1])!==i+1)){
+  importNote.textContent='ファイル名を expression_01.png 〜 expression_09.png にしてください。';fileInput.value='';return;
+ }
+ try{
+  await openExpressionDB();
+  const entries=[];
+  for(let i=0;i<sorted.length;i++){const blob=sorted[i].file;await saveImage(String(i+1).padStart(2,'0'),blob);entries.push([String(i+1).padStart(2,'0'),blob]);}
+  setImageMap(entries);applyExpression(selectedExpression);
+ }catch(error){importNote.textContent='画像の保存に失敗しました：'+error.message;}
+ fileInput.value='';
 });
-applyExpression('normal');
+document.getElementById('clearExpressions').addEventListener('click',async()=>{
+ try{if(!db)await openExpressionDB();await clearSavedImages();setImageMap([]);applyExpression(selectedExpression);importNote.textContent='保存した表情画像を解除しました。';}
+ catch(error){importNote.textContent='解除できませんでした：'+error.message;}
+});
+(async()=>{
+ try{await openExpressionDB();const entries=await readAllImages();if(entries.length===9){setImageMap(entries);importNote.textContent='保存済みの表情画像9枚を復元しました。';}}
+ catch(error){importNote.textContent='端末内保存は利用できません。ページを開いている間のみ画像を利用できます。';}
+ applyExpression('normal');
+})();
 const statusEl=document.getElementById('status'), voiceSel=document.getElementById('voice');
 let voices=[];
 function loadVoices(){
@@ -131,7 +189,10 @@ function loadVoices(){
  });
 }
 if(synth){loadVoices();synth.onvoiceschanged=loadVoices;}
-function setTalking(on){frame.classList.toggle('talking',on);pill.classList.toggle('live',on);pill.textContent=on?'おしゃべり中':'待機中';applyExpression(on?'talk':selectedExpression);}
+function setTalking(on){
+ frame.classList.toggle('talking',on);pill.classList.toggle('live',on);pill.textContent=on?'おしゃべり中':'待機中';
+ applyExpression(on?'talk':selectedExpression);
+}
 function stop(){if(synth)synth.cancel();setTalking(false);statusEl.textContent='停止しました。';}
 document.getElementById('speak').addEventListener('click',()=>{
  const text=document.getElementById('speech').value.trim();
@@ -139,12 +200,12 @@ document.getElementById('speak').addEventListener('click',()=>{
  if(!synth||typeof SpeechSynthesisUtterance==='undefined'){statusEl.textContent='このブラウザは音声合成に対応していません。';return;}
  synth.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.rate=.96;u.pitch=1.02;
  if(voiceSel.value!==''){const v=voices[Number(voiceSel.value)];if(v)u.voice=v;}
- u.onstart=()=>{setTalking(true);statusEl.textContent='音声を再生しています。メインアバターの表情を切り替えています。';};
+ u.onstart=()=>{setTalking(true);statusEl.textContent='音声を再生しています。話す表情に切り替えています。';};
  u.onend=()=>{setTalking(false);statusEl.textContent='おしゃべりが終わりました。';};
  u.onerror=e=>{setTalking(false);statusEl.textContent='音声再生エラー：'+e.error+'。端末の音声設定を確認してください。';};
  synth.speak(u);
 });
 document.getElementById('stop').addEventListener('click',stop);
 document.getElementById('reset').addEventListener('click',()=>{stop();statusEl.textContent='待機状態に戻りました。';});
-window.addEventListener('pagehide',()=>{if(synth)synth.cancel();});
+window.addEventListener('pagehide',()=>{if(synth)synth.cancel();for(const url of imageUrls.values())URL.revokeObjectURL(url);});
 </script></body></html>
