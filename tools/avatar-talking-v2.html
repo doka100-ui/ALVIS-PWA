@@ -190,14 +190,24 @@ async function extractExpressionZip(file){
    const localNameLen=view.getUint16(localOffset+26,true),localExtraLen=view.getUint16(localOffset+28,true);
    const start=localOffset+30+localNameLen+localExtraLen;
    const compressed=bytes.slice(start,start+compressedSize);
+   const ext=match[2].toLowerCase(),mime=ext==='jpg'||ext==='jpeg'?'image/jpeg':'image/'+ext;
    let blob;
-   if(method===0)blob=new Blob([compressed]);
+   if(method===0)blob=new Blob([compressed],{type:mime});
    else if(method===8){
     if(typeof DecompressionStream==='undefined')throw new Error('このSafariではZIP展開機能を利用できません');
-    const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    let stream;
+    try{stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'));}
+    catch(error){throw new Error('このSafariではZIPの圧縮形式を展開できません');}
     blob=await new Response(stream).blob();
+    blob=new Blob([blob],{type:mime});
    }else throw new Error('未対応のZIP圧縮方式です');
    if(!blob.size)throw new Error('空の画像ファイルがあります：'+name);
+   await new Promise((resolve,reject)=>{
+    const testUrl=URL.createObjectURL(blob),testImage=new Image();
+    testImage.onload=()=>{URL.revokeObjectURL(testUrl);resolve();};
+    testImage.onerror=()=>{URL.revokeObjectURL(testUrl);reject(new Error('画像が壊れているか、読み込めません：'+name));};
+    testImage.src=testUrl;
+   });
    found.set(key,blob);
   }
   p+=46+nameLen+extraLen+commentLen;
