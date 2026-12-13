@@ -29,6 +29,13 @@ p{margin:4px 0;color:#b9ccdd;line-height:1.55}
 .frame.talking .hud-wave{opacity:1}
 .frame.talking:before{border-color:#70dfff66;box-shadow:0 0 32px #38bfff24,inset 0 0 28px #38bfff16}
 #portrait{position:absolute;inset:0;width:100%;height:100%;background-repeat:no-repeat;background-size:contain;background-position:center center;background-color:#07111c;image-rendering:auto;transition:filter .25s,background-position .18s ease}
+/* Natural blink overlay: aligned to the original portrait's 1230x1285 canvas. */
+.blink-overlay{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:visible}
+.blink-overlay .lid{opacity:0;transition:opacity .055s ease-out}
+.frame.blinking .blink-overlay .lid{opacity:1}
+.blink-overlay .crease{fill:none;stroke:#8f625c;stroke-width:3;stroke-linecap:round;opacity:.42}
+.blink-overlay .lash{fill:none;stroke:#49363a;stroke-width:5;stroke-linecap:round;opacity:.88}
+@media(prefers-reduced-motion:reduce){.blink-overlay .lid{transition:none}}
 #mouthOverlay{position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;background-size:contain;background-position:center center;opacity:0;z-index:2;mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);mask-size:24% 16%;mask-position:75% 87%;mask-repeat:no-repeat;-webkit-mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);-webkit-mask-size:24% 16%;-webkit-mask-position:75% 87%;-webkit-mask-repeat:no-repeat}
 .frame.talking.mouth-fallback #mouthOverlay{animation:mouthPulse .24s steps(2,end) infinite}
 #mouthOverlay.pulse{animation:mouthPulseOnce .17s steps(2,end) 1}
@@ -79,7 +86,14 @@ select{width:100%;background:#0a1b2c}
 <div class="layout">
 <section class="card visual">
 <div class="frame" id="frame">
-<div id="portrait" role="img" aria-label="ALVIS 18号 表情"></div><div id="mouthOverlay" aria-hidden="true"></div><div class="hud-top"><span class="hud-chip"><strong>ALVIS</strong> / AVATAR 18</span><span class="hud-chip" id="voiceState">SYSTEM ONLINE</span></div><div class="hud-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div id="portrait" role="img" aria-label="ALVIS 18号 表情"></div><div id="mouthOverlay" aria-hidden="true"></div><svg class="blink-overlay" viewBox="0 0 1230 1285" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+<defs><linearGradient id="alvisLidSkin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4aaa0"/><stop offset=".48" stop-color="#c99c94"/><stop offset="1" stop-color="#b98782"/></linearGradient></defs>
+<g class="lid">
+<path d="M565 226 C605 192 675 193 718 232 C682 261 612 261 565 226 Z" fill="url(#alvisLidSkin)"/>
+<path d="M842 280 C884 247 955 249 1000 283 C961 313 887 313 842 280 Z" fill="url(#alvisLidSkin)"/>
+<path class="crease" d="M574 220 C620 190 680 196 709 225 M851 275 C899 245 962 253 990 277"/>
+<path class="lash" d="M566 227 C610 250 675 252 716 232 M843 281 C889 303 959 305 999 283"/>
+</g></svg><div class="hud-top"><span class="hud-chip"><strong>ALVIS</strong> / AVATAR 18</span><span class="hud-chip" id="voiceState">SYSTEM ONLINE</span></div><div class="hud-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 
 <div class="pill" id="pill">待機中</div>
 </div>
@@ -118,6 +132,25 @@ const importNote=document.getElementById('expressionImportNote');
 const imageUrls=new Map();
 let selectedExpression='normal';
 let activeExpression='normal';
+let alvisBlinkTimer=0;
+let alvisBlinkRun=0;
+function scheduleAlvisBlink(){
+ clearTimeout(alvisBlinkTimer);
+ if(document.hidden||activeExpression==='eyes')return;
+ const delay=3400+Math.random()*2700;
+ alvisBlinkTimer=setTimeout(()=>{
+  if(document.hidden||activeExpression==='eyes'){scheduleAlvisBlink();return;}
+  frame.classList.add('blinking');
+  setTimeout(()=>frame.classList.remove('blinking'),115);
+  alvisBlinkTimer=setTimeout(scheduleAlvisBlink,180+Math.random()*260);
+ },delay);
+}
+document.addEventListener('visibilitychange',()=>{
+ clearTimeout(alvisBlinkTimer);
+ frame.classList.remove('blinking');
+ if(!document.hidden)scheduleAlvisBlink();
+});
+
 let db=null;
 function openExpressionDB(){
  return new Promise((resolve,reject)=>{
@@ -163,6 +196,7 @@ function applyExpression(name){
  expressionCurrent.textContent=expressionItems[safeIndex][1];
  expressionButtons.forEach((button,i)=>button.classList.toggle('selected',i===safeIndex));
  activeExpression=expressionItems[safeIndex][0];
+ if(activeExpression==='eyes')frame.classList.remove('blinking');
 }
 expressionButtons.forEach(button=>button.addEventListener('click',()=>{
  selectedExpression=button.dataset.expression;
@@ -251,6 +285,7 @@ document.getElementById('clearExpressions').addEventListener('click',async()=>{
  try{await openExpressionDB();const entries=await readAllImages();if(entries.length===9){setImageMap(entries);importNote.textContent='保存済みの表情画像9枚を復元しました。';}}
  catch(error){importNote.textContent='端末内保存は利用できません。ページを開いている間のみ画像を利用できます。';}
  applyExpression('normal');
+ scheduleAlvisBlink();
 })();
 const statusEl=document.getElementById('status'), voiceSel=document.getElementById('voice');
 let voices=[];
