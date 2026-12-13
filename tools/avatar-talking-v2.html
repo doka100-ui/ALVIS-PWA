@@ -29,6 +29,9 @@ p{margin:4px 0;color:#b9ccdd;line-height:1.55}
 .frame.talking .hud-wave{opacity:1}
 .frame.talking:before{border-color:#70dfff66;box-shadow:0 0 32px #38bfff24,inset 0 0 28px #38bfff16}
 #portrait{position:absolute;inset:0;width:100%;height:100%;background-repeat:no-repeat;background-size:contain;background-position:center center;background-color:#07111c;image-rendering:auto;transition:filter .25s,background-position .18s ease}
+#mouthOverlay{position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;background-size:contain;background-position:center center;opacity:0;mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);mask-size:29% 22%;mask-position:66% 83%;mask-repeat:no-repeat;-webkit-mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);-webkit-mask-size:29% 22%;-webkit-mask-position:66% 83%;-webkit-mask-repeat:no-repeat}
+.frame.talking #mouthOverlay{animation:mouthPulse .24s steps(2,end) infinite}
+@keyframes mouthPulse{0%,38%{opacity:0}39%,100%{opacity:.98}}
 .expression-option{aspect-ratio:auto;min-height:48px;background-image:none;background:#102b42}
 .expression-option:after{content:attr(data-label);position:static;display:block;padding:10px 4px;background:none;color:#eff8ff;font-size:12px;text-align:center}
 .frame.talking #portrait{filter:brightness(1.035) saturate(1.04)}
@@ -68,7 +71,7 @@ select{width:100%;background:#0a1b2c}
 <div class="layout">
 <section class="card visual">
 <div class="frame" id="frame">
-<div id="portrait" role="img" aria-label="ALVIS 18号 表情"></div><div class="hud-top"><span class="hud-chip"><strong>ALVIS</strong> / AVATAR 18</span><span class="hud-chip" id="voiceState">SYSTEM ONLINE</span></div><div class="hud-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div id="portrait" role="img" aria-label="ALVIS 18号 表情"></div><div id="mouthOverlay" aria-hidden="true"></div><div class="hud-top"><span class="hud-chip"><strong>ALVIS</strong> / AVATAR 18</span><span class="hud-chip" id="voiceState">SYSTEM ONLINE</span></div><div class="hud-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 
 <div class="pill" id="pill">待機中</div>
 </div>
@@ -98,6 +101,7 @@ const synth=window.speechSynthesis, frame=document.getElementById('frame'), pill
 const portraitImage='../assets/alvis-18-preview-clean-hq.jpg';
 const expressionItems=[['normal','通常'],['smile','微笑み'],['talk','話す'],['angry','怒り'],['eyes','目を閉じる'],['surprised','驚き'],['sad','悲しみ'],['profile','横顔'],['tongue','舌出し']];
 const portrait=document.getElementById('portrait');
+const mouthOverlay=document.getElementById('mouthOverlay');
 const expressionCurrent=document.getElementById('expressionCurrent');
 const expressionButtons=[...document.querySelectorAll('.expression-option')];
 const fileInput=document.getElementById('expressionFiles');
@@ -135,6 +139,7 @@ function setImageMap(entries){
   button.classList.toggle('has-image',!!url);
   button.disabled=false;
  });
+ mouthOverlay.style.backgroundImage=imageUrls.has('03')?'url("'+imageUrls.get('03')+'")':'none';
  const count=imageUrls.size;
  importNote.textContent=count===9?'9枚の表情画像を読み込みました。この端末内に保存済みです。':'9枚の表情画像ZIPを1つ選択すると、自動で展開してこの端末内に保存します。';
 }
@@ -251,7 +256,7 @@ function loadVoices(){
 if(synth){loadVoices();synth.onvoiceschanged=loadVoices;}
 function setTalking(on){
  frame.classList.toggle('talking',on);pill.classList.toggle('live',on);pill.textContent=on?'おしゃべり中':'待機中';
- applyExpression(on?'talk':selectedExpression);
+ applyExpression(selectedExpression);
 }
 function stop(){if(synth)synth.cancel();setTalking(false);statusEl.textContent='停止しました。';}
 document.getElementById('speak').addEventListener('click',()=>{
