@@ -2116,3 +2116,36 @@ header .status{margin-top:2px}
 .alvis-embedded-ios .alvis-hud-particle {
   display: none !important;
 }
+
+
+/* v422: the photo talking avatar is a full-size display, not a thumbnail inside
+   the legacy 3D avatar stage. Let the embedded page determine its full height. */
+#chatPage[data-display-mode="avatar"] .display-dock .avatar-stage{
+  display:block!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  padding:0!important;
+  overflow:visible!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+#chatPage[data-display-mode="avatar"] .display-dock .avatar-stage:before{
+  display:none!important;
+}
+#chatPage[data-display-mode="avatar"] #alvisPhotoAvatarFrame{
+  display:block!important;
+  width:100%!important;
+  height:980px!important;
+  min-height:0!important;
+  max-height:none!important;
+  border:0!important;
+  border-radius:12px!important;
+  background:#07111e!important;
+}
+@media(min-width:761px){
+  #chatPage[data-display-mode="avatar"] #alvisPhotoAvatarFrame{height:820px!important}
+}
