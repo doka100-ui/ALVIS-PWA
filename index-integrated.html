@@ -4151,7 +4151,9 @@ function updateChatSendButton(){
   const input=$("chatInput"),button=$("sendChat");
   if(!input||!button)return;
   // モデル読み込み中も送信ボタンを無反応に見せない。押された場合は状態を案内する。
-  button.disabled=(!input.value.trim()&&!pendingChatImage)||alvisResponseInProgress;
+  // 入力があれば常に押せる状態にし、処理中はクリック時に理由を表示する。
+  button.disabled=!input.value.trim()&&!pendingChatImage;
+  button.setAttribute("aria-busy",String(alvisResponseInProgress||aiLoading));
 }
 
 function resolveExplicitMemorySaveCommand(command,history){
@@ -4167,8 +4169,11 @@ function resolveExplicitMemorySaveCommand(command,history){
 }
 
 async function sendToAlvis(){
-  // Enterキー連打などによる複数ターンの重複開始を防ぐ。
-  if(alvisResponseInProgress)return;
+  // 処理中でも無反応にせず、送信できない理由を画面に表示する。
+  if(alvisResponseInProgress){
+    setStatus("aiStatus","前の応答を処理中です。完了するまで少し待ってください。");
+    return;
+  }
   if(aiLoading){
     setStatus("aiStatus",ALVIS_MODEL_LABEL+"を読み込み中です。読み込み完了後に、もう一度送信してください。");
     return;
@@ -4562,10 +4567,16 @@ async function sendToAlvis(){
     }
   }
 }
-$("sendChat").addEventListener("click",()=>{
-  sendToAlvis().catch(error=>{
+$("sendChat").addEventListener("click",event=>{
+  event.preventDefault();
+  const button=$("sendChat");
+  if(button.dataset.sending==="true")return;
+  button.dataset.sending="true";
+  Promise.resolve().then(()=>sendToAlvis()).catch(error=>{
     const detail=String(error?.message||error||"不明なエラー");
     setStatus("aiStatus","送信処理を開始できませんでした: "+detail+"。入力内容は消去していません。");
+  }).finally(()=>{
+    button.dataset.sending="false";
     updateChatSendButton();
   });
 });
