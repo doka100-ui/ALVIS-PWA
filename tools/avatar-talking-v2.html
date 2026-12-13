@@ -31,8 +31,9 @@ p{margin:4px 0;color:#b9ccdd;line-height:1.55}
 #portrait{position:absolute;inset:0;width:100%;height:100%;background-repeat:no-repeat;background-size:contain;background-position:center center;background-color:#07111c;image-rendering:auto;transition:filter .25s,background-position .18s ease}
 /* Natural blink overlay: aligned to the original portrait's 1230x1285 canvas. */
 .blink-overlay{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:visible}
-.blink-overlay .lid{opacity:0;transition:opacity .055s ease-out}
-.frame.blinking .blink-overlay .lid{opacity:1}
+.blink-overlay .lid{opacity:0;transform:scaleY(.035);transform-box:fill-box;transform-origin:center top;transition:transform .085s cubic-bezier(.2,.72,.25,1),opacity .065s linear}
+.frame.blinking .blink-overlay .lid{opacity:1;transform:scaleY(1)}
+@media(prefers-reduced-motion:reduce){.blink-overlay .lid{transition:none}}
 .blink-overlay .crease{fill:none;stroke:#8f625c;stroke-width:3;stroke-linecap:round;opacity:.42}
 .blink-overlay .lash{fill:none;stroke:#49363a;stroke-width:5;stroke-linecap:round;opacity:.88}
 @media(prefers-reduced-motion:reduce){.blink-overlay .lid{transition:none}}
@@ -141,7 +142,7 @@ function scheduleAlvisBlink(){
  alvisBlinkTimer=setTimeout(()=>{
   if(document.hidden||activeExpression==='eyes'){scheduleAlvisBlink();return;}
   frame.classList.add('blinking');
-  setTimeout(()=>frame.classList.remove('blinking'),115);
+  setTimeout(()=>frame.classList.remove('blinking'),125);
   alvisBlinkTimer=setTimeout(scheduleAlvisBlink,180+Math.random()*260);
  },delay);
 }
