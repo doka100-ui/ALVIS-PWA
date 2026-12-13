@@ -771,6 +771,21 @@ let alvisResponseInProgress = false;
 let alvisResponseToken=0;
 let alvisResponseStartedAt = 0;
 let pendingChatImage=null;
+// Register the composer availability handler immediately, before the rest of the dashboard initializes.
+// If a later optional UI initializer fails, typing must still enable the send button.
+const alvisChatInputEarly=document.getElementById("chatInput");
+const alvisChatSendEarly=document.getElementById("sendChat");
+if(alvisChatInputEarly&&alvisChatSendEarly){
+  const syncEarlyChatSendState=()=>{
+    alvisChatSendEarly.disabled=!alvisChatInputEarly.value.trim()&&!pendingChatImage;
+    alvisChatSendEarly.setAttribute("aria-busy",String(alvisResponseInProgress||aiLoading));
+  };
+  ["input","change","compositionend"].forEach(type=>alvisChatInputEarly.addEventListener(type,syncEarlyChatSendState));
+  alvisChatInputEarly.addEventListener("keydown",event=>{
+    if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();alvisChatSendEarly.click();}
+  });
+  syncEarlyChatSendState();
+}
 let alvisPhotoDbPromise=null;
 // Ignore async chat work that belongs to a session closed by logout.
 let alvisSessionGeneration=0;
@@ -4844,10 +4859,6 @@ $("saveGrowthProposal").addEventListener("click",async()=>{
   if(data.improvements.some(item=>String(item.title||"").trim()===title&&String(item.action||"").trim()===action)){alert("同じ改善計画がすでに登録されています。");return;}
   data.improvements.push({title,reason,action,status:"proposed",createdAt:new Date().toISOString()});$("growthTitle").value="";$("growthReason").value="";$("growthAction").value="";setStatus("growthStatus","改善計画に登録しました。実行するかどうかは、計画一覧から選べます。");await saveLocal();renderAll();
 });
-$("chatInput").addEventListener("input",updateChatSendButton);
-$("chatInput").addEventListener("change",updateChatSendButton);
-$("chatInput").addEventListener("compositionend",updateChatSendButton);
-$("chatInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("sendChat").click();}});
 $("addMemory").addEventListener("click",async()=>{
   const title=$("memoryTitle").value.trim(),body=$("memoryBody").value.trim();
   if(!title&&!body)return;
