@@ -1,4 +1,4 @@
-const CACHE_NAME = "alvis-cache-v420-integrated";
+const CACHE_NAME = "alvis-cache-v421-integrated";
 // v251: keep the integrated PWA launch path available after the first online visit.
 const DEPENDENCY_CACHE_NAME = "alvis-deps-v2";
 const DEPENDENCY_ORIGINS = new Set([
@@ -77,8 +77,26 @@ self.addEventListener("fetch", (event) => {
       request.mode === "navigate" &&
       url.origin === self.location.origin &&
       /\/index-integrated\.html$/.test(url.pathname);
+    const isPhotoAvatarNavigation =
+      request.mode === "navigate" &&
+      url.origin === self.location.origin &&
+      /\/tools\/avatar-talking-v2\.html$/.test(url.pathname);
 
     const appCache = await caches.open(CACHE_NAME);
+
+    // The embedded photo avatar must refresh with each deployment; otherwise an
+    // older cached avatar page can keep showing the legacy 3D controls over the face.
+    if (isPhotoAvatarNavigation) {
+      try {
+        const response = makeServiceWorkerSafeResponse(await fetch(request, { cache: "no-store" }));
+        if (response.ok && response.type !== "opaque") {
+          try { await appCache.put(request, response.clone()); } catch (cacheError) {}
+          return response;
+        }
+      } catch (networkError) {}
+      const cachedAvatar = await appCache.match(request, { ignoreSearch: true });
+      if (cachedAvatar) return makeServiceWorkerSafeResponse(cachedAvatar);
+    }
 
     // Home-screen PWA: fetch the integrated HTML on every launch when online.
     // This makes app deployments visible even when the Service Worker source
