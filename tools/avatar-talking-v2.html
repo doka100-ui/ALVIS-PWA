@@ -100,12 +100,12 @@ select{width:100%;background:#0a1b2c}
 <textarea id="speech">こんにちは。私はALVIS、18号です。今日も一緒に頑張ろうね。</textarea>
 <label for="voice">音声</label><select id="voice"><option value="">端末の日本語音声（自動選択）</option></select>
 <button class="primary" id="speak">▶ 話してみる</button>
-<div class="row"><button class="secondary" id="stop">■ 停止</button><button class="secondary" id="reset">待機状態</button></div>
+<div class="row"><button class="secondary" id="pause" disabled>Ⅱ 一時停止</button><button class="secondary" id="stop">■ 停止</button><button class="secondary" id="reset">待機状態</button></div>
 <div class="status" id="status" aria-live="polite">準備完了。文章を入力して「話してみる」を押してください。</div>
 <div class="note">表情画像は元の素材をそのまま使用し、アプリ側で再生成・加工しません。ZIP読込後は端末内に保存され、次回から自動復元します。音声は端末の音声合成です。発話中は既存の「話す」画像を使って口元を近似的に動かし、母音・句読点・音声の一時停止に合わせて開閉を切り替えます。音声波形を解析する本格的なリップシンクではありません。顔や髪など元画像のデザインは変更しません。</div>
 </section></div></main>
 <script>
-const synth=window.speechSynthesis, frame=document.getElementById('frame'), pill=document.getElementById('pill');
+const synth=window.speechSynthesis, frame=document.getElementById('frame'), pill=document.getElementById('pill'), pauseButton=document.getElementById('pause');
 const portraitImage='../assets/alvis-18-preview-clean-hq.jpg';
 const expressionItems=[['normal','通常'],['smile','微笑み'],['talk','話す'],['angry','怒り'],['eyes','目を閉じる'],['surprised','驚き'],['sad','悲しみ'],['profile','横顔'],['tongue','舌出し']];
 const portrait=document.getElementById('portrait');
@@ -282,6 +282,8 @@ function pulseMouth(vowel){
 }
 function setTalking(on){
  frame.classList.toggle('talking',on);
+ pauseButton.disabled=!on;
+ if(!on)pauseButton.textContent='Ⅱ 一時停止';
  pill.classList.toggle('live',on);pill.textContent=on?'おしゃべり中':'待機中';
  if(!on){
   frame.classList.remove('mouth-fallback');
@@ -325,6 +327,7 @@ document.getElementById('speak').addEventListener('click',()=>{
  };
  u.onpause=()=>{
   if(!isCurrent())return;
+  pauseButton.textContent='▶ 再開';
   clearTimeout(fallbackTimer);clearTimeout(pulseTimer);
   frame.classList.remove('mouth-fallback');
   mouthOverlay.classList.remove('active','pulse');
@@ -333,6 +336,7 @@ document.getElementById('speak').addEventListener('click',()=>{
  };
  u.onresume=()=>{
   if(!isCurrent())return;
+  pauseButton.textContent='Ⅱ 一時停止';
   if(!frame.classList.contains('talking'))setTalking(true);
   statusEl.textContent='音声を再生しています。';
   pulseMouth(vowelAt(text,lastBoundaryIndex));
@@ -340,6 +344,10 @@ document.getElementById('speak').addEventListener('click',()=>{
  u.onend=()=>{if(!isCurrent())return;setTalking(false);statusEl.textContent='おしゃべりが終わりました。';};
  u.onerror=e=>{if(!isCurrent())return;setTalking(false);statusEl.textContent='音声再生エラー：'+e.error+'。端末の音声設定を確認してください。'};
  synth.speak(u);
+});
+pauseButton.addEventListener('click',()=>{
+ if(!synth||!synth.speaking)return;
+ if(synth.paused){synth.resume();}else{synth.pause();}
 });
 document.getElementById('stop').addEventListener('click',stop);
 document.getElementById('reset').addEventListener('click',()=>{stop();statusEl.textContent='待機状態に戻りました。';});
