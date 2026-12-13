@@ -30,7 +30,7 @@ p{margin:4px 0;color:#b9ccdd;line-height:1.55}
 .frame.talking:before{border-color:#70dfff66;box-shadow:0 0 32px #38bfff24,inset 0 0 28px #38bfff16}
 #portrait{position:absolute;inset:0;width:100%;height:100%;background-repeat:no-repeat;background-size:contain;background-position:center center;background-color:#07111c;image-rendering:auto;transition:filter .25s,background-position .18s ease}
 /* Five-stage eye sprite made from the user's supplied blink material. */
-#blinkSprite{position:absolute;left:36.7%;top:29.4%;width:72.2%;height:28.2%;z-index:3;pointer-events:none;opacity:0;background-image:url("../assets/alvis18-blink-sprite.webp");background-size:100% 500%;background-position:0 0;background-repeat:no-repeat;transition:opacity .025s linear}
+#blinkSprite{position:absolute;left:44%;top:35.68%;width:56%;height:17.69%;z-index:3;pointer-events:none;opacity:0;background-image:url("../assets/alvis18-blink-sprite.webp");background-size:100% 500%;background-position:0 0;background-repeat:no-repeat;transition:opacity .025s linear}
 .frame.blinking #blinkSprite{opacity:1}
 @media(prefers-reduced-motion:reduce){#blinkSprite{transition:none}}
 #mouthOverlay{position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;background-size:contain;background-position:center center;opacity:0;z-index:2;mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);mask-size:24% 16%;mask-position:75% 87%;mask-repeat:no-repeat;-webkit-mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);-webkit-mask-size:24% 16%;-webkit-mask-position:75% 87%;-webkit-mask-repeat:no-repeat}
@@ -163,9 +163,9 @@ function playAlvisBlink(){
 }
 function scheduleAlvisBlink(){
  clearTimeout(alvisBlinkTimer);
- if(document.hidden||activeExpression==='eyes')return;
+ if(document.hidden||activeExpression!=='normal'||!imageUrls.has('01'))return;
  alvisBlinkTimer=setTimeout(()=>{
-  if(document.hidden||activeExpression==='eyes'){scheduleAlvisBlink();return;}
+  if(document.hidden||activeExpression!=='normal'||!imageUrls.has('01')){scheduleAlvisBlink();return;}
   playAlvisBlink();
  },3400+Math.random()*2700);
 }
