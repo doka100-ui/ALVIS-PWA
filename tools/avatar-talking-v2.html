@@ -29,14 +29,14 @@ p{margin:4px 0;color:#b9ccdd;line-height:1.55}
 .frame.talking .hud-wave{opacity:1}
 .frame.talking:before{border-color:#70dfff66;box-shadow:0 0 32px #38bfff24,inset 0 0 28px #38bfff16}
 #portrait{position:absolute;inset:0;width:100%;height:100%;background-repeat:no-repeat;background-size:contain;background-position:center center;background-color:#07111c;image-rendering:auto;transition:filter .25s,background-position .18s ease}
-#mouthOverlay{position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;background-size:contain;background-position:center center;opacity:0;z-index:2;mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);mask-size:29% 22%;mask-position:72.5% 79.7%;mask-repeat:no-repeat;-webkit-mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);-webkit-mask-size:29% 22%;-webkit-mask-position:72.5% 79.7%;-webkit-mask-repeat:no-repeat}
+#mouthOverlay{position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;background-size:contain;background-position:center center;opacity:0;z-index:2;mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);mask-size:24% 16%;mask-position:75% 87%;mask-repeat:no-repeat;-webkit-mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);-webkit-mask-size:24% 16%;-webkit-mask-position:75% 87%;-webkit-mask-repeat:no-repeat}
 .frame.talking.mouth-fallback #mouthOverlay{animation:mouthPulse .24s steps(2,end) infinite}
 #mouthOverlay.pulse{animation:mouthPulseOnce .17s steps(2,end) 1}
 #mouthOverlay.active{animation:mouthCycle .31s ease-in-out infinite}
-#mouthOverlay[data-vowel="a"],#mouthOverlay[data-vowel="o"]{-webkit-mask-size:33% 25%;mask-size:33% 25%}
-#mouthOverlay[data-vowel="i"]{-webkit-mask-size:24% 15%;mask-size:24% 15%}
-#mouthOverlay[data-vowel="u"]{-webkit-mask-size:27% 19%;mask-size:27% 19%}
-#mouthOverlay[data-vowel="e"]{-webkit-mask-size:30% 22%;mask-size:30% 22%}
+#mouthOverlay[data-vowel="a"],#mouthOverlay[data-vowel="o"]{-webkit-mask-size:26% 19%;mask-size:26% 19%;-webkit-mask-position:75.7% 88.3%;mask-position:75.7% 88.3%}
+#mouthOverlay[data-vowel="i"]{-webkit-mask-size:20% 12%;mask-size:20% 12%;-webkit-mask-position:73.8% 85.2%;mask-position:73.8% 85.2%}
+#mouthOverlay[data-vowel="u"]{-webkit-mask-size:22% 14%;mask-size:22% 14%;-webkit-mask-position:74.4% 86.1%;mask-position:74.4% 86.1%}
+#mouthOverlay[data-vowel="e"]{-webkit-mask-size:24% 16%;mask-size:24% 16%;-webkit-mask-position:75% 87%;mask-position:75% 87%}
 @keyframes mouthPulse{0%,38%{opacity:0}39%,100%{opacity:.98}}
 @keyframes mouthPulseOnce{0%,100%{opacity:0}20%,78%{opacity:.98}}
 @keyframes mouthCycle{0%,100%{opacity:.08}22%,65%{opacity:.98}}
@@ -287,6 +287,7 @@ function setTalking(on){
   frame.classList.remove('mouth-fallback');
   clearTimeout(fallbackTimer);clearTimeout(pulseTimer);
   mouthOverlay.classList.remove('pulse','active');
+  delete mouthOverlay.dataset.vowel;
  }
  applyExpression(selectedExpression);
 }
