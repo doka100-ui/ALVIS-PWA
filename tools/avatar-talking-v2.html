@@ -262,7 +262,7 @@ function loadVoices(){
  });
 }
 if(synth){loadVoices();synth.onvoiceschanged=loadVoices;}
-let boundarySeen=false,fallbackTimer=null,pulseTimer=null;
+let boundarySeen=false,fallbackTimer=null,pulseTimer=null,speechRunId=0;
 function vowelAt(text,index){
  const s=text.slice(Math.max(0,index),Math.min(text.length,index+8));
  const kana=s.match(/[ぁ-ゖァ-ヺー]/);
@@ -291,15 +291,16 @@ function setTalking(on){
  }
  applyExpression(selectedExpression);
 }
-function stop(){if(synth)synth.cancel();setTalking(false);statusEl.textContent='停止しました。';}
+function stop(){speechRunId++;clearTimeout(fallbackTimer);clearTimeout(pulseTimer);if(synth)synth.cancel();setTalking(false);statusEl.textContent='停止しました。';}
 document.getElementById('speak').addEventListener('click',()=>{
  const text=document.getElementById('speech').value.trim();
  if(!text){statusEl.textContent='文章を入力してください。';return;}
  if(!synth||typeof SpeechSynthesisUtterance==='undefined'){statusEl.textContent='このブラウザは音声合成に対応していません。';return;}
- synth.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.rate=.96;u.pitch=1.02;
+ const runId=++speechRunId;synth.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.rate=.96;u.pitch=1.02;const isCurrent=()=>runId===speechRunId;
  if(voiceSel.value!==''){const v=voices[Number(voiceSel.value)];if(v)u.voice=v;}
  let lastBoundaryIndex=0;
  u.onstart=()=>{
+  if(!isCurrent())return;
   clearTimeout(fallbackTimer);clearTimeout(pulseTimer);
   mouthOverlay.classList.remove('pulse','active');
   delete mouthOverlay.dataset.vowel;
@@ -308,6 +309,7 @@ document.getElementById('speak').addEventListener('click',()=>{
   statusEl.textContent='音声を再生しています。';
  };
  u.onboundary=e=>{
+  if(!isCurrent())return;
   boundarySeen=true;clearTimeout(fallbackTimer);clearTimeout(pulseTimer);
   frame.classList.remove('mouth-fallback');
   const index=Math.max(0,Math.min(text.length,Number(e.charIndex)||0));
@@ -322,6 +324,7 @@ document.getElementById('speak').addEventListener('click',()=>{
   }else pulseMouth(nextVowel);
  };
  u.onpause=()=>{
+  if(!isCurrent())return;
   clearTimeout(fallbackTimer);clearTimeout(pulseTimer);
   frame.classList.remove('mouth-fallback');
   mouthOverlay.classList.remove('active','pulse');
@@ -329,13 +332,13 @@ document.getElementById('speak').addEventListener('click',()=>{
   statusEl.textContent='一時停止中です。';
  };
  u.onresume=()=>{
+  if(!isCurrent())return;
   if(!frame.classList.contains('talking'))setTalking(true);
   statusEl.textContent='音声を再生しています。';
-  const index=Math.max(0,Math.min(text.length,Number(u.charIndex)||lastBoundaryIndex));
-  pulseMouth(vowelAt(text,index));
+  pulseMouth(vowelAt(text,lastBoundaryIndex));
  };
- u.onend=()=>{setTalking(false);statusEl.textContent='おしゃべりが終わりました。';};
- u.onerror=e=>{setTalking(false);statusEl.textContent='音声再生エラー：'+e.error+'。端末の音声設定を確認してください。';};
+ u.onend=()=>{if(!isCurrent())return;setTalking(false);statusEl.textContent='おしゃべりが終わりました。';};
+ u.onerror=e=>{if(!isCurrent())return;setTalking(false);statusEl.textContent='音声再生エラー：'+e.error+'。端末の音声設定を確認してください。'};
  synth.speak(u);
 });
 document.getElementById('stop').addEventListener('click',stop);
