@@ -182,7 +182,7 @@ async function extractExpressionZip(file){
   const nameLen=view.getUint16(p+28,true),extraLen=view.getUint16(p+30,true),commentLen=view.getUint16(p+32,true);
   const localOffset=view.getUint32(p+42,true);
   const name=decoder.decode(new Uint8Array(bytes,p+46,nameLen)).split('/').pop();
-  const match=name.match(/^ALVIS18_expression_0([1-9])_2x\.(png|jpe?g|webp)$/i);
+  const match=name.match(/^ALVIS18_expression_0([1-9])_2x\.(png|jpe?g|webp)$/i)||name.match(/^ALVIS18_0([1-9])_[a-z][a-z0-9_-]*_1932x1752\.(png|jpe?g|webp)$/i);
   if(match){
    const key=match[1];
    if(found.has(key))throw new Error('同じ番号の画像が重複しています：'+key);
