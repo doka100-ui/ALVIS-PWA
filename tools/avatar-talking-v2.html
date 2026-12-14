@@ -29,9 +29,9 @@ p{margin:4px 0;color:#b9ccdd;line-height:1.55}
 .frame.talking .hud-wave{opacity:1}
 .frame.talking:before{border-color:#70dfff66;box-shadow:0 0 32px #38bfff24,inset 0 0 28px #38bfff16}
 #portraitStage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;overflow:visible}
-#portrait{position:absolute;inset:0;width:100%;height:100%;background-repeat:no-repeat;background-size:100% 100%;background-position:center center;background-color:#07111c;image-rendering:auto;transition:filter .25s}
-/* Blink coordinates are relative to the selected portrait image, not the outer card. */
-#blinkSprite{position:absolute;left:43.996%;top:35.68%;width:56.004%;height:17.689%;z-index:3;pointer-events:none;opacity:0;background-image:url("../assets/alvis18-blink-sprite.webp");background-size:100% 500%;background-position:0 0;background-repeat:no-repeat;filter:brightness(.96) contrast(.94) saturate(.93) blur(.28px);-webkit-mask-image:radial-gradient(ellipse 96% 92% at 50% 50%,#000 58%,rgba(0,0,0,.92) 72%,transparent 100%);mask-image:radial-gradient(ellipse 96% 92% at 50% 50%,#000 58%,rgba(0,0,0,.92) 72%,transparent 100%);-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;transition:opacity .025s linear}
+#portrait{position:absolute;inset:0;width:100%;height:100%;background-repeat:no-repeat;background-size:100% 100%;background-position:center center;background-color:#07111c;image-rendering:auto;transition:opacity .02s linear,filter .25s}
+#blinkSprite{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;opacity:0;background-image:none;background-size:100% 500%;background-position:0 0;background-repeat:no-repeat;transition:opacity .02s linear}
+.frame.blinking #portrait{opacity:0}
 .frame.blinking #blinkSprite{opacity:1}
 @media(prefers-reduced-motion:reduce){#blinkSprite{transition:none}}
 #mouthOverlay{position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;background-size:contain;background-position:center center;opacity:0;z-index:2;mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);mask-size:24% 16%;mask-position:75% 87%;mask-repeat:no-repeat;-webkit-mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);-webkit-mask-size:24% 16%;-webkit-mask-position:75% 87%;-webkit-mask-repeat:no-repeat}
@@ -120,7 +120,7 @@ select{width:100%;background:#0a1b2c}
 <button type="button" class="expression-option" data-expression="sad" data-label="悲しみ" aria-label="悲しみ"></button>
 <button type="button" class="expression-option" data-expression="profile" data-label="横顔" aria-label="横顔"></button>
 <button type="button" class="expression-option" data-expression="tongue" data-label="舌出し" aria-label="舌出し"></button>
-</div><div class="row"><button type="button" class="secondary" id="importZip">ZIPから9枚を読み込む</button><button type="button" class="secondary" id="clearExpressions">画像を解除</button></div><input id="expressionZip" type="file" accept=".zip,application/zip" hidden><input id="expressionFiles" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden><p class="note" id="expressionImportNote">9枚の表情画像ZIPを1つ選択すると、自動で展開してこの端末内に保存します。</p></div><label for="speech">ALVISに話させる文章</label>
+</div><div class="row"><button type="button" class="secondary" id="importZip">ZIPから9枚を読み込む</button><button type="button" class="secondary" id="importBlink">まばたき素材を読み込む</button><button type="button" class="secondary" id="clearExpressions">画像を解除</button></div><input id="expressionZip" type="file" accept=".zip,application/zip" hidden><input id="expressionFiles" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden><input id="blinkFullFaceFile" type="file" accept="image/webp,image/png" hidden><p class="note" id="expressionImportNote">9枚の表情画像ZIPと、全体まばたき素材を端末内に保存できます。</p></div><label for="speech">ALVISに話させる文章</label>
 <textarea id="speech">こんにちは。私はALVIS、18号です。今日も一緒に頑張ろうね。</textarea>
 <label for="voice">音声</label><select id="voice"><option value="">端末の日本語音声（自動選択）</option></select>
 <button class="primary" id="speak">▶ 話してみる</button>
@@ -160,20 +160,25 @@ const expressionCurrent=document.getElementById('expressionCurrent');
 const expressionButtons=[...document.querySelectorAll('.expression-option')];
 const fileInput=document.getElementById('expressionFiles');
 const zipInput=document.getElementById('expressionZip');
+const blinkFullFaceFile=document.getElementById('blinkFullFaceFile');
 const importNote=document.getElementById('expressionImportNote');
 const imageUrls=new Map();
+let fullFaceBlinkUrl=null;
+let fullFaceBlinkReady=false;
 let selectedExpression='normal';
 let activeExpression='normal';
 let alvisBlinkTimer=0;
 let alvisBlinkRun=0;
 const blinkSprite=document.getElementById('blinkSprite');
 function setBlinkStage(stage){
- blinkSprite.style.backgroundPosition='0 '+(stage*25)+'%';
+ const index=Math.max(0,Math.min(4,Number(stage)||0));
+ blinkSprite.style.backgroundPosition='0 '+(index*25)+'%';
 }
 function playAlvisBlink(){
+ if(!fullFaceBlinkReady)return;
  const run=++alvisBlinkRun;
- const steps=[[0,1],[55,2],[110,3],[165,4],[250,3],[300,2],[350,1]];
- setBlinkStage(1);
+ const steps=[[45,1],[95,2],[150,3],[215,4],[295,3],[350,2],[405,1],[455,0]];
+ setBlinkStage(0);
  frame.classList.add('blinking');
  steps.forEach(([delay,stage])=>setTimeout(()=>{
   if(run===alvisBlinkRun)setBlinkStage(stage);
@@ -183,13 +188,13 @@ function playAlvisBlink(){
   setBlinkStage(0);
   frame.classList.remove('blinking');
   alvisBlinkTimer=setTimeout(scheduleAlvisBlink,260+Math.random()*360);
- },405);
+ },490);
 }
 function scheduleAlvisBlink(){
  clearTimeout(alvisBlinkTimer);
- if(document.hidden||activeExpression!=='normal'||!imageUrls.has('01'))return;
+ if(document.hidden||activeExpression!=='normal'||!fullFaceBlinkReady)return;
  alvisBlinkTimer=setTimeout(()=>{
-  if(document.hidden||activeExpression!=='normal'||!imageUrls.has('01')){scheduleAlvisBlink();return;}
+  if(document.hidden||activeExpression!=='normal'||!fullFaceBlinkReady){scheduleAlvisBlink();return;}
   playAlvisBlink();
  },3400+Math.random()*2700);
 }
@@ -217,6 +222,21 @@ function openExpressionDB(){
 function saveImage(key,blob){
  return new Promise((resolve,reject)=>{const tx=db.transaction('images','readwrite');tx.objectStore('images').put(blob,key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
 }
+async function setFullFaceBlinkImage(blob,persist=true){
+ if(!blob)throw new Error('画像ファイルがありません');
+ const url=URL.createObjectURL(blob),probe=new Image();
+ try{
+  await new Promise((resolve,reject)=>{probe.onload=resolve;probe.onerror=()=>reject(new Error('画像を読み込めません'));probe.src=url;});
+  if(probe.naturalWidth<500||probe.naturalHeight<probe.naturalWidth*3.1)throw new Error('5段階の縦長まばたき素材ではありません');
+  if(persist){if(!db)await openExpressionDB();await saveImage('blink-fullface',blob);}
+  if(fullFaceBlinkUrl)URL.revokeObjectURL(fullFaceBlinkUrl);
+  fullFaceBlinkUrl=url;
+  blinkSprite.style.backgroundImage='url("'+url+'")';
+  fullFaceBlinkReady=true;
+  importNote.textContent='全体まばたき素材5段階を保存しました。この端末内で再利用できます。';
+  if(activeExpression==='normal')scheduleAlvisBlink();
+ }catch(error){URL.revokeObjectURL(url);throw error;}
+}
 function readAllImages(){
  return new Promise((resolve,reject)=>{const tx=db.transaction('images','readonly'),store=tx.objectStore('images'),req=store.getAll(),keys=store.getAllKeys();tx.oncomplete=()=>resolve(keys.result.map((key,i)=>[key,req.result[i]]));tx.onerror=()=>reject(tx.error);});
 }
@@ -226,7 +246,7 @@ function clearSavedImages(){
 function setImageMap(entries){
  for(const url of imageUrls.values())URL.revokeObjectURL(url);
  imageUrls.clear();
- entries.forEach(([key,blob])=>imageUrls.set(key,URL.createObjectURL(blob)));
+ entries.filter(([key])=>/^0[1-9]$/.test(String(key))).forEach(([key,blob])=>imageUrls.set(key,URL.createObjectURL(blob)));
  expressionButtons.forEach((button,i)=>{
   const key=String(i+1).padStart(2,'0'),url=imageUrls.get(key);
   button.style.backgroundImage=url?'url("'+url+'")':'none';
@@ -235,7 +255,7 @@ function setImageMap(entries){
  });
  mouthOverlay.style.backgroundImage=imageUrls.has('03')?'url("'+imageUrls.get('03')+'")':'none';
  const count=imageUrls.size;
- importNote.textContent=count===9?'9枚の表情画像を読み込みました。この端末内に保存済みです。':'9枚の表情画像ZIPを1つ選択すると、自動で展開してこの端末内に保存します。';
+ importNote.textContent=(count===9?'9枚の表情画像を端末内に保存済みです。':'9枚の表情画像ZIPを読み込めます。')+(fullFaceBlinkReady?' 全体まばたき素材も保存済みです。':'');
 }
 function applyExpression(name){
  stopAlvisBlink();
@@ -257,6 +277,14 @@ expressionButtons.forEach(button=>button.addEventListener('click',()=>{
  selectedExpression=button.dataset.expression;
  if(!frame.classList.contains('talking'))applyExpression(selectedExpression);
 }));
+document.getElementById('importBlink').addEventListener('click',()=>blinkFullFaceFile.click());
+blinkFullFaceFile.addEventListener('change',async()=>{
+ const file=blinkFullFaceFile.files?.[0];if(!file)return;
+ importNote.textContent='全体まばたき素材を確認しています…';
+ try{await setFullFaceBlinkImage(file,true);}
+ catch(error){importNote.textContent='まばたき素材を読み込めませんでした：'+error.message;}
+ blinkFullFaceFile.value='';
+});
 document.getElementById('importZip').addEventListener('click',()=>zipInput.click());
 zipInput.addEventListener('change',async()=>{
  const file=zipInput.files?.[0];if(!file)return;
@@ -337,8 +365,14 @@ document.getElementById('clearExpressions').addEventListener('click',async()=>{
  catch(error){importNote.textContent='解除できませんでした：'+error.message;}
 });
 (async()=>{
- try{await openExpressionDB();const entries=await readAllImages();if(entries.length===9){setImageMap(entries);importNote.textContent='保存済みの表情画像9枚を復元しました。';}}
- catch(error){importNote.textContent='端末内保存は利用できません。ページを開いている間のみ画像を利用できます。';}
+ try{
+  await openExpressionDB();
+  const entries=await readAllImages();
+  const blinkEntry=entries.find(([key])=>key==='blink-fullface');
+  if(blinkEntry)await setFullFaceBlinkImage(blinkEntry[1],false);
+  const expressionEntries=entries.filter(([key])=>/^0[1-9]$/.test(String(key)));
+  if(expressionEntries.length===9)setImageMap(expressionEntries);
+ }catch(error){importNote.textContent='端末内保存を復元できませんでした：'+error.message;}
  applyExpression('normal');
  scheduleAlvisBlink();
 })();
