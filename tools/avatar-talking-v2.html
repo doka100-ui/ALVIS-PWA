@@ -30,7 +30,7 @@ p{margin:4px 0;color:#b9ccdd;line-height:1.55}
 .frame.talking:before{border-color:#70dfff66;box-shadow:0 0 32px #38bfff24,inset 0 0 28px #38bfff16}
 #portraitStage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;overflow:visible}
 #portrait{position:absolute;inset:0;width:100%;height:100%;background-repeat:no-repeat;background-size:100% 100%;background-position:center center;background-color:#07111c;image-rendering:auto;transition:opacity .02s linear,filter .25s}
-#blinkSprite{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;opacity:0;background-image:none;background-size:100% 500%;background-position:0 0;background-repeat:no-repeat;transition:opacity .02s linear}
+#blinkSprite{position:absolute;left:0;top:0;width:100%;height:0;z-index:3;pointer-events:none;opacity:0;background-image:none;background-size:100% 500%;background-position:0 0;background-repeat:no-repeat;transition:opacity .02s linear}
 .frame.blinking #portrait{opacity:0}
 .frame.blinking #blinkSprite{opacity:1}
 @media(prefers-reduced-motion:reduce){#blinkSprite{transition:none}}
@@ -120,7 +120,7 @@ select{width:100%;background:#0a1b2c}
 <button type="button" class="expression-option" data-expression="sad" data-label="悲しみ" aria-label="悲しみ"></button>
 <button type="button" class="expression-option" data-expression="profile" data-label="横顔" aria-label="横顔"></button>
 <button type="button" class="expression-option" data-expression="tongue" data-label="舌出し" aria-label="舌出し"></button>
-</div><div class="row"><button type="button" class="secondary" id="importZip">ZIPから9枚を読み込む</button><button type="button" class="secondary" id="importBlink">まばたき素材を読み込む</button><button type="button" class="secondary" id="clearExpressions">画像を解除</button></div><input id="expressionZip" type="file" accept=".zip,application/zip" hidden><input id="expressionFiles" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden><input id="blinkFullFaceFile" type="file" accept="image/webp,image/png" hidden><p class="note" id="expressionImportNote">9枚の表情画像ZIPと、全体まばたき素材を端末内に保存できます。</p></div><label for="speech">ALVISに話させる文章</label>
+</div><div class="row"><button type="button" class="secondary" id="importZip">ZIPから9枚を読み込む</button><button type="button" class="secondary" id="clearExpressions">表情・まばたき画像を解除</button></div><div class="row"><button type="button" class="secondary" id="importBlink">全体まばたき素材を読み込む</button></div><input id="expressionZip" type="file" accept=".zip,application/zip" hidden><input id="expressionFiles" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden><input id="blinkFullFaceFile" type="file" accept="image/webp,image/png" hidden><p class="note" id="expressionImportNote">9枚の表情画像ZIPと、全体まばたき素材を端末内に保存できます。</p></div><label for="speech">ALVISに話させる文章</label>
 <textarea id="speech">こんにちは。私はALVIS、18号です。今日も一緒に頑張ろうね。</textarea>
 <label for="voice">音声</label><select id="voice"><option value="">端末の日本語音声（自動選択）</option></select>
 <button class="primary" id="speak">▶ 話してみる</button>
@@ -151,6 +151,7 @@ function fitPortraitStage(url){
   if(fw/fh>ratio){width=fh*ratio;}else{height=fw/ratio;}
   portraitStage.style.width=width+'px';
   portraitStage.style.height=height+'px';
+  fitBlinkSprite();
  };
  probe.onerror=()=>{if(token===portraitLayoutToken){portraitStage.style.width='100%';portraitStage.style.height='100%';}};
  probe.src=currentPortraitUrl;
@@ -170,6 +171,10 @@ let activeExpression='normal';
 let alvisBlinkTimer=0;
 let alvisBlinkRun=0;
 const blinkSprite=document.getElementById('blinkSprite');
+function fitBlinkSprite(){
+ const width=portraitStage.clientWidth;
+ if(width>0)blinkSprite.style.height=(width*414/627)+'px';
+}
 function setBlinkStage(stage){
  const index=Math.max(0,Math.min(4,Number(stage)||0));
  blinkSprite.style.backgroundPosition='0 '+(index*25)+'%';
@@ -232,6 +237,7 @@ async function setFullFaceBlinkImage(blob,persist=true){
   if(fullFaceBlinkUrl)URL.revokeObjectURL(fullFaceBlinkUrl);
   fullFaceBlinkUrl=url;
   blinkSprite.style.backgroundImage='url("'+url+'")';
+  fitBlinkSprite();
   fullFaceBlinkReady=true;
   importNote.textContent='全体まばたき素材5段階を保存しました。この端末内で再利用できます。';
   if(activeExpression==='normal')scheduleAlvisBlink();
