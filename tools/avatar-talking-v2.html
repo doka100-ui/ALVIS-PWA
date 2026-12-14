@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#081523">
 <title>ALVIS 18号｜アバターモード</title>
-<link rel="preload" as="image" href="../assets/alvis-18-preview-clean-hq.jpg" fetchpriority="high">
+<link rel="preload" as="image" href="../assets/alvis18-blink-sprite.webp" fetchpriority="high">
 <style>
 :root{color-scheme:dark;--cyan:#8be1ff;--line:#345b78;--panel:#10243a;--text:#eff8ff}
 *{box-sizing:border-box}
@@ -129,7 +129,7 @@ select{width:100%;background:#0a1b2c}
 <script>
 if(new URLSearchParams(location.search).get('mode')==='embedded')document.body.classList.add('embedded');
 const synth=window.speechSynthesis, frame=document.getElementById('frame'), pill=document.getElementById('pill'), pauseButton=document.getElementById('pause');
-const portraitImage='../assets/alvis-18-preview-clean-hq.jpg';
+const portraitImage='../assets/alvis18-blink-sprite.webp';
 const expressionItems=[['normal','通常'],['smile','微笑み'],['talk','話す'],['angry','怒り'],['eyes','目を閉じる'],['surprised','驚き'],['sad','悲しみ'],['profile','横顔'],['tongue','舌出し']];
 const portrait=document.getElementById('portrait');
 const portraitStage=document.getElementById('portraitStage');
@@ -162,8 +162,8 @@ const zipInput=document.getElementById('expressionZip');
 const blinkFullFaceFile=document.getElementById('blinkFullFaceFile');
 const importNote=document.getElementById('expressionImportNote');
 const imageUrls=new Map();
-let fullFaceBlinkUrl=null;
-let fullFaceBlinkReady=false;
+let fullFaceBlinkUrl='../assets/alvis18-blink-sprite.webp';
+let fullFaceBlinkReady=true;
 let selectedExpression='normal';
 let activeExpression='normal';
 let alvisBlinkTimer=0;
@@ -270,7 +270,7 @@ function applyExpression(name){
  portrait.style.backgroundImage='url("'+displayUrl+'")';
  portrait.style.backgroundSize=useFullFaceBlink?'100% 500%':'100% 100%';
  portrait.style.backgroundPosition='0 0';
- fitPortraitStage(displayUrl,useFullFaceBlink?(627/414):undefined);
+ fitPortraitStage(displayUrl,(useFullFaceBlink||expressionItems[safeIndex][0]==='normal')?(627/414):undefined);
  portrait.dataset.expression=expressionItems[safeIndex][0];
  expressionCurrent.textContent=expressionItems[safeIndex][1];
  expressionButtons.forEach((button,i)=>button.classList.toggle('selected',i===safeIndex));
