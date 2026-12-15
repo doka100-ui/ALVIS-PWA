@@ -505,6 +505,7 @@ function setTalking(on){
   frame.classList.remove('mouth-fallback');
   clearTimeout(fallbackTimer);clearTimeout(pulseTimer);
   mouthOverlay.classList.remove('pulse','active');
+  mouthOverlay.style.opacity='0';
   mouthOverlayImage.style.transform='scale(1,1)';
   delete mouthOverlay.dataset.vowel;
  }
