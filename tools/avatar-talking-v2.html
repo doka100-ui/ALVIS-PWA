@@ -169,24 +169,62 @@ let activeExpression='normal';
 let alvisBlinkTimer=0;
 let alvisBlinkRun=0;
 let alvisBlinkFrameTimers=[];
-// Affine registration measured from each supplied frame to frame 1.
-// This corrects sub-pixel translation, slight tilt and scale drift across the full face.
+// Keep the head, hair, skin and lighting fixed to frame 1. Only blend the
+// eyelid area from each supplied stage, using soft elliptical falloffs (no rectangles).
 const blinkFrameTransforms=[
- [1,0,0,1,0,0,1],
- [1.000111, -0.002377, 0.000775, 1.001095, -1.3301, 0.1415, 1.006],
- [0.998070, 0.000499, 0.000156, 1.001616, 0.3698, 2.7479, 1.004],
- [0.999581, -0.000703, -0.000362, 1.001714, -0.8697, 2.9893, 1.012],
- [0.999519, 0.001549, -0.004084, 1.006871, 0.9565, -0.4776, 1.009]
+ [1,0,0,1,0,0],
+ [1.000111,-0.002377,0.000775,1.001095,-1.3301,0.1415],
+ [0.998070,0.000499,0.000156,1.001616,0.3698,2.7479],
+ [0.999581,-0.000703,-0.000362,1.001714,-0.8697,2.9893],
+ [0.999519,0.001549,-0.004084,1.006871,0.9565,-0.4776]
 ];
 function setBlinkStage(stage){
  const index=Math.max(0,Math.min(4,Number(stage)||0));
  if(fullFaceBlinkReady&&activeExpression==='normal'){
-  const [aa,bb,cc,dd,tx,ty,brightness]=blinkFrameTransforms[index];
-  const scale=portraitStage.clientWidth/627;
   portrait.style.backgroundPosition='0% '+(index*25)+'%';
-  portrait.style.transform='matrix('+[aa,bb,cc,dd,(tx*scale).toFixed(3),(ty*scale).toFixed(3)].join(',')+') translateZ(0)';
-  portrait.style.filter='brightness('+brightness+')';
+  portrait.style.transform='translateZ(0)';
+  portrait.style.filter='none';
  }
+}
+async function makeStableBlinkSheet(blob){
+ const sourceUrl=URL.createObjectURL(blob),img=new Image();
+ try{
+  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('まばたき画像を読み込めません'));img.src=sourceUrl;});
+  const w=img.naturalWidth,fh=img.naturalHeight/5;
+  const output=document.createElement('canvas');output.width=w;output.height=Math.round(fh*5);
+  const out=output.getContext('2d',{alpha:true});out.imageSmoothingEnabled=true;out.imageSmoothingQuality='high';
+  const base=document.createElement('canvas');base.width=w;base.height=fh;
+  const baseCtx=base.getContext('2d',{willReadFrequently:true});baseCtx.drawImage(img,0,0,w,fh,0,0,w,fh);
+  const basePixels=baseCtx.getImageData(0,0,w,fh);
+  const mask=document.createElement('canvas');mask.width=w;mask.height=fh;
+  const mc=mask.getContext('2d');
+  const softEye=(cx,cy,rx,ry)=>{
+   mc.save();mc.translate(cx,cy);mc.scale(1,ry/rx);
+   const g=mc.createRadialGradient(0,0,rx*.48,0,0,rx);
+   g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.68,'rgba(255,255,255,1)');g.addColorStop(1,'rgba(255,255,255,0)');
+   mc.fillStyle=g;mc.beginPath();mc.arc(0,0,rx,0,Math.PI*2);mc.fill();mc.restore();
+  };
+  const sx=w/627,sy=fh/414;
+  softEye(323*sx,151*sy,94*sx,66*sy);softEye(465*sx,171*sy,94*sx,64*sy);
+  const maskPixels=mc.getImageData(0,0,w,fh).data;
+  for(let i=0;i<5;i++){
+   const y=i*fh;out.drawImage(base,0,y);if(i===0)continue;
+   const stage=document.createElement('canvas');stage.width=w;stage.height=fh;
+   const sc=stage.getContext('2d',{willReadFrequently:true});
+   const [aa,bb,cc,dd,tx,ty]=blinkFrameTransforms[i];
+   sc.setTransform(aa,bb,cc,dd,tx*sx,ty*sy);sc.drawImage(img,0,y,w,fh,0,0,w,fh);
+   sc.setTransform(1,0,0,1,0,0);
+   const pixels=sc.getImageData(0,0,w,fh);let sums=[0,0,0],baseSums=[0,0,0],count=0;
+   for(let p=0;p<maskPixels.length;p+=4){
+    const m=maskPixels[p+3],a=pixels.data[p+3],ba=basePixels.data[p+3];
+    if(m>30&&m<190&&a>220&&ba>220){for(let c=0;c<3;c++){sums[c]+=pixels.data[p+c];baseSums[c]+=basePixels.data[p+c];}count++;}
+   }
+   const delta=count?sums.map((v,c)=>Math.max(-10,Math.min(10,(baseSums[c]-v)/count))):[0,0,0];
+   for(let p=0;p<pixels.data.length;p+=4)if(maskPixels[p+3]>0&&pixels.data[p+3]>0)for(let c=0;c<3;c++)pixels.data[p+c]=Math.max(0,Math.min(255,pixels.data[p+c]+delta[c]));
+   sc.putImageData(pixels,0,0);sc.globalCompositeOperation='destination-in';sc.drawImage(mask,0,0);out.drawImage(stage,0,y);
+  }
+  return await new Promise((resolve,reject)=>output.toBlob(v=>v?resolve(v):reject(new Error('補正画像を書き出せません')),'image/png'));
+ }finally{URL.revokeObjectURL(sourceUrl);}
 }
 function clearAlvisBlinkFrameTimers(){
  alvisBlinkFrameTimers.forEach(timer=>clearTimeout(timer));
@@ -197,7 +235,7 @@ function playAlvisBlink(){
  clearAlvisBlinkFrameTimers();
  const run=++alvisBlinkRun;
  // Play all five supplied full-face frames; reset only after the complete close-open sequence.
- const steps=[[48,1],[104,2],[166,3],[232,4],[292,3],[350,2],[398,1],[424,0]];
+ const steps=[[58,1],[126,2],[202,3],[278,4],[346,3],[408,2],[462,1],[498,0]];
  setBlinkStage(0);
  steps.forEach(([delay,stage])=>alvisBlinkFrameTimers.push(setTimeout(()=>{
   if(run===alvisBlinkRun&&!document.hidden&&activeExpression==='normal')setBlinkStage(stage);
@@ -242,20 +280,20 @@ function openExpressionDB(){
 function saveImage(key,blob){
  return new Promise((resolve,reject)=>{const tx=db.transaction('images','readwrite');tx.objectStore('images').put(blob,key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
 }
-async function setFullFaceBlinkImage(blob,persist=true){
+async function setFullFaceBlinkImage(blob,persist=true,alreadyStable=false){
  if(!blob)throw new Error('画像ファイルがありません');
- const url=URL.createObjectURL(blob),probe=new Image();
+ const url=URL.createObjectURL(alreadyStable?blob:await makeStableBlinkSheet(blob)),probe=new Image();
  try{
   await new Promise((resolve,reject)=>{probe.onload=resolve;probe.onerror=()=>reject(new Error('画像を読み込めません'));probe.src=url;});
   const frameHeight=probe.naturalHeight/5;
    const frameRatio=probe.naturalWidth/Math.max(1,frameHeight);
    if(probe.naturalWidth<500||probe.naturalHeight<probe.naturalWidth*3.1||Math.abs(frameRatio-(627/414))>0.12)throw new Error('顔全体の5段階素材（縦5コマ・同じ顔比率）を選んでください');
-  if(persist){if(!db)await openExpressionDB();await saveImage('blink-fullface',blob);}
+  if(persist){if(!db)await openExpressionDB();await saveImage('blink-fullface-stable-v3',alreadyStable?blob:await fetch(url).then(r=>r.blob()));}
   if(fullFaceBlinkUrl)URL.revokeObjectURL(fullFaceBlinkUrl);
   fullFaceBlinkUrl=url;
   fullFaceBlinkReady=true;
   if(activeExpression==='normal')applyExpression('normal');
-  importNote.textContent='全体まばたき素材5段階を保存しました。1枚目を通常顔にし、同じ画像シート内でまばたきします。';
+  importNote.textContent='まばたき素材を自動位置合わせしました。顔全体は固定し、目元だけを自然に切り替えます。';
   if(activeExpression==='normal')scheduleAlvisBlink();
  }catch(error){URL.revokeObjectURL(url);throw error;}
 }
@@ -290,6 +328,7 @@ function applyExpression(name){
  portrait.style.backgroundImage='url("'+displayUrl+'")';
  portrait.style.backgroundSize=useFullFaceBlink?'100% 500%':'100% 100%';
  portrait.style.backgroundPosition='0 0';
+ portrait.style.transform='translateZ(0)';portrait.style.filter='none';
  fitPortraitStage(displayUrl,useFullFaceBlink?(627/414):undefined);
  portrait.dataset.expression=expressionItems[safeIndex][0];
  expressionCurrent.textContent=expressionItems[safeIndex][1];
@@ -392,8 +431,10 @@ document.getElementById('clearExpressions').addEventListener('click',async()=>{
  try{
   await openExpressionDB();
   const entries=await readAllImages();
+  const stableBlinkEntry=entries.find(([key])=>key==='blink-fullface-stable-v3');
   const blinkEntry=entries.find(([key])=>key==='blink-fullface');
-  if(blinkEntry)await setFullFaceBlinkImage(blinkEntry[1],false);
+  if(stableBlinkEntry)await setFullFaceBlinkImage(stableBlinkEntry[1],false,true);
+  else if(blinkEntry)await setFullFaceBlinkImage(blinkEntry[1],true,false);
   const expressionEntries=entries.filter(([key])=>/^0[1-9]$/.test(String(key)));
   if(expressionEntries.length===9)setImageMap(expressionEntries);
  }catch(error){importNote.textContent='端末内保存を復元できませんでした：'+error.message;}
