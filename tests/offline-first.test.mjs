@@ -792,7 +792,7 @@ assert.match(app,/localStorage\.getItem\(ALVIS_DISPLAY_MODE_KEY\)/);
 assert.match(app,/aria-pressed/);
 assert.ok(appStyles.includes('#chatPage[data-display-mode="jarvis"] .avatar-stage{display:none}'));
 assert.ok(app.includes('id="alvisPhotoAvatarFrame"') && app.includes("PHOTO AVATAR / ACTIVE"),"the integrated Avatar mode must expose the current photo-avatar frame");
-assert.match(app,/id="alvisLoadGlbButton"[^>]*>3D \/ VRMモデルを読み込む/);
+assert.ok(app.includes('href="./tools/avatar-studio-v3.html"'),"3D Studio remains separately accessible from Avatar mode");
 assert.match(app,/ALVIS_ENCRYPTED_V1/);
 assert.match(sw,/const CACHE_NAME = "alvis-cache-v\d+-integrated"/);
 
