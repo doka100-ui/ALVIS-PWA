@@ -29,7 +29,7 @@ p{margin:4px 0;color:#b9ccdd;line-height:1.55}
 .frame.talking .hud-wave{opacity:1}
 .frame.talking:before{border-color:#70dfff66;box-shadow:0 0 32px #38bfff24,inset 0 0 28px #38bfff16}
 #portraitStage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;overflow:visible}
-#portrait{position:absolute;inset:0;width:100%;height:100%;background-repeat:no-repeat;background-size:100% 100%;background-position:center center;background-color:#07111c;image-rendering:auto;transition:filter .25s}
+#portrait{position:absolute;inset:0;width:100%;height:100%;background-repeat:no-repeat;background-size:100% 100%;background-position:0% 0%;background-color:#07111c;image-rendering:auto;transition:filter .25s;will-change:background-position;transform:translateZ(0);backface-visibility:hidden}
 #blinkSprite{display:none}
 @media(prefers-reduced-motion:reduce){#portrait{transition:none}}
 #mouthOverlay{position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;background-size:contain;background-position:center center;opacity:0;z-index:2;mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);mask-size:24% 16%;mask-position:75% 87%;mask-repeat:no-repeat;-webkit-mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);-webkit-mask-size:24% 16%;-webkit-mask-position:75% 87%;-webkit-mask-repeat:no-repeat}
@@ -168,42 +168,48 @@ let selectedExpression='normal';
 let activeExpression='normal';
 let alvisBlinkTimer=0;
 let alvisBlinkRun=0;
-const blinkSprite=document.getElementById('blinkSprite');
-function fitBlinkSprite(){}
+let alvisBlinkFrameTimers=[];
 function setBlinkStage(stage){
- const index=Math.max(0,Math.min(4,Number(stage)||0));
+ const index=Math.max(0,Math.min(3,Number(stage)||0));
  if(fullFaceBlinkReady&&activeExpression==='normal'){
-  portrait.style.backgroundPosition='0 '+(index*25)+'%';
+  portrait.style.backgroundPosition='0% '+(index*25)+'%';
  }
 }
+function clearAlvisBlinkFrameTimers(){
+ alvisBlinkFrameTimers.forEach(timer=>clearTimeout(timer));
+ alvisBlinkFrameTimers=[];
+}
 function playAlvisBlink(){
- if(!fullFaceBlinkReady)return;
+ if(!fullFaceBlinkReady||document.hidden||activeExpression!=='normal')return;
+ clearAlvisBlinkFrameTimers();
  const run=++alvisBlinkRun;
- const steps=[[45,1],[95,2],[150,3],[215,4],[295,3],[350,2],[405,1],[455,0]];
+ // Use the four best-aligned stages only. The fifth source frame changes head pose,
+ // so avoiding it prevents a visible sideways/vertical jump at full closure.
+ const steps=[[36,1],[72,2],[112,3],[174,2],[210,1],[246,0]];
  setBlinkStage(0);
- frame.classList.add('blinking');
- steps.forEach(([delay,stage])=>setTimeout(()=>{
-  if(run===alvisBlinkRun)setBlinkStage(stage);
- },delay));
- setTimeout(()=>{
+ steps.forEach(([delay,stage])=>alvisBlinkFrameTimers.push(setTimeout(()=>{
+  if(run===alvisBlinkRun&&!document.hidden&&activeExpression==='normal')setBlinkStage(stage);
+ },delay)));
+ alvisBlinkFrameTimers.push(setTimeout(()=>{
   if(run!==alvisBlinkRun)return;
   setBlinkStage(0);
-  frame.classList.remove('blinking');
-  alvisBlinkTimer=setTimeout(scheduleAlvisBlink,260+Math.random()*360);
- },490);
+  clearAlvisBlinkFrameTimers();
+  scheduleAlvisBlink(2600+Math.random()*3000);
+ },252));
 }
-function scheduleAlvisBlink(){
+function scheduleAlvisBlink(delayOverride){
  clearTimeout(alvisBlinkTimer);
  if(document.hidden||activeExpression!=='normal'||!fullFaceBlinkReady)return;
+ const delay=Number.isFinite(delayOverride)?delayOverride:2600+Math.random()*3000;
  alvisBlinkTimer=setTimeout(()=>{
-  if(document.hidden||activeExpression!=='normal'||!fullFaceBlinkReady){scheduleAlvisBlink();return;}
+  if(document.hidden||activeExpression!=='normal'||!fullFaceBlinkReady)return;
   playAlvisBlink();
- },3400+Math.random()*2700);
+ },delay);
 }
 function stopAlvisBlink(){
  clearTimeout(alvisBlinkTimer);
+ clearAlvisBlinkFrameTimers();
  alvisBlinkRun++;
- frame.classList.remove('blinking');
  setBlinkStage(0);
 }
 document.addEventListener('visibilitychange',()=>{
@@ -229,7 +235,9 @@ async function setFullFaceBlinkImage(blob,persist=true){
  const url=URL.createObjectURL(blob),probe=new Image();
  try{
   await new Promise((resolve,reject)=>{probe.onload=resolve;probe.onerror=()=>reject(new Error('画像を読み込めません'));probe.src=url;});
-  if(probe.naturalWidth<500||probe.naturalHeight<probe.naturalWidth*3.1)throw new Error('5段階の縦長まばたき素材ではありません');
+  const frameHeight=probe.naturalHeight/5;
+   const frameRatio=probe.naturalWidth/Math.max(1,frameHeight);
+   if(probe.naturalWidth<500||probe.naturalHeight<probe.naturalWidth*3.1||Math.abs(frameRatio-(627/414))>0.12)throw new Error('顔全体の5段階素材（縦5コマ・同じ顔比率）を選んでください');
   if(persist){if(!db)await openExpressionDB();await saveImage('blink-fullface',blob);}
   if(fullFaceBlinkUrl)URL.revokeObjectURL(fullFaceBlinkUrl);
   fullFaceBlinkUrl=url;
