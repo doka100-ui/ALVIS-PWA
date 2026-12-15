@@ -185,7 +185,7 @@ assert.match(sw,/alvis-cache-v440-integrated/);
 assert.ok(app.includes('Service Worker待機を終了・AI読み込みへ移行'),"Service Worker timeout must be visible before WebLLM startup continues");
 // v285: repeat launches use the app-shell cache immediately without scanning model caches.
 const shellNavigationIndex = sw.indexOf("if (isIntegratedShellNavigation)");
-const appCacheIndex = sw.indexOf('const cachedShell = await appCache.match("./index-integrated.html")');
+const appCacheIndex = sw.indexOf('const cachedShell = await appCache.match(shellUrl) || await appCache.match("./index-integrated.html")');
 assert.ok(shellNavigationIndex >= 0 && appCacheIndex > shellNavigationIndex, "integrated navigation must use the app-shell cache first");
 assert.match(sw, /request\.mode === "navigate"/);
 assert.match(sw, /const cachedAppAsset = await appCache\.match\(request, \{ ignoreSearch: true \}\)/);
