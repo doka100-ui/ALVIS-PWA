@@ -192,9 +192,8 @@ function playAlvisBlink(){
  if(!fullFaceBlinkReady||document.hidden||activeExpression!=='normal')return;
  clearAlvisBlinkFrameTimers();
  const run=++alvisBlinkRun;
- // Use the four best-aligned stages only. The fifth source frame changes head pose,
- // so avoiding it prevents a visible sideways/vertical jump at full closure.
- const steps=[[42,1],[92,2],[148,3],[210,4],[278,3],[328,2],[374,1],[420,0]];
+ // Play all five supplied full-face frames; reset only after the complete close-open sequence.
+ const steps=[[48,1],[104,2],[166,3],[232,4],[292,3],[350,2],[398,1],[424,0]];
  setBlinkStage(0);
  steps.forEach(([delay,stage])=>alvisBlinkFrameTimers.push(setTimeout(()=>{
   if(run===alvisBlinkRun&&!document.hidden&&activeExpression==='normal')setBlinkStage(stage);
@@ -204,7 +203,7 @@ function playAlvisBlink(){
   setBlinkStage(0);
   clearAlvisBlinkFrameTimers();
   scheduleAlvisBlink(2600+Math.random()*3000);
- },252));
+ },426));
 }
 function scheduleAlvisBlink(delayOverride){
  clearTimeout(alvisBlinkTimer);
