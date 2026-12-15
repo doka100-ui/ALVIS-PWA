@@ -32,13 +32,13 @@ p{margin:4px 0;color:#b9ccdd;line-height:1.55}
 #portrait{position:absolute;inset:0;width:100%;height:100%;background-repeat:no-repeat;background-size:100% 100%;background-position:0% 0%;background-color:#07111c;image-rendering:auto;transition:none;will-change:background-position,transform,filter;transform-origin:0 0;transform:translateZ(0);backface-visibility:hidden}
 #blinkSprite{display:none}
 @media(prefers-reduced-motion:reduce){#portrait{transition:none}}
-#mouthOverlay{display:block;position:absolute;inset:0;pointer-events:none;opacity:0;z-index:2;overflow:hidden;mask-image:radial-gradient(ellipse at center,#000 52%,transparent 82%);mask-size:18% 8%;mask-position:60.1% 45.3%;mask-repeat:no-repeat;-webkit-mask-image:radial-gradient(ellipse at center,#000 52%,transparent 82%);-webkit-mask-size:18% 8%;-webkit-mask-position:60.1% 45.3%;-webkit-mask-repeat:no-repeat}
+#mouthOverlay{display:block;position:absolute;inset:0;pointer-events:none;opacity:0;z-index:2;overflow:hidden;mask-image:radial-gradient(ellipse at center,#000 52%,transparent 82%);mask-size:18% 8%;mask-position:60.1% 54.0%;mask-repeat:no-repeat;-webkit-mask-image:radial-gradient(ellipse at center,#000 52%,transparent 82%);-webkit-mask-size:18% 8%;-webkit-mask-position:60.1% 54.0%;-webkit-mask-repeat:no-repeat}
 #mouthOverlayImage{position:absolute;inset:0;background-repeat:no-repeat;background-size:100% 100%;background-position:0 0;transform-origin:0 0;transform:translate(1.44%,-11.04%) scale(1,1);transition:transform .12s cubic-bezier(.22,.7,.25,1);will-change:transform}
 
 .frame.talking.mouth-fallback #mouthOverlay{animation:mouthPulse .24s steps(2,end) infinite}
 #mouthOverlay.pulse{animation:mouthPulseOnce .17s steps(2,end) 1}
 #mouthOverlay.active{animation:none;opacity:1}
-#mouthOverlay[data-vowel="a"],#mouthOverlay[data-vowel="i"],#mouthOverlay[data-vowel="u"],#mouthOverlay[data-vowel="e"],#mouthOverlay[data-vowel="o"]{-webkit-mask-size:18% 8%;mask-size:18% 8%;-webkit-mask-position:60.1% 45.3%;mask-position:60.1% 45.3%}
+#mouthOverlay[data-vowel="a"],#mouthOverlay[data-vowel="i"],#mouthOverlay[data-vowel="u"],#mouthOverlay[data-vowel="e"],#mouthOverlay[data-vowel="o"]{-webkit-mask-size:18% 8%;mask-size:18% 8%;-webkit-mask-position:60.1% 54.0%;mask-position:60.1% 54.0%}
 @keyframes mouthPulse{0%,38%{opacity:0}39%,100%{opacity:.98}}
 @keyframes mouthPulseOnce{0%,100%{opacity:0}20%,78%{opacity:.98}}
 @keyframes mouthCycle{0%,100%{opacity:.08}22%,65%{opacity:.98}}
