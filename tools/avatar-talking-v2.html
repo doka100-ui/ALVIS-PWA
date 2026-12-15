@@ -32,16 +32,16 @@ p{margin:4px 0;color:#b9ccdd;line-height:1.55}
 #portrait{position:absolute;inset:0;width:100%;height:100%;background-repeat:no-repeat;background-size:100% 100%;background-position:0% 0%;background-color:#07111c;image-rendering:auto;transition:none;will-change:background-position,transform,filter;transform-origin:0 0;transform:translateZ(0);backface-visibility:hidden}
 #blinkSprite{display:none}
 @media(prefers-reduced-motion:reduce){#portrait{transition:none}}
-#mouthOverlay{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:2;overflow:hidden;mask-image:radial-gradient(ellipse at center,#000 48%,transparent 76%);mask-size:24% 16%;mask-position:75% 87%;mask-repeat:no-repeat;-webkit-mask-image:radial-gradient(ellipse at center,#000 48%,transparent 76%);-webkit-mask-size:24% 16%;-webkit-mask-position:75% 87%;-webkit-mask-repeat:no-repeat}
-#mouthOverlayImage{position:absolute;inset:0;background-repeat:no-repeat;background-size:100% 100%;background-position:0 0;transform-origin:69% 81%;transform:scale(1,1);transition:transform .12s cubic-bezier(.22,.7,.25,1);will-change:transform}
+#mouthOverlay{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:2;overflow:hidden;mask-image:radial-gradient(ellipse at center,#000 48%,transparent 76%);mask-size:24% 16%;mask-position:68% 75%;mask-repeat:no-repeat;-webkit-mask-image:radial-gradient(ellipse at center,#000 48%,transparent 76%);-webkit-mask-size:24% 16%;-webkit-mask-position:68% 75%;-webkit-mask-repeat:no-repeat}
+#mouthOverlayImage{position:absolute;inset:0;background-repeat:no-repeat;background-size:100% 100%;background-position:0 0;transform-origin:63% 69%;transform:scale(1,1);transition:transform .12s cubic-bezier(.22,.7,.25,1);will-change:transform}
 
 .frame.talking.mouth-fallback #mouthOverlay{animation:mouthPulse .24s steps(2,end) infinite}
 #mouthOverlay.pulse{animation:mouthPulseOnce .17s steps(2,end) 1}
 #mouthOverlay.active{animation:mouthCycle .31s ease-in-out infinite}
-#mouthOverlay[data-vowel="a"],#mouthOverlay[data-vowel="o"]{-webkit-mask-size:26% 19%;mask-size:26% 19%;-webkit-mask-position:75.7% 88.3%;mask-position:75.7% 88.3%}
-#mouthOverlay[data-vowel="i"]{-webkit-mask-size:20% 12%;mask-size:20% 12%;-webkit-mask-position:73.8% 85.2%;mask-position:73.8% 85.2%}
-#mouthOverlay[data-vowel="u"]{-webkit-mask-size:22% 14%;mask-size:22% 14%;-webkit-mask-position:74.4% 86.1%;mask-position:74.4% 86.1%}
-#mouthOverlay[data-vowel="e"]{-webkit-mask-size:24% 16%;mask-size:24% 16%;-webkit-mask-position:75% 87%;mask-position:75% 87%}
+#mouthOverlay[data-vowel="a"],#mouthOverlay[data-vowel="o"]{-webkit-mask-size:26% 19%;mask-size:26% 19%;-webkit-mask-position:68.7% 76.3%;mask-position:68.7% 76.3%}
+#mouthOverlay[data-vowel="i"]{-webkit-mask-size:20% 12%;mask-size:20% 12%;-webkit-mask-position:66.8% 73.2%;mask-position:66.8% 73.2%}
+#mouthOverlay[data-vowel="u"]{-webkit-mask-size:22% 14%;mask-size:22% 14%;-webkit-mask-position:67.4% 74.1%;mask-position:67.4% 74.1%}
+#mouthOverlay[data-vowel="e"]{-webkit-mask-size:24% 16%;mask-size:24% 16%;-webkit-mask-position:68% 75%;mask-position:68% 75%}
 @keyframes mouthPulse{0%,38%{opacity:0}39%,100%{opacity:.98}}
 @keyframes mouthPulseOnce{0%,100%{opacity:0}20%,78%{opacity:.98}}
 @keyframes mouthCycle{0%,100%{opacity:.08}22%,65%{opacity:.98}}
