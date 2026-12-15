@@ -29,7 +29,7 @@ p{margin:4px 0;color:#b9ccdd;line-height:1.55}
 .frame.talking .hud-wave{opacity:1}
 .frame.talking:before{border-color:#70dfff66;box-shadow:0 0 32px #38bfff24,inset 0 0 28px #38bfff16}
 #portraitStage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;overflow:visible}
-#portrait{position:absolute;inset:0;width:100%;height:100%;background-repeat:no-repeat;background-size:100% 100%;background-position:0% 0%;background-color:#07111c;image-rendering:auto;transition:filter .25s;will-change:background-position;transform:translateZ(0);backface-visibility:hidden}
+#portrait{position:absolute;inset:0;width:100%;height:100%;background-repeat:no-repeat;background-size:100% 100%;background-position:0% 0%;background-color:#07111c;image-rendering:auto;transition:none;will-change:background-position,transform,filter;transform-origin:0 0;transform:translateZ(0);backface-visibility:hidden}
 #blinkSprite{display:none}
 @media(prefers-reduced-motion:reduce){#portrait{transition:none}}
 #mouthOverlay{position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;background-size:contain;background-position:center center;opacity:0;z-index:2;mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);mask-size:24% 16%;mask-position:75% 87%;mask-repeat:no-repeat;-webkit-mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);-webkit-mask-size:24% 16%;-webkit-mask-position:75% 87%;-webkit-mask-repeat:no-repeat}
@@ -169,19 +169,23 @@ let activeExpression='normal';
 let alvisBlinkTimer=0;
 let alvisBlinkRun=0;
 let alvisBlinkFrameTimers=[];
-const blinkFrameOffsets=[
- [0,0],
- [-1.40,0.08],
- [0.36,2.84],
- [-0.74,2.68],
- [1.08,-0.87]
+// Affine registration measured from each supplied frame to frame 1.
+// This corrects sub-pixel translation, slight tilt and scale drift across the full face.
+const blinkFrameTransforms=[
+ [1,0,0,1,0,0,1],
+ [1.000111, -0.002377, 0.000775, 1.001095, -1.3301, 0.1415, 1.006],
+ [0.998070, 0.000499, 0.000156, 1.001616, 0.3698, 2.7479, 1.004],
+ [0.999581, -0.000703, -0.000362, 1.001714, -0.8697, 2.9893, 1.012],
+ [0.999519, 0.001549, -0.004084, 1.006871, 0.9565, -0.4776, 1.009]
 ];
 function setBlinkStage(stage){
  const index=Math.max(0,Math.min(4,Number(stage)||0));
  if(fullFaceBlinkReady&&activeExpression==='normal'){
-  const [dx,dy]=blinkFrameOffsets[index];
+  const [aa,bb,cc,dd,tx,ty,brightness]=blinkFrameTransforms[index];
   const scale=portraitStage.clientWidth/627;
-  portrait.style.backgroundPosition='calc(0% + '+(dx*scale).toFixed(3)+'px) calc('+(index*25)+'% + '+(dy*scale).toFixed(3)+'px)';
+  portrait.style.backgroundPosition='0% '+(index*25)+'%';
+  portrait.style.transform='matrix('+[aa,bb,cc,dd,(tx*scale).toFixed(3),(ty*scale).toFixed(3)].join(',')+') translateZ(0)';
+  portrait.style.filter='brightness('+brightness+')';
  }
 }
 function clearAlvisBlinkFrameTimers(){
