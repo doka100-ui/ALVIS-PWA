@@ -183,7 +183,7 @@ const blinkFrameTransforms=[
 ];
 function setBlinkStage(stage){
  const index=Math.max(0,Math.min(4,Number(stage)||0));
- if(fullFaceBlinkReady&&activeExpression==='normal'){
+ if(fullFaceBlinkReady&&activeExpression==='normal'&&!frame.classList.contains('talking')){
   portrait.style.backgroundPosition='0% '+(index*25)+'%';
   portrait.style.transform='translateZ(0)';
   portrait.style.filter='none';
@@ -234,7 +234,7 @@ function clearAlvisBlinkFrameTimers(){
  alvisBlinkFrameTimers=[];
 }
 function playAlvisBlink(){
- if(!fullFaceBlinkReady||document.hidden||activeExpression!=='normal')return;
+ if(!fullFaceBlinkReady||document.hidden||activeExpression!=='normal'||frame.classList.contains('talking'))return;
  clearAlvisBlinkFrameTimers();
  const run=++alvisBlinkRun;
  // Play all five supplied full-face frames; reset only after the complete close-open sequence.
@@ -252,7 +252,7 @@ function playAlvisBlink(){
 }
 function scheduleAlvisBlink(delayOverride){
  clearTimeout(alvisBlinkTimer);
- if(document.hidden||activeExpression!=='normal'||!fullFaceBlinkReady)return;
+ if(document.hidden||activeExpression!=='normal'||!fullFaceBlinkReady||frame.classList.contains('talking'))return;
  const delay=Number.isFinite(delayOverride)?delayOverride:2600+Math.random()*3000;
  alvisBlinkTimer=setTimeout(()=>{
   if(document.hidden||activeExpression!=='normal'||!fullFaceBlinkReady)return;
@@ -326,8 +326,9 @@ function applyExpression(name){
  const safeIndex=index<0?0:index;
  const key=String(safeIndex+1).padStart(2,'0');
  const url=imageUrls.get(key);
- const useFullFaceBlink=(expressionItems[safeIndex][0]==='normal'&&fullFaceBlinkReady&&fullFaceBlinkUrl);
- const talkingFrame=(frame.classList.contains('talking')&&expressionItems[safeIndex][0]==='normal'&&imageUrls.get('03'));
+ const isTalking=frame.classList.contains('talking');
+ const useFullFaceBlink=(expressionItems[safeIndex][0]==='normal'&&!isTalking&&fullFaceBlinkReady&&fullFaceBlinkUrl);
+ const talkingFrame=(isTalking&&expressionItems[safeIndex][0]==='normal'&&imageUrls.get('03'));
  const displayUrl=useFullFaceBlink?fullFaceBlinkUrl:(talkingFrame||url||portraitImage);
  portrait.style.backgroundImage='url("'+displayUrl+'")';
  portrait.style.backgroundSize=useFullFaceBlink?'100% 500%':'100% 100%';
@@ -338,7 +339,7 @@ function applyExpression(name){
  expressionCurrent.textContent=expressionItems[safeIndex][1];
  expressionButtons.forEach((button,i)=>button.classList.toggle('selected',i===safeIndex));
  activeExpression=expressionItems[safeIndex][0];
- if(activeExpression==='eyes'){stopAlvisBlink();}else scheduleAlvisBlink();
+ if(activeExpression==='eyes'||frame.classList.contains('talking')){stopAlvisBlink();}else scheduleAlvisBlink();
 }
 expressionButtons.forEach(button=>button.addEventListener('click',()=>{
  selectedExpression=button.dataset.expression;
@@ -476,6 +477,8 @@ function vowelAt(text,index){
  return 'closed';
 }
 function pulseMouth(vowel){
+ // During speech, pause eye-blink animation and swap only the aligned full-face frames.
+ // The blink sheet is restored by applyExpression() when speech ends.
  // The original normal/talking portraits share the same 1932x1752 canvas.
  // Swap the complete aligned portrait instead of overlaying a misregistered crop.
  if(selectedExpression!=='normal')return;
@@ -487,6 +490,7 @@ function pulseMouth(vowel){
  }
 }
 function setTalking(on){
+ if(on)stopAlvisBlink();
  frame.classList.toggle('talking',on);
  pauseButton.disabled=!on;
  if(!on)pauseButton.textContent='Ⅱ 一時停止';
