@@ -32,7 +32,9 @@ p{margin:4px 0;color:#b9ccdd;line-height:1.55}
 #portrait{position:absolute;inset:0;width:100%;height:100%;background-repeat:no-repeat;background-size:100% 100%;background-position:0% 0%;background-color:#07111c;image-rendering:auto;transition:none;will-change:background-position,transform,filter;transform-origin:0 0;transform:translateZ(0);backface-visibility:hidden}
 #blinkSprite{display:none}
 @media(prefers-reduced-motion:reduce){#portrait{transition:none}}
-#mouthOverlay{position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;background-size:contain;background-position:center center;opacity:0;z-index:2;mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);mask-size:24% 16%;mask-position:75% 87%;mask-repeat:no-repeat;-webkit-mask-image:radial-gradient(ellipse at center,#000 42%,transparent 74%);-webkit-mask-size:24% 16%;-webkit-mask-position:75% 87%;-webkit-mask-repeat:no-repeat}
+#mouthOverlay{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:2;overflow:hidden;mask-image:radial-gradient(ellipse at center,#000 48%,transparent 76%);mask-size:24% 16%;mask-position:75% 87%;mask-repeat:no-repeat;-webkit-mask-image:radial-gradient(ellipse at center,#000 48%,transparent 76%);-webkit-mask-size:24% 16%;-webkit-mask-position:75% 87%;-webkit-mask-repeat:no-repeat}
+#mouthOverlayImage{position:absolute;inset:0;background-repeat:no-repeat;background-size:contain;background-position:center center;transform-origin:69% 81%;transform:scale(1,1);transition:transform .075s ease-out;will-change:transform}
+
 .frame.talking.mouth-fallback #mouthOverlay{animation:mouthPulse .24s steps(2,end) infinite}
 #mouthOverlay.pulse{animation:mouthPulseOnce .17s steps(2,end) 1}
 #mouthOverlay.active{animation:mouthCycle .31s ease-in-out infinite}
@@ -45,7 +47,7 @@ p{margin:4px 0;color:#b9ccdd;line-height:1.55}
 @keyframes mouthCycle{0%,100%{opacity:.08}22%,65%{opacity:.98}}
 .expression-option{aspect-ratio:auto;min-height:48px;background-image:none;background:#102b42}
 .expression-option:after{content:attr(data-label);position:static;display:block;padding:10px 4px;background:none;color:#eff8ff;font-size:12px;text-align:center}
-.frame.talking #portrait{filter:brightness(1.035) saturate(1.04)}
+.frame.talking #portrait{filter:none}
 .frame:after{content:"";position:absolute;inset:0;border:1px solid #70dfff22;border-radius:12px;pointer-events:none}
 .pill{position:absolute;left:12px;bottom:12px;background:#061522e8;border:1px solid #63cfff88;border-radius:999px;padding:7px 12px;font-size:12px;z-index:3}
 .pill:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#8be1ff;margin-right:8px}
@@ -101,7 +103,7 @@ select{width:100%;background:#0a1b2c}
 <div class="layout">
 <section class="card visual">
 <div class="frame" id="frame">
-<div id="portraitStage"><div id="portrait" role="img" aria-label="ALVIS 18号 表情"></div><div id="blinkSprite" aria-hidden="true"></div></div><div id="mouthOverlay" aria-hidden="true"></div><div class="hud-top"><span class="hud-chip"><strong>ALVIS</strong> / AVATAR 18</span><span class="hud-chip" id="voiceState">SYSTEM ONLINE</span></div><div class="hud-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div id="portraitStage"><div id="portrait" role="img" aria-label="ALVIS 18号 表情"></div><div id="blinkSprite" aria-hidden="true"></div></div><div id="mouthOverlay" aria-hidden="true"><div id="mouthOverlayImage"></div></div><div class="hud-top"><span class="hud-chip"><strong>ALVIS</strong> / AVATAR 18</span><span class="hud-chip" id="voiceState">SYSTEM ONLINE</span></div><div class="hud-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 
 <div class="pill" id="pill">待機中</div>
 </div>
@@ -134,6 +136,7 @@ const expressionItems=[['normal','通常'],['smile','微笑み'],['talk','話す
 const portrait=document.getElementById('portrait');
 const portraitStage=document.getElementById('portraitStage');
 const mouthOverlay=document.getElementById('mouthOverlay');
+const mouthOverlayImage=document.getElementById('mouthOverlayImage');
 let currentPortraitUrl=portraitImage;
 let portraitLayoutToken=0;
 function fitPortraitStage(url,ratioOverride){
@@ -313,7 +316,7 @@ function setImageMap(entries){
   button.classList.toggle('has-image',!!url);
   button.disabled=false;
  });
- mouthOverlay.style.backgroundImage=imageUrls.has('03')?'url("'+imageUrls.get('03')+'")':'none';
+ mouthOverlayImage.style.backgroundImage=imageUrls.has('03')?'url("'+imageUrls.get('03')+'")':'none';
  const count=imageUrls.size;
  importNote.textContent=(count===9?'9枚の表情画像を端末内に保存済みです。':'9枚の表情画像ZIPを読み込めます。')+(fullFaceBlinkReady?' 全体まばたき素材も保存済みです。':'');
 }
@@ -475,7 +478,10 @@ function vowelAt(text,index){
  return previous;
 }
 function pulseMouth(vowel){
+ const shapes={a:[1,1],i:[1.18,.68],u:[.72,.72],e:[1.12,.82],o:[.80,1.12]};
+ const [sx,sy]=shapes[vowel]||[1,1];
  if(vowel)mouthOverlay.dataset.vowel=vowel;else delete mouthOverlay.dataset.vowel;
+ mouthOverlayImage.style.transform='scale('+sx+','+sy+')';
  mouthOverlay.classList.remove('pulse');
  mouthOverlay.classList.add('active');
 }
@@ -488,6 +494,7 @@ function setTalking(on){
   frame.classList.remove('mouth-fallback');
   clearTimeout(fallbackTimer);clearTimeout(pulseTimer);
   mouthOverlay.classList.remove('pulse','active');
+  mouthOverlayImage.style.transform='scale(1,1)';
   delete mouthOverlay.dataset.vowel;
  }
  applyExpression(selectedExpression);
@@ -520,6 +527,7 @@ document.getElementById('speak').addEventListener('click',()=>{
   const nextVowel=vowelAt(text,index);
   if(pause){
    mouthOverlay.classList.remove('active','pulse');
+   mouthOverlayImage.style.transform='scale(1,1)';
    delete mouthOverlay.dataset.vowel;
    pulseTimer=setTimeout(()=>{if(frame.classList.contains('talking'))pulseMouth(nextVowel);},110);
   }else pulseMouth(nextVowel);
@@ -530,6 +538,7 @@ document.getElementById('speak').addEventListener('click',()=>{
   clearTimeout(fallbackTimer);clearTimeout(pulseTimer);
   frame.classList.remove('mouth-fallback');
   mouthOverlay.classList.remove('active','pulse');
+  mouthOverlayImage.style.transform='scale(1,1)';
   delete mouthOverlay.dataset.vowel;
   statusEl.textContent='一時停止中です。';
  };
