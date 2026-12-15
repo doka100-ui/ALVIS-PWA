@@ -98,6 +98,25 @@ self.addEventListener("fetch", (event) => {
       if (fallback) return makeServiceWorkerSafeResponse(fallback);
     }
 
+    // Avatar page: prefer the newest deployed HTML on every online visit.
+    // Keep the last successfully loaded page as the offline fallback.
+    const isAvatarPageNavigation =
+      request.mode === "navigate" &&
+      url.origin === self.location.origin &&
+      /\/tools\/avatar-talking-v2\.html$/.test(url.pathname);
+
+    if (isAvatarPageNavigation) {
+      try {
+        const response = makeServiceWorkerSafeResponse(await fetch(request, { cache: "no-store" }));
+        if (response.ok && response.type !== "opaque") {
+          try { await appCache.put(request, response.clone()); } catch (cacheError) {}
+          return response;
+        }
+      } catch (networkError) {}
+      const cachedAvatarPage = await appCache.match(request, { ignoreSearch: true });
+      if (cachedAvatarPage) return makeServiceWorkerSafeResponse(cachedAvatarPage);
+    }
+
     // Refresh same-origin code assets online so HTML, CSS and modules move
     // together after deployment. Preserve the last cached copy for offline use.
     const isFreshCodeAsset = url.origin === self.location.origin &&
