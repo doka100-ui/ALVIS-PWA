@@ -32,13 +32,13 @@ p{margin:4px 0;color:#b9ccdd;line-height:1.55}
 #portrait{position:absolute;inset:0;width:100%;height:100%;background-repeat:no-repeat;background-size:100% 100%;background-position:0% 0%;background-color:#07111c;image-rendering:auto;transition:none;will-change:background-position,transform,filter;transform-origin:0 0;transform:translateZ(0);backface-visibility:hidden}
 #blinkSprite{display:none}
 @media(prefers-reduced-motion:reduce){#portrait{transition:none}}
-#mouthOverlay{display:block;position:absolute;inset:0;pointer-events:none;opacity:0;z-index:2;overflow:hidden;mask-image:radial-gradient(ellipse at center,#000 52%,transparent 82%);mask-size:21% 10%;mask-position:66.5% 79.8%;mask-repeat:no-repeat;-webkit-mask-image:radial-gradient(ellipse at center,#000 52%,transparent 82%);-webkit-mask-size:21% 10%;-webkit-mask-position:66.5% 79.8%;-webkit-mask-repeat:no-repeat}
-#mouthOverlayImage{position:absolute;inset:0;background-repeat:no-repeat;background-size:100% 100%;background-position:0 0;transform-origin:66.5% 79.8%;transform:scale(1,1);transition:transform .12s cubic-bezier(.22,.7,.25,1);will-change:transform}
+#mouthOverlay{display:block;position:absolute;inset:0;pointer-events:none;opacity:0;z-index:2;overflow:hidden;mask-image:radial-gradient(ellipse at center,#000 52%,transparent 82%);mask-size:21% 10%;mask-position:60% 47%;mask-repeat:no-repeat;-webkit-mask-image:radial-gradient(ellipse at center,#000 52%,transparent 82%);-webkit-mask-size:21% 10%;-webkit-mask-position:60% 47%;-webkit-mask-repeat:no-repeat}
+#mouthOverlayImage{position:absolute;inset:0;background-repeat:no-repeat;background-size:100% 100%;background-position:0 0;transform-origin:66.5% 79.8%;transform:translate(-6.5%,-32.8%) scale(1,1);transition:transform .12s cubic-bezier(.22,.7,.25,1);will-change:transform}
 
 .frame.talking.mouth-fallback #mouthOverlay{animation:mouthPulse .24s steps(2,end) infinite}
 #mouthOverlay.pulse{animation:mouthPulseOnce .17s steps(2,end) 1}
 #mouthOverlay.active{animation:none;opacity:1}
-#mouthOverlay[data-vowel="a"],#mouthOverlay[data-vowel="i"],#mouthOverlay[data-vowel="u"],#mouthOverlay[data-vowel="e"],#mouthOverlay[data-vowel="o"]{-webkit-mask-size:21% 10%;mask-size:21% 10%;-webkit-mask-position:66.5% 79.8%;mask-position:66.5% 79.8%}
+#mouthOverlay[data-vowel="a"],#mouthOverlay[data-vowel="i"],#mouthOverlay[data-vowel="u"],#mouthOverlay[data-vowel="e"],#mouthOverlay[data-vowel="o"]{-webkit-mask-size:21% 10%;mask-size:21% 10%;-webkit-mask-position:60% 47%;mask-position:60% 47%}
 @keyframes mouthPulse{0%,38%{opacity:0}39%,100%{opacity:.98}}
 @keyframes mouthPulseOnce{0%,100%{opacity:0}20%,78%{opacity:.98}}
 @keyframes mouthCycle{0%,100%{opacity:.08}22%,65%{opacity:.98}}
@@ -490,7 +490,7 @@ function pulseMouth(vowel){
  const shape=visemes[vowel],url=imageUrls.get(shape.key);
  if(!url)return;
  mouthOverlayImage.style.backgroundImage='url("'+url+'")';
- mouthOverlayImage.style.transform='scale('+shape.scaleX+','+shape.scaleY+')';
+ mouthOverlayImage.style.transform='translate(-6.5%,-32.8%) scale('+shape.scaleX+','+shape.scaleY+')';
  mouthOverlay.dataset.vowel=vowel;
  mouthOverlay.style.opacity='1';
  mouthOverlay.classList.add('active');
@@ -506,7 +506,7 @@ function setTalking(on){
   clearTimeout(fallbackTimer);clearTimeout(pulseTimer);
   mouthOverlay.classList.remove('pulse','active');
   mouthOverlay.style.opacity='0';
-  mouthOverlayImage.style.transform='scale(1,1)';
+  mouthOverlayImage.style.transform='translate(-6.5%,-32.8%) scale(1,1)';
   delete mouthOverlay.dataset.vowel;
  }
  applyExpression(selectedExpression);
@@ -539,7 +539,7 @@ document.getElementById('speak').addEventListener('click',()=>{
   const nextVowel=vowelAt(text,index);
   if(pause){
    mouthOverlay.classList.remove('active','pulse');
-   mouthOverlayImage.style.transform='scale(1,1)';
+   mouthOverlayImage.style.transform='translate(-6.5%,-32.8%) scale(1,1)';
    delete mouthOverlay.dataset.vowel;
    pulseTimer=setTimeout(()=>{if(frame.classList.contains('talking'))pulseMouth(nextVowel);},110);
   }else pulseMouth(nextVowel);
@@ -550,7 +550,7 @@ document.getElementById('speak').addEventListener('click',()=>{
   clearTimeout(fallbackTimer);clearTimeout(pulseTimer);
   frame.classList.remove('mouth-fallback');
   mouthOverlay.classList.remove('active','pulse');
-  mouthOverlayImage.style.transform='scale(1,1)';
+  mouthOverlayImage.style.transform='translate(-6.5%,-32.8%) scale(1,1)';
   delete mouthOverlay.dataset.vowel;
   statusEl.textContent='一時停止中です。';
  };
