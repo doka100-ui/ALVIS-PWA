@@ -169,10 +169,19 @@ let activeExpression='normal';
 let alvisBlinkTimer=0;
 let alvisBlinkRun=0;
 let alvisBlinkFrameTimers=[];
+const blinkFrameOffsets=[
+ [0,0],
+ [-1.40,0.08],
+ [0.36,2.84],
+ [-0.74,2.68],
+ [1.08,-0.87]
+];
 function setBlinkStage(stage){
- const index=Math.max(0,Math.min(3,Number(stage)||0));
+ const index=Math.max(0,Math.min(4,Number(stage)||0));
  if(fullFaceBlinkReady&&activeExpression==='normal'){
-  portrait.style.backgroundPosition='0% '+(index*25)+'%';
+  const [dx,dy]=blinkFrameOffsets[index];
+  const scale=portraitStage.clientWidth/627;
+  portrait.style.backgroundPosition='calc(0% + '+(dx*scale).toFixed(3)+'px) calc('+(index*25)+'% + '+(dy*scale).toFixed(3)+'px)';
  }
 }
 function clearAlvisBlinkFrameTimers(){
@@ -185,7 +194,7 @@ function playAlvisBlink(){
  const run=++alvisBlinkRun;
  // Use the four best-aligned stages only. The fifth source frame changes head pose,
  // so avoiding it prevents a visible sideways/vertical jump at full closure.
- const steps=[[36,1],[72,2],[112,3],[174,2],[210,1],[246,0]];
+ const steps=[[42,1],[92,2],[148,3],[210,4],[278,3],[328,2],[374,1],[420,0]];
  setBlinkStage(0);
  steps.forEach(([delay,stage])=>alvisBlinkFrameTimers.push(setTimeout(()=>{
   if(run===alvisBlinkRun&&!document.hidden&&activeExpression==='normal')setBlinkStage(stage);
