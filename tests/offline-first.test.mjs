@@ -14,7 +14,9 @@ assert.deepEqual(rootFiles.filter(name => /^refresh-v\d+\.html$/.test(name)), []
 assert.match(app,/id="alvisPhotoTalkingLink"[^>]*href="\.\/tools\/avatar-talking-v2\.html"/,"Avatar mode must expose the isolated photo talking experiment");
 assert.match(photoTalking,/window\.speechSynthesis/,"the talking page must use the device speech synthesis engine");
 assert.match(photoTalking,/id="portrait"/,"the main avatar portrait must remain the expression surface");
-assert.match(photoTalking,/portrait\.style\.backgroundPosition=position/,"expression changes must update the main portrait sprite rather than a separate preview");
+assert.match(photoTalking,/function applyExpression\(name\)/,"expression changes must update the main portrait surface");
+assert.match(photoTalking,/const talkingFrame=\(isTalking&&expressionItems\[safeIndex\]\[0\]===\x27normal\x27&&imageUrls\.get\(\x2703\x27\)\)/,"speaking must use the aligned full-face talking source");
+assert.match(photoTalking,/const url=\(vowel===\x27closed\x27\)\?imageUrls\.get\(\x2701\x27\):imageUrls\.get\(\x2703\x27\)/,"mouth phonemes must switch between the aligned normal and talking portraits");
 assert.match(photoTalking,/\.frame\.talking #portrait\{filter:/,"speaking state must retain the same full portrait while applying a subtle speaking treatment");
 assert.match(photoTalking,/function applyExpression\(name\)/,"the photo talking page must support selectable expressions");
 for (const label of ["通常","微笑み","話す","怒り","目を閉じる","驚き","悲しみ","横顔","舌出し"]) assert.ok(photoTalking.includes(`data-label="${label}"`),`the expression picker must include ${label}`);
