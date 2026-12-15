@@ -33,7 +33,7 @@ p{margin:4px 0;color:#b9ccdd;line-height:1.55}
 #blinkSprite{display:none}
 @media(prefers-reduced-motion:reduce){#portrait{transition:none}}
 #mouthOverlay{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:2;overflow:hidden;mask-image:radial-gradient(ellipse at center,#000 48%,transparent 76%);mask-size:24% 16%;mask-position:75% 87%;mask-repeat:no-repeat;-webkit-mask-image:radial-gradient(ellipse at center,#000 48%,transparent 76%);-webkit-mask-size:24% 16%;-webkit-mask-position:75% 87%;-webkit-mask-repeat:no-repeat}
-#mouthOverlayImage{position:absolute;inset:0;background-repeat:no-repeat;background-size:contain;background-position:center center;transform-origin:69% 81%;transform:scale(1,1);transition:transform .075s ease-out;will-change:transform}
+#mouthOverlayImage{position:absolute;inset:0;background-repeat:no-repeat;background-size:contain;background-position:center center;transform-origin:69% 81%;transform:scale(1,1);transition:transform .12s cubic-bezier(.22,.7,.25,1);will-change:transform}
 
 .frame.talking.mouth-fallback #mouthOverlay{animation:mouthPulse .24s steps(2,end) infinite}
 #mouthOverlay.pulse{animation:mouthPulseOnce .17s steps(2,end) 1}
@@ -456,29 +456,32 @@ function loadVoices(){
 if(synth){loadVoices();synth.onvoiceschanged=loadVoices;}
 let boundarySeen=false,fallbackTimer=null,pulseTimer=null,speechRunId=0;
 function vowelAt(text,index){
- const s=text.slice(Math.max(0,index),Math.min(text.length,index+12));
+ const ch=text[index]||'';
+ const next=text[index+1]||'';
  const rows={
-  a:'あかさたなはまやらわがざだばぱぁアカサタナハマヤラワガザダバパァ',
-  i:'いきしちにひみりぎじぢびぴぃイキシチニヒミリギジヂビピィ',
-  u:'うくすつぬふむゆるぐずづぶぷぅウクスツヌフムユルグズヅブプゥ',
-  e:'えけせてねへめれげぜでべぺぇエケセテネヘメレゲゼデベペェ',
-  o:'おこそとのほもよろをごぞどぼぽぉオコソトノホモヨロゴゾドボポォ'
+  a:'あかさたなはまやらわがざだばぱぁゃァアカサタナハマヤラワガザダバパ',
+  i:'いきしちにひみりぎじぢびぴぃぃィイキシチニヒミリギジヂビピ',
+  u:'うくすつぬふむゆるぐずづぶぷぅゅゥウクスツヌフムユルグズヅブプ',
+  e:'えけせてねへめれげぜでべぺぇェエケセテネヘメレゲゼデベペ',
+  o:'おこそとのほもよろをごぞどぼぽぉょォオコソトノホモヨロゴゾドボポ'
  };
- const small={ゃ:'a',ャ:'a',ゅ:'u',ュ:'u',ょ:'o',ョ:'o'};
- let previous='';
- for(let i=0;i<s.length;i++){
-  const ch=s[i];
-  if(ch==='っ'||ch==='ッ')continue;
-  if(ch==='ー'){if(previous)return previous;continue;}
-  if(small[ch]&&previous==='i')return small[ch];
-  for(const [vowel,chars] of Object.entries(rows)){
-   if(chars.includes(ch)){previous=vowel;return vowel;}
-  }
- }
- return previous;
+ const smallVowels={'ゃ':'a','ャ':'a','ぁ':'a','ァ':'a','ゅ':'u','ュ':'u','ぅ':'u','ゥ':'u','ょ':'o','ョ':'o','ぉ':'o','ォ':'o','ぃ':'i','ィ':'i','ぇ':'e','ェ':'e'};
+ if(/[んンっッ、。，．！？!?…\s]/.test(ch))return 'closed';
+ if(ch==='ー')return vowelAt(text,index-1);
+ if(smallVowels[ch])return smallVowels[ch];
+ // 拗音・外来音は、先頭の仮名ではなく後続する小書き仮名の母音を使う。
+ if(smallVowels[next])return smallVowels[next];
+ for(const [vowel,chars] of Object.entries(rows))if(chars.includes(ch))return vowel;
+ return 'closed';
 }
 function pulseMouth(vowel){
  const shapes={a:[1,1],i:[1.18,.68],u:[.72,.72],e:[1.12,.82],o:[.80,1.12]};
+ if(vowel==='closed'){
+  mouthOverlay.classList.remove('pulse','active');
+  mouthOverlayImage.style.transform='scale(1,1)';
+  delete mouthOverlay.dataset.vowel;
+  return;
+ }
  const [sx,sy]=shapes[vowel]||[1,1];
  if(vowel)mouthOverlay.dataset.vowel=vowel;else delete mouthOverlay.dataset.vowel;
  mouthOverlayImage.style.transform='scale('+sx+','+sy+')';
