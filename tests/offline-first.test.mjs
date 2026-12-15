@@ -791,7 +791,7 @@ assert.match(app,/localStorage\.setItem\(ALVIS_DISPLAY_MODE_KEY,safeMode\)/);
 assert.match(app,/localStorage\.getItem\(ALVIS_DISPLAY_MODE_KEY\)/);
 assert.match(app,/aria-pressed/);
 assert.ok(appStyles.includes('#chatPage[data-display-mode="jarvis"] .avatar-stage{display:none}'));
-assert.match(app,/id="alvisAvatarStatus"[^>]*>ALVIS AVATAR \/ STANDBY/);
+assert.ok(app.includes('id="alvisPhotoAvatarFrame"') && app.includes("PHOTO AVATAR / ACTIVE"),"the integrated Avatar mode must expose the current photo-avatar frame");
 assert.match(app,/id="alvisLoadGlbButton"[^>]*>3D \/ VRMモデルを読み込む/);
 assert.match(app,/ALVIS_ENCRYPTED_V1/);
 assert.match(sw,/const CACHE_NAME = "alvis-cache-v\d+-integrated"/);
