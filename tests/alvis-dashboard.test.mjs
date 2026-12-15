@@ -56,7 +56,7 @@ visemeCalls.length=0;
 visemeHelpers.updateAlvisSpeechViseme("こんにちは",{charIndex:99});
 check("invalid speech boundary indices do not change the avatar mouth", visemeCalls.length===0);
 check("the actual chat composer remains outside the static artwork", app.includes('id="chatInput"') && app.includes('id="sendChat"'));
-check("ALVIS and Avatar display modes remain separate", app.includes('id="jarvisModeButton"') && app.includes('id="avatarModeButton"') && app.includes('id="alvisAvatarCanvas"'));
+check("ALVIS and Avatar display modes remain separate", app.includes('id="jarvisModeButton"') && app.includes('id="avatarModeButton"') && app.includes('class="mode-stage avatar-stage"') && app.includes('class="mode-stage jarvis-stage"'));
 check("the photo-based 18 talking mode is linked from Avatar mode without replacing Avatar Studio v3", app.includes('id="alvisPhotoTalkingLink"') && app.includes('href="./tools/avatar-talking-v2.html"') && app.includes('href="./tools/avatar-studio-v3.html"'));
 check("18 photo avatar is larger on desktop and mobile while preserving the approved portrait asset", photoTalkingPage.includes("max-width:1180px") && photoTalkingPage.includes("grid-template-columns:minmax(0,1.3fr) minmax(250px,.7fr)") && photoTalkingPage.includes("max-width:760px") && photoTalkingPage.includes('id="portrait"'));
 check("photo avatar has ALVIS holographic identity chips, orbit frame, and animated voice waveform", photoTalkingPage.includes("class=\"hud-top\"") && photoTalkingPage.includes("class=\"hud-chip\"") && photoTalkingPage.includes("class=\"hud-wave\"") && photoTalkingPage.includes("frame.talking .hud-wave"));
