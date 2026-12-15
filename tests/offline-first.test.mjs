@@ -1061,7 +1061,7 @@ assert.match(vrmRuntime,/document\.addEventListener\("visibilitychange", handleV
 assert.match(vrmRuntime,/window\.removeEventListener\("pagehide", stopRenderLoop\)/,"VRM runtime must clean up page lifecycle listeners");
 assert.match(app,/function setAlvisHudMotionPaused\(paused\)/,"ALVIS HUD must expose a pause-only lifecycle for background tabs");
 assert.match(app,/else setAlvisHudMotionPaused\(true\)/,"ALVIS HUD motion must pause when the document is hidden");
-assert.match(app,/id="alvisAvatarDiagnosticsButton"/,"avatar UI must expose the diagnostics button");
+assert.match(app,/id="copyDeviceDiagnostics"/,"avatar UI must expose the current device diagnostics control");
 assert.match(app,/window\.ALVISAvatarGetDiagnostics=mounted\.getDiagnostics/,"loaded VRM diagnostics must be connected to the UI");
 assert.match(app,/VRM MODEL CHECK/,"diagnostics panel must explain the inspected model");
 assert.match(sw,/alvis-cache-v\d+-integrated/,"service worker cache must be bumped for v201");
