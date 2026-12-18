@@ -137,6 +137,19 @@ test("next learning cycle compares only the previous public research and stores 
   assert.equal(second.reviewStatus, "pending");
 });
 
+test("previous-learning review is sanitized and shown in the encrypted learning note", () => {
+  const normalized = normalizeResearchOutput(JSON.stringify({
+    summary: "今回の要約です。",
+    previousLearningReview: "前回の結果を確認。token ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890",
+    confidence: "high"
+  }));
+  assert.match(normalized.previousLearningReview, /機密らしき文字列を除去/u);
+  assert.equal(normalized.confidence, "low");
+  const html = readFileSync(new URL("../index-integrated.html", import.meta.url), "utf8");
+  assert.match(html, /record\\.previousLearningReview/);
+  assert.match(html, /前回の学習との照合/);
+});
+
 test("scheduled research rotates into ALVIS development handoff and autonomy documents", async () => {
   const env = makeEnv();
   const requested = [];
