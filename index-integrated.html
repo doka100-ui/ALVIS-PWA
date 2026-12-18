@@ -556,6 +556,10 @@ window.ALVISUpdateAccessMask=()=>{};
 <button id="autonomyAutoProposalToggle" class="secondary" type="button" aria-pressed="false">自律目標の自動提案を許可</button>
 <div id="autonomyAutoProposalStatus" class="small" style="margin:10px 0" role="status" aria-live="polite">OFF — 自動提案は停止中です。</div>
 <p class="small">許可すると、画面表示中・ロック解除済み・Qwen起動済み・操作がない状態が60秒続いた場合に、最大6時間に1回だけ目標案を作ります。タスク登録・実行・記憶への反映は自動では行いません。</p>
+<hr style="border-color:#334155;margin:14px 0">
+<button id="autonomyProactiveConversationToggle" class="secondary" type="button" aria-pressed="false">ALVISから話しかける（OFF）</button>
+<div id="autonomyProactiveConversationStatus" class="small" style="margin:10px 0" role="status" aria-live="polite">OFF — 自発的な会話は停止中です。</div>
+<p class="small">ONにすると、Qwen起動中・画面表示中・ロック解除中に20分以上操作がない場合、ALVISが会話履歴と承認済み記憶をもとに話題を判断します。最大2回/日、3時間以上の間隔、22時〜8時は話しかけません。会話履歴は端末内で処理します。画面を閉じた状態では動作しません。iPhoneの音声再生制限により、文章表示だけになる場合があります。</p>
 </div>
 </div>
 <div class="panel">
@@ -730,6 +734,7 @@ window.ALVISUpdateAccessMask=()=>{};
 }
 </script>
 <script type="module">
+import { shouldStartProactiveConversation, buildProactiveConversationPrompt, normalizeProactiveMessage } from "./assets/alvis-proactive-conversation.mjs";
 // WebLLMはService Worker登録後に遅延importし、依存コードを端末キャッシュへ保存できるようにする。
 
 "use strict";
@@ -764,7 +769,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v442";
+const ALVIS_APP_BUILD_ID="v443";
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
   return standalone?"ホーム画面Webアプリ専用領域（Safariとは分離）":"Safariブラウザ領域（ホーム画面Webアプリとは分離）";
@@ -5872,16 +5877,23 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   const proposalToggle=document.getElementById("autonomyAutoProposalToggle");
   const proposalStatus=document.getElementById("autonomyAutoProposalStatus");
   const app=document.getElementById("appPanel");
-  if(!toggle||!status||!proposalToggle||!proposalStatus||!app)return;
+  const proactiveToggle=document.getElementById("autonomyProactiveConversationToggle");
+  const proactiveStatus=document.getElementById("autonomyProactiveConversationStatus");
+  if(!toggle||!status||!proposalToggle||!proposalStatus||!proactiveToggle||!proactiveStatus||!app)return;
   const KEY="ALVIS_AUTONOMY_MONITOR_ENABLED";
   const PROPOSAL_KEY="ALVIS_AUTONOMY_AUTO_PROPOSAL_ENABLED";
   const LAST_PROPOSAL_KEY="ALVIS_AUTONOMY_LAST_PROPOSAL_AT";
+  const PROACTIVE_KEY="ALVIS_PROACTIVE_CONVERSATION_ENABLED";
+  const LAST_PROACTIVE_KEY="ALVIS_PROACTIVE_LAST_SPOKEN_AT";
+  const LAST_PROACTIVE_ATTEMPT_KEY="ALVIS_PROACTIVE_LAST_ATTEMPT_AT";
+  const PROACTIVE_DAILY_KEY="ALVIS_PROACTIVE_DAILY_COUNT";
   const COOLDOWN_MS=6*60*60*1000;
   const IDLE_MS=60*1000;
-  let enabled=false,proposalEnabled=false,monitorTimer=null,proposalTimer=null,idleSince=0,attemptInProgress=false;
+  let enabled=false,proposalEnabled=false,proactiveEnabled=false,monitorTimer=null,proposalTimer=null,proactiveTimer=null,idleSince=0,attemptInProgress=false,proactiveInProgress=false;
+  let lastActivityAt=Date.now();
   const isUnlocked=()=>!app.classList.contains("hidden")&&typeof unlocked!=="undefined"&&unlocked===true;
-  const resetIdle=()=>{idleSince=0;};
-  ["pointerdown","keydown","touchstart","wheel","scroll"].forEach(eventName=>document.addEventListener(eventName,resetIdle,{passive:true}));
+  const resetIdle=()=>{idleSince=0;lastActivityAt=Date.now();};
+  ["pointerdown","keydown","touchstart","wheel","scroll","input","change","click"].forEach(eventName=>document.addEventListener(eventName,resetIdle,{passive:true}));
   const isBusy=()=>{
     if(document.visibilityState!=="visible"||!isUnlocked())return true;
     if(typeof aiLoading!=="undefined"&&aiLoading)return true;
@@ -5940,14 +5952,76 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       }
     }
   };
-  const stop=()=>{if(monitorTimer!==null){clearInterval(monitorTimer);monitorTimer=null;}if(proposalTimer!==null){clearInterval(proposalTimer);proposalTimer=null;}idleSince=0;};
-  const start=()=>{stop();if(enabled){tick();monitorTimer=setInterval(tick,12000);}};
+  const readDailyProactiveCount=()=>{
+    const today=new Date().toLocaleDateString("en-CA");
+    try{const stored=JSON.parse(localStorage.getItem(PROACTIVE_DAILY_KEY)||"null");return stored?.date===today?Math.max(0,Number(stored.count)||0):0;}catch(error){return 0;}
+  };
+  const writeDailyProactiveCount=count=>localStorage.setItem(PROACTIVE_DAILY_KEY,JSON.stringify({date:new Date().toLocaleDateString("en-CA"),count}));
+  const proactiveBusy=()=>{
+    if(document.visibilityState!=="visible"||!isUnlocked()||!aiEngine||aiLoading||alvisResponseInProgress||syncBusy)return true;
+    if("speechSynthesis" in window&&window.speechSynthesis.speaking)return true;
+    if(Array.from(document.querySelectorAll("audio,video")).some(media=>!media.paused&&!media.ended))return true;
+    const active=document.activeElement;
+    return !!(active&&active.matches("input,textarea,select,[contenteditable='true']"));
+  };
+  const proactiveTick=async()=>{
+    if(!proactiveEnabled||proactiveInProgress)return;
+    const now=Date.now(),dailyCount=readDailyProactiveCount();
+    let lastSpokenAt=0,lastAttemptAt=0;
+    try{lastSpokenAt=Number(localStorage.getItem(LAST_PROACTIVE_KEY)||0);lastAttemptAt=Number(localStorage.getItem(LAST_PROACTIVE_ATTEMPT_KEY)||0);}
+    catch(error){proactiveStatus.textContent="停止中 — 実行間隔を安全に保存できません。";return;}
+    const decision=shouldStartProactiveConversation({
+      enabled:proactiveEnabled,unlocked:isUnlocked(),visible:document.visibilityState==="visible",aiReady:!!aiEngine,
+      busy:proactiveBusy(),idleMs:now-lastActivityAt,now,lastSpokenAt,lastAttemptAt,dailyCount,maxPerDay:2,
+      minIdleMs:20*60*1000,cooldownMs:3*60*60*1000,retryCooldownMs:30*60*1000,quietStartHour:22,quietEndHour:8
+    });
+    const labels={disabled:"OFF — 自発的な会話は停止中です。",locked:"待機中 — 保管庫のロック解除を待っています。",
+      hidden:"一時停止 — ALVISが画面に表示されていません。","model-offline":"待機中 — Qwen未起動。自動起動はしません。",
+      busy:"待機中 — 会話・音声・同期・操作を優先しています。","not-idle":"待機中 — 20分以上操作がない状態を確認しています。",
+      "quiet-hours":"静音時間 — 8時になるまで話しかけません。","daily-limit":"本日の自発的な会話は上限の2回に達しました。",
+      cooldown:"待機中 — 前回から3時間以上空けます。","retry-cooldown":"待機中 — 前回の生成試行から30分空けます。",ready:"会話のきっかけを考えています。"};
+    proactiveStatus.textContent=labels[decision.reason]||"待機中 — タイミングを確認しています。";
+    if(!decision.eligible)return;
+    const sessionAtStart=alvisSessionGeneration,activityAtStart=lastActivityAt;
+    proactiveInProgress=true;
+    try{
+      localStorage.setItem(LAST_PROACTIVE_ATTEMPT_KEY,String(now));
+      const prompt=buildProactiveConversationPrompt({history:data.history,memories:data.memories,now:new Date(now)});
+      const result=await aiEngine.chat.completions.create({messages:[
+        {role:"system",content:"あなたはALVISです。状況に応じて自然に会話を始めます。相手の時間とプライバシーを尊重し、話題がなければNO_MESSAGEと答えます。"},
+        {role:"user",content:prompt}],temperature:0.72,max_tokens:96,extra_body:{enable_thinking:false}});
+      if(!isUnlocked()||sessionAtStart!==alvisSessionGeneration||document.visibilityState!=="visible"||lastActivityAt!==activityAtStart)return;
+      const generated=String(result.choices?.[0]?.message?.content||"").trim();
+      const recent=data.history.filter(item=>item?.role==="alvis").slice(-6);
+      const message=normalizeProactiveMessage(generated,recent);
+      if(!message){proactiveStatus.textContent="今回は話題を見つけませんでした。無理に話しかけず待機します。";return;}
+      data.history.push({role:"alvis",text:message,proactive:true,createdAt:new Date().toISOString()});
+      await saveLocal();
+      if(!isUnlocked()||sessionAtStart!==alvisSessionGeneration)return;
+      writeDailyProactiveCount(dailyCount+1);
+      localStorage.setItem(LAST_PROACTIVE_KEY,String(Date.now()));
+      renderAll();
+      proactiveStatus.textContent="ALVISから話しかけました。次は3時間以上空けます。";
+      if($("autoSpeak")?.checked)window.setTimeout(()=>{if(isUnlocked()&&sessionAtStart===alvisSessionGeneration)speakAlvis(message);},120);
+    }catch(error){proactiveStatus.textContent="自発的な会話を作れませんでした。"+String(error?.message||error).slice(0,100);}
+    finally{proactiveInProgress=false;}
+  };
+  const stop=()=>{if(monitorTimer!==null){clearInterval(monitorTimer);monitorTimer=null;}if(proposalTimer!==null){clearInterval(proposalTimer);proposalTimer=null;}if(proactiveTimer!==null){clearInterval(proactiveTimer);proactiveTimer=null;}idleSince=0;};
+  const start=()=>{stop();if(enabled){tick();monitorTimer=setInterval(tick,12000);}if(proactiveEnabled){void proactiveTick();proactiveTimer=setInterval(()=>void proactiveTick(),15000);}};
   const setEnabled=value=>{
     enabled=!!value;
     try{if(enabled)localStorage.setItem(KEY,"true");else localStorage.removeItem(KEY);}catch(error){}
     toggle.setAttribute("aria-pressed",String(enabled));
     toggle.textContent=enabled?"自律監視を停止":"自律監視を有効化";
     if(enabled)start();else{stop();refresh();updateProposal();}
+  };
+  const setProactiveEnabled=value=>{
+    proactiveEnabled=!!value;
+    try{if(proactiveEnabled)localStorage.setItem(PROACTIVE_KEY,"true");else localStorage.removeItem(PROACTIVE_KEY);}catch(error){}
+    proactiveToggle.setAttribute("aria-pressed",String(proactiveEnabled));
+    proactiveToggle.textContent=proactiveEnabled?"ALVISから話しかける（ON）":"ALVISから話しかける（OFF）";
+    proactiveStatus.textContent=proactiveEnabled?"待機中 — 20分以上操作がないとき、ALVISが話題を判断します。":"OFF — 自発的な会話は停止中です.";
+    if(proactiveEnabled&&document.visibilityState==="visible"&&isUnlocked())start();else if(!proactiveEnabled&&!enabled)stop();
   };
   const setProposalEnabled=value=>{
     proposalEnabled=!!value;
@@ -5958,17 +6032,20 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   };
   toggle.addEventListener("click",()=>setEnabled(!enabled));
   proposalToggle.addEventListener("click",()=>setProposalEnabled(!proposalEnabled));
-  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&enabled&&isUnlocked())start();else{stop();refresh();updateProposal();}});
-  window.addEventListener("pageshow",()=>{if(enabled&&isUnlocked()&&document.visibilityState==="visible")start();});
+  proactiveToggle.addEventListener("click",()=>setProactiveEnabled(!proactiveEnabled));
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&(enabled||proactiveEnabled)&&isUnlocked())start();else{stop();refresh();updateProposal();}});
+  window.addEventListener("pageshow",()=>{if((enabled||proactiveEnabled)&&isUnlocked()&&document.visibilityState==="visible")start();});
   window.addEventListener("pagehide",stop);
-  const observer=new MutationObserver(()=>{if(!isUnlocked()||document.visibilityState!=="visible")stop();else if(enabled)start();refresh();updateProposal();});
+  const observer=new MutationObserver(()=>{if(!isUnlocked()||document.visibilityState!=="visible")stop();else if(enabled||proactiveEnabled)start();refresh();updateProposal();});
   observer.observe(app,{attributes:true,attributeFilter:["class"]});
-  try{enabled=localStorage.getItem(KEY)==="true";proposalEnabled=localStorage.getItem(PROPOSAL_KEY)==="true";}catch(error){enabled=false;proposalEnabled=false;}
+  try{enabled=localStorage.getItem(KEY)==="true";proposalEnabled=localStorage.getItem(PROPOSAL_KEY)==="true";proactiveEnabled=localStorage.getItem(PROACTIVE_KEY)==="true";}catch(error){enabled=false;proposalEnabled=false;proactiveEnabled=false;}
   toggle.setAttribute("aria-pressed",String(enabled));
   toggle.textContent=enabled?"自律監視を停止":"自律監視を有効化";
   proposalToggle.setAttribute("aria-pressed",String(proposalEnabled));
   proposalToggle.textContent=proposalEnabled?"自律目標の自動提案を停止":"自律目標の自動提案を許可";
-  if(enabled)start();else{refresh();updateProposal();}
+  proactiveToggle.setAttribute("aria-pressed",String(proactiveEnabled));
+  proactiveToggle.textContent=proactiveEnabled?"ALVISから話しかける（ON）":"ALVISから話しかける（OFF）";
+  if(enabled||proactiveEnabled)start();else{refresh();updateProposal();proactiveStatus.textContent="OFF — 自発的な会話は停止中です。";}
 })();
 </script>
 <script type="module">
