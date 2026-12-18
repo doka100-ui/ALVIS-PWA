@@ -9,8 +9,8 @@ function cleanContextText(value, max) {
 export function shouldStartProactiveConversation({
   enabled = false, unlocked = false, visible = false, aiReady = false, busy = false,
   idleMs = 0, now = Date.now(), lastSpokenAt = 0, lastAttemptAt = 0,
-  dailyCount = 0, maxPerDay = 2, minIdleMs = 20 * 60 * 1000,
-  cooldownMs = 3 * 60 * 60 * 1000, retryCooldownMs = 30 * 60 * 1000,
+  dailyCount = 0, maxPerDay = 3, minIdleMs = 2 * 60 * 1000,
+  cooldownMs = 90 * 60 * 1000, retryCooldownMs = 20 * 60 * 1000,
   quietStartHour = 22, quietEndHour = 8
 } = {}) {
   if (!enabled) return { eligible: false, reason: "disabled" };
@@ -46,6 +46,7 @@ export function buildProactiveConversationPrompt({ history = [], memories = [], 
   return [
     "あなたはALVIS。ユーザーと長く暮らす個人AIとして、今回はユーザーから質問されるのを待つのではなく、あなたから自然に会話を始める。",
     "会話履歴と承認済み記憶から、今このタイミングで本当に話しかける価値がある話題がある場合だけ、短い一言を作る。",
+    "未完了の話題や、前の会話から自然につながる具体的なきっかけを優先する。理由のない挨拶、定型的な近況確認、同じ話題の蒸し返しはしない。",
     "無理に話題を作らない。何もなければ必ず「NO_MESSAGE」だけを返す。",
     "自然な日本語の口語で、最大2文・140文字以内。押しつけず、同じ挨拶や定型文を繰り返さない。",
     "ユーザーの健康・性生活・宗教・政治・収入・住所・在留資格などの機微な話題を自分から持ち出さない。",
