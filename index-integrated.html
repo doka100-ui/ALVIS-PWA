@@ -752,7 +752,7 @@ window.ALVISUpdateAccessMask=()=>{};
 }
 </script>
 <script type="module">
-import { shouldStartProactiveConversation, buildProactiveConversationPrompt, normalizeProactiveMessage } from "./assets/alvis-proactive-conversation.mjs";
+import { shouldStartProactiveConversation, buildProactiveConversationPrompt, normalizeProactiveMessage, fallbackProactiveMessage } from "./assets/alvis-proactive-conversation.mjs";
 // WebLLMはService Worker登録後に遅延importし、依存コードを端末キャッシュへ保存できるようにする。
 
 "use strict";
