@@ -6002,14 +6002,13 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       if(!isUnlocked()||sessionAtStart!==alvisSessionGeneration||document.visibilityState!=="visible"||lastActivityAt!==activityAtStart)return;
       const generated=String(result.choices?.[0]?.message?.content||"").trim();
       const recent=data.history.filter(item=>item?.role==="alvis").slice(-6);
-      const message=normalizeProactiveMessage(generated,recent);
-      if(!message){proactiveStatus.textContent="今回は話題を見つけませんでした。無理に話しかけず待機します。";return;}
+      const message=normalizeProactiveMessage(generated,recent)||fallbackProactiveMessage(data.history,data.memories);
+      if(!message){proactiveStatus.textContent="チャットへの投稿内容を作れませんでした。";return;}
       data.history.push({role:"alvis",text:message,proactive:true,createdAt:new Date().toISOString()});
       await saveLocal();
       if(!isUnlocked()||sessionAtStart!==alvisSessionGeneration)return;
       renderAll();
-      proactiveStatus.textContent="ALVISから話しかけました。状況を見ながら次のきっかけを判断します。";
-      window.setTimeout(()=>{if(isUnlocked()&&sessionAtStart===alvisSessionGeneration)window.ALVISProactiveSpeak?.(message);},120);
+      proactiveStatus.textContent="ALVISからチャットに話しかけました。返信を待っています。";
     }catch(error){proactiveStatus.textContent="自発的な会話を作れませんでした。"+String(error?.message||error).slice(0,100);}
     finally{proactiveInProgress=false;}
   };
