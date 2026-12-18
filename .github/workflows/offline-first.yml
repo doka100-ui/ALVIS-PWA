@@ -6,6 +6,8 @@ on:
     paths:
       - "index-integrated.html"
       - "service-worker.js"
+      - "assets/alvis-proactive-conversation.mjs"
+      - "tests/alvis-proactive-conversation.test.mjs"
       - "assets/alvis-vrm-runtime.js"
       - "refresh.html"
       - "startup-check.html"
@@ -47,6 +49,8 @@ jobs:
           node-version: 22
       - name: Run offline-first regression tests
         run: node tests/offline-first.test.mjs
+      - name: Run proactive conversation safety tests
+        run: node --test tests/alvis-proactive-conversation.test.mjs
       - name: Run deterministic Japanese-era age calculator tests
         run: node --test tests/alvis-age-calculator.test.mjs
       - name: Run isolated Google Drive adapter tests
