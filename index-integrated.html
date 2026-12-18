@@ -2327,6 +2327,7 @@ async function importPublicLearningRecords(records){
     const text=[
       "【公開学習の要約】",
       String(record.summary||"要約なし"),
+      ...(record.previousLearningReview?["","【前回の学習との照合】",String(record.previousLearningReview)]:[]),
       "",
       "【根拠・確認事項】",
       ...(findingLines.length?findingLines:["根拠となる詳細な主張は未抽出です。"]),
