@@ -787,7 +787,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v450";
+const ALVIS_APP_BUILD_ID="v451";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -5995,12 +5995,12 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     const decision=shouldStartProactiveConversation({
       enabled:proactiveEnabled,unlocked:isUnlocked(),visible:document.visibilityState==="visible",aiReady:!!aiEngine,
       busy:proactiveBusy(),idleMs:now-lastActivityAt,now,lastSpokenAt,lastAttemptAt,dailyCount,maxPerDay:3,
-      minIdleMs:2*60*1000,cooldownMs:90*60*1000,retryCooldownMs:20*60*1000,quietStartHour:22,quietEndHour:8
+      minIdleMs:2*60*1000,cooldownMs:90*60*1000,retryCooldownMs:20*60*1000
     });
     const labels={disabled:"OFF — 自発的な会話は停止中です。",locked:"待機中 — 保管庫のロック解除を待っています。",
       hidden:"一時停止 — ALVISが画面に表示されていません。","model-offline":"待機中 — Qwen未起動。自動起動はしません。",
       busy:"待機中 — 会話・音声・同期・操作を優先しています。","not-idle":"待機中 — 約2分間、操作がない状態を確認しています。",
-      "quiet-hours":"静音時間 — 8時になるまで話しかけません。","daily-limit":"本日の自発的な会話は上限の3回に達しました。",
+"daily-limit":"本日の自発的な会話は上限の3回に達しました。",
       cooldown:"待機中 — 前回から90分以上空けます。","retry-cooldown":"待機中 — 前回の生成試行から20分空けます。",ready:"会話のきっかけを考えています。"};
     proactiveStatus.textContent=labels[decision.reason]||"待機中 — タイミングを確認しています。";
     if(!decision.eligible)return;
