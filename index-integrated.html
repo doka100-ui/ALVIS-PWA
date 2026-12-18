@@ -19,6 +19,13 @@
 .alvis-proactive-toggle{display:inline-flex;align-items:center;gap:7px;padding:6px 9px;border:1px solid #38bdf877;border-radius:999px;background:linear-gradient(110deg,#0b2940,#123e59);color:#c9f3ff;font-size:11px;font-weight:700;letter-spacing:.01em;white-space:nowrap;box-shadow:inset 0 1px #dff8ff18}
 .alvis-proactive-toggle[aria-pressed="true"]{border-color:#34d39999;background:#063b35;color:#bbf7d0;box-shadow:0 0 12px #10b98122}
 .alvis-proactive-status{color:#91c6dc;font-size:10px;line-height:1.2;white-space:nowrap;padding:0 4px}
+.hud-growth-card .alvis-proactive-control{align-self:flex-start;justify-content:flex-start;gap:4px;flex-wrap:nowrap;margin:1% 0 2% 20%;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.hud-growth-card .alvis-proactive-toggle{gap:5px;padding:3px 7px;border:1px solid #38bdf855;border-radius:5px;background:linear-gradient(110deg,#08243a88,#0b294088);color:#9edff5;font-size:clamp(7px,.72vw,10px);font-weight:600;letter-spacing:.04em;box-shadow:inset 0 0 8px #0ea5e90b;opacity:.82}
+.hud-growth-card .alvis-proactive-toggle:before{content:"";width:5px;height:5px;flex:0 0 5px;border-radius:50%;background:#64748b;box-shadow:0 0 4px #64748b}
+.hud-growth-card .alvis-proactive-toggle[aria-pressed="true"]{border-color:#34d39977;background:#063b3555;color:#a7f3d0;box-shadow:0 0 8px #10b98118;opacity:1}
+.hud-growth-card .alvis-proactive-toggle[aria-pressed="true"]:before{background:#4ade80;box-shadow:0 0 7px #4ade80}
+.hud-growth-card .alvis-proactive-status{font-size:clamp(6px,.62vw,8px);color:#6f9db5;padding:0}
+@media(max-width:760px){.hud-growth-card .alvis-proactive-control{margin-left:20%;gap:3px}.hud-growth-card .alvis-proactive-toggle{padding:3px 5px;font-size:7px}.hud-growth-card .alvis-proactive-status{font-size:6px}}
 #chatPage[data-display-mode="avatar"] .alvis-proactive-control{display:none}
 @media(max-width:480px){.alvis-chat-titlebar{gap:7px}.alvis-chat-titlebar h2{font-size:16px}.alvis-proactive-control{gap:4px;padding:3px 4px}.alvis-proactive-toggle{font-size:10px;padding:6px 7px}.alvis-proactive-status{font-size:9px;padding:0 2px}}
 
@@ -355,6 +362,10 @@ window.ALVISUpdateAccessMask=()=>{};
   <section class="hud-info-card hud-growth-card">
     <div class="hud-growth-symbol" aria-hidden="true">✧</div>
     <p>あなたの成長が<br>私の喜びです</p>
+    <div class="alvis-proactive-control" aria-label="ALVIS自発会話">
+      <button id="autonomyProactiveConversationToggle" class="alvis-proactive-toggle" type="button" aria-pressed="false" title="ONにすると、会話の流れを見てALVISから自然に話しかけます。音声再生も試みます。">✧ 自発会話 OFF</button>
+      <span id="autonomyProactiveConversationStatus" class="alvis-proactive-status" role="status" aria-live="polite">OFF</span>
+    </div>
     <small>— ALVIS</small>
   </section>
 </div>
@@ -369,10 +380,6 @@ window.ALVISUpdateAccessMask=()=>{};
     <div id="chatLog" aria-label="質問と回答の会話履歴"></div>
   </section>
   <div id="chatImagePreview" class="alvis-chat-image-preview" hidden aria-live="polite"></div>
-  <div class="alvis-proactive-control" aria-label="ALVIS自発会話">
-    <button id="autonomyProactiveConversationToggle" class="alvis-proactive-toggle" type="button" aria-pressed="false" title="ONにすると、会話の流れを見てALVISから自然に話しかけます。音声再生も試みます。">✧ ALVISから話しかける（OFF）</button>
-    <span id="autonomyProactiveConversationStatus" class="alvis-proactive-status" role="status" aria-live="polite">自発会話 OFF</span>
-  </div>
   <div class="alvis-chat-composer" role="group" aria-label="ALVISチャット入力">
     <button id="attachChatImage" type="button" class="alvis-chat-attach" aria-label="写真や画像を追加" title="写真や画像を追加"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>
     <input id="chatImageInput" type="file" accept="image/*" hidden>
@@ -780,7 +787,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v446";
+const ALVIS_APP_BUILD_ID="v447";
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
   return standalone?"ホーム画面Webアプリ専用領域（Safariとは分離）":"Safariブラウザ領域（ホーム画面Webアプリとは分離）";
