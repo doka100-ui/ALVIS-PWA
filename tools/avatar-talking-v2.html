@@ -16,7 +16,7 @@ p{margin:4px 0;color:#b9ccdd;line-height:1.55}
 .layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(250px,.7fr);gap:16px;align-items:start}
 .card{background:#102137ee;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 12px 36px #0005}
 .visual{padding:10px;position:relative}
-.frame{position:relative;overflow:hidden;border-radius:14px;background:radial-gradient(ellipse at 50% 48%,#163b58 0%,#07111c 72%);aspect-ratio:4/5.15;isolation:isolate;box-shadow:inset 0 0 34px #55cfff18}
+.frame{position:relative;overflow:hidden;border-radius:14px;background:radial-gradient(ellipse at 50% 48%,#163b58 0%,#07111c 72%);aspect-ratio:960/1023;isolation:isolate;box-shadow:inset 0 0 34px #55cfff18}
 .frame:before{content:"";position:absolute;inset:3.5%;border:1px solid #70dfff24;border-radius:48% 48% 42% 42%;pointer-events:none;z-index:1;box-shadow:0 0 26px #38bfff12,inset 0 0 22px #38bfff0b}
 .hud-top{position:absolute;top:12px;left:13px;right:13px;display:flex;justify-content:space-between;align-items:center;gap:8px;z-index:4;pointer-events:none}
 .hud-chip{padding:6px 9px;border:1px solid #69d8ff55;border-radius:7px;background:#061522c9;color:#bfeeff;font-size:9px;letter-spacing:.12em;text-shadow:0 0 8px #43bfff55;backdrop-filter:blur(8px)}
@@ -82,7 +82,7 @@ select{width:100%;background:#0a1b2c}
 .embedded header{display:none}
 .embedded .layout{display:grid;grid-template-columns:minmax(0,1fr);gap:0;align-items:start}
 .embedded .card.visual{width:100%;max-width:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
-.embedded .frame{width:min(100%,520px);margin:0 auto;border-radius:10px;aspect-ratio:4/5.15}
+.embedded .frame{width:min(100%,520px);margin:0 auto;border-radius:10px;aspect-ratio:960/1023}
 .embedded .caption{display:none}
 .embedded .controls{width:100%;max-width:760px;margin:0 auto;padding:12px}
 .embedded .expression-picker{margin:8px 0 10px}
@@ -117,7 +117,7 @@ select{width:100%;background:#0a1b2c}
 <button type="button" class="expression-option" data-expression="sad" data-label="悲しみ" aria-label="悲しみ"></button>
 <button type="button" class="expression-option" data-expression="profile" data-label="横顔" aria-label="横顔"></button>
 <button type="button" class="expression-option" data-expression="tongue" data-label="舌出し" aria-label="舌出し"></button>
-</div><div class="row"><button type="button" class="secondary" id="importZip">ZIPから9枚を読み込む</button><button type="button" class="secondary" id="clearExpressions">表情・まばたき画像を解除</button></div><div class="row"><button type="button" class="secondary" id="importBlink">全体まばたき素材を読み込む</button></div><input id="expressionZip" type="file" accept=".zip,application/zip" hidden><input id="expressionFiles" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden><input id="blinkFullFaceFile" type="file" accept="image/webp,image/png" hidden><p class="note" id="expressionImportNote">9枚の表情画像ZIPと、全体まばたき素材を端末内に保存できます。</p></div><label for="speech">ALVISに話させる文章</label>
+</div><div class="row"><button type="button" class="secondary" id="importZip">ZIPから9枚を読み込む</button><button type="button" class="secondary" id="clearExpressions">表情・まばたき画像を解除</button></div><div class="row"><button type="button" class="secondary" id="importBlink">全体まばたき素材を読み込む</button></div><div class="row"><button type="button" class="secondary" id="importHomeAvatar">ホーム画像を読み込む</button></div><input id="homeAvatarFile" type="file" accept="image/jpeg,image/png,image/webp" hidden><input id="expressionZip" type="file" accept=".zip,application/zip" hidden><input id="expressionFiles" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden><input id="blinkFullFaceFile" type="file" accept="image/webp,image/png" hidden><p class="note" id="expressionImportNote">9枚の表情画像ZIPと、全体まばたき素材を端末内に保存できます。</p></div><label for="speech">ALVISに話させる文章</label>
 <textarea id="speech">こんにちは。私はALVIS、18号です。今日も一緒に頑張ろうね。</textarea>
 <label for="voice">音声</label><select id="voice"><option value="">端末の日本語音声（自動選択）</option></select>
 <button class="primary" id="speak">▶ 話してみる</button>
@@ -160,10 +160,12 @@ const expressionButtons=[...document.querySelectorAll('.expression-option')];
 const fileInput=document.getElementById('expressionFiles');
 const zipInput=document.getElementById('expressionZip');
 const blinkFullFaceFile=document.getElementById('blinkFullFaceFile');
+const homeAvatarFile=document.getElementById('homeAvatarFile');
 const importNote=document.getElementById('expressionImportNote');
 const imageUrls=new Map();
 let fullFaceBlinkUrl=null;
 let fullFaceBlinkReady=false;
+let homeAvatarUrl=null;
 let selectedExpression='normal';
 let activeExpression='normal';
 let alvisBlinkTimer=0;
@@ -180,7 +182,7 @@ const blinkFrameTransforms=[
 ];
 function setBlinkStage(stage){
  const index=Math.max(0,Math.min(4,Number(stage)||0));
- if(fullFaceBlinkReady&&activeExpression==='normal'&&!frame.classList.contains('talking')){
+ if(fullFaceBlinkReady&&!homeAvatarUrl&&activeExpression==='normal'&&!frame.classList.contains('talking')){
   portrait.style.backgroundPosition='0% '+(index*25)+'%';
   portrait.style.transform='translateZ(0)';
   portrait.style.filter='none';
@@ -231,7 +233,7 @@ function clearAlvisBlinkFrameTimers(){
  alvisBlinkFrameTimers=[];
 }
 function playAlvisBlink(){
- if(!fullFaceBlinkReady||document.hidden||activeExpression!=='normal'||frame.classList.contains('talking'))return;
+ if(!fullFaceBlinkReady||homeAvatarUrl||document.hidden||activeExpression!=='normal'||frame.classList.contains('talking'))return;
  clearAlvisBlinkFrameTimers();
  const run=++alvisBlinkRun;
  // Play all five supplied full-face frames; reset only after the complete close-open sequence.
@@ -249,7 +251,7 @@ function playAlvisBlink(){
 }
 function scheduleAlvisBlink(delayOverride){
  clearTimeout(alvisBlinkTimer);
- if(document.hidden||activeExpression!=='normal'||!fullFaceBlinkReady||frame.classList.contains('talking'))return;
+ if(document.hidden||homeAvatarUrl||activeExpression!=='normal'||!fullFaceBlinkReady||frame.classList.contains('talking'))return;
  const delay=Number.isFinite(delayOverride)?delayOverride:2600+Math.random()*3000;
  alvisBlinkTimer=setTimeout(()=>{
   if(document.hidden||activeExpression!=='normal'||!fullFaceBlinkReady)return;
@@ -317,6 +319,19 @@ function setImageMap(entries){
  const count=imageUrls.size;
  importNote.textContent=(count===9?'9枚の表情画像を端末内に保存済みです。':'9枚の表情画像ZIPを読み込めます。')+(fullFaceBlinkReady?' 全体まばたき素材も保存済みです。':'');
 }
+async function setHomeAvatarImage(blob,persist=true){
+ if(!blob)throw new Error('画像ファイルがありません');
+ const probeUrl=URL.createObjectURL(blob),probe=new Image();
+ try{
+  await new Promise((resolve,reject)=>{probe.onload=resolve;probe.onerror=()=>reject(new Error('画像を読み込めません'));probe.src=probeUrl;});
+  if(probe.naturalWidth<500||probe.naturalHeight<500)throw new Error('ホーム画像は幅・高さともに500px以上の画像を選んでください');
+  if(persist){if(!db)await openExpressionDB();await saveImage('home-avatar-v1',blob);}
+  if(homeAvatarUrl)URL.revokeObjectURL(homeAvatarUrl);
+  homeAvatarUrl=probeUrl;
+  if(activeExpression==='normal')applyExpression('normal');
+  importNote.textContent='新しいホーム画像を端末内に保存しました。通常表示に使用します。旧画像用の瞬き・口形は位置ずれ防止のため停止しています。';
+ }catch(error){URL.revokeObjectURL(probeUrl);throw error;}
+}
 function applyExpression(name){
  stopAlvisBlink();
  const index=expressionItems.findIndex(item=>item[0]===name);
@@ -324,8 +339,9 @@ function applyExpression(name){
  const key=String(safeIndex+1).padStart(2,'0');
  const url=imageUrls.get(key);
  const isTalking=frame.classList.contains('talking');
- const useFullFaceBlink=(expressionItems[safeIndex][0]==='normal'&&!isTalking&&fullFaceBlinkReady&&fullFaceBlinkUrl);
- const displayUrl=useFullFaceBlink?fullFaceBlinkUrl:(url||portraitImage);
+ const isNormal=expressionItems[safeIndex][0]==='normal';
+ const useFullFaceBlink=(isNormal&&!homeAvatarUrl&&!isTalking&&fullFaceBlinkReady&&fullFaceBlinkUrl);
+ const displayUrl=isNormal&&homeAvatarUrl?homeAvatarUrl:(useFullFaceBlink?fullFaceBlinkUrl:(url||portraitImage));
  portrait.style.backgroundImage='url("'+displayUrl+'")';
  portrait.style.backgroundSize=useFullFaceBlink?'100% 500%':'100% 100%';
  portrait.style.backgroundPosition='0 0';
@@ -342,6 +358,14 @@ expressionButtons.forEach(button=>button.addEventListener('click',()=>{
  if(!frame.classList.contains('talking'))applyExpression(selectedExpression);
 }));
 document.getElementById('importBlink').addEventListener('click',()=>blinkFullFaceFile.click());
+document.getElementById('importHomeAvatar').addEventListener('click',()=>homeAvatarFile.click());
+homeAvatarFile.addEventListener('change',async()=>{
+ const file=homeAvatarFile.files?.[0];if(!file)return;
+ importNote.textContent='ホーム画像を確認しています…';
+ try{await setHomeAvatarImage(file,true);}
+ catch(error){importNote.textContent='ホーム画像を読み込めませんでした：'+error.message;}
+ homeAvatarFile.value='';
+});
 blinkFullFaceFile.addEventListener('change',async()=>{
  const file=blinkFullFaceFile.files?.[0];if(!file)return;
  importNote.textContent='全体まばたき素材を確認しています…';
@@ -432,6 +456,8 @@ document.getElementById('clearExpressions').addEventListener('click',async()=>{
  try{
   await openExpressionDB();
   const entries=await readAllImages();
+  const homeAvatarEntry=entries.find(([key])=>key==='home-avatar-v1');
+  if(homeAvatarEntry)await setHomeAvatarImage(homeAvatarEntry[1],false);
   const stableBlinkEntry=entries.find(([key])=>key==='blink-fullface-stable-v3');
   const blinkEntry=entries.find(([key])=>key==='blink-fullface');
   if(stableBlinkEntry)await setFullFaceBlinkImage(stableBlinkEntry[1],false,true);
@@ -473,7 +499,7 @@ function vowelAt(text,index){
  return 'closed';
 }
 function pulseMouth(vowel){
- if(selectedExpression!=='normal')return;
+ if(selectedExpression!=='normal'||homeAvatarUrl)return;
  const visemes={
   a:{key:'06',scaleX:1,scaleY:1},
   i:{key:'02',scaleX:1,scaleY:.92},
@@ -501,7 +527,7 @@ function setTalking(on){
  pauseButton.disabled=!on;
  if(!on)pauseButton.textContent='Ⅱ 一時停止';
  pill.classList.toggle('live',on);pill.textContent=on?'おしゃべり中':'待機中';
- if(!on){
+ if(!on||homeAvatarUrl){
   frame.classList.remove('mouth-fallback');
   clearTimeout(fallbackTimer);clearTimeout(pulseTimer);
   mouthOverlay.classList.remove('pulse','active');
