@@ -559,7 +559,7 @@ window.ALVISUpdateAccessMask=()=>{};
 <hr style="border-color:#334155;margin:14px 0">
 <button id="autonomyProactiveConversationToggle" class="secondary" type="button" aria-pressed="false">ALVISから話しかける（OFF）</button>
 <div id="autonomyProactiveConversationStatus" class="small" style="margin:10px 0" role="status" aria-live="polite">OFF — 自発的な会話は停止中です。</div>
-<p class="small">ONにすると、Qwen起動中・画面表示中・ロック解除中に20分以上操作がない場合、ALVISが会話履歴と承認済み記憶をもとに話題を判断します。最大2回/日、3時間以上の間隔、22時〜8時は話しかけません。会話履歴は端末内で処理します。画面を閉じた状態では動作しません。iPhoneの音声再生制限により、文章表示だけになる場合があります。</p>
+<p class="small">ONにすると、Qwen起動中・画面表示中・ロック解除中に約2分操作がない時点で、ALVISが会話履歴と承認済み記憶から話しかける理由を判断します。意味のある話題がなければ話しかけません。最大3回/日、90分以上の間隔を空け、22時〜8時は静かにします。ONにした場合は音声読み上げも試みます（iPhoneの再生制限により文章表示だけになる場合があります）。会話履歴は端末内で処理し、画面を閉じた状態では動作しません。</p>
 </div>
 </div>
 <div class="panel">
@@ -769,7 +769,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v443";
+const ALVIS_APP_BUILD_ID="v444";
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
   return standalone?"ホーム画面Webアプリ専用領域（Safariとは分離）":"Safariブラウザ領域（ホーム画面Webアプリとは分離）";
@@ -2944,6 +2944,9 @@ function speakAlvis(text,options={}){
   };
   window.speechSynthesis.speak(utterance);
 }
+// Expose narrow wrappers for the separately scoped, user-opted-in autonomy controller.
+window.ALVISProactiveSpeak=(text)=>speakAlvis(text);
+window.ALVISUnlockProactiveAudio=()=>unlockAlvisAudioFromGesture();
 function stopAlvisSpeech(){
   if("speechSynthesis" in window)window.speechSynthesis.cancel();
   window.ALVISAvatarSetMouthOpen?.(0);
@@ -5972,14 +5975,14 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     catch(error){proactiveStatus.textContent="停止中 — 実行間隔を安全に保存できません。";return;}
     const decision=shouldStartProactiveConversation({
       enabled:proactiveEnabled,unlocked:isUnlocked(),visible:document.visibilityState==="visible",aiReady:!!aiEngine,
-      busy:proactiveBusy(),idleMs:now-lastActivityAt,now,lastSpokenAt,lastAttemptAt,dailyCount,maxPerDay:2,
-      minIdleMs:20*60*1000,cooldownMs:3*60*60*1000,retryCooldownMs:30*60*1000,quietStartHour:22,quietEndHour:8
+      busy:proactiveBusy(),idleMs:now-lastActivityAt,now,lastSpokenAt,lastAttemptAt,dailyCount,maxPerDay:3,
+      minIdleMs:2*60*1000,cooldownMs:90*60*1000,retryCooldownMs:20*60*1000,quietStartHour:22,quietEndHour:8
     });
     const labels={disabled:"OFF — 自発的な会話は停止中です。",locked:"待機中 — 保管庫のロック解除を待っています。",
       hidden:"一時停止 — ALVISが画面に表示されていません。","model-offline":"待機中 — Qwen未起動。自動起動はしません。",
-      busy:"待機中 — 会話・音声・同期・操作を優先しています。","not-idle":"待機中 — 20分以上操作がない状態を確認しています。",
-      "quiet-hours":"静音時間 — 8時になるまで話しかけません。","daily-limit":"本日の自発的な会話は上限の2回に達しました。",
-      cooldown:"待機中 — 前回から3時間以上空けます。","retry-cooldown":"待機中 — 前回の生成試行から30分空けます。",ready:"会話のきっかけを考えています。"};
+      busy:"待機中 — 会話・音声・同期・操作を優先しています。","not-idle":"待機中 — 約2分間、操作がない状態を確認しています。",
+      "quiet-hours":"静音時間 — 8時になるまで話しかけません。","daily-limit":"本日の自発的な会話は上限の3回に達しました。",
+      cooldown:"待機中 — 前回から90分以上空けます。","retry-cooldown":"待機中 — 前回の生成試行から20分空けます。",ready:"会話のきっかけを考えています。"};
     proactiveStatus.textContent=labels[decision.reason]||"待機中 — タイミングを確認しています。";
     if(!decision.eligible)return;
     const sessionAtStart=alvisSessionGeneration,activityAtStart=lastActivityAt;
@@ -6001,8 +6004,8 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       writeDailyProactiveCount(dailyCount+1);
       localStorage.setItem(LAST_PROACTIVE_KEY,String(Date.now()));
       renderAll();
-      proactiveStatus.textContent="ALVISから話しかけました。次は3時間以上空けます。";
-      if($("autoSpeak")?.checked)window.setTimeout(()=>{if(isUnlocked()&&sessionAtStart===alvisSessionGeneration)speakAlvis(message);},120);
+      proactiveStatus.textContent="ALVISから話しかけました。次は90分以上空けます。";
+      window.setTimeout(()=>{if(isUnlocked()&&sessionAtStart===alvisSessionGeneration)window.ALVISProactiveSpeak?.(message);},120);
     }catch(error){proactiveStatus.textContent="自発的な会話を作れませんでした。"+String(error?.message||error).slice(0,100);}
     finally{proactiveInProgress=false;}
   };
@@ -6017,10 +6020,11 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   };
   const setProactiveEnabled=value=>{
     proactiveEnabled=!!value;
+    if(proactiveEnabled)window.ALVISUnlockProactiveAudio?.();
     try{if(proactiveEnabled)localStorage.setItem(PROACTIVE_KEY,"true");else localStorage.removeItem(PROACTIVE_KEY);}catch(error){}
     proactiveToggle.setAttribute("aria-pressed",String(proactiveEnabled));
     proactiveToggle.textContent=proactiveEnabled?"ALVISから話しかける（ON）":"ALVISから話しかける（OFF）";
-    proactiveStatus.textContent=proactiveEnabled?"待機中 — 20分以上操作がないとき、ALVISが話題を判断します。":"OFF — 自発的な会話は停止中です.";
+    proactiveStatus.textContent=proactiveEnabled?"待機中 — 約2分操作がないとき、会話の流れから話しかける理由を判断します。":"OFF — 自発的な会話は停止中です.";
     if(proactiveEnabled&&document.visibilityState==="visible"&&isUnlocked())start();else if(!proactiveEnabled&&!enabled)stop();
   };
   const setProposalEnabled=value=>{
