@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { shouldStartProactiveConversation, buildProactiveConversationPrompt, normalizeProactiveMessage, fallbackProactiveMessage } from "../assets/alvis-proactive-conversation.mjs";
+import { shouldStartProactiveConversation, buildProactiveConversationPrompt, normalizeProactiveMessage, fallbackProactiveMessage, initialProactiveConversationEnabled } from "../assets/alvis-proactive-conversation.mjs";
 
 const base = { enabled: true, unlocked: true, visible: true, aiReady: true, busy: false };
 
@@ -60,4 +60,11 @@ test("fallback creates a chat opener from safe recent context", () => {
   assert.match(fallbackProactiveMessage([{ role: "user", text: "新しい趣味を始めたい" }]), /新しい趣味を始めたい/);
   assert.match(fallbackProactiveMessage([], [{ body: "映画や物語の考察が好き" }]), /映画や物語の考察が好き/);
   assert.match(fallbackProactiveMessage([]), /最近/);
+});
+
+
+test("proactive conversation is enabled by default but respects an explicit OFF choice", () => {
+  assert.equal(initialProactiveConversationEnabled(null), true);
+  assert.equal(initialProactiveConversationEnabled("true"), true);
+  assert.equal(initialProactiveConversationEnabled("false"), false);
 });
