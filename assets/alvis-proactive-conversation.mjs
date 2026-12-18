@@ -10,19 +10,13 @@ export function shouldStartProactiveConversation({
   enabled = false, unlocked = false, visible = false, aiReady = false, busy = false,
   idleMs = 0, now = Date.now(), lastSpokenAt = 0, lastAttemptAt = 0,
   dailyCount = 0, maxPerDay = 3, minIdleMs = 2 * 60 * 1000,
-  cooldownMs = 90 * 60 * 1000, retryCooldownMs = 20 * 60 * 1000,
-  quietStartHour = 22, quietEndHour = 8
+  cooldownMs = 90 * 60 * 1000, retryCooldownMs = 20 * 60 * 1000
 } = {}) {
   if (!enabled) return { eligible: false, reason: "disabled" };
   if (!unlocked) return { eligible: false, reason: "locked" };
   if (!visible) return { eligible: false, reason: "hidden" };
   if (!aiReady) return { eligible: false, reason: "model-offline" };
   if (busy) return { eligible: false, reason: "busy" };
-  const hour = new Date(now).getHours();
-  const quiet = quietStartHour > quietEndHour
-    ? hour >= quietStartHour || hour < quietEndHour
-    : hour >= quietStartHour && hour < quietEndHour;
-  if (quiet) return { eligible: false, reason: "quiet-hours" };
   if (idleMs < minIdleMs) return { eligible: false, reason: "not-idle" };
   if (dailyCount >= maxPerDay) return { eligible: false, reason: "daily-limit" };
   if (lastSpokenAt > 0 && now - lastSpokenAt < cooldownMs) return { eligible: false, reason: "cooldown" };
