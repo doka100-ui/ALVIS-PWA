@@ -20,8 +20,9 @@ test("proactive conversation waits for explicit opt-in and safe idle state", () 
   assert.equal(shouldStartProactiveConversation(base).eligible, true);
 });
 
-test("proactive conversation observes quiet hours, cooldown and daily limit", () => {
-  assert.equal(shouldStartProactiveConversation({ ...base, now: new Date(2026, 11, 19, 23, 0).getTime() }).reason, "quiet-hours");
+test("proactive conversation has no quiet hours while visible; cooldown and daily limit remain", () => {
+  assert.equal(shouldStartProactiveConversation({ ...base, now: new Date(2026, 11, 19, 23, 0).getTime() }).eligible, true);
+  assert.equal(shouldStartProactiveConversation({ ...base, now: new Date(2026, 11, 19, 4, 30).getTime() }).eligible, true);
   assert.equal(shouldStartProactiveConversation({ ...base, lastSpokenAt: base.now - 1000 }).reason, "cooldown");
   assert.equal(shouldStartProactiveConversation({ ...base, lastAttemptAt: base.now - 1000 }).reason, "retry-cooldown");
   assert.equal(shouldStartProactiveConversation({ ...base, dailyCount: 3 }).reason, "daily-limit");
