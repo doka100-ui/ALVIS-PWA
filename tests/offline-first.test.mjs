@@ -14,11 +14,14 @@ assert.deepEqual(rootFiles.filter(name => /^refresh-v\d+\.html$/.test(name)), []
 assert.match(app,/id="alvisPhotoTalkingLink"[^>]*href="\.\/tools\/avatar-talking-v2\.html(?:\?[^"]*)?"/,"Avatar mode must expose the isolated photo talking experiment with an optional cache-busting build query");
 assert.match(photoTalking,/window\.speechSynthesis/,"the talking page must use the device speech synthesis engine");
 assert.match(photoTalking,/id="portrait"/,"the main avatar portrait must remain the expression surface");
+assert.match(photoTalking,/id="importHomeAvatar"/,"the selected ALVIS home image can be imported on-device");
+assert.match(photoTalking,/home-avatar-v1/,"the selected home image is persisted locally for offline restoration");
+assert.match(photoTalking,/selectedExpression!==\x27normal\x27\|\|homeAvatarUrl/,"old mouth overlays are disabled when the selected home image is active");
 assert.match(photoTalking,/function applyExpression\(name\)/,"expression changes must update the main portrait surface");
-assert.match(photoTalking,/const displayUrl=useFullFaceBlink\?fullFaceBlinkUrl:\(url\|\|portraitImage\)/,"speaking must preserve the base portrait rather than swapping the full face");
+assert.match(photoTalking,/const displayUrl=isNormal&&homeAvatarUrl\?homeAvatarUrl:\(useFullFaceBlink\?fullFaceBlinkUrl:\(url\|\|portraitImage\)\)/,"the selected home portrait must remain the base expression without swapping the full face");
 assert.match(photoTalking,/const visemes=\{[\s\S]*a:\{key:\x2706\x27[\s\S]*i:\{key:\x2702\x27[\s\S]*u:\{key:\x2703\x27[\s\S]*e:\{key:\x2703\x27[\s\S]*o:\{key:\x2703\x27/,"Japanese vowel mouth shapes must map to the reference expression assets");
-assert.match(photoTalking,/#mouthOverlay\{display:block;[\s\S]*mask-size:21% 10%;mask-position:60% 47%/,"mouth overlay must be enabled and aligned to the portrait mouth landmarks");
-assert.match(photoTalking,/translate\(-6\.5%,-32\.8%\) scale\(/,"expression mouth pixels must be translated from source-image coordinates onto the portrait mouth");
+assert.match(photoTalking,/#mouthOverlay\{display:block;[\s\S]*mask-size:18% 8%;mask-position:60\.1% 54\.0%/,"legacy mouth overlay remains bounded to its prior portrait coordinates");
+assert.match(photoTalking,/translate\(1\.44%,-11\.04%\) scale\(/,"legacy mouth overlay transform remains explicit and is not reused for the selected home portrait");
 assert.match(photoTalking,/\.frame\.talking #portrait\{filter:/,"speaking state must retain the same full portrait while applying a subtle speaking treatment");
 assert.match(photoTalking,/function applyExpression\(name\)/,"the photo talking page must support selectable expressions");
 for (const label of ["通常","微笑み","話す","怒り","目を閉じる","驚き","悲しみ","横顔","舌出し"]) assert.ok(photoTalking.includes(`data-label="${label}"`),`the expression picker must include ${label}`);
