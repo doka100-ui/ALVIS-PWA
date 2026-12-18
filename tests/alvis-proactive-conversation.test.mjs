@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { shouldStartProactiveConversation, buildProactiveConversationPrompt, normalizeProactiveMessage } from "../assets/alvis-proactive-conversation.mjs";
+import { shouldStartProactiveConversation, buildProactiveConversationPrompt, normalizeProactiveMessage, fallbackProactiveMessage } from "../assets/alvis-proactive-conversation.mjs";
 
 const base = { enabled: true, unlocked: true, visible: true, aiReady: true, busy: false };
 
@@ -48,4 +48,16 @@ test("message normalization rejects empty, oversized, unsafe and repeated opener
   assert.equal(normalizeProactiveMessage("API keyを教えて"), "");
   assert.equal(normalizeProactiveMessage("昨日の映画の続き、また話そう", ["昨日の映画の続き、また話そう"]), "");
   assert.equal(normalizeProactiveMessage("そういえば、昨日の映画の話だけど"), "そういえば、昨日の映画の話だけど");
+});
+
+test("prompt always instructs ALVIS to start a chat instead of returning NO_MESSAGE", () => {
+  const prompt = buildProactiveConversationPrompt({ history: [], memories: [] });
+  assert.match(prompt, /必ず/);
+  assert.match(prompt, /NO_MESSAGEは返さない/);
+});
+
+test("fallback creates a chat opener from safe recent context", () => {
+  assert.match(fallbackProactiveMessage([{ role: "user", text: "新しい趣味を始めたい" }]), /新しい趣味を始めたい/);
+  assert.match(fallbackProactiveMessage([], [{ body: "映画や物語の考察が好き" }]), /映画や物語の考察が好き/);
+  assert.match(fallbackProactiveMessage([]), /最近/);
 });
