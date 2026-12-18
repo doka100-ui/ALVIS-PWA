@@ -19,13 +19,13 @@
 .alvis-proactive-toggle{display:inline-flex;align-items:center;gap:7px;padding:6px 9px;border:1px solid #38bdf877;border-radius:999px;background:linear-gradient(110deg,#0b2940,#123e59);color:#c9f3ff;font-size:11px;font-weight:700;letter-spacing:.01em;white-space:nowrap;box-shadow:inset 0 1px #dff8ff18}
 .alvis-proactive-toggle[aria-pressed="true"]{border-color:#34d39999;background:#063b35;color:#bbf7d0;box-shadow:0 0 12px #10b98122}
 .alvis-proactive-status{color:#91c6dc;font-size:10px;line-height:1.2;white-space:nowrap;padding:0 4px}
-.hud-growth-card .alvis-proactive-control{align-self:flex-start;display:flex;flex:0 1 100%;width:100%;max-width:100%;min-width:0;box-sizing:border-box;justify-content:flex-start;align-items:center;gap:6px;flex-wrap:nowrap;margin:2px 0 5px;padding:0 0 0 20%;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:hidden}
-.hud-growth-card .alvis-proactive-toggle{display:inline-flex;flex:0 1 auto;width:auto;min-width:0;max-width:calc(100% - 30px);box-sizing:border-box;align-items:center;gap:5px;padding:4px 8px;border:1px solid #38bdf855;border-radius:999px;background:linear-gradient(110deg,#08243a88,#0b294088);color:#9edff5;font-size:clamp(8px,.72vw,10px);font-weight:600;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:inset 0 0 8px #0ea5e90b;opacity:.88}
+.hud-growth-card .alvis-proactive-control{align-self:flex-start;display:flex;flex:0 1 100%;width:100%;max-width:100%;min-width:0;box-sizing:border-box;justify-content:flex-start;align-items:center;gap:5px;flex-wrap:nowrap;margin:2px 0 5px;padding:0 0 0 12%;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
+.hud-growth-card .alvis-proactive-toggle{display:inline-flex;flex:1 1 auto;width:auto;min-width:0;max-width:none;box-sizing:border-box;align-items:center;justify-content:flex-start;gap:5px;padding:4px 9px;border:1px solid #38bdf855;border-radius:999px;background:linear-gradient(110deg,#08243a88,#0b294088);color:#9edff5;font-size:clamp(8px,.72vw,10px);font-weight:600;letter-spacing:.02em;white-space:nowrap;overflow:visible;text-overflow:clip;box-shadow:inset 0 0 8px #0ea5e90b;opacity:.88}
 .hud-growth-card .alvis-proactive-toggle:before{content:"";width:5px;height:5px;flex:0 0 5px;border-radius:50%;background:#64748b;box-shadow:0 0 4px #64748b}
 .hud-growth-card .alvis-proactive-toggle[aria-pressed="true"]{border-color:#34d39977;background:#063b3555;color:#a7f3d0;box-shadow:0 0 8px #10b98118;opacity:1}
 .hud-growth-card .alvis-proactive-toggle[aria-pressed="true"]:before{background:#4ade80;box-shadow:0 0 7px #4ade80}
 .hud-growth-card .alvis-proactive-status{flex:0 1 auto;min-width:0;font-size:clamp(6px,.58vw,8px);color:#6f9db5;padding:0;white-space:nowrap}
-@media(max-width:760px){.hud-growth-card .alvis-proactive-control{margin-left:20%;gap:2px}.hud-growth-card .alvis-proactive-toggle{padding:3px 5px;font-size:7px}.hud-growth-card .alvis-proactive-status{font-size:6px}}
+@media(max-width:760px){.hud-growth-card .alvis-proactive-control{padding-left:12%;gap:3px}.hud-growth-card .alvis-proactive-toggle{padding:3px 6px;font-size:8px}.hud-growth-card .alvis-proactive-status{font-size:6px}}
 #chatPage[data-display-mode="avatar"] .alvis-proactive-control{display:none}
 @media(max-width:480px){.alvis-chat-titlebar{gap:7px}.alvis-chat-titlebar h2{font-size:16px}.alvis-proactive-control{gap:4px;padding:3px 4px}.alvis-proactive-toggle{font-size:10px;padding:6px 7px}.alvis-proactive-status{font-size:9px;padding:0 2px}}
 
@@ -787,7 +787,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v449";
+const ALVIS_APP_BUILD_ID="v450";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
