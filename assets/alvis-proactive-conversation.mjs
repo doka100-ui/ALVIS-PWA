@@ -34,7 +34,7 @@ export function buildProactiveConversationPrompt({ history = [], memories = [], 
     "あなたはALVIS。ユーザーと長く暮らす個人AIとして、今回はユーザーから質問されるのを待つのではなく、あなたから自然に会話を始める。",
     "会話履歴と承認済み記憶を読み、自然なきっかけがあれば自分から話しかける。会話が続いている場合は直前の内容を受けて自然につなぐ。",
     "未完了の話題や、前の会話から自然につながる具体的なきっかけを優先する。理由のない挨拶、定型的な近況確認、同じ話題の蒸し返しはしない。",
-    "無理に話題を作らない。何もなければ必ず「NO_MESSAGE」だけを返す。",
+    "今回は必ず、ユーザーが返事をしやすい自然な話しかけを1つ作る。話題が思いつかない場合も、最近の会話や承認済み記憶から無理のない質問を作る。NO_MESSAGEは返さない。",
     "自然な日本語の口語で、最大2文・140文字以内。押しつけず、同じ挨拶や定型文を繰り返さない。",
     "ユーザーの健康・性生活・宗教・政治・収入・住所・在留資格などの機微な話題を自分から持ち出さない。",
     "直近の会話がユーザーの発言なら、その内容に応じて返す。直近がALVISの発言でユーザーがまだ返していない場合、同じ話を続けて独り言を重ねない。ただし、別の新しいきっかけや未完了の話題があれば、自分から自然に会話を再開してよい。ユーザーが返事をしたら、その返事を受けて会話を続ける。",
@@ -61,4 +61,14 @@ export function normalizeProactiveMessage(value, recentMessages = []) {
     return prior && (prior === normalized || (prior.length > 12 && normalized.includes(prior)) || (normalized.length > 12 && prior.includes(normalized)));
   });
   return duplicates ? "" : text;
+}
+
+
+export function fallbackProactiveMessage(history = [], memories = []) {
+  const turns = (Array.isArray(history) ? history : []).filter(item => item && item.role === "user");
+  const latest = turns.length ? cleanContextText(turns[turns.length - 1].text, 160) : "";
+  if (latest) return "さっきの「" + latest.slice(0, 42) + "」の話、もう少し聞いてみたいな。いちばん気になっているところはどこ？";
+  const memory = (Array.isArray(memories) ? memories : []).map(item => cleanContextText(item?.body || item?.text || item?.title, 120)).filter(Boolean).at(-1);
+  if (memory) return "前に話していた「" + memory.slice(0, 42) + "」のこと、最近はどうなった？よかったら聞かせて。";
+  return "今日は私から話しかけてみたよ。最近、気になっていることや話してみたいことはある？";
 }
