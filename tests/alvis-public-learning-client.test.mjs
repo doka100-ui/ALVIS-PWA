@@ -59,7 +59,7 @@ test("fetches pending public results without credentials and returns sanitized r
         schemaVersion: 1,
         privacyClass: "public",
         reviewStatus: "pending",
-        results: [record()]
+        results: [record({ previousLearningReview: "前回の検証案は今回の資料では未検証です。" })]
       });
     }
   });
@@ -70,6 +70,7 @@ test("fetches pending public results without credentials and returns sanitized r
   assert.equal(results.length, 1);
   assert.equal(results[0].id, "workers-limits-2026-12-04");
   assert.equal(results[0].findings[0].claim, "CPU時間には上限があります。");
+  assert.equal(results[0].previousLearningReview, "前回の検証案は今回の資料では未検証です。");
   assert.equal("privacyClass" in results[0], false);
 });
 
