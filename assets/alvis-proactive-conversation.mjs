@@ -8,9 +8,8 @@ function cleanContextText(value, max) {
 
 export function shouldStartProactiveConversation({
   enabled = false, unlocked = false, visible = false, aiReady = false, busy = false,
-  idleMs = 0, now = Date.now(), lastSpokenAt = 0, lastAttemptAt = 0,
-  dailyCount = 0, maxPerDay = 3, minIdleMs = 2 * 60 * 1000,
-  cooldownMs = 90 * 60 * 1000, retryCooldownMs = 20 * 60 * 1000
+  idleMs = 0, now = Date.now(), lastAttemptAt = 0,
+  minIdleMs = 2 * 60 * 1000, retryCooldownMs = 20 * 60 * 1000
 } = {}) {
   if (!enabled) return { eligible: false, reason: "disabled" };
   if (!unlocked) return { eligible: false, reason: "locked" };
@@ -18,8 +17,6 @@ export function shouldStartProactiveConversation({
   if (!aiReady) return { eligible: false, reason: "model-offline" };
   if (busy) return { eligible: false, reason: "busy" };
   if (idleMs < minIdleMs) return { eligible: false, reason: "not-idle" };
-  if (dailyCount >= maxPerDay) return { eligible: false, reason: "daily-limit" };
-  if (lastSpokenAt > 0 && now - lastSpokenAt < cooldownMs) return { eligible: false, reason: "cooldown" };
   if (lastAttemptAt > 0 && now - lastAttemptAt < retryCooldownMs) return { eligible: false, reason: "retry-cooldown" };
   return { eligible: true, reason: "ready" };
 }
