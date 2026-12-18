@@ -1418,7 +1418,7 @@ assert.ok(sw.includes("alvis-cache-v441-integrated"),"v385 app shell cache must 
 assert.ok(appStyles.includes("@media(max-width:600px) and (orientation:portrait)"), "v249 mobile layout is limited to narrow portrait screens");
 assert.ok(appStyles.includes('#chatPage[data-display-mode="jarvis"] .display-dock .alvis-hologram-frame{') && appStyles.includes("width:calc(100% + 12px)!important;"), "v249 slightly widens the ALVIS hologram only");
 assert.ok(appStyles.includes('#chatPage[data-display-mode="jarvis"] .hud-shortcuts+.inline-option{') && appStyles.includes("margin:24px 0 10px!important;"), "v249 moves online AI note below the shortcuts");
-assert.ok(appStyles.includes('#chatPage[data-display-mode="avatar"] .display-dock>.alvis-hologram-frame>.mode-stage.jarvis-stage{') && appStyles.includes("id=\"alvisAvatarCanvas\""), "v249 does not alter Avatar mode");
+assert.ok(app.includes('id="avatarModeButton"') && app.includes('id="alvisPhotoAvatarFrame"') && app.includes('href="./tools/avatar-studio-v3.html"'), "v249 does not remove or replace the separate Avatar mode and Studio");
 
 
 
