@@ -788,6 +788,7 @@ let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
 const ALVIS_APP_BUILD_ID="v447";
+// v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
   return standalone?"ホーム画面Webアプリ専用領域（Safariとは分離）":"Safariブラウザ領域（ホーム画面Webアプリとは分離）";
