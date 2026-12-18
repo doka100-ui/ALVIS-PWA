@@ -2445,7 +2445,7 @@ function renderAutonomy(){
   if(!learnings.length){const p=document.createElement("p");p.className="small";p.textContent="まだ学習メモはありません。";learningBox.appendChild(p);}
   learnings.forEach((learning,index)=>{
     const card=document.createElement("div");card.className="growth-item";
-    const label=document.createElement("span");label.className="growth-status";label.textContent=learning.status==="approved"?"承認済み":"承認待ち";
+    const label=document.createElement("span");label.className="growth-status";label.textContent=learning.status==="approved"?"承認済み":learning.status==="auto_learned"?"レベル2・自動整理済み":"レベル3・承認待ち";
     const body=document.createElement("p");body.className="growth-copy";body.textContent=learning.text||"";
     const source=document.createElement("p");source.className="small";
     if(learning.outcome){source.textContent="評価："+({success:"成功",partial:"一部達成",blocked:"阻害あり",unclear:"判断不能"}[learning.outcome]||"判断不能")+" ／ 根拠："+(learning.evidence||"記録なし")+" ／ 次の検証："+(learning.nextExperiment||"未設定")+" ／ 確信度："+({high:"高",medium:"中",low:"低"}[learning.confidence]||"低");}
@@ -2458,7 +2458,7 @@ function renderAutonomy(){
     }else source.textContent="元タスク："+(learning.sourceTask||"");
     card.append(label,body,source);
     if(learning.status!=="approved"){
-      const approve=document.createElement("button");approve.textContent=(learning.sourceType==="external_ai"||learning.sourceType==="external_research")?"内容を確認して学びに承認":"学びを承認";
+      const approve=document.createElement("button");approve.textContent=learning.status==="auto_learned"?"レベル3として正式採用":"内容を確認して学びに承認";
       approve.addEventListener("click",async()=>{
         if(learning.sourceType==="external_ai"&&!confirm("この外部AIの回答を、未検証の参考情報としてALVISが今後の会話で参照できるようにしますか？\n事実の正しさが保証されるわけではありません。"))return;
         if(learning.sourceType==="external_research"&&!confirm("この公開情報を、出典URL付きの未検証参考情報としてALVISが今後の会話で参照できるようにしますか？"))return;
