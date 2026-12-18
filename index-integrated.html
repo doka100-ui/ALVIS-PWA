@@ -752,7 +752,7 @@ window.ALVISUpdateAccessMask=()=>{};
 }
 </script>
 <script type="module">
-import { shouldStartProactiveConversation, buildProactiveConversationPrompt, normalizeProactiveMessage, fallbackProactiveMessage } from "./assets/alvis-proactive-conversation.mjs";
+import { shouldStartProactiveConversation, buildProactiveConversationPrompt, normalizeProactiveMessage, fallbackProactiveMessage, initialProactiveConversationEnabled } from "./assets/alvis-proactive-conversation.mjs";
 // WebLLMはService Worker登録後に遅延importし、依存コードを端末キャッシュへ保存できるようにする。
 
 "use strict";
@@ -787,7 +787,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v454";
+const ALVIS_APP_BUILD_ID="v455";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -5973,7 +5973,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       }
     }
   };
-  // v454: chat-first opener; no speech playback is required.
+  // v455: chat-first opener enabled by default; no speech playback is required.
   const proactiveBusy=()=>{
     if(document.visibilityState!=="visible"||!isUnlocked()||!aiEngine||aiLoading||alvisResponseInProgress||syncBusy)return true;
     if("speechSynthesis" in window&&window.speechSynthesis.speaking)return true;
@@ -5997,7 +5997,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     try{
       const prompt=buildProactiveConversationPrompt({history:data.history,memories:data.memories,now:new Date(now)});
       const result=await aiEngine.chat.completions.create({messages:[
-        {role:"system",content:"あなたはALVISです。状況に応じて自然に会話を始めます。相手の時間とプライバシーを尊重し、話題がなければNO_MESSAGEと答えます。"},
+        {role:"system",content:"あなたはALVISです。ユーザーからの質問を待たず、自分から自然な日本語で短く話しかけてください。NO_MESSAGEとは答えず、会話のきっかけを必ず1つ作ってください。相手の時間とプライバシーを尊重してください。"},
         {role:"user",content:prompt}],temperature:0.72,max_tokens:96,extra_body:{enable_thinking:false}});
       if(!isUnlocked()||sessionAtStart!==alvisSessionGeneration||document.visibilityState!=="visible"||lastActivityAt!==activityAtStart)return;
       const generated=String(result.choices?.[0]?.message?.content||"").trim();
@@ -6023,8 +6023,8 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   };
   const setProactiveEnabled=value=>{
     proactiveEnabled=!!value;
-    if(proactiveEnabled)window.ALVISUnlockProactiveAudio?.();
-    try{if(proactiveEnabled)localStorage.setItem(PROACTIVE_KEY,"true");else localStorage.removeItem(PROACTIVE_KEY);}catch(error){}
+    // チャット投稿のみ。音声再生・音声アンロックは要求しない。
+    try{localStorage.setItem(PROACTIVE_KEY,proactiveEnabled?"true":"false");}catch(error){}
     proactiveToggle.setAttribute("aria-pressed",String(proactiveEnabled));
     proactiveToggle.textContent="✧ 自発会話";
     proactiveStatus.textContent=proactiveEnabled?"ON":"OFF";
@@ -6045,7 +6045,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   window.addEventListener("pagehide",stop);
   const observer=new MutationObserver(()=>{if(!isUnlocked()||document.visibilityState!=="visible")stop();else if(enabled||proactiveEnabled)start();refresh();updateProposal();});
   observer.observe(app,{attributes:true,attributeFilter:["class"]});
-  try{enabled=localStorage.getItem(KEY)==="true";proposalEnabled=localStorage.getItem(PROPOSAL_KEY)==="true";proactiveEnabled=localStorage.getItem(PROACTIVE_KEY)==="true";}catch(error){enabled=false;proposalEnabled=false;proactiveEnabled=false;}
+  try{enabled=localStorage.getItem(KEY)==="true";proposalEnabled=localStorage.getItem(PROPOSAL_KEY)==="true";proactiveEnabled=initialProactiveConversationEnabled(localStorage.getItem(PROACTIVE_KEY));}catch(error){enabled=false;proposalEnabled=false;proactiveEnabled=false;}
   toggle.setAttribute("aria-pressed",String(enabled));
   toggle.textContent=enabled?"自律監視を停止":"自律監視を有効化";
   proposalToggle.setAttribute("aria-pressed",String(proposalEnabled));
