@@ -41,7 +41,7 @@ function cleanStringArray(value, maxItems, maxLength) {
 export function normalizeResearchOutput(raw) {
   const text = typeof raw === "string" ? raw.trim().slice(0, 7000) : "";
   if (!text) {
-    return { summary: "AIから有効な応答を取得できませんでした。", findings: [], nextExperiments: [], caveats: "出力が空のため内容確認が必要です。", confidence: "low" };
+    return { summary: "AIから有効な応答を取得できませんでした。", findings: [], nextExperiments: [], previousLearningReview: "", caveats: "出力が空のため内容確認が必要です。", confidence: "low" };
   }
   let parsed = null;
   const start = text.indexOf("{");
@@ -51,11 +51,12 @@ export function normalizeResearchOutput(raw) {
   }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     const fallback = cleanText(text, 1200);
-    return { summary: fallback.value || "AI出力を解析できませんでした。", findings: [], nextExperiments: [], caveats: "所定のJSON形式ではないため、内容確認が必要です。", confidence: "low" };
+    return { summary: fallback.value || "AI出力を解析できませんでした。", findings: [], nextExperiments: [], previousLearningReview: "", caveats: "所定のJSON形式ではないため、内容確認が必要です。", confidence: "low" };
   }
   const summary = cleanText(parsed.summary, 1200);
   const findings = cleanStringArray(parsed.findings, 5, 400);
   const nextExperiments = cleanStringArray(parsed.nextExperiments, 3, 300);
+  const previousLearningReview = cleanText(parsed.previousLearningReview, 360);
   const caveats = cleanText(parsed.caveats, 600);
   const proposalRaw = parsed.improvementProposal && typeof parsed.improvementProposal === "object" &&
     !Array.isArray(parsed.improvementProposal) ? parsed.improvementProposal : {};
@@ -68,12 +69,13 @@ export function normalizeResearchOutput(raw) {
     ? [...new Set(proposalRaw.areas.filter(area => typeof area === "string" && allowedAreas.has(area)))]
     : [];
   const hasProposal = Boolean(proposalTitle.value && proposalGoal.value && proposalRationale.value && proposalValidation.value);
-  const redacted = summary.redacted || findings.redacted || nextExperiments.redacted || caveats.redacted ||
+  const redacted = summary.redacted || findings.redacted || nextExperiments.redacted || previousLearningReview.redacted || caveats.redacted ||
     proposalTitle.redacted || proposalGoal.redacted || proposalRationale.redacted || proposalValidation.redacted;
   return {
     summary: summary.value || "要約が空のため内容確認が必要です。",
     findings: findings.value,
     nextExperiments: nextExperiments.value,
+    previousLearningReview: previousLearningReview.value,
     improvementProposal: hasProposal ? {
       title: proposalTitle.value,
       goal: proposalGoal.value,
