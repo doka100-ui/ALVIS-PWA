@@ -24,6 +24,9 @@ const visemeHelpers = runInNewContext(
   } }
 );
 const checks = [];
+const proactiveControlAt = app.indexOf('id="autonomyProactiveConversationToggle"');
+const chatAreaAt = app.indexOf('class="alvis-chat-area"');
+const autonomyPanelAt = app.indexOf('id="autonomyRuntimePanel"');
 function check(name, condition) {
   assert.ok(condition, name);
   checks.push(name);
@@ -143,6 +146,7 @@ check("Japanese-era age calculation is imported into the chat runtime", app.incl
 check("Japanese-era age inputs are recognized before the Qwen model readiness gate", app.includes("const ageResult=calculateAlvisAge(text)") && app.includes("!ageResult.handled&&!memorySaveCommand.handled&&!aiEngine"));
 check("age results are stored and returned locally without invoking Qwen generation", app.includes("if(ageResult.handled){") && app.includes("元号年齢計算エンジンで計算しました（Qwen3未使用・オフライン対応）。"));
 check("ALVIS integrated build is v445", app.includes('const ALVIS_APP_BUILD_ID="v445"'));
+check("proactive conversation control lives in the ALVIS chat area, not the autonomy settings panel", proactiveControlAt > chatAreaAt && proactiveControlAt < autonomyPanelAt && app.includes('class="alvis-proactive-control"') && app.includes('#chatPage[data-display-mode="avatar"] .alvis-proactive-control{display:none}'));
 
 check("the password unlock control remains wired to the vault unlock handler", app.includes('id="unlockButton"') && app.includes('onclick="window.ALVISUnlock?.()"') && app.includes("onkeydown=\"if(event.key==='Enter'){event.preventDefault();window.ALVISUnlock?.()}\""));
 check("the login failure is caused by no literal escaped newline splitting the date-question declaration", !app.includes('const userIsDateQuestion=isDateQuestion(text);\\n  const userIsTomorrowDateQuestion=') && app.includes('const userIsDateQuestion=isDateQuestion(text);\n  const userIsTomorrowDateQuestion='));
