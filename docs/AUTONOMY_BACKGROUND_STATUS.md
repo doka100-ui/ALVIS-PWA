@@ -29,13 +29,7 @@
 
 ## 稼働に必要な外部設定
 
-公開学習Workerを実際に定期稼働させるには、Cloudflare側のKV namespace作成と、GitHub repository settingsへの以下の登録が必要。
-
-- Actions secret: `CLOUDFLARE_API_TOKEN`
-- Actions secret: `CLOUDFLARE_ACCOUNT_ID`
-- Actions variable: `ALVIS_PUBLIC_LEARNING_KV_ID`
-
-値はチャットやソースコードへ貼らず、GitHubのSettings → Secrets and variables → Actionsへ登録する。登録後、developmentのWorkerファイルに変更が入るとdeploy workflowが実行される。現在はこれらの設定が確認できていないため、Workerの稼働・Cron実行を成功済みとは扱わない。
+公開学習WorkerはCloudflareへ配置済み。docs/runtime/public-learning-status.json に記録された最終確認では、2026-12-18 12:00 UTC（日本時間21:00）の定期実行がsuccessとなっている。これは少なくとも1回のCron成功を示すが、以後すべての定期実行が成功したことまでは意味しない。継続稼働は /health とdevelopmentの状態ミラーで確認する。Cloudflare API Tokenなどの値はチャットやソースコードへ貼らず、GitHub Actions Secretsで管理する。
 
 ## 次段階
 
@@ -72,3 +66,12 @@
 - 公開研究Workerの固定ソースを13件へ拡張し、文化庁資料に加えてALVIS自身の日本語品質基準も定期点検する。
 - 6時間ごとのバックグラウンド監査に `tests/offline-first.test.mjs` を追加。アプリを開いていなくても既存の日本語品質回帰テストをCI上で実行する。
 - これにより品質基準とテストは定期点検されるが、テスト成功だけでモデル自体が学習・更新されるわけではない。Worker Cronの実稼働はCloudflare設定完了後に確認する。
+
+
+## 2026-12-19: 公開学習の反復レビュー
+
+- 各6時間サイクルで、直前の公開・承認待ち学習結果から要約、根拠、次の検証案だけを取り出し、次の調査AIへ照合用コンテキストとして渡す。
+- 今回の公開資料で根拠を確認できない検証案は「未検証」、関連がない場合は「関連を確認できない」と記録する。実験を実行したと誤認させない。
+- レビュー結果は previousLearningReview として公開学習レコードに保存し、ALVISへ取り込むと学習メモ内の「前回の学習との照合」に表示する。
+- 参照対象はWorker内の公開・pending記録のみ。会話、個人の長期記憶、暗号化保管庫、Driveトークンは参照・送信しない。
+- AI呼び出し回数、6時間スケジュール、入力/出力上限、無料枠ガードは変更しない。モデル重みの再学習ではなく、過去の公開学習を次回推論の文脈に利用する反復レビュー機能である。
