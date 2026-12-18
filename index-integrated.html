@@ -533,6 +533,12 @@ window.ALVISUpdateAccessMask=()=>{};
 <div id="publicLearningCronHistory"></div>
   <div class="actions" style="align-items:center">
     <input id="publicLearningHistorySearch" type="search" aria-label="学習履歴を検索" placeholder="学習テーマ・内容を検索" style="flex:1;min-width:180px;margin:6px 0">
+    <select id="publicLearningHistoryStatus" aria-label="学習状態で絞り込み" style="width:auto;max-width:160px;margin:6px 0;padding:10px;border-radius:10px;background:#0f172a;color:white;border:1px solid #475569">
+      <option value="all">すべての状態</option>
+      <option value="auto_learned">自動整理済み</option>
+      <option value="pending">承認待ち</option>
+      <option value="approved">承認済み</option>
+    </select>
     <button id="publicLearningHistoryPrev" class="secondary" type="button">前へ</button>
     <button id="publicLearningHistoryNext" class="secondary" type="button">次へ</button>
   </div>
@@ -2207,6 +2213,9 @@ window.renderPublicLearningHistory=renderPublicLearningHistory;
 document.addEventListener("input",event=>{
   if(event.target?.id==="publicLearningHistorySearch"){publicLearningHistoryPage=0;renderPublicLearningHistory();}
 });
+document.addEventListener("change",event=>{
+  if(event.target?.id==="publicLearningHistoryStatus"){publicLearningHistoryPage=0;renderPublicLearningHistory();}
+});
 document.addEventListener("click",event=>{
   if(event.target?.id==="publicLearningHistoryPrev"){publicLearningHistoryPage=Math.max(0,publicLearningHistoryPage-1);renderPublicLearningHistory();}
   if(event.target?.id==="publicLearningHistoryNext"){publicLearningHistoryPage++;renderPublicLearningHistory();}
@@ -2223,10 +2232,14 @@ function renderPublicLearningHistory(){
     .filter(entry=>entry.learning&&typeof entry.learning.text==="string"&&entry.learning.text.trim())
     .sort((a,b)=>String(b.learning.approvedAt||b.learning.createdAt||"").localeCompare(String(a.learning.approvedAt||a.learning.createdAt||"")));
   const query=String($("publicLearningHistorySearch")?.value||"").trim().toLocaleLowerCase("ja");
-  const entries=query?allEntries.filter(({learning})=>
-    [learning.sourceQuestion,learning.sourceTask,learning.text,learning.sourceProvider,learning.sourceUrl]
-      .some(value=>String(value||"").toLocaleLowerCase("ja").includes(query))
-  ):allEntries;
+  const selectedStatus=String($("publicLearningHistoryStatus")?.value||"all");
+  const entries=allEntries.filter(({learning})=>{
+    const matchesQuery=!query||[learning.sourceQuestion,learning.sourceTask,learning.text,learning.sourceProvider,learning.sourceUrl]
+      .some(value=>String(value||"").toLocaleLowerCase("ja").includes(query));
+    const matchesStatus=selectedStatus==="all"||
+      (selectedStatus==="pending"?learning.status!=="approved"&&learning.status!=="auto_learned":learning.status===selectedStatus);
+    return matchesQuery&&matchesStatus;
+  });
   const pageCount=Math.max(1,Math.ceil(entries.length/PUBLIC_LEARNING_HISTORY_PAGE_SIZE));
   publicLearningHistoryPage=Math.min(Math.max(0,publicLearningHistoryPage),pageCount-1);
   const pageEntries=entries.slice(publicLearningHistoryPage*PUBLIC_LEARNING_HISTORY_PAGE_SIZE,(publicLearningHistoryPage+1)*PUBLIC_LEARNING_HISTORY_PAGE_SIZE);
