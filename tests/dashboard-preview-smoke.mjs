@@ -677,7 +677,7 @@ async function verifyLoginFlow(browserType) {
       browserName + ": public-learning button must not lose access to the encrypted app state");
     assert.match(publicLearningResult.historyText, /公開学習の要約/,
       browserName + ": validated public learning must be stored in the disposable encrypted test vault; observed=" + JSON.stringify(publicLearningResult));
-    assert.match(publicLearningResult.historySummary, /自動整理済み \\d+件/,
+    assert.match(publicLearningResult.historySummary, /自動整理済み \d+件/,
       browserName + ": imported public learning must be automatically organized as Level 2; observed=" + JSON.stringify(publicLearningResult));
     assert.match(publicLearningResult.historySummary, /承認待ち 0件/,
       browserName + ": Level 2 public learning must not be counted as awaiting Level 3 approval; observed=" + JSON.stringify(publicLearningResult));
