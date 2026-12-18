@@ -787,7 +787,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v453";
+const ALVIS_APP_BUILD_ID="v454";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -5892,7 +5892,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
 </script>
 
 <script>
-/* v453: opt-in local monitor plus autonomous conversational opener. */
+/* v454: chat-first autonomous conversational opener. */
 (()=>{
   const toggle=document.getElementById("autonomyRuntimeToggle");
   const status=document.getElementById("autonomyRuntimeStatus");
@@ -5973,7 +5973,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       }
     }
   };
-  // v453: no idle timer, retry cooldown, or input-focus-only blocking; ON permits spontaneous local conversation and fresh topic re-entry.
+  // v454: chat-first opener; no speech playback is required.
   const proactiveBusy=()=>{
     if(document.visibilityState!=="visible"||!isUnlocked()||!aiEngine||aiLoading||alvisResponseInProgress||syncBusy)return true;
     if("speechSynthesis" in window&&window.speechSynthesis.speaking)return true;
