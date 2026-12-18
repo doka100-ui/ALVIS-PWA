@@ -4,7 +4,7 @@ import { shouldStartProactiveConversation, buildProactiveConversationPrompt, nor
 
 const base = {
   enabled: true, unlocked: true, visible: true, aiReady: true, busy: false,
-  idleMs: 25 * 60 * 1000, now: new Date(2026, 11, 19, 14, 0).getTime(),
+  idleMs: 3 * 60 * 1000, now: new Date(2026, 11, 19, 14, 0).getTime(),
   lastSpokenAt: 0, lastAttemptAt: 0, dailyCount: 0
 };
 
@@ -14,7 +14,9 @@ test("proactive conversation waits for explicit opt-in and safe idle state", () 
   assert.equal(shouldStartProactiveConversation({ ...base, visible: false }).reason, "hidden");
   assert.equal(shouldStartProactiveConversation({ ...base, aiReady: false }).reason, "model-offline");
   assert.equal(shouldStartProactiveConversation({ ...base, busy: true }).reason, "busy");
-  assert.equal(shouldStartProactiveConversation({ ...base, idleMs: 1000 }).reason, "not-idle");
+  assert.equal(shouldStartProactiveConversation({ ...base, idleMs: 90 * 1000 }).reason, "not-idle");
+  assert.equal(shouldStartProactiveConversation({ ...base, idleMs: 2 * 60 * 1000 - 1 }).reason, "not-idle");
+  assert.equal(shouldStartProactiveConversation({ ...base, idleMs: 2 * 60 * 1000 }).eligible, true);
   assert.equal(shouldStartProactiveConversation(base).eligible, true);
 });
 
@@ -22,7 +24,8 @@ test("proactive conversation observes quiet hours, cooldown and daily limit", ()
   assert.equal(shouldStartProactiveConversation({ ...base, now: new Date(2026, 11, 19, 23, 0).getTime() }).reason, "quiet-hours");
   assert.equal(shouldStartProactiveConversation({ ...base, lastSpokenAt: base.now - 1000 }).reason, "cooldown");
   assert.equal(shouldStartProactiveConversation({ ...base, lastAttemptAt: base.now - 1000 }).reason, "retry-cooldown");
-  assert.equal(shouldStartProactiveConversation({ ...base, dailyCount: 2 }).reason, "daily-limit");
+  assert.equal(shouldStartProactiveConversation({ ...base, dailyCount: 3 }).reason, "daily-limit");
+  assert.equal(shouldStartProactiveConversation({ ...base, lastSpokenAt: base.now - 89 * 60 * 1000 }).reason, "cooldown");
 });
 
 test("prompt uses recent conversation and excludes sensitive content", () => {
