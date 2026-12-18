@@ -72,3 +72,7 @@ export function fallbackProactiveMessage(history = [], memories = []) {
   if (memory) return "前に話していた「" + memory.slice(0, 42) + "」のこと、最近はどうなった？よかったら聞かせて。";
   return "今日は私から話しかけてみたよ。最近、気になっていることや話してみたいことはある？";
 }
+
+export function initialProactiveConversationEnabled(storedValue) {
+  return storedValue === null || storedValue === "true";
+}
