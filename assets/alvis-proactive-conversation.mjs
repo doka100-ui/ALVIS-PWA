@@ -7,17 +7,13 @@ function cleanContextText(value, max) {
 }
 
 export function shouldStartProactiveConversation({
-  enabled = false, unlocked = false, visible = false, aiReady = false, busy = false,
-  idleMs = 0, now = Date.now(), lastAttemptAt = 0,
-  minIdleMs = 2 * 60 * 1000, retryCooldownMs = 20 * 60 * 1000
+  enabled = false, unlocked = false, visible = false, aiReady = false, busy = false
 } = {}) {
   if (!enabled) return { eligible: false, reason: "disabled" };
   if (!unlocked) return { eligible: false, reason: "locked" };
   if (!visible) return { eligible: false, reason: "hidden" };
   if (!aiReady) return { eligible: false, reason: "model-offline" };
   if (busy) return { eligible: false, reason: "busy" };
-  if (idleMs < minIdleMs) return { eligible: false, reason: "not-idle" };
-  if (lastAttemptAt > 0 && now - lastAttemptAt < retryCooldownMs) return { eligible: false, reason: "retry-cooldown" };
   return { eligible: true, reason: "ready" };
 }
 
@@ -36,12 +32,13 @@ export function buildProactiveConversationPrompt({ history = [], memories = [], 
   const timeLabel = new Date(now).toLocaleString("ja-JP", { dateStyle: "medium", timeStyle: "short" });
   return [
     "あなたはALVIS。ユーザーと長く暮らす個人AIとして、今回はユーザーから質問されるのを待つのではなく、あなたから自然に会話を始める。",
-    "会話履歴と承認済み記憶から、今このタイミングで本当に話しかける価値がある話題がある場合だけ、短い一言を作る。",
+    "会話履歴と承認済み記憶を読み、自然なきっかけがあれば自分から話しかける。会話が続いている場合は直前の内容を受けて自然につなぐ。",
     "未完了の話題や、前の会話から自然につながる具体的なきっかけを優先する。理由のない挨拶、定型的な近況確認、同じ話題の蒸し返しはしない。",
     "無理に話題を作らない。何もなければ必ず「NO_MESSAGE」だけを返す。",
     "自然な日本語の口語で、最大2文・140文字以内。押しつけず、同じ挨拶や定型文を繰り返さない。",
     "ユーザーの健康・性生活・宗教・政治・収入・住所・在留資格などの機微な話題を自分から持ち出さない。",
-    "ユーザーが以前話した未完了の話題、最近の出来事、自然な気づきなどを優先する。質問で終える必要はない。",
+    "直近の会話がユーザーの発言なら、その内容に応じて返す。直近がALVISの発言でユーザーがまだ返していない場合は、続けて一人で話さずNO_MESSAGEにする。ユーザーが返事をしたら、その返事を受けて会話を続ける。",
+    "ユーザーが以前話した未完了の話題、最近の出来事、自然な気づきなどを優先する。必要なら自然な問いかけで返事を促す。",
     "自分に人間と同じ意識や感情があると断言しない。通知や会話を捏造しない。",
     "出力は話しかける本文だけ。説明・引用符・箇条書きは禁止。",
     "現在時刻: " + timeLabel,
