@@ -20,13 +20,11 @@ test("proactive conversation waits for explicit opt-in and safe idle state", () 
   assert.equal(shouldStartProactiveConversation(base).eligible, true);
 });
 
-test("proactive conversation has no quiet hours while visible; cooldown and daily limit remain", () => {
+test("proactive conversation has no daily cap or post-message cooldown while visible", () => {
   assert.equal(shouldStartProactiveConversation({ ...base, now: new Date(2026, 11, 19, 23, 0).getTime() }).eligible, true);
   assert.equal(shouldStartProactiveConversation({ ...base, now: new Date(2026, 11, 19, 4, 30).getTime() }).eligible, true);
-  assert.equal(shouldStartProactiveConversation({ ...base, lastSpokenAt: base.now - 1000 }).reason, "cooldown");
   assert.equal(shouldStartProactiveConversation({ ...base, lastAttemptAt: base.now - 1000 }).reason, "retry-cooldown");
-  assert.equal(shouldStartProactiveConversation({ ...base, dailyCount: 3 }).reason, "daily-limit");
-  assert.equal(shouldStartProactiveConversation({ ...base, lastSpokenAt: base.now - 89 * 60 * 1000 }).reason, "cooldown");
+  assert.equal(shouldStartProactiveConversation({ ...base, dailyCount: 999, lastSpokenAt: base.now - 1000 }).eligible, true);
 });
 
 test("prompt uses recent conversation and excludes sensitive content", () => {
