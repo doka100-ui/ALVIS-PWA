@@ -104,7 +104,7 @@ function normalizeRecord(record) {
     id, topic, summary, confidence, completedAt, sources, findings,
     nextExperiments,
     previousLearningReview: typeof record.previousLearningReview === "string"
-      ? record.previousLearningReview.replace(/[\\u0000-\\u001f\\u007f]/gu, " ").slice(0, 360)
+      ? record.previousLearningReview.replace(/[\u0000-\u001f\u007f]/gu, " ").slice(0, 360)
       : "",
     caveats: typeof record.caveats === "string" ? record.caveats.slice(0, 600) : ""
   };
