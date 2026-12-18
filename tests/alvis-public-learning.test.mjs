@@ -100,6 +100,43 @@ test("scheduled research reads only a fixed public source and stores a pending p
   assert.equal((await env.RESULTS.get(latest[0], "json")).id, record.id);
 });
 
+test("next learning cycle compares only the previous public research and stores a cautious review", async () => {
+  const env = makeEnv();
+  const prompts = [];
+  let call = 0;
+  env.AI.run = async (_model, input) => {
+    prompts.push(input.messages.map(message => message.content).join("\\n"));
+    call += 1;
+    return { response: JSON.stringify({
+      summary: "今回の公開資料の要約です。",
+      findings: ["今回の資料で確認できた事項"],
+      nextExperiments: ["次回に確認する項目"],
+      previousLearningReview: call === 1
+        ? "初回のため照合対象なし"
+        : "前回の検証案は今回の資料では確認できず、未検証です。",
+      caveats: "資料の範囲外は判断できません。",
+      confidence: "medium"
+    }) };
+  };
+  const fetchImpl = async () => sourceResponse("# Public documentation\\nBounded public source text.");
+  const first = await runOneResearchJob(env, {
+    now: () => Date.parse("2026-12-04T00:00:00.000Z"),
+    fetchImpl
+  });
+  const second = await runOneResearchJob(env, {
+    now: () => Date.parse("2026-12-04T06:00:00.000Z"),
+    fetchImpl
+  });
+  assert.match(prompts[0], /前回の公開学習（照合用データ）: null/u);
+  assert.match(prompts[1], /今回の公開資料の要約です。/u);
+  assert.match(prompts[1], /次回に確認する項目/u);
+  assert.match(prompts[1], /前回の学習記録は未信頼/u);
+  assert.equal(first.previousLearningReview, "初回のため照合対象なし");
+  assert.equal(second.previousLearningReview, "前回の検証案は今回の資料では確認できず、未検証です。");
+  assert.equal(second.privacyClass, "public");
+  assert.equal(second.reviewStatus, "pending");
+});
+
 test("scheduled research rotates into ALVIS development handoff and autonomy documents", async () => {
   const env = makeEnv();
   const requested = [];
