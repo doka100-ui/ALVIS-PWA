@@ -13,6 +13,12 @@
 
 
 <style>
+.alvis-proactive-control{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin:8px 0 10px;padding:7px 10px;border:1px solid #38bdf833;border-radius:10px;background:linear-gradient(100deg,#08243a99,#0b1728aa)}
+.alvis-proactive-toggle{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border:1px solid #38bdf866;border-radius:999px;background:#0b2940;color:#c9f3ff;font-size:12px;font-weight:650;letter-spacing:.01em}
+.alvis-proactive-toggle[aria-pressed="true"]{border-color:#34d39999;background:#063b35;color:#bbf7d0;box-shadow:0 0 12px #10b98122}
+.alvis-proactive-status{color:#91aabd;font-size:11px;line-height:1.45}
+#chatPage[data-display-mode="avatar"] .alvis-proactive-control{display:none}
+@media(max-width:480px){.alvis-proactive-control{justify-content:space-between;gap:6px}.alvis-proactive-toggle{font-size:11px;padding:7px 9px}.alvis-proactive-status{font-size:10px}}
 
 *{box-sizing:border-box}
 .inline-option{display:flex;align-items:center;gap:8px;font-size:14px;margin:8px 0}.inline-option input{width:auto;margin:0;flex:0 0 auto}
@@ -359,6 +365,10 @@ window.ALVISUpdateAccessMask=()=>{};
     <div id="chatLog" aria-label="質問と回答の会話履歴"></div>
   </section>
   <div id="chatImagePreview" class="alvis-chat-image-preview" hidden aria-live="polite"></div>
+  <div class="alvis-proactive-control" aria-label="ALVIS自発会話">
+    <button id="autonomyProactiveConversationToggle" class="alvis-proactive-toggle" type="button" aria-pressed="false" title="ONにすると、会話の流れを見てALVISから自然に話しかけます。音声再生も試みます。">✧ ALVISから話しかける（OFF）</button>
+    <span id="autonomyProactiveConversationStatus" class="alvis-proactive-status" role="status" aria-live="polite">自発会話 OFF</span>
+  </div>
   <div class="alvis-chat-composer" role="group" aria-label="ALVISチャット入力">
     <button id="attachChatImage" type="button" class="alvis-chat-attach" aria-label="写真や画像を追加" title="写真や画像を追加"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>
     <input id="chatImageInput" type="file" accept="image/*" hidden>
@@ -556,10 +566,7 @@ window.ALVISUpdateAccessMask=()=>{};
 <button id="autonomyAutoProposalToggle" class="secondary" type="button" aria-pressed="false">自律目標の自動提案を許可</button>
 <div id="autonomyAutoProposalStatus" class="small" style="margin:10px 0" role="status" aria-live="polite">OFF — 自動提案は停止中です。</div>
 <p class="small">許可すると、画面表示中・ロック解除済み・Qwen起動済み・操作がない状態が60秒続いた場合に、最大6時間に1回だけ目標案を作ります。タスク登録・実行・記憶への反映は自動では行いません。</p>
-<hr style="border-color:#334155;margin:14px 0">
-<button id="autonomyProactiveConversationToggle" class="secondary" type="button" aria-pressed="false">ALVISから話しかける（OFF）</button>
-<div id="autonomyProactiveConversationStatus" class="small" style="margin:10px 0" role="status" aria-live="polite">OFF — 自発的な会話は停止中です。</div>
-<p class="small">ONにすると、Qwen起動中・画面表示中・ロック解除中に約2分操作がない時点で、ALVISが会話履歴と承認済み記憶から話しかける理由を判断します。意味のある話題がなければ話しかけません。最大3回/日、90分以上の間隔を空け、22時〜8時は静かにします。ONにした場合は音声読み上げも試みます（iPhoneの再生制限により文章表示だけになる場合があります）。会話履歴は端末内で処理し、画面を閉じた状態では動作しません。</p>
+
 </div>
 </div>
 <div class="panel">
@@ -769,7 +776,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v444";
+const ALVIS_APP_BUILD_ID="v445";
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
   return standalone?"ホーム画面Webアプリ専用領域（Safariとは分離）":"Safariブラウザ領域（ホーム画面Webアプリとは分離）";
