@@ -617,6 +617,36 @@ async function verifyLoginFlow(browserType) {
     await page.waitForFunction(() => document.getElementById("lockPanel")?.classList.contains("hidden"), null, { timeout: 15000 });
     assert.equal(await page.locator("#appPanel").isVisible(), true, browserName + ": successful first-time vault creation must open ALVIS");
 
+    // Exercise the real classic-script proactive controller with a deterministic local model stub.
+    // This verifies the toggle -> eligibility -> ALVISRunProactiveConversation -> chat status path,
+    // without downloading a model or changing any real user data.
+    await page.evaluate(() => {
+      window.__alvisProactiveSmokeCalls = 0;
+      window.ALVISGetProactiveRuntimeState = () => ({ unlocked: true, aiReady: true, busy: false });
+      window.ALVISRunProactiveConversation = async () => {
+        window.__alvisProactiveSmokeCalls += 1;
+        return { status: "posted" };
+      };
+    });
+    const proactiveToggle = page.locator("#autonomyProactiveConversationToggle");
+    await proactiveToggle.waitFor({ state: "visible" });
+    if (await proactiveToggle.getAttribute("aria-pressed") === "true") await proactiveToggle.click();
+    await proactiveToggle.click();
+    await page.waitForFunction(() =>
+      document.getElementById("autonomyProactiveConversationStatus")?.textContent.includes("ALVISからチャットに話しかけました")
+      && window.__alvisProactiveSmokeCalls > 0, null, { timeout: 10000 });
+    const proactiveSmoke = await page.evaluate(() => ({
+      enabled: document.getElementById("autonomyProactiveConversationToggle")?.getAttribute("aria-pressed"),
+      status: document.getElementById("autonomyProactiveConversationStatus")?.textContent || "",
+      calls: window.__alvisProactiveSmokeCalls
+    }));
+    assert.equal(proactiveSmoke.enabled, "true", browserName + ": proactive chat toggle must turn ON");
+    assert.match(proactiveSmoke.status, /ALVISからチャットに話しかけました/,
+      browserName + ": proactive controller must report a successful chat post");
+    assert.ok(proactiveSmoke.calls > 0,
+      browserName + ": proactive controller must invoke the ALVIS chat runtime");
+    console.log("PASS " + browserName + ": proactive conversation toggle invokes the chat runtime without module-scope errors");
+
     // Exercise the exact public-learning button path with a deterministic public-only
     // Worker fixture. This catches lexical-scope failures hidden by the general dashboard smoke.
     await page.route("https://alvis-public-learning.dokodemodoa100.workers.dev/**", async route => {
