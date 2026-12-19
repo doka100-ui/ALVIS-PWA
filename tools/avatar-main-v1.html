@@ -88,37 +88,43 @@ let active='base',target=null,eye=0,speaking=false,blinkTimer=0,speechTimer=0,ra
 const vowels=['a','i','u','e','o'],wave=[];
 for(let i=0;i<24;i++){const el=document.createElement('i');$('wave').append(el);wave.push(el);}
 function imageFrom(src){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src;});}
+let renderDpr=1,viewWidth=0,viewHeight=0;
 function resizeCanvas(){
- const base=images.get('base'),wrap=$('canvasWrap'),dpr=Math.min(window.devicePixelRatio||1,2);
+ const base=images.get('base'),wrap=$('canvasWrap');
  if(base){
-  $('canvasWrap').style.aspectRatio=base.naturalWidth+'/'+base.naturalHeight;
-  canvas.width=Math.round(base.naturalWidth*dpr);canvas.height=Math.round(base.naturalHeight*dpr);
- }else{
-  const rect=wrap.getBoundingClientRect();
-  canvas.width=Math.max(1,Math.round(rect.width*dpr));canvas.height=Math.max(1,Math.round(rect.height*dpr));
+  const ratio=base.naturalWidth+'/'+base.naturalHeight;
+  if(wrap.style.aspectRatio!==ratio)wrap.style.aspectRatio=ratio;
  }
- ctx.setTransform(dpr,0,0,dpr,0,0);
+ const rect=wrap.getBoundingClientRect();
+ renderDpr=Math.min(window.devicePixelRatio||1,2);
+ viewWidth=Math.max(1,rect.width);viewHeight=Math.max(1,rect.height);
+ const pixelWidth=Math.max(1,Math.round(viewWidth*renderDpr));
+ const pixelHeight=Math.max(1,Math.round(viewHeight*renderDpr));
+ if(canvas.width!==pixelWidth)canvas.width=pixelWidth;
+ if(canvas.height!==pixelHeight)canvas.height=pixelHeight;
+ ctx.setTransform(renderDpr,0,0,renderDpr,0,0);
 }
 function setState(s){active=s;$('activeMode').textContent=({base:'ベース表示中',blink_half:'半眼プレビュー',blink_full:'閉眼プレビュー',a:'母音「あ」',i:'母音「い」',u:'母音「う」',e:'母音「え」',o:'母音「お」'})[s]||s+' プレビュー';document.querySelectorAll('[data-state]').forEach(b=>b.classList.toggle('active',b.dataset.state===s));}
 function ellipse(c,x,y,rx,ry){c.beginPath();c.ellipse(x,y,Math.max(1,rx),Math.max(1,ry),0,0,Math.PI*2);}
 function drawMasked(im,cx,cy,rx,ry,feather){
  if(!im)return;
- const b=images.get('base'),w=b.naturalWidth,h=b.naturalHeight;
- const temp=document.createElement('canvas');temp.width=w;temp.height=h;const t=temp.getContext('2d');
+ const w=viewWidth,h=viewHeight;
+ const temp=document.createElement('canvas');temp.width=Math.max(1,Math.ceil(w));temp.height=Math.max(1,Math.ceil(h));const t=temp.getContext('2d');
  t.save();ellipse(t,cx,cy,rx,ry);t.clip();t.drawImage(im,0,0,w,h);t.restore();
  ctx.save();ctx.filter='blur('+feather+'px)';ctx.drawImage(temp,0,0,w,h);ctx.filter='none';ctx.drawImage(temp,0,0,w,h);ctx.restore();
 }
 function render(){
- const base=images.get('base');if(base){
-  const w=base.naturalWidth,h=base.naturalHeight;ctx.clearRect(0,0,w,h);ctx.drawImage(base,0,0,w,h);
+ const base=images.get('base'),w=viewWidth,h=viewHeight;
+ ctx.clearRect(0,0,w,h);
+ if(base){
+  ctx.drawImage(base,0,0,w,h);
   const eyeState=active==='blink_full'?images.get('blink_full'):active==='blink_half'?images.get('blink_half'):(eye>.5?images.get('blink_full'):eye>0?images.get('blink_half'):null);
   if(eyeState)drawMasked(eyeState,w*cfg.eyeX/100,h*cfg.eyeY/100,w*cfg.eyeW/100,h*cfg.eyeH/100,cfg.feather);
   if(vowels.includes(active)&&images.get(active))drawMasked(images.get(active),w*cfg.mouthX/100,h*cfg.mouthY/100,w*cfg.mouthW/100,h*cfg.mouthH/100,cfg.feather);
   if(!['base','blink_half','blink_full',...vowels].includes(active)&&images.get(active))ctx.drawImage(images.get(active),0,0,w,h);
   if(cfg.showGuide){ctx.save();ctx.strokeStyle='#00e5ff';ctx.lineWidth=Math.max(1,w/700);ctx.setLineDash([8,8]);ellipse(ctx,w*cfg.mouthX/100,h*cfg.mouthY/100,w*cfg.mouthW/100,w*cfg.mouthH/100);ctx.stroke();ctx.strokeStyle='#ff007f';ellipse(ctx,w*cfg.eyeX/100,h*cfg.eyeY/100,w*cfg.eyeW/100,h*cfg.eyeH/100);ctx.stroke();ctx.restore();}
  }else{
-  const dpr=Math.min(window.devicePixelRatio||1,2),w=canvas.width/dpr,h=canvas.height/dpr;
-  ctx.clearRect(0,0,w,h);ctx.fillStyle='#0a1220';ctx.fillRect(0,0,w,h);
+  ctx.fillStyle='#0a1220';ctx.fillRect(0,0,w,h);
   ctx.strokeStyle='#1e355c';ctx.lineWidth=1.5;ctx.strokeRect(10,10,w-20,h-20);
   ctx.textAlign='center';ctx.fillStyle='#00e5ff';ctx.font='600 14px -apple-system,BlinkMacSystemFont,sans-serif';
   ctx.fillText('写真はまだ設定されていません',w/2,h/2-8);
