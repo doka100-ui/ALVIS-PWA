@@ -624,7 +624,7 @@ window.ALVISUpdateAccessMask=()=>{};
 <h2>安全性と仕組み</h2>
 <ul>
 <li>APIキーはALVISの画面・ブラウザ・GitHubに保存しません。ゲートウェイ側のCloudflare Worker Secretsにだけ設定します。</li>
-<li>ゲートウェイトークンとURLはALVISの暗号化記憶庫に保存します。</li>
+<li>ゲートウェイトークンとURLはALVISの暗号化保管庫に保存します。</li>
 <li>オンライン送信はチャットごとにチェックを入れた場合だけ実行します。</li>
 <li>外部AIへ送るのは現在の質問文だけです。長期記憶・過去の会話は送信しません。</li>
 <li>外部AIの回答は参考意見として扱い、最終回答は端末内のALVISがまとめます。</li>
@@ -1293,7 +1293,7 @@ function collectOnlineAiSettings(){
   };
 }
 async function saveOnlineAiSettings(){
-  if(!unlocked||!cryptoKey)throw new Error("先に記憶庫へログインしてください。");
+  if(!unlocked||!cryptoKey)throw new Error("先にALVISのロックを解除してください。");
   const settings=collectOnlineAiSettings();
   if(settings.gatewayUrl){
     const parsed=new URL(settings.gatewayUrl);
@@ -3403,7 +3403,7 @@ $("hudAiAction")?.addEventListener("click",()=>{
 $("loadAiModel").addEventListener("click",async()=>{
   if(aiLoading)return;
   if(aiEngine){setStatus("aiStatus",ALVIS_MODEL_LABEL+"はすでに起動しています。");return;}
-  if(!unlocked){setStatus("aiStatus","先に記憶庫へログインしてください。");return;}
+  if(!unlocked){setStatus("aiStatus","先にALVISのロックを解除してください。");return;}
   if(kokoroTts||kokoroLoading){
     setStatus("aiStatus","Kokoro音声モデルがメモリに残っています。安全な解放APIが確認できないため、ページを再読み込みしてからAIモデルだけを起動してください。音声データと設定は保持されます。");
     return;
@@ -4699,7 +4699,7 @@ async function sendToAlvis(){
       aiEngine=null;
       if(failedEngine){try{await failedEngine.unload();}catch(unloadError){}}
       if(!isCurrentSession())return;
-      message+="\n"+ALVIS_MODEL_LABEL+"の実行状態が失われたため、古い実行エンジンを切り離しました。「"+ALVIS_MODEL_LABEL+"を読み込む」を押して再起動してください。記憶庫や会話履歴、保存済みモデルキャッシュは変更していません。";
+      message+="\n"+ALVIS_MODEL_LABEL+"の実行状態が失われたため、古い実行エンジンを切り離しました。「"+ALVIS_MODEL_LABEL+"を読み込む」を押して再起動してください。暗号化保管庫・会話履歴、保存済みモデルキャッシュは変更していません。";
       $("loadAiModel").disabled=false;
       $("unloadAiModel").disabled=true;
     }
