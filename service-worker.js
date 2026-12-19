@@ -1,6 +1,6 @@
 // Previous cache generation was alvis-cache-v456-integrated; this version intentionally invalidates it for the new avatar main screen.
 // v456 snapshot cleanup: temporary end-of-file restore marker removed; app shell content is otherwise unchanged.
-const CACHE_NAME = "alvis-cache-v458-integrated";
+const CACHE_NAME = "alvis-cache-v459-integrated";
 // v251: keep the integrated PWA launch path available after the first online visit.
 const DEPENDENCY_CACHE_NAME = "alvis-deps-v2";
 const DEPENDENCY_ORIGINS = new Set([
@@ -105,7 +105,7 @@ self.addEventListener("fetch", (event) => {
     const isAvatarPageNavigation =
       request.mode === "navigate" &&
       url.origin === self.location.origin &&
-      /\/tools\/avatar-talking-v2\.html$/.test(url.pathname);
+      /\/tools\/(?:avatar-talking-v2|avatar-main-v1)\.html$/.test(url.pathname);
 
     if (isAvatarPageNavigation) {
       try {
