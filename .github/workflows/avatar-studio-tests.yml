@@ -6,6 +6,7 @@ on:
       - development
     paths:
       - "tools/avatar-studio.html"
+      - "tools/avatar-main-v1.html"
       - "tools/glb-inspector.html"
       - "tools/glb-inspector.js"
       - "tools/vendor/**"
