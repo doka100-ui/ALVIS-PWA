@@ -152,6 +152,9 @@ check("side profile uses a smooth rear-cranium depth taper and stronger chin/nos
 check("continuous head profile uses a softer oval jaw and balanced cheek fullness before adding facial details", html.includes('const widthProfile=[[-.98,.32],[-.90,.64],[-.76,.77],[-.58,.85],[-.34,.91],[-.08,.96],[.18,.99],[.44,.96],[.68,.88],[.86,.72],[.98,.18]]') && html.includes("const contourWidth=(2*t3-3*t2+1)*lower[1]") && html.includes("let tangent0=") && html.includes("let tangent1=") && html.includes("const cheek=1+.018*Math.exp") && html.includes('const cheekbone=.048*Math.exp') && html.includes('const chin=.036*Math.exp') && html.includes('skull.name="facial-skull"'));
 
 
+
+check("photo avatar adjustment values and custom slots persist across iframe reloads", photoAvatar.includes("const SETTINGS_KEY='ALVISAvatarMainV1.settings.v1'") && photoAvatar.includes("function loadSettings()") && photoAvatar.includes("function saveSettings()") && photoAvatar.includes("loadSettings();syncSettingsControls();buildSlots();") && photoAvatar.includes("saveSettings();"));
+
 const indexIntegrated = await readFile(new URL("../index-integrated.html", import.meta.url), "utf8");
 check("avatar mode refreshes the embedded photo canvas after it becomes visible", indexIntegrated.includes("function refreshPhotoAvatarLayout()") && indexIntegrated.includes("requestAnimationFrame(()=>requestAnimationFrame(notify))") && indexIntegrated.includes('if(safeMode==="avatar")refreshPhotoAvatarLayout();'));
 const photoAvatar = await readFile(new URL("../tools/avatar-main-v1.html", import.meta.url), "utf8");
