@@ -178,6 +178,7 @@ else{$('statusText').textContent='写真未設定';$('subtitle').textContent='�
 render();
 }
 window.addEventListener('resize',resizeCanvas);
+if('ResizeObserver' in window)new ResizeObserver(resizeCanvas).observe($('canvasWrap'));
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInterval(blinkTimer);if(speechSynthesis.speaking)speechSynthesis.pause();}else if(speechSynthesis.paused)speechSynthesis.resume();});
 init();
 })();
