@@ -188,7 +188,8 @@ render();
 }
 window.addEventListener('resize',resizeCanvas);
 if('ResizeObserver' in window)new ResizeObserver(resizeCanvas).observe($('canvasWrap'));
-document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInterval(blinkTimer);if(speechSynthesis.speaking)speechSynthesis.pause();}else if(speechSynthesis.paused)speechSynthesis.resume();});
+window.addEventListener('pageshow',()=>requestAnimationFrame(resizeCanvas));
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInterval(blinkTimer);if(speechSynthesis.speaking)speechSynthesis.pause();}else{requestAnimationFrame(resizeCanvas);if(speechSynthesis.paused)speechSynthesis.resume();}});
 init();
 })();
 </script>
