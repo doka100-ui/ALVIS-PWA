@@ -6019,10 +6019,16 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   const proactiveTick=async()=>{
     if(!proactiveEnabled||proactiveInProgress)return;
     const runtime=window.ALVISGetProactiveRuntimeState?.()||{};
-    const decision=shouldStartProactiveConversation({
-      enabled:proactiveEnabled,unlocked:isUnlocked(),visible:document.visibilityState==="visible",
-      aiReady:!!runtime.aiReady,busy:proactiveBusy()
-    });
+    // This controller is a classic script; module imports are not in its lexical scope.
+    // Keep the eligibility gate local so it works before/after the deferred module initializes.
+    const decision=(()=>{
+      if(!proactiveEnabled)return {eligible:false,reason:"disabled"};
+      if(!isUnlocked()||!runtime.unlocked)return {eligible:false,reason:"locked"};
+      if(document.visibilityState!=="visible")return {eligible:false,reason:"hidden"};
+      if(!runtime.aiReady)return {eligible:false,reason:"model-offline"};
+      if(proactiveBusy())return {eligible:false,reason:"busy"};
+      return {eligible:true,reason:"ready"};
+    })();
     const labels={disabled:"OFF — 自発的な会話は停止中です。",locked:"待機中 — 保管庫のロック解除を待っています。",
       hidden:"一時停止 — ALVISが画面に表示されていません。","model-offline":"待機中 — Qwen未起動。自動起動はしません。",
       busy:"待機中 — 会話・音声・同期を優先しています。",ready:"会話のきっかけを考えています。"};
@@ -6079,7 +6085,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   window.addEventListener("pagehide",stop);
   const observer=new MutationObserver(()=>{if(!isUnlocked()||document.visibilityState!=="visible")stop();else if(enabled||proactiveEnabled)start();refresh();updateProposal();});
   observer.observe(app,{attributes:true,attributeFilter:["class"]});
-  try{enabled=localStorage.getItem(KEY)==="true";proposalEnabled=localStorage.getItem(PROPOSAL_KEY)==="true";proactiveEnabled=initialProactiveConversationEnabled(localStorage.getItem(PROACTIVE_KEY));}catch(error){enabled=false;proposalEnabled=false;proactiveEnabled=false;}
+  try{enabled=localStorage.getItem(KEY)==="true";proposalEnabled=localStorage.getItem(PROPOSAL_KEY)==="true";const storedProactive=localStorage.getItem(PROACTIVE_KEY);proactiveEnabled=storedProactive===null||storedProactive==="true";}catch(error){enabled=false;proposalEnabled=false;proactiveEnabled=false;}
   toggle.setAttribute("aria-pressed",String(enabled));
   toggle.textContent=enabled?"自律監視を停止":"自律監視を有効化";
   proposalToggle.setAttribute("aria-pressed",String(proposalEnabled));
