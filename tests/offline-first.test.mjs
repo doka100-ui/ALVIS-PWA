@@ -13,6 +13,7 @@ const rootFiles = await readdir(new URL("../", import.meta.url));
 assert.deepEqual(rootFiles.filter(name => /^refresh-v\d+\.html$/.test(name)), [], "version-specific refresh pages must not return to the published root");
 assert.match(app,/id="alvisPhotoTalkingLink"[^>]*href="\.\/tools\/avatar-talking-v2\.html(?:\?[^"]*)?"/,"Avatar mode must expose the isolated photo talking experiment with an optional cache-busting build query");
 assert.match(photoTalking,/window\.speechSynthesis/,"the talking page must use the device speech synthesis engine");
+assert.doesNotMatch(app,/記憶庫を開けたね/,"the default chat greeting must not reference the retired memory-vault screen");
 assert.match(photoTalking,/id="portrait"/,"the main avatar portrait must remain the expression surface");
 assert.match(photoTalking,/id="importHomeAvatar"/,"the selected ALVIS home image can be imported on-device");
 assert.match(photoTalking,/home-avatar-v1/,"the selected home image is persisted locally for offline restoration");
