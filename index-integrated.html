@@ -3016,7 +3016,7 @@ function renderChat(){
   const box=$("chatLog");
   revokePhotoUrls(box);
   box.replaceChildren();
-  const entries=data.history.length?data.history:[{role:"alvis",text:"こんにちは。ALVISだよ。記憶庫を開けたね。今日は何を一緒に進めようか？"}];
+  const entries=data.history.length?data.history:[{role:"alvis",text:"こんにちは。ALVISだよ。起動できたね。今日は何を一緒に進めようか？"}];
   const latestReply=[...data.history].reverse().find(item=>item.role==="alvis"&&(item.text||item.body||item.title));
   const latestReplyBox=$("alvisLatestReply");
   const latestReplyText=$("alvisLatestReplyText");
