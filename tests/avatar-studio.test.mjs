@@ -7,6 +7,7 @@ const check = (name, value) => { assert.ok(value, name); console.log("PASS", nam
 check("standalone mobile page is present", html.includes('<meta name="viewport"'));
 check("photo avatar canvas backing store follows the measured preview size and device pixel ratio", photoAvatarHtml.includes("viewWidth=Math.max(1,rect.width);viewHeight=Math.max(1,rect.height)") && photoAvatarHtml.includes("pixelWidth=Math.max(1,Math.round(viewWidth*renderDpr))") && photoAvatarHtml.includes("ctx.setTransform(renderDpr,0,0,renderDpr,0,0)"));
 check("photo avatar base image and facial masks render in the same preview coordinate system", photoAvatarHtml.includes("ctx.drawImage(base,0,0,w,h)") && photoAvatarHtml.includes("const w=viewWidth,h=viewHeight") && photoAvatarHtml.includes("t.drawImage(im,0,0,w,h)") && photoAvatarHtml.includes("drawMasked(images.get(active),w*cfg.mouthX/100,h*cfg.mouthY/100"));
+check("photo avatar recalculates canvas size when the embedded page becomes visible", photoAvatarHtml.includes("window.addEventListener('pageshow',()=>requestAnimationFrame(resizeCanvas))") && photoAvatarHtml.includes("else{requestAnimationFrame(resizeCanvas);if(speechSynthesis.paused)speechSynthesis.resume();}"));
 check("Three.js is used for a real WebGL scene", html.includes("new THREE.WebGLRenderer") && html.includes("new THREE.Scene"));
 check("touch orbit controls are enabled", html.includes("OrbitControls") && html.includes("controls.enableDamping=true"));
 check("six face-shape controls are present", ["faceWidth","faceLength","eyeSize","eyeSpacing","noseSize","mouthSize"].every(id => html.includes('id="'+id+'"')));
@@ -151,6 +152,7 @@ check("side profile uses a smooth rear-cranium depth taper and stronger chin/nos
 check("continuous head profile uses a softer oval jaw and balanced cheek fullness before adding facial details", html.includes('const widthProfile=[[-.98,.32],[-.90,.64],[-.76,.77],[-.58,.85],[-.34,.91],[-.08,.96],[.18,.99],[.44,.96],[.68,.88],[.86,.72],[.98,.18]]') && html.includes("const contourWidth=(2*t3-3*t2+1)*lower[1]") && html.includes("let tangent0=") && html.includes("let tangent1=") && html.includes("const cheek=1+.018*Math.exp") && html.includes('const cheekbone=.048*Math.exp') && html.includes('const chin=.036*Math.exp') && html.includes('skull.name="facial-skull"'));
 
 
+check("avatar mode refreshes the embedded photo canvas after it becomes visible", ix.includes("function refreshPhotoAvatarLayout()") && ix.includes("requestAnimationFrame(()=>requestAnimationFrame(notify))") && ix.includes("if(safeMode==="avatar")refreshPhotoAvatarLayout();"));
 const photoAvatar = await readFile(new URL("../tools/avatar-main-v1.html", import.meta.url), "utf8");
 check("photo avatar exposes independent eye mask X/Y position and width/height controls", ["eyeX","eyeY","eyeW","eyeH"].every(id => photoAvatar.includes('id="'+id+'"')));
 check("eye mask defaults preserve the existing centered 52% by 16% shape", photoAvatar.includes("eyeX:50,eyeY:38,eyeW:52,eyeH:16"));
