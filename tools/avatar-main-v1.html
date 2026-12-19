@@ -59,7 +59,10 @@ input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);b
 <div class="slider"><div class="slider-head"><span>口 Y位置</span><b id="v-mouthY">65%</b></div><input type="range" id="mouthY" min="0" max="100" value="65"></div>
 <div class="slider"><div class="slider-head"><span>口 幅</span><b id="v-mouthW">25%</b></div><input type="range" id="mouthW" min="5" max="60" value="25"></div>
 <div class="slider"><div class="slider-head"><span>口 高さ</span><b id="v-mouthH">15%</b></div><input type="range" id="mouthH" min="5" max="40" value="15"></div>
+<div class="slider"><div class="slider-head"><span>目 X位置</span><b id="v-eyeX">50%</b></div><input type="range" id="eyeX" min="0" max="100" value="50"></div>
 <div class="slider"><div class="slider-head"><span>目 Y位置</span><b id="v-eyeY">38%</b></div><input type="range" id="eyeY" min="0" max="100" value="38"></div>
+<div class="slider"><div class="slider-head"><span>目 横幅</span><b id="v-eyeW">52%</b></div><input type="range" id="eyeW" min="5" max="100" value="52"></div>
+<div class="slider"><div class="slider-head"><span>目 縦幅</span><b id="v-eyeH">16%</b></div><input type="range" id="eyeH" min="2" max="40" value="16"></div>
 <div class="slider"><div class="slider-head"><span>フェザー</span><b id="v-feather">18px</b></div><input type="range" id="feather" min="2" max="50" value="18"></div>
 </div></div>
 <div class="panel"><div class="panel-title">ALVISに話させる</div><textarea id="speechText">こんにちは。私はALVIS、18号です。今日も一緒に頑張ろうね。</textarea><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="primary" id="speak">▶ 話す</button><button id="pause">Ⅱ 一時停止</button><button id="stop">■ 停止</button></div><div class="sub" id="speechStatus">端末の日本語音声を使用します。音声合成に対応した環境で動作します。</div></div>
@@ -76,7 +79,7 @@ input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);b
 (()=> {
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('avatarCanvas'),ctx=canvas.getContext('2d');
-const cfg={mouthX:50,mouthY:65,mouthW:25,mouthH:15,eyeY:38,feather:18,showGuide:false};
+const cfg={mouthX:50,mouthY:65,mouthW:25,mouthH:15,eyeX:50,eyeY:38,eyeW:52,eyeH:16,feather:18,showGuide:false};
 const images=new Map(),customSlots=[];
 const baseDefs=[['base','元写真（18号）','ALVIS 18号 高画質ベース','👤'],['blink_half','瞬き・半眼','中間まぶた','👁'],['blink_full','瞬き・閉眼','閉じた目','😑']];
 const vowelDefs=[['a','母音「あ」','縦に開いた口','👄'],['i','母音「い」','横に広がった口','👄'],['u','母音「う」','小さくすぼめた口','👄'],['e','母音「え」','横に開いた口','👄'],['o','母音「お」','丸く開いた口','👄']];
@@ -109,10 +112,10 @@ function render(){
  const base=images.get('base');if(base){
   const w=base.naturalWidth,h=base.naturalHeight;ctx.clearRect(0,0,w,h);ctx.drawImage(base,0,0,w,h);
   const eyeState=active==='blink_full'?images.get('blink_full'):active==='blink_half'?images.get('blink_half'):(eye>.5?images.get('blink_full'):eye>0?images.get('blink_half'):null);
-  if(eyeState)drawMasked(eyeState,w*.5,h*cfg.eyeY/100,w*.52,h*.16,cfg.feather);
+  if(eyeState)drawMasked(eyeState,w*cfg.eyeX/100,h*cfg.eyeY/100,w*cfg.eyeW/100,h*cfg.eyeH/100,cfg.feather);
   if(vowels.includes(active)&&images.get(active))drawMasked(images.get(active),w*cfg.mouthX/100,h*cfg.mouthY/100,w*cfg.mouthW/100,h*cfg.mouthH/100,cfg.feather);
   if(!['base','blink_half','blink_full',...vowels].includes(active)&&images.get(active))ctx.drawImage(images.get(active),0,0,w,h);
-  if(cfg.showGuide){ctx.save();ctx.strokeStyle='#00e5ff';ctx.lineWidth=Math.max(1,w/700);ctx.setLineDash([8,8]);ellipse(ctx,w*cfg.mouthX/100,h*cfg.mouthY/100,w*cfg.mouthW/100,w*cfg.mouthH/100);ctx.stroke();ctx.strokeStyle='#ff007f';ellipse(ctx,w*.5,h*cfg.eyeY/100,w*.52,h*.16);ctx.stroke();ctx.restore();}
+  if(cfg.showGuide){ctx.save();ctx.strokeStyle='#00e5ff';ctx.lineWidth=Math.max(1,w/700);ctx.setLineDash([8,8]);ellipse(ctx,w*cfg.mouthX/100,h*cfg.mouthY/100,w*cfg.mouthW/100,w*cfg.mouthH/100);ctx.stroke();ctx.strokeStyle='#ff007f';ellipse(ctx,w*cfg.eyeX/100,h*cfg.eyeY/100,w*cfg.eyeW/100,h*cfg.eyeH/100);ctx.stroke();ctx.restore();}
  }else{
   const dpr=Math.min(window.devicePixelRatio||1,2),w=canvas.width/dpr,h=canvas.height/dpr;
   ctx.clearRect(0,0,w,h);ctx.fillStyle='#0a1220';ctx.fillRect(0,0,w,h);
@@ -157,7 +160,7 @@ setInterval(()=>{if(!document.hidden&&!speaking&&Math.random()>.35)blink();},320
 $('blinkTest').onclick=blink;
 $('stateButtons').addEventListener('click',e=>{const b=e.target.closest('[data-state]');if(b)setState(b.dataset.state);});
 $('showGuide').onchange=e=>cfg.showGuide=e.target.checked;
-for(const k of ['mouthX','mouthY','mouthW','mouthH','eyeY','feather'])$(k).oninput=e=>{cfg[k]=Number(e.target.value);$('v-'+k).textContent=e.target.value+(k==='feather'?'px':'%');};
+for(const k of ['mouthX','mouthY','mouthW','mouthH','eyeX','eyeY','eyeW','eyeH','feather'])$(k).oninput=e=>{cfg[k]=Number(e.target.value);$('v-'+k).textContent=e.target.value+(k==='feather'?'px':'%');};
 function vowelLoop(){let i=0;clearInterval(speechTimer);speechTimer=setInterval(()=>{const s=vowels[i++%5];setState(s);wave.forEach(el=>el.style.height=(Math.random()*17+3)+'px');if(i>=15){clearInterval(speechTimer);setState('base');wave.forEach(el=>el.style.height='2px');}},240);}
 function speak(text){if(!('speechSynthesis'in window)){alert('このブラウザでは音声合成を利用できません');return;}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.onstart=()=>{speaking=true;$('statusText').textContent='発話中';$('subtitle').textContent='ALVISが話しています';vowelLoop();};u.onend=u.onerror=()=>{speaking=false;clearInterval(speechTimer);setState('base');$('statusText').textContent='待機中';wave.forEach(el=>el.style.height='2px');};speechSynthesis.speak(u);}
 $('speechTest').onclick=()=>speak('こんにちは、ALVISです。あ、い、う、え、お。自然に話せていますか？');
@@ -170,7 +173,7 @@ $('confirmSlot').onclick=()=>{const name=$('slotName').value.trim(),id=$('slotId
 $('backAlvis').onclick=()=>{if(history.length>1)history.back();else location.href='../index-integrated.html#chatPage';};
 $('exportJson').onclick=async()=>{const out={version:1,parameters:cfg,customSlots,images:{}};for(const [k,im] of images){const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);out.images[k]=c.toDataURL('image/png');}const blob=new Blob([JSON.stringify(out)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='alvis-avatar-config.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 $('importJson').onclick=()=>$('jsonPicker').click();
-$('jsonPicker').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{const d=JSON.parse(await f.text());Object.assign(cfg,d.parameters||{});for(const k of ['mouthX','mouthY','mouthW','mouthH','eyeY','feather']){$(k).value=cfg[k];$('v-'+k).textContent=cfg[k]+(k==='feather'?'px':'%');}customSlots.splice(0,customSlots.length,...(d.customSlots||[]));buildSlots();for(const [k,url] of Object.entries(d.images||{})){const im=await imageFrom(url);images.set(k,im);updateThumb(k,url);await saveBlob(k,await fetch(url).then(r=>r.blob()));}if(images.has('base'))resizeCanvas();$('subtitle').textContent='設定と画像を復元しました。';}catch(err){alert('JSONの読み込みに失敗しました');}e.target.value='';};
+$('jsonPicker').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{const d=JSON.parse(await f.text());Object.assign(cfg,d.parameters||{});for(const k of ['mouthX','mouthY','mouthW','mouthH','eyeX','eyeY','eyeW','eyeH','feather']){if(Number.isFinite(Number(cfg[k]))){$(k).value=cfg[k];$('v-'+k).textContent=cfg[k]+(k==='feather'?'px':'%');}}customSlots.splice(0,customSlots.length,...(d.customSlots||[]));buildSlots();for(const [k,url] of Object.entries(d.images||{})){const im=await imageFrom(url);images.set(k,im);updateThumb(k,url);await saveBlob(k,await fetch(url).then(r=>r.blob()));}if(images.has('base'))resizeCanvas();$('subtitle').textContent='設定と画像を復元しました。';}catch(err){alert('JSONの読み込みに失敗しました');}e.target.value='';};
 async function init(){buildSlots();try{await restore();}catch{}
 resizeCanvas();
 if(images.has('base')){$('statusText').textContent='待機中';$('subtitle').textContent='保存済みの写真を読み込みました。';}
