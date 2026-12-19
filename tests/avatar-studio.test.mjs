@@ -5,7 +5,8 @@ const html = await readFile(new URL("../tools/avatar-studio.html", import.meta.u
 const photoAvatarHtml = await readFile(new URL("../tools/avatar-main-v1.html", import.meta.url), "utf8");
 const check = (name, value) => { assert.ok(value, name); console.log("PASS", name); };
 check("standalone mobile page is present", html.includes('<meta name="viewport"'));
-check("avatar canvas is removed from intrinsic layout and fills the preview frame", photoAvatarHtml.includes("canvas{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}"));
+check("photo avatar canvas backing store follows the measured preview size and device pixel ratio", photoAvatarHtml.includes("viewWidth=Math.max(1,rect.width);viewHeight=Math.max(1,rect.height)") && photoAvatarHtml.includes("pixelWidth=Math.max(1,Math.round(viewWidth*renderDpr))") && photoAvatarHtml.includes("ctx.setTransform(renderDpr,0,0,renderDpr,0,0)"));
+check("photo avatar base image and facial masks render in the same preview coordinate system", photoAvatarHtml.includes("ctx.drawImage(base,0,0,w,h)") && photoAvatarHtml.includes("const w=viewWidth,h=viewHeight") && photoAvatarHtml.includes("t.drawImage(im,0,0,w,h)") && photoAvatarHtml.includes("drawMasked(images.get(active),w*cfg.mouthX/100,h*cfg.mouthY/100"));
 check("Three.js is used for a real WebGL scene", html.includes("new THREE.WebGLRenderer") && html.includes("new THREE.Scene"));
 check("touch orbit controls are enabled", html.includes("OrbitControls") && html.includes("controls.enableDamping=true"));
 check("six face-shape controls are present", ["faceWidth","faceLength","eyeSize","eyeSpacing","noseSize","mouthSize"].every(id => html.includes('id="'+id+'"')));
