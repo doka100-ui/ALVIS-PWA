@@ -157,6 +157,8 @@ check("continuous head profile uses a softer oval jaw and balanced cheek fullnes
 const indexIntegrated = await readFile(new URL("../index-integrated.html", import.meta.url), "utf8");
 check("avatar mode refreshes the embedded photo canvas after it becomes visible", indexIntegrated.includes("function refreshPhotoAvatarLayout()") && indexIntegrated.includes("requestAnimationFrame(()=>requestAnimationFrame(notify))") && indexIntegrated.includes('if(safeMode==="avatar")refreshPhotoAvatarLayout();'));
 const photoAvatar = await readFile(new URL("../tools/avatar-main-v1.html", import.meta.url), "utf8");
+check("photo avatar keeps its last valid canvas size when its container is temporarily hidden", photoAvatar.includes("if(rect.width<10||rect.height<10)return;"));
+check("photo avatar reuses one offscreen mask canvas instead of allocating one every animation frame", photoAvatar.includes("const maskCanvas=document.createElement('canvas'),maskCtx=maskCanvas.getContext('2d');") && photoAvatar.includes("maskCtx.clearRect(0,0,pixelWidth,pixelHeight);"));
 check("photo avatar adjustment values and custom slots persist across iframe reloads", photoAvatar.includes("const SETTINGS_KEY='ALVISAvatarMainV1.settings.v1'") && photoAvatar.includes("function loadSettings()") && photoAvatar.includes("function saveSettings()") && photoAvatar.includes("loadSettings();syncSettingsControls();buildSlots();") && photoAvatar.includes("saveSettings();"));
 check("photo avatar exposes independent eye mask X/Y position and width/height controls", ["eyeX","eyeY","eyeW","eyeH"].every(id => photoAvatar.includes('id="'+id+'"')));
 check("eye mask defaults preserve the existing centered 52% by 16% shape", photoAvatar.includes("eyeX:50,eyeY:38,eyeW:52,eyeH:16"));
