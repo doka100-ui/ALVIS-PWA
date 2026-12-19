@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { shouldStartProactiveConversation, buildProactiveConversationPrompt, normalizeProactiveMessage, fallbackProactiveMessage, initialProactiveConversationEnabled } from "../assets/alvis-proactive-conversation.mjs";
 
 const base = { enabled: true, unlocked: true, visible: true, aiReady: true, busy: false };
@@ -67,4 +69,17 @@ test("proactive conversation is enabled by default but respects an explicit OFF 
   assert.equal(initialProactiveConversationEnabled(null), true);
   assert.equal(initialProactiveConversationEnabled("true"), true);
   assert.equal(initialProactiveConversationEnabled("false"), false);
+});
+
+
+test("integrated classic controller does not call module-scoped helpers", () => {
+  const html = readFileSync(fileURLToPath(new URL("../index-integrated.html", import.meta.url)), "utf8");
+  const start = html.indexOf("/* v454: chat-first autonomous conversational opener. */");
+  const end = html.indexOf("</script>", start);
+  assert.ok(start >= 0 && end > start, "proactive controller script must exist");
+  const controller = html.slice(start, end);
+  assert.doesNotMatch(controller, /\bshouldStartProactiveConversation\s*\(/);
+  assert.doesNotMatch(controller, /\binitialProactiveConversationEnabled\s*\(/);
+  assert.match(controller, /storedProactive===null\|\|storedProactive==="true"/);
+  assert.match(controller, /if\(!runtime\.aiReady\)/);
 });
