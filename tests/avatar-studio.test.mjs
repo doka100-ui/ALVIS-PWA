@@ -146,3 +146,11 @@ check("nose recesses use soft warm shading rather than hard dark lash material",
 
 check("side profile uses a smooth rear-cranium depth taper and stronger chin/nose projection", html.includes("const depthFactor=THREE.MathUtils.lerp(.82,1,(zUnit+1)*.5)") && html.includes("zUnit*rz*depthFactor") && html.includes("const noseBridge=.22") && html.includes("const noseTip=.19") && html.includes("const chinDepth=.052"));
 check("continuous head profile uses a softer oval jaw and balanced cheek fullness before adding facial details", html.includes('const widthProfile=[[-.98,.32],[-.90,.64],[-.76,.77],[-.58,.85],[-.34,.91],[-.08,.96],[.18,.99],[.44,.96],[.68,.88],[.86,.72],[.98,.18]]') && html.includes("const contourWidth=(2*t3-3*t2+1)*lower[1]") && html.includes("let tangent0=") && html.includes("let tangent1=") && html.includes("const cheek=1+.018*Math.exp") && html.includes('const cheekbone=.048*Math.exp') && html.includes('const chin=.036*Math.exp') && html.includes('skull.name="facial-skull"'));
+
+
+const photoAvatar = await readFile(new URL("../tools/avatar-main-v1.html", import.meta.url), "utf8");
+check("photo avatar exposes independent eye mask X/Y position and width/height controls", ["eyeX","eyeY","eyeW","eyeH"].every(id => photoAvatar.includes('id="'+id+'"')));
+check("eye mask defaults preserve the existing centered 52% by 16% shape", photoAvatar.includes("eyeX:50,eyeY:38,eyeW:52,eyeH:16"));
+check("eye mask rendering uses all four adjustable parameters", photoAvatar.includes("w*cfg.eyeX/100,h*cfg.eyeY/100,w*cfg.eyeW/100,h*cfg.eyeH/100"));
+check("eye mask guide matches the rendered mask dimensions and position", photoAvatar.includes("ellipse(ctx,w*cfg.eyeX/100,h*cfg.eyeY/100,w*cfg.eyeW/100,h*cfg.eyeH/100)"));
+check("eye mask settings are included in JSON export and backward-compatible import", ["eyeX","eyeY","eyeW","eyeH"].every(id => photoAvatar.includes("'"+id+"'")) && photoAvatar.includes("Object.assign(cfg,d.parameters||{})"));
