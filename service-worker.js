@@ -1,4 +1,4 @@
-const CACHE_NAME = "alvis-cache-v456-restore-20261219";
+const CACHE_NAME = "alvis-cache-avatar-main-v1-20261219";
 // v251: keep the integrated PWA launch path available after the first online visit.
 const DEPENDENCY_CACHE_NAME = "alvis-deps-v2";
 const DEPENDENCY_ORIGINS = new Set([
