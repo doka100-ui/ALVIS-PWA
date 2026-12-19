@@ -5472,12 +5472,25 @@ function stopAlvisHudMotion(){
 function setAlvisHudMotionPaused(paused){
   alvisHudMotionAnimations.forEach(animation=>{try{if(paused)animation.pause();else animation.play();}catch(error){}});
 }
+function refreshPhotoAvatarLayout(){
+  const frame=$("alvisPhotoAvatarFrame");
+  if(!frame)return;
+  const notify=()=>{
+    try{frame.contentWindow?.dispatchEvent(new Event("resize"));}
+    catch(error){}
+  };
+  requestAnimationFrame(()=>requestAnimationFrame(notify));
+}
+$("alvisPhotoAvatarFrame")?.addEventListener("load",()=>{
+  if($("chatPage")?.dataset.displayMode==="avatar")refreshPhotoAvatarLayout();
+});
 function applyAlvisDisplayMode(mode,save=true){
   const safeMode=mode==="avatar"?"avatar":"jarvis";
   const chatPage=$("chatPage");
   if(!chatPage)return;
   chatPage.dataset.displayMode=safeMode;
   window.ALVISAvatarSetActive?.(safeMode==="avatar");
+  if(safeMode==="avatar")refreshPhotoAvatarLayout();
   $("jarvisModeButton")?.setAttribute("aria-pressed",String(safeMode==="jarvis"));
   $("avatarModeButton")?.setAttribute("aria-pressed",String(safeMode==="avatar"));
   if(save){try{localStorage.setItem(ALVIS_DISPLAY_MODE_KEY,safeMode);}catch(error){}}
