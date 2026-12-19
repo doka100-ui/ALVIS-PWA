@@ -80,7 +80,32 @@ input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);b
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('avatarCanvas'),ctx=canvas.getContext('2d');
 const cfg={mouthX:50,mouthY:65,mouthW:25,mouthH:15,eyeX:50,eyeY:38,eyeW:52,eyeH:16,feather:18,showGuide:false};
+const SETTINGS_KEY='ALVISAvatarMainV1.settings.v1';
 const images=new Map(),customSlots=[];
+function loadSettings(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null');
+  if(!saved||typeof saved!=='object')return;
+  const params=saved.parameters||{};
+  for(const key of ['mouthX','mouthY','mouthW','mouthH','eyeX','eyeY','eyeW','eyeH','feather']){
+   if(Number.isFinite(Number(params[key])))cfg[key]=Number(params[key]);
+  }
+  cfg.showGuide=params.showGuide===true;
+  if(Array.isArray(saved.customSlots)){
+   customSlots.splice(0,customSlots.length,...saved.customSlots.filter(x=>x&&typeof x.id==='string'&&typeof x.name==='string'&&/^[a-z0-9_]+$/.test(x.id)).map(x=>({id:x.id,name:x.name})));
+  }
+ }catch(error){}
+}
+function saveSettings(){
+ try{localStorage.setItem(SETTINGS_KEY,JSON.stringify({parameters:cfg,customSlots}));}
+ catch(error){$('statusText').textContent='設定の保存に失敗しました';}
+}
+function syncSettingsControls(){
+ for(const key of ['mouthX','mouthY','mouthW','mouthH','eyeX','eyeY','eyeW','eyeH','feather']){
+  $(key).value=cfg[key];$('v-'+key).textContent=cfg[key]+(key==='feather'?'px':'%');
+ }
+ $('showGuide').checked=cfg.showGuide;
+}
 const baseDefs=[['base','元写真（18号）','ALVIS 18号 高画質ベース','👤'],['blink_half','瞬き・半眼','中間まぶた','👁'],['blink_full','瞬き・閉眼','閉じた目','😑']];
 const vowelDefs=[['a','母音「あ」','縦に開いた口','👄'],['i','母音「い」','横に広がった口','👄'],['u','母音「う」','小さくすぼめた口','👄'],['e','母音「え」','横に開いた口','👄'],['o','母音「お」','丸く開いた口','👄']];
 const extDefs=[['head_front','正面向き','顔を真っ直ぐ向ける','😐'],['head_side','横を向く','横向き・視線転向','😏'],['head_up','上を向く','上を仰ぎ見る','🙄'],['head_down','下を向く','下を見下ろす','😔'],['gesture_hand','腕・手の仕草','手振り・ジェスチャー','👋'],['gesture_nod','頷き・相槌','肯定・共感','😊']];
@@ -141,7 +166,7 @@ function addSlotCard(def,host,custom=false){
  const sub=document.createElement('div');sub.className='slot-hint';sub.textContent=hint;
  const up=document.createElement('button');up.className='upload';up.textContent=id==='base'?'写真を変更':'写真を追加';up.onclick=()=>pick(id);
  box.append(thumb,label,sub,up);
- if(custom){const del=document.createElement('button');del.className='delete';del.textContent='×';del.onclick=()=>{if(confirm('このスロットを削除しますか？')){box.remove();document.querySelector('[data-state="'+id+'"]')?.remove();customSlots.splice(customSlots.findIndex(x=>x.id===id),1);images.delete(id);saveAll();if(active===id)setState('base');}};box.append(del);}
+ if(custom){const del=document.createElement('button');del.className='delete';del.textContent='×';del.onclick=()=>{if(confirm('このスロットを削除しますか？')){box.remove();document.querySelector('[data-state="'+id+'"]')?.remove();customSlots.splice(customSlots.findIndex(x=>x.id===id),1);images.delete(id);saveAll();saveSettings();if(active===id)setState('base');}};box.append(del);}
  host.append(box);
 }
 function buildSlots(){
@@ -165,8 +190,8 @@ function blink(){if(speaking)return;const seq=[0,.5,1,.5,0];let i=0;clearInterva
 setInterval(()=>{if(!document.hidden&&!speaking&&Math.random()>.35)blink();},3200);
 $('blinkTest').onclick=blink;
 $('stateButtons').addEventListener('click',e=>{const b=e.target.closest('[data-state]');if(b)setState(b.dataset.state);});
-$('showGuide').onchange=e=>cfg.showGuide=e.target.checked;
-for(const k of ['mouthX','mouthY','mouthW','mouthH','eyeX','eyeY','eyeW','eyeH','feather'])$(k).oninput=e=>{cfg[k]=Number(e.target.value);$('v-'+k).textContent=e.target.value+(k==='feather'?'px':'%');};
+$('showGuide').onchange=e=>{cfg.showGuide=e.target.checked;saveSettings();};
+for(const k of ['mouthX','mouthY','mouthW','mouthH','eyeX','eyeY','eyeW','eyeH','feather'])$(k).oninput=e=>{cfg[k]=Number(e.target.value);$('v-'+k).textContent=e.target.value+(k==='feather'?'px':'%');saveSettings();};
 function vowelLoop(){let i=0;clearInterval(speechTimer);speechTimer=setInterval(()=>{const s=vowels[i++%5];setState(s);wave.forEach(el=>el.style.height=(Math.random()*17+3)+'px');if(i>=15){clearInterval(speechTimer);setState('base');wave.forEach(el=>el.style.height='2px');}},240);}
 function speak(text){if(!('speechSynthesis'in window)){alert('このブラウザでは音声合成を利用できません');return;}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.onstart=()=>{speaking=true;$('statusText').textContent='発話中';$('subtitle').textContent='ALVISが話しています';vowelLoop();};u.onend=u.onerror=()=>{speaking=false;clearInterval(speechTimer);setState('base');$('statusText').textContent='待機中';wave.forEach(el=>el.style.height='2px');};speechSynthesis.speak(u);}
 $('speechTest').onclick=()=>speak('こんにちは、ALVISです。あ、い、う、え、お。自然に話せていますか？');
@@ -175,12 +200,12 @@ $('stop').onclick=()=>{speechSynthesis.cancel();speaking=false;clearInterval(spe
 $('pause').onclick=()=>{if(speechSynthesis.paused)speechSynthesis.resume();else speechSynthesis.pause();};
 function openModal(){$('slotModal').classList.add('open');}
 $('addSlot').onclick=openModal;$('cancelSlot').onclick=()=>$('slotModal').classList.remove('open');
-$('confirmSlot').onclick=()=>{const name=$('slotName').value.trim(),id=$('slotId').value.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');if(!name||!id)return alert('名前とIDを入力してください');if(defsFor(id))return alert('そのIDは既に使われています');customSlots.push({id,name});buildSlots();$('slotModal').classList.remove('open');$('slotName').value='';$('slotId').value='';};
+$('confirmSlot').onclick=()=>{const name=$('slotName').value.trim(),id=$('slotId').value.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');if(!name||!id)return alert('名前とIDを入力してください');if(defsFor(id))return alert('そのIDは既に使われています');customSlots.push({id,name});saveSettings();buildSlots();$('slotModal').classList.remove('open');$('slotName').value='';$('slotId').value='';};
 $('backAlvis').onclick=()=>{if(history.length>1)history.back();else location.href='../index-integrated.html#chatPage';};
 $('exportJson').onclick=async()=>{const out={version:1,parameters:cfg,customSlots,images:{}};for(const [k,im] of images){const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);out.images[k]=c.toDataURL('image/png');}const blob=new Blob([JSON.stringify(out)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='alvis-avatar-config.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 $('importJson').onclick=()=>$('jsonPicker').click();
-$('jsonPicker').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{const d=JSON.parse(await f.text());Object.assign(cfg,d.parameters||{});for(const k of ['mouthX','mouthY','mouthW','mouthH','eyeX','eyeY','eyeW','eyeH','feather']){if(Number.isFinite(Number(cfg[k]))){$(k).value=cfg[k];$('v-'+k).textContent=cfg[k]+(k==='feather'?'px':'%');}}customSlots.splice(0,customSlots.length,...(d.customSlots||[]));buildSlots();for(const [k,url] of Object.entries(d.images||{})){const im=await imageFrom(url);images.set(k,im);updateThumb(k,url);await saveBlob(k,await fetch(url).then(r=>r.blob()));}if(images.has('base'))resizeCanvas();$('subtitle').textContent='設定と画像を復元しました。';}catch(err){alert('JSONの読み込みに失敗しました');}e.target.value='';};
-async function init(){buildSlots();try{await restore();}catch{}
+$('jsonPicker').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{const d=JSON.parse(await f.text());Object.assign(cfg,d.parameters||{});for(const k of ['mouthX','mouthY','mouthW','mouthH','eyeX','eyeY','eyeW','eyeH','feather']){if(Number.isFinite(Number(cfg[k]))){$(k).value=cfg[k];$('v-'+k).textContent=cfg[k]+(k==='feather'?'px':'%');}}customSlots.splice(0,customSlots.length,...(d.customSlots||[]));buildSlots();for(const [k,url] of Object.entries(d.images||{})){const im=await imageFrom(url);images.set(k,im);updateThumb(k,url);await saveBlob(k,await fetch(url).then(r=>r.blob()));}if(images.has('base'))resizeCanvas();saveSettings();syncSettingsControls();$('subtitle').textContent='設定と画像を復元しました。';}catch(err){alert('JSONの読み込みに失敗しました');}e.target.value='';};
+async function init(){loadSettings();syncSettingsControls();buildSlots();try{await restore();}catch{}
 resizeCanvas();
 if(images.has('base')){$('statusText').textContent='待機中';$('subtitle').textContent='保存済みの写真を読み込みました。';}
 else{$('statusText').textContent='写真未設定';$('subtitle').textContent='写真を追加すると、ここにあなたの18号が表示されます。';}
