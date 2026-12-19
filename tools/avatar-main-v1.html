@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070d19">
+<title>ALVIS 18号｜写真ベース・アバターモード</title>
+<style>
+:root{color-scheme:dark;--bg:#070d19;--panel:#0d1626;--card:#142138;--line:#1e355c;--cyan:#00e5ff;--blue:#007bff;--green:#00e676;--text:#e2f1ff;--muted:#7393b3}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}.logo{width:26px;height:26px;border:2px solid var(--cyan);border-radius:50%;display:grid;place-items:center;color:var(--cyan);font-weight:800}
+h1{font-size:16px;margin:0}.sub{font-size:11px;color:var(--muted);margin-top:3px}.actions{display:flex;gap:7px;flex-wrap:wrap}
+button{background:var(--card);color:var(--text);border:1px solid var(--line);padding:8px 11px;border-radius:7px;font-size:12px;cursor:pointer}
+button.primary{background:var(--blue);border-color:var(--blue)}button.good{background:#008b4c;border-color:#008b4c}button:disabled{opacity:.45}
+main{display:grid;grid-template-columns:minmax(280px, min(42vw,480px)) minmax(0,1fr);gap:16px;padding:16px;max-width:1500px;margin:auto}
+.preview,.slots{display:flex;flex-direction:column;gap:12px;min-width:0}
+.canvas-wrap{position:relative;width:100%;aspect-ratio:960/1023;background:#000;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 4px 20px #0008}
+canvas{display:block;width:100%;height:100%;object-fit:contain}
+.status{position:absolute;top:10px;right:10px;padding:5px 8px;border-radius:5px;background:#0d1626dd;color:var(--cyan);font-size:10px}
+.tag{position:absolute;bottom:10px;left:10px;padding:6px 9px;border:1px solid #00e5ff55;border-radius:6px;background:#0d1626cc;font-size:10px}
+.subtitle,.panel{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:12px}
+.subtitle{text-align:center;min-height:44px;display:grid;place-items:center;font-size:13px}
+.panel-title{font-size:13px;font-weight:700;color:var(--cyan);margin-bottom:9px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.grid button{padding:7px 3px}.grid button.active{border-color:var(--cyan);color:var(--cyan);background:#00e5ff20}
+.wave{height:22px;display:flex;align-items:flex-end;gap:2px;margin-top:8px}.wave i{height:2px;flex:1;background:var(--blue);border-radius:2px}
+.section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:11px}.section-head h2{font-size:13px;margin:0}
+.slot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:9px}
+.slot{position:relative;min-height:135px;padding:9px;background:var(--card);border:1px dashed var(--line);border-radius:8px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.slot.has{border-style:solid}.thumb{width:60px;height:60px;border-radius:6px;background:#050a12;border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;font-size:20px}.thumb img{width:100%;height:100%;object-fit:cover}
+.slot-name{font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}.slot-hint{font-size:9px;color:var(--muted)}
+.upload{width:100%;font-size:10px;padding:5px;background:#1e355c}
+.delete{position:absolute;right:4px;top:4px;border:0;border-radius:50%;width:19px;height:19px;padding:0;background:#b42323;display:none}.slot.custom:hover .delete{display:block}
+.add{border:2px dashed #00e5ff66;justify-content:center;cursor:pointer}
+.sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.slider{display:grid;gap:5px;font-size:11px;color:var(--muted)}.slider-head{display:flex;justify-content:space-between}
+input[type=range]{width:100%;accent-color:var(--cyan)}
+.modal{display:none;position:fixed;inset:0;background:#000b;z-index:10;align-items:center;justify-content:center;padding:18px}.modal.open{display:flex}.modal-box{width:min(100%,380px);padding:18px;background:var(--panel);border:1px solid var(--cyan);border-radius:10px;display:grid;gap:12px}
+input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:white;font:14px inherit}textarea{min-height:72px}
+.hidden{display:none!important}
+@media(max-width:820px){main{grid-template-columns:1fr;padding:10px}.preview{max-width:560px;margin:auto;width:100%}.slots{width:100%}.canvas-wrap{aspect-ratio:960/1023}.slot-grid{grid-template-columns:repeat(auto-fill,minmax(105px,1fr))}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="logo">A</div><div><h1>ALVIS 18号｜写真ベースおしゃべりアバター</h1><div class="sub">5母音・瞬き・顔向き・仕草・カスタムスロット</div></div></div>
+<div class="actions"><button id="importJson">📂 設定・画像読込</button><button class="primary" id="exportJson">💾 設定・画像保存</button><button id="backAlvis">ALVISへ戻る</button></div></header>
+<main>
+<section class="preview">
+<div class="canvas-wrap" id="canvasWrap"><canvas id="avatarCanvas"></canvas><div class="status" id="statusText">写真を準備中</div><div class="tag">ALVIS 18号｜メインアバター</div></div>
+<div class="subtitle" id="subtitle">18号の写真を読み込んでいます。</div>
+<div class="panel"><div class="panel-title"><span>発話・動作テスト</span><span id="activeMode">ベース表示中</span></div>
+<div style="display:flex;gap:6px;margin-bottom:10px"><button class="primary" id="speechTest" style="flex:1">💬 あいうえお発話テスト</button><button class="good" id="blinkTest" style="flex:1">👁 瞬きテスト</button></div>
+<div class="panel-title">手動プレビュー</div><div class="grid" id="stateButtons">
+<button data-state="base" class="active">ベース</button><button data-state="blink_half">半眼</button><button data-state="blink_full">閉眼</button><button data-state="a">あ (A)</button><button data-state="i">い (I)</button><button data-state="u">う (U)</button><button data-state="e">え (E)</button><button data-state="o">お (O)</button>
+</div><div class="wave" id="wave"></div></div>
+<div class="panel"><div class="panel-title"><span>マスク位置・フェザー調整</span><label><input type="checkbox" id="showGuide"> 枠表示</label></div>
+<div class="sliders" id="sliders">
+<div class="slider"><div class="slider-head"><span>口 X位置</span><b id="v-mouthX">50%</b></div><input type="range" id="mouthX" min="0" max="100" value="50"></div>
+<div class="slider"><div class="slider-head"><span>口 Y位置</span><b id="v-mouthY">65%</b></div><input type="range" id="mouthY" min="0" max="100" value="65"></div>
+<div class="slider"><div class="slider-head"><span>口 幅</span><b id="v-mouthW">25%</b></div><input type="range" id="mouthW" min="5" max="60" value="25"></div>
+<div class="slider"><div class="slider-head"><span>口 高さ</span><b id="v-mouthH">15%</b></div><input type="range" id="mouthH" min="5" max="40" value="15"></div>
+<div class="slider"><div class="slider-head"><span>目 Y位置</span><b id="v-eyeY">38%</b></div><input type="range" id="eyeY" min="0" max="100" value="38"></div>
+<div class="slider"><div class="slider-head"><span>フェザー</span><b id="v-feather">18px</b></div><input type="range" id="feather" min="2" max="50" value="18"></div>
+</div></div>
+<div class="panel"><div class="panel-title">ALVISに話させる</div><textarea id="speechText">こんにちは。私はALVIS、18号です。今日も一緒に頑張ろうね。</textarea><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="primary" id="speak">▶ 話す</button><button id="pause">Ⅱ 一時停止</button><button id="stop">■ 停止</button></div><div class="sub" id="speechStatus">端末の日本語音声を使用します。音声合成に対応した環境で動作します。</div></div>
+</section>
+<section class="slots">
+<div class="section"><div class="section-head"><h2>📸 基本写真・瞬き</h2><span class="sub">ベースと目元差分</span></div><div class="slot-grid" id="baseSlots"></div></div>
+<div class="section"><div class="section-head"><h2>👄 日本語5母音</h2><span class="sub">音声中に口形を切替</span></div><div class="slot-grid" id="vowelSlots"></div></div>
+<div class="section"><div class="section-head"><h2>🔄 顔向き・仕草・拡張</h2><button class="good" id="addSlot">＋ 新規スロット</button></div><div class="slot-grid" id="extendedSlots"></div></div>
+</section>
+</main>
+<input id="filePicker" type="file" accept="image/*" class="hidden"><input id="jsonPicker" type="file" accept=".json,application/json" class="hidden">
+<div class="modal" id="slotModal"><div class="modal-box"><strong style="color:var(--cyan)">新しい拡張スロット</strong><input id="slotName" type="text" placeholder="名前（例：ウインク）"><input id="slotId" type="text" placeholder="ID（半角英数）"><div style="display:flex;justify-content:flex-end;gap:8px"><button id="cancelSlot">キャンセル</button><button class="primary" id="confirmSlot">追加</button></div></div></div>
+<script>
+(()=> {
+'use strict';
+const $=id=>document.getElementById(id),canvas=$('avatarCanvas'),ctx=canvas.getContext('2d');
+const baseUrl='../assets/alvis-18-preview-clean-hq.jpg';
+const cfg={mouthX:50,mouthY:65,mouthW:25,mouthH:15,eyeY:38,feather:18,showGuide:false};
+const images=new Map(),customSlots=[];
+const baseDefs=[['base','元写真（18号）','ALVIS 18号 高画質ベース','👤'],['blink_half','瞬き・半眼','中間まぶた','👁'],['blink_full','瞬き・閉眼','閉じた目','😑']];
+const vowelDefs=[['a','母音「あ」','縦に開いた口','👄'],['i','母音「い」','横に広がった口','👄'],['u','母音「う」','小さくすぼめた口','👄'],['e','母音「え」','横に開いた口','👄'],['o','母音「お」','丸く開いた口','👄']];
+const extDefs=[['head_front','正面向き','顔を真っ直ぐ向ける','😐'],['head_side','横を向く','横向き・視線転向','😏'],['head_up','上を向く','上を仰ぎ見る','🙄'],['head_down','下を向く','下を見下ろす','😔'],['gesture_hand','腕・手の仕草','手振り・ジェスチャー','👋'],['gesture_nod','頷き・相槌','肯定・共感','😊']];
+let active='base',target=null,eye=0,speaking=false,blinkTimer=0,speechTimer=0,raf=0,db=null,baseReady=false;
+const vowels=['a','i','u','e','o'],wave=[];
+for(let i=0;i<24;i++){const el=document.createElement('i');$('wave').append(el);wave.push(el);}
+function imageFrom(src){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src;});}
+function resizeCanvas(){
+ const base=images.get('base');if(!base)return;
+ const ratio=base.naturalWidth/base.naturalHeight;
+ $('canvasWrap').style.aspectRatio=base.naturalWidth+'/'+base.naturalHeight;
+ const dpr=Math.min(window.devicePixelRatio||1,2),w=base.naturalWidth,h=base.naturalHeight;
+ canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+function setState(s){active=s;$('activeMode').textContent=({base:'ベース表示中',blink_half:'半眼プレビュー',blink_full:'閉眼プレビュー',a:'母音「あ」',i:'母音「い」',u:'母音「う」',e:'母音「え」',o:'母音「お」'})[s]||s+' プレビュー';document.querySelectorAll('[data-state]').forEach(b=>b.classList.toggle('active',b.dataset.state===s));}
+function ellipse(c,x,y,rx,ry){c.beginPath();c.ellipse(x,y,Math.max(1,rx),Math.max(1,ry),0,0,Math.PI*2);}
+function drawMasked(im,cx,cy,rx,ry,feather){
+ if(!im)return;
+ const b=images.get('base'),w=b.naturalWidth,h=b.naturalHeight;
+ const temp=document.createElement('canvas');temp.width=w;temp.height=h;const t=temp.getContext('2d');
+ t.save();ellipse(t,cx,cy,rx,ry);t.clip();t.drawImage(im,0,0,w,h);t.restore();
+ ctx.save();ctx.filter='blur('+feather+'px)';ctx.drawImage(temp,0,0,w,h);ctx.filter='none';ctx.drawImage(temp,0,0,w,h);ctx.restore();
+}
+function render(){
+ const base=images.get('base');if(base){
+  const w=base.naturalWidth,h=base.naturalHeight;ctx.clearRect(0,0,w,h);ctx.drawImage(base,0,0,w,h);
+  const eyeState=active==='blink_full'?images.get('blink_full'):active==='blink_half'?images.get('blink_half'):(eye>.5?images.get('blink_full'):eye>0?images.get('blink_half'):null);
+  if(eyeState)drawMasked(eyeState,w*.5,h*cfg.eyeY/100,w*.52,h*.16,cfg.feather);
+  if(vowels.includes(active)&&images.get(active))drawMasked(images.get(active),w*cfg.mouthX/100,h*cfg.mouthY/100,w*cfg.mouthW/100,h*cfg.mouthH/100,cfg.feather);
+  if(!['base','blink_half','blink_full',...vowels].includes(active)&&images.get(active))ctx.drawImage(images.get(active),0,0,w,h);
+  if(cfg.showGuide){ctx.save();ctx.strokeStyle='#00e5ff';ctx.lineWidth=Math.max(1,w/700);ctx.setLineDash([8,8]);ellipse(ctx,w*cfg.mouthX/100,h*cfg.mouthY/100,w*cfg.mouthW/100,w*cfg.mouthH/100);ctx.stroke();ctx.strokeStyle='#ff007f';ellipse(ctx,w*.5,h*cfg.eyeY/100,w*.52,h*.16);ctx.stroke();ctx.restore();}
+ }else{ctx.fillStyle='#0a1220';ctx.fillRect(0,0,canvas.width,canvas.height);}
+ raf=requestAnimationFrame(render);
+}
+function defsFor(id){return [...baseDefs,...vowelDefs,...extDefs,...customSlots.map(x=>[x.id,x.name,'カスタム拡張','➕'])].find(x=>x[0]===id);}
+function addSlotCard(def,host,custom=false){
+ const [id,name,hint,emoji]=def,box=document.createElement('div');box.className='slot'+(custom?' custom':'');box.id='slot-'+id;
+ const thumb=document.createElement('div');thumb.className='thumb';thumb.id='thumb-'+id;thumb.textContent=emoji;
+ const label=document.createElement('div');label.className='slot-name';label.textContent=name;
+ const sub=document.createElement('div');sub.className='slot-hint';sub.textContent=hint;
+ const up=document.createElement('button');up.className='upload';up.textContent=id==='base'?'写真を変更':'写真を追加';up.onclick=()=>pick(id);
+ box.append(thumb,label,sub,up);
+ if(custom){const del=document.createElement('button');del.className='delete';del.textContent='×';del.onclick=()=>{if(confirm('このスロットを削除しますか？')){box.remove();document.querySelector('[data-state="'+id+'"]')?.remove();customSlots.splice(customSlots.findIndex(x=>x.id===id),1);images.delete(id);saveAll();if(active===id)setState('base');}};box.append(del);}
+ host.append(box);
+}
+function buildSlots(){
+ $('baseSlots').replaceChildren();$('vowelSlots').replaceChildren();$('extendedSlots').replaceChildren();
+ baseDefs.forEach(d=>addSlotCard(d,$('baseSlots')));vowelDefs.forEach(d=>addSlotCard(d,$('vowelSlots')));extDefs.forEach(d=>addSlotCard(d,$('extendedSlots')));
+ customSlots.forEach(d=>addSlotCard([d.id,d.name,'カスタム拡張','➕'],$('extendedSlots'),true));
+ const add=document.createElement('div');add.className='slot add';add.innerHTML='<div style="font-size:25px;color:var(--cyan)">＋</div><div class="slot-name">スロット追加</div><div class="slot-hint">自由な仕草・ポーズ</div>';add.onclick=openModal;$('extendedSlots').append(add);
+ for(const d of [...baseDefs,...vowelDefs,...extDefs,...customSlots.map(x=>[x.id,x.name])]){
+  let b=document.querySelector('[data-state="'+d[0]+'"]');if(!b){b=document.createElement('button');b.dataset.state=d[0];b.textContent=d[1];$('stateButtons').append(b);}
+ }
+}
+function updateThumb(id,url){const box=$('slot-'+id),thumb=$('thumb-'+id);if(!box||!thumb)return;box.classList.add('has');thumb.replaceChildren();const im=document.createElement('img');im.src=url;thumb.append(im);}
+function pick(id){target=id;$('filePicker').click();}
+$('filePicker').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f||!target)return;try{const url=URL.createObjectURL(f),im=await imageFrom(url);images.set(target,im);if(target==='base')resizeCanvas();updateThumb(target,url);setState(target);await saveBlob(target,f);$('statusText').textContent='画像読込済み';$('subtitle').textContent=defsFor(target)?.[1]+'を読み込みました。';}catch(err){alert('画像を読み込めませんでした');}finally{e.target.value='';target=null;}});
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('ALVISAvatarMainV1',1);req.onupgradeneeded=()=>req.result.createObjectStore('images');req.onsuccess=()=>{db=req.result;resolve(db)};req.onerror=()=>reject(req.error);});}
+async function saveBlob(key,blob){if(!db)await openDB();return new Promise((res,rej)=>{const tx=db.transaction('images','readwrite');tx.objectStore('images').put(blob,key);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});}
+async function saveAll(){if(!db)await openDB();const tx=db.transaction('images','readwrite');const st=tx.objectStore('images');for(const [k,im] of images){const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);c.toBlob(blob=>{if(blob)st.put(blob,k)},'image/png');}return new Promise(res=>tx.oncomplete=res);}
+async function restore(){await openDB();const entries=await new Promise((res,rej)=>{const tx=db.transaction('images','readonly'),st=tx.objectStore('images'),keys=st.getAllKeys(),vals=st.getAll();tx.oncomplete=()=>res(keys.result.map((k,i)=>[k,vals.result[i]]));tx.onerror=()=>rej(tx.error);});for(const [k,blob] of entries){const url=URL.createObjectURL(blob);try{const im=await imageFrom(url);images.set(k,im);updateThumb(k,url);}catch{}}
+}
+function blink(){if(speaking)return;const seq=[0,.5,1,.5,0];let i=0;clearInterval(blinkTimer);blinkTimer=setInterval(()=>{eye=seq[i++];if(i>=seq.length){clearInterval(blinkTimer);eye=0;}},65);}
+setInterval(()=>{if(!document.hidden&&!speaking&&Math.random()>.35)blink();},3200);
+$('blinkTest').onclick=blink;
+$('stateButtons').addEventListener('click',e=>{const b=e.target.closest('[data-state]');if(b)setState(b.dataset.state);});
+$('showGuide').onchange=e=>cfg.showGuide=e.target.checked;
+for(const k of ['mouthX','mouthY','mouthW','mouthH','eyeY','feather'])$(k).oninput=e=>{cfg[k]=Number(e.target.value);$('v-'+k).textContent=e.target.value+(k==='feather'?'px':'%');};
+function vowelLoop(){let i=0;clearInterval(speechTimer);speechTimer=setInterval(()=>{const s=vowels[i++%5];setState(s);wave.forEach(el=>el.style.height=(Math.random()*17+3)+'px');if(i>=15){clearInterval(speechTimer);setState('base');wave.forEach(el=>el.style.height='2px');}},240);}
+function speak(text){if(!('speechSynthesis'in window)){alert('このブラウザでは音声合成を利用できません');return;}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.onstart=()=>{speaking=true;$('statusText').textContent='発話中';$('subtitle').textContent='ALVISが話しています';vowelLoop();};u.onend=u.onerror=()=>{speaking=false;clearInterval(speechTimer);setState('base');$('statusText').textContent='待機中';wave.forEach(el=>el.style.height='2px');};speechSynthesis.speak(u);}
+$('speechTest').onclick=()=>speak('こんにちは、ALVISです。あ、い、う、え、お。自然に話せていますか？');
+$('speak').onclick=()=>speak($('speechText').value.trim());
+$('stop').onclick=()=>{speechSynthesis.cancel();speaking=false;clearInterval(speechTimer);setState('base');$('statusText').textContent='停止';};
+$('pause').onclick=()=>{if(speechSynthesis.paused)speechSynthesis.resume();else speechSynthesis.pause();};
+function openModal(){$('slotModal').classList.add('open');}
+$('addSlot').onclick=openModal;$('cancelSlot').onclick=()=>$('slotModal').classList.remove('open');
+$('confirmSlot').onclick=()=>{const name=$('slotName').value.trim(),id=$('slotId').value.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');if(!name||!id)return alert('名前とIDを入力してください');if(defsFor(id))return alert('そのIDは既に使われています');customSlots.push({id,name});buildSlots();$('slotModal').classList.remove('open');$('slotName').value='';$('slotId').value='';};
+$('backAlvis').onclick=()=>{if(history.length>1)history.back();else location.href='../index-integrated.html#chatPage';};
+$('exportJson').onclick=async()=>{const out={version:1,parameters:cfg,customSlots,images:{}};for(const [k,im] of images){const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);out.images[k]=c.toDataURL('image/png');}const blob=new Blob([JSON.stringify(out)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='alvis-avatar-config.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+$('importJson').onclick=()=>$('jsonPicker').click();
+$('jsonPicker').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{const d=JSON.parse(await f.text());Object.assign(cfg,d.parameters||{});for(const k of ['mouthX','mouthY','mouthW','mouthH','eyeY','feather']){$(k).value=cfg[k];$('v-'+k).textContent=cfg[k]+(k==='feather'?'px':'%');}customSlots.splice(0,customSlots.length,...(d.customSlots||[]));buildSlots();for(const [k,url] of Object.entries(d.images||{})){const im=await imageFrom(url);images.set(k,im);updateThumb(k,url);await saveBlob(k,await fetch(url).then(r=>r.blob()));}if(images.has('base'))resizeCanvas();$('subtitle').textContent='設定と画像を復元しました。';}catch(err){alert('JSONの読み込みに失敗しました');}e.target.value='';};
+async function init(){buildSlots();try{await restore();}catch{}if(!images.has('base')){try{const im=await imageFrom(baseUrl);images.set('base',im);resizeCanvas();$('statusText').textContent='18号 高画質写真';$('subtitle').textContent='ALVIS 18号の高画質ベース写真を表示中です。';}catch{$('statusText').textContent='ベース写真を読み込めません';}}
+if(images.has('base')){resizeCanvas();$('statusText').textContent='待機中';}render();}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInterval(blinkTimer);if(speechSynthesis.speaking)speechSynthesis.pause();}else if(speechSynthesis.paused)speechSynthesis.resume();});
+init();
+})();
+</script>
+</body></html>
