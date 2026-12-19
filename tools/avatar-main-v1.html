@@ -79,6 +79,7 @@ input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);b
 (()=> {
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('avatarCanvas'),ctx=canvas.getContext('2d');
+const maskCanvas=document.createElement('canvas'),maskCtx=maskCanvas.getContext('2d');
 const cfg={mouthX:50,mouthY:65,mouthW:25,mouthH:15,eyeX:50,eyeY:38,eyeW:52,eyeH:16,feather:18,showGuide:false};
 const SETTINGS_KEY='ALVISAvatarMainV1.settings.v1';
 const images=new Map(),customSlots=[];
@@ -121,6 +122,7 @@ function resizeCanvas(){
   if(wrap.style.aspectRatio!==ratio)wrap.style.aspectRatio=ratio;
  }
  const rect=wrap.getBoundingClientRect();
+ if(rect.width<10||rect.height<10)return;
  renderDpr=Math.min(window.devicePixelRatio||1,2);
  viewWidth=Math.max(1,rect.width);viewHeight=Math.max(1,rect.height);
  const pixelWidth=Math.max(1,Math.round(viewWidth*renderDpr));
@@ -134,9 +136,12 @@ function ellipse(c,x,y,rx,ry){c.beginPath();c.ellipse(x,y,Math.max(1,rx),Math.ma
 function drawMasked(im,cx,cy,rx,ry,feather){
  if(!im)return;
  const w=viewWidth,h=viewHeight;
- const temp=document.createElement('canvas');temp.width=Math.max(1,Math.ceil(w));temp.height=Math.max(1,Math.ceil(h));const t=temp.getContext('2d');
- t.save();ellipse(t,cx,cy,rx,ry);t.clip();t.drawImage(im,0,0,w,h);t.restore();
- ctx.save();ctx.filter='blur('+feather+'px)';ctx.drawImage(temp,0,0,w,h);ctx.filter='none';ctx.drawImage(temp,0,0,w,h);ctx.restore();
+ const pixelWidth=Math.max(1,Math.ceil(w)),pixelHeight=Math.max(1,Math.ceil(h));
+ if(maskCanvas.width!==pixelWidth)maskCanvas.width=pixelWidth;
+ if(maskCanvas.height!==pixelHeight)maskCanvas.height=pixelHeight;
+ maskCtx.clearRect(0,0,pixelWidth,pixelHeight);
+ maskCtx.save();ellipse(maskCtx,cx,cy,rx,ry);maskCtx.clip();maskCtx.drawImage(im,0,0,w,h);maskCtx.restore();
+ ctx.save();ctx.filter='blur('+feather+'px)';ctx.drawImage(maskCanvas,0,0,w,h);ctx.filter='none';ctx.drawImage(maskCanvas,0,0,w,h);ctx.restore();
 }
 function render(){
  const base=images.get('base'),w=viewWidth,h=viewHeight;
