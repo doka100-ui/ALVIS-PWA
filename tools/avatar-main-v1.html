@@ -16,7 +16,7 @@ button.primary{background:var(--blue);border-color:var(--blue)}button.good{backg
 main{display:grid;grid-template-columns:minmax(280px, min(42vw,480px)) minmax(0,1fr);gap:16px;padding:16px;max-width:1500px;margin:auto}
 .preview,.slots{display:flex;flex-direction:column;gap:12px;min-width:0}
 .canvas-wrap{position:relative;width:100%;aspect-ratio:960/1023;background:#000;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 4px 20px #0008}
-canvas{display:block;width:100%;height:100%;object-fit:contain}
+canvas{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}
 .status{position:absolute;top:10px;right:10px;padding:5px 8px;border-radius:5px;background:#0d1626dd;color:var(--cyan);font-size:10px}
 .tag{position:absolute;bottom:10px;left:10px;padding:6px 9px;border:1px solid #00e5ff55;border-radius:6px;background:#0d1626cc;font-size:10px}
 .subtitle,.panel{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:12px}
