@@ -74,6 +74,9 @@ input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);b
 <main>
 <section class="preview">
 <div class="canvas-wrap" id="canvasWrap"><canvas id="avatarCanvas"></canvas><canvas id="selectionCanvas" aria-label="動かす範囲の指定"></canvas><div class="status" id="statusText">写真を準備中</div><div class="tag">ALVIS 18号｜メインアバター</div></div>
+<div class="panel preview-controls"><div class="panel-title">手動プレビュー</div><div class="grid" id="stateButtons">
+<button data-state="base" class="active">ベース</button><button data-state="blink_half">半眼</button><button data-state="blink_full">閉眼</button><button data-state="a">あ (A)</button><button data-state="i">い (I)</button><button data-state="u">う (U)</button><button data-state="e">え (E)</button><button data-state="o">お (O)</button>
+</div><div class="wave" id="wave"></div></div>
 <div class="panel range-panel">
  <div class="panel-title"><span>動かす範囲を指定（背景は固定）</span><span class="sub" id="rangeStatus">範囲指定 OFF</span></div>
  <div style="display:flex;gap:7px;flex-wrap:wrap"><button class="primary" id="rangeToggle" type="button" aria-pressed="false">✏️ 範囲指定を開始</button><button id="rangeToolBrush" type="button" aria-pressed="true">ブラシ</button><button id="rangeToolEllipse" type="button" aria-pressed="false">◯ 輪っか</button><button id="rangeToolLasso" type="button" aria-pressed="false">自由に囲む</button><button id="rangeEraseMode" type="button" aria-pressed="false">消しゴム OFF</button><button id="rangeUndo" type="button">↶ 1つ戻す</button><button id="rangeClear" type="button">全消去</button></div>
@@ -93,9 +96,6 @@ input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);b
  </div>
  <div class="sub" style="margin-top:7px">先に写真の胸元など、動かしたい部分だけを範囲指定してください。指定範囲の内側だけを滑らかに変形し、範囲外の写真は元の画素のまま固定します。初期状態は OFF です。</div>
 </div>
-<div class="panel preview-controls"><div class="panel-title">手動プレビュー</div><div class="grid" id="stateButtons">
-<button data-state="base" class="active">ベース</button><button data-state="blink_half">半眼</button><button data-state="blink_full">閉眼</button><button data-state="a">あ (A)</button><button data-state="i">い (I)</button><button data-state="u">う (U)</button><button data-state="e">え (E)</button><button data-state="o">お (O)</button>
-</div><div class="wave" id="wave"></div></div>
 <div class="test-toolbar"><span class="toolbar-label">発話・動作テスト</span><span class="toolbar-mode" id="activeMode">ベース表示中</span><button class="primary" id="speechTest">💬 あいうえお</button><button class="good" id="blinkTest">👁 瞬き</button></div>
 <div class="panel"><div class="panel-title"><span>マスク位置・フェザー調整</span><label><input type="checkbox" id="showGuide"> 枠表示</label></div>
 <div class="sliders" id="sliders">
