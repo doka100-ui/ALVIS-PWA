@@ -28,6 +28,8 @@ on:
       - "tests/alvis-dashboard.test.mjs"
       - "tests/dashboard-preview-smoke.mjs"
       - "tools/avatar-studio-v3.html"
+      - "tools/avatar-main-v1.html"
+      - "tests/photo-avatar-browser-smoke.mjs"
       - "tests/avatar-studio-v3.test.mjs"
       - "tests/avatar-studio-v3-browser-smoke.mjs"
       - "tools/vendor/**"
@@ -106,6 +108,11 @@ jobs:
         env:
           ALVIS_PREVIEW_URL: ${{ steps.preview.outputs.url }}
         run: node tests/avatar-studio-v3-browser-smoke.mjs
+      - name: Verify photo avatar slot rendering and image picker in Chromium and WebKit
+        timeout-minutes: 8
+        env:
+          ALVIS_PREVIEW_URL: ${{ steps.preview.outputs.url }}
+        run: node tests/photo-avatar-browser-smoke.mjs
       - name: Verify the deployed ALVIS dashboard
         timeout-minutes: 12
         env:
