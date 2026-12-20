@@ -1,6 +1,6 @@
 // Previous cache generation was alvis-cache-v461-integrated; this version intentionally invalidates it for the new avatar main screen.
 // v456 snapshot cleanup: temporary end-of-file restore marker removed; app shell content is otherwise unchanged.
-const CACHE_NAME = "alvis-cache-v462-integrated";
+const CACHE_NAME = "alvis-cache-v463-integrated";
 // v251: keep the integrated PWA launch path available after the first online visit.
 const DEPENDENCY_CACHE_NAME = "alvis-deps-v2";
 const DEPENDENCY_ORIGINS = new Set([
