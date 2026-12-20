@@ -5,6 +5,8 @@ const html = await readFile(new URL("../tools/avatar-studio.html", import.meta.u
 const photoAvatarHtml = await readFile(new URL("../tools/avatar-main-v1.html", import.meta.url), "utf8");
 const check = (name, value) => { assert.ok(value, name); console.log("PASS", name); };
 check("photo avatar does not reject iOS Photos selections based on missing or generic MIME metadata", photoAvatarHtml.includes("Validate by decoding the selected bytes") && !photoAvatarHtml.includes("f.type.startsWith('image/')") && !photoAvatarHtml.includes("画像ファイルとして認識できません"));
+check("iOS photo picker requests browser-compatible JPEG, PNG and WebP representations", photoAvatarHtml.includes('accept="image/jpeg,image/png,image/webp"'));
+check("photo import failure exposes file metadata and the actual decoding or storage error", photoAvatarHtml.includes("ファイル名：") && photoAvatarHtml.includes("容量：") && photoAvatarHtml.includes("読み込み失敗："));
 check("standalone mobile page is present", html.includes('<meta name="viewport"'));
 check("photo avatar canvas backing store follows the measured preview size and device pixel ratio", photoAvatarHtml.includes("viewWidth=Math.max(1,rect.width);viewHeight=Math.max(1,rect.height)") && photoAvatarHtml.includes("pixelWidth=Math.max(1,Math.round(viewWidth*renderDpr))") && photoAvatarHtml.includes("ctx.setTransform(renderDpr,0,0,renderDpr,0,0)"));
 check("photo avatar base image and facial masks render in the same preview coordinate system", photoAvatarHtml.includes("ctx.drawImage(base,0,0,w,h)") && photoAvatarHtml.includes("const w=viewWidth,h=viewHeight") && photoAvatarHtml.includes("maskCtx.drawImage(im,0,0,w,h)") && photoAvatarHtml.includes("drawMasked(images.get(active),w*cfg.mouthX/100,h*cfg.mouthY/100"));
