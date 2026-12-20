@@ -752,7 +752,7 @@ window.ALVISUpdateAccessMask=()=>{};
 }
 </script>
 <script type="module">
-import { shouldStartProactiveConversation, buildProactiveConversationPrompt, normalizeProactiveMessage, fallbackProactiveMessage, initialProactiveConversationEnabled } from "./assets/alvis-proactive-conversation.mjs";
+import { shouldStartProactiveConversation, buildProactiveConversationPrompt, normalizeProactiveMessage, fallbackProactiveMessage, initialProactiveConversationEnabled, isAwaitingUserReply } from "./assets/alvis-proactive-conversation.mjs";
 // WebLLMはService Worker登録後に遅延importし、依存コードを端末キャッシュへ保存できるようにする。
 
 "use strict";
@@ -787,7 +787,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v458";
+const ALVIS_APP_BUILD_ID="v459";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -1728,12 +1728,14 @@ window.ALVISGetProactiveRuntimeState=()=>{
   return {
     unlocked:!!unlocked,
     aiReady:!!aiEngine,
-    busy:!!aiLoading||!!alvisResponseInProgress||!!syncBusy||speechBusy||mediaBusy
+    busy:!!aiLoading||!!alvisResponseInProgress||!!syncBusy||speechBusy||mediaBusy,
+    awaitingUserReply:isAwaitingUserReply(data.history)
   };
 };
 window.ALVISRunProactiveConversation=async()=>{
   if(!unlocked)return {status:"locked"};
   if(!aiEngine)return {status:"model-offline"};
+  if(isAwaitingUserReply(data.history))return {status:"awaiting-user"};
   const mediaBusy=Array.from(document.querySelectorAll("audio,video")).some(media=>!media.paused&&!media.ended);
   if(document.visibilityState!=="visible"||aiLoading||alvisResponseInProgress||syncBusy||
      (("speechSynthesis" in window)&&window.speechSynthesis.speaking)||mediaBusy)return {status:"busy"};
@@ -5988,6 +5990,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   const PROACTIVE_DAILY_KEY="ALVIS_PROACTIVE_DAILY_COUNT";
   const COOLDOWN_MS=6*60*60*1000;
   const IDLE_MS=60*1000;
+  const PROACTIVE_IDLE_MS=5*60*1000;
   let enabled=false,proposalEnabled=false,proactiveEnabled=false,monitorTimer=null,proposalTimer=null,proactiveTimer=null,idleSince=0,attemptInProgress=false,proactiveInProgress=false;
   let lastActivityAt=Date.now();
   const isUnlocked=()=>!app.classList.contains("hidden")&&window.ALVISGetProactiveRuntimeState?.().unlocked===true;
@@ -6065,12 +6068,16 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       if(!proactiveEnabled)return {eligible:false,reason:"disabled"};
       if(!isUnlocked()||!runtime.unlocked)return {eligible:false,reason:"locked"};
       if(document.visibilityState!=="visible")return {eligible:false,reason:"hidden"};
-      if(!runtime.aiReady)return {eligible:false,reason:"model-offline"};
+        if(!runtime.aiReady)return {eligible:false,reason:"model-offline"};
+      if(runtime.awaitingUserReply)return {eligible:false,reason:"awaiting-user"};
+      if(Date.now()-lastActivityAt<PROACTIVE_IDLE_MS)return {eligible:false,reason:"idle"};
       if(proactiveBusy())return {eligible:false,reason:"busy"};
       return {eligible:true,reason:"ready"};
     })();
     const labels={disabled:"OFF — 自発的な会話は停止中です。",locked:"待機中 — 保管庫のロック解除を待っています。",
       hidden:"一時停止 — ALVISが画面に表示されていません。","model-offline":"待機中 — Qwen未起動。自動起動はしません。",
+      "awaiting-user":"返信待ち — あなたの返事があるまで次の話しかけはしません。",
+      idle:"待機中 — 5分以上操作がないときだけ話しかけます。",
       busy:"待機中 — 会話・音声・同期を優先しています。",ready:"会話のきっかけを考えています。"};
     proactiveStatus.textContent=labels[decision.reason]||"待機中 — 状態を確認しています。";
     if(!decision.eligible)return;
@@ -6081,7 +6088,8 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     proactiveInProgress=true;
     try{
       const outcome=await window.ALVISRunProactiveConversation();
-      if(outcome?.status==="posted")proactiveStatus.textContent="ALVISからチャットに話しかけました。返信を待っています。";
+      if(outcome?.status==="posted"){lastActivityAt=Date.now();proactiveStatus.textContent="ALVISからチャットに話しかけました。返信を待っています。";}
+      else if(outcome?.status==="awaiting-user")proactiveStatus.textContent="返信待ち — あなたの返事があるまで次の話しかけはしません。";
       else if(outcome?.status==="error")proactiveStatus.textContent="自発会話エラー: "+(outcome.message||"原因不明");
       else if(outcome?.status==="model-offline")proactiveStatus.textContent="待機中 — Qwen未起動。自動起動はしません。";
       else if(outcome?.status==="locked")proactiveStatus.textContent="待機中 — 保管庫のロック解除を待っています。";
@@ -6103,6 +6111,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   };
   const setProactiveEnabled=value=>{
     proactiveEnabled=!!value;
+    if(proactiveEnabled)lastActivityAt=Date.now();
     // チャット投稿のみ。音声再生・音声アンロックは要求しない。
     try{localStorage.setItem(PROACTIVE_KEY,proactiveEnabled?"true":"false");}catch(error){}
     proactiveToggle.setAttribute("aria-pressed",String(proactiveEnabled));
