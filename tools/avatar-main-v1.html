@@ -132,7 +132,7 @@ const RANGE_SELECTION_KEY='ALVISAvatarMainV1.range-selection.v1';
 const BREATH_SETTINGS_KEY='ALVISAvatarMainV1.breath-settings.v1';
 const rangeSelection={strokes:[],brush:5,feather:12,enabled:false};
 const breathConfig={strength:55,speed:6};
-let breathCache=null,breathCacheDirty=true,breathPreviewOn=false;
+let breathCache=null,breathCacheDirty=true,breathPreviewOn=false,breathStartedAt=null;
 let activeRangeStroke=null,rangeMode="paint",rangeTool="brush";
 const cfg={mouthX:50,mouthY:65,mouthW:25,mouthH:15,eyeX:50,eyeY:38,eyeW:52,eyeH:16,feather:18,showGuide:false};
 const SETTINGS_KEY='ALVISAvatarMainV1.settings.v1';
@@ -299,17 +299,18 @@ function rebuildBreathCache(){
   if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;
  }
  if(weight<20){breathCache=null;breathCacheDirty=false;return null;}
- breathCache={width,height,source,mask,cx:cx/weight,cy:cy/weight,minX,minY,maxX,maxY};
+ breathCache={width,height,source,mask,output:new ImageData(width,height),cx:cx/weight,cy:cy/weight,minX,minY,maxX,maxY};
  breathCacheDirty=false;return breathCache;
 }
 function renderBreathingFrame(timestamp){
  if(!breathPreviewOn||document.hidden)return false;
  if(breathCacheDirty)rebuildBreathCache();
  const cache=breathCache;if(!cache)return false;
- const {width,height,source,mask,cx,cy,minX,minY,maxX,maxY}=cache;
- const output=new ImageData(width,height);output.data.set(source);
+ const {width,height,source,mask,output,cx,cy,minX,minY,maxX,maxY}=cache;
+ output.data.set(source);
  const cycleMs=60000/breathConfig.speed;
- const phase=Math.sin(((timestamp%cycleMs)/cycleMs)*Math.PI*2);
+ const elapsed=Math.max(0,timestamp-(breathStartedAt??timestamp));
+ const phase=Math.sin((elapsed/cycleMs)*Math.PI*2);
  const amplitude=.045*(breathConfig.strength/100)*phase;
  if(Math.abs(amplitude)>.00001){
   const out=output.data;
@@ -332,7 +333,7 @@ function renderBreathingFrame(timestamp){
  ctx.putImageData(output,0,0);return true;
 }
 function setBreathPreview(enabled){
- breathPreviewOn=!!enabled;$('breathToggle').textContent=breathPreviewOn?'呼吸 ON':'呼吸 OFF';
+ breathPreviewOn=!!enabled;breathStartedAt=breathPreviewOn?performance.now():null;$('breathToggle').textContent=breathPreviewOn?'呼吸 ON':'呼吸 OFF';
  $('breathToggle').setAttribute('aria-pressed',String(breathPreviewOn));
  selectionCanvas.style.opacity=breathPreviewOn?'0':'1';
  $('breathStatus').textContent=breathPreviewOn?'選択範囲だけを動かしています':'OFF';
