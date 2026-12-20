@@ -260,6 +260,7 @@ function rebuildBreathCache(){
  breathSourceCanvas.width=width;breathSourceCanvas.height=height;
  breathMaskCanvas.width=width;breathMaskCanvas.height=height;
  breathFeatherCanvas.width=width;breathFeatherCanvas.height=height;
+ // v473: ImageData output canvas must match the full photo backing dimensions exactly.
  // ImageData is written into this canvas; match its backing dimensions exactly.
  breathOutputCanvas.width=width;breathOutputCanvas.height=height;
  breathSourceCtx.clearRect(0,0,width,height);breathSourceCtx.drawImage(base,0,0,width,height);
