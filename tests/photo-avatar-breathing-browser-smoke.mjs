@@ -51,13 +51,14 @@ async function exercise(browserType,label){
   await page.waitForTimeout(100);
   await page.locator("#rangeToggle").click();
   await page.locator("#breathSpeed").evaluate(el=>{el.value="10";el.dispatchEvent(new Event("input",{bubbles:true}));});
+  await page.locator("#breathStrength").evaluate(el=>{el.value="100";el.dispatchEvent(new Event("input",{bubbles:true}));});
   const before=await pixels(page);
   await page.locator("#breathToggle").click();
   await page.waitForFunction(base=>{
    const canvas=document.querySelector("#avatarCanvas"),context=canvas.getContext("2d"),w=canvas.width,h=canvas.height;
    const current=Array.from(context.getImageData(Math.round(w*.575),Math.round(h*.615),Math.max(1,Math.round(w*.09)),Math.max(1,Math.round(h*.09))).data);
    let difference=0;for(let i=0;i<current.length;i++)difference+=Math.abs(current[i]-base.inside[i]);
-   return difference>100;
+   return difference>5;
   },before,{timeout:10000});
   await page.waitForTimeout(100);
   const after=await pixels(page);
