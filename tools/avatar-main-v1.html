@@ -93,7 +93,7 @@ input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);b
 <div class="panel"><div class="panel-title">ALVISに話させる</div><textarea id="speechText">こんにちは。私はALVIS、18号です。今日も一緒に頑張ろうね。</textarea><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="primary" id="speak">▶ 話す</button><button id="pause">Ⅱ 一時停止</button><button id="stop">■ 停止</button></div><div class="sub" id="speechStatus">端末の日本語音声を使用します。音声合成に対応した環境で動作します。</div></div>
 </section>
 <section class="slots">
-<div class="section"><div class="section-head"><h2>📸 基本写真・瞬き</h2><span class="sub">ベースと目元差分</span></div><div class="slot-grid" id="baseSlots"></div></div>
+<div class="section"><div class="section-head"><h2>📸 基本写真・瞬き</h2><button class="primary" id="addBasePhoto" type="button">📷 元写真を追加</button></div><p class="sub">最初にここからALVIS 18号の元写真を選択してください。目元差分は下の各カードから追加できます。</p><div class="slot-grid" id="baseSlots"></div></div>
 <div class="section"><div class="section-head"><h2>👄 日本語5母音</h2><span class="sub">音声中に口形を切替</span></div><div class="slot-grid" id="vowelSlots"></div></div>
 <div class="section"><div class="section-head"><h2>🔄 顔向き・仕草・拡張</h2><button class="good" id="addSlot">＋ 新規スロット</button></div><div class="slot-grid" id="extendedSlots"></div></div>
 </section>
@@ -286,6 +286,7 @@ function buildSlots(){
 }
 function updateThumb(id,url){const box=$('slot-'+id),thumb=$('thumb-'+id);if(!box||!thumb)return;box.classList.add('has');thumb.replaceChildren();const im=document.createElement('img');im.src=url;thumb.append(im);}
 function pick(id){target=id;$('filePicker').click();}
+$('addBasePhoto').addEventListener('click',()=>pick('base'));
 $('filePicker').addEventListener('change',async e=>{
  const f=e.target.files?.[0],slotId=target;
  if(!f||!slotId){e.target.value='';target=null;return;}
