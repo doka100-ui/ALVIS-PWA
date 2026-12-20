@@ -158,6 +158,7 @@ check("continuous head profile uses a softer oval jaw and balanced cheek fullnes
 
 
 const indexIntegrated = await readFile(new URL("../index-integrated.html", import.meta.url), "utf8");
+check("photo avatar initialization does not write to the removed subtitle element and abort rendering", !photoAvatarHtml.includes("$('subtitle').textContent=") && photoAvatarHtml.includes("async function init()") && photoAvatarHtml.includes("render();"));
 check("embedded photo avatar keeps a real portrait aspect ratio so the canvas has measurable height", photoAvatarHtml.includes("html.embedded-avatar .canvas-wrap{width:100%;max-width:none;min-width:0;aspect-ratio:960/1023;height:auto}"));
 check("embedded photo avatar iframe expands to its content height instead of clipping adjustment controls", indexIntegrated.includes("function syncPhotoAvatarFrameHeight(frame)") && indexIntegrated.includes("const nextHeight=Math.ceil(height+16)") && indexIntegrated.includes("Math.abs(nextHeight-frame.getBoundingClientRect().height)>24") && indexIntegrated.includes("new ResizeObserver(()=>syncPhotoAvatarFrameHeight(frame))") && indexIntegrated.includes("new MutationObserver(()=>syncPhotoAvatarFrameHeight(frame))"));
 check("avatar mode refreshes the embedded photo canvas after it becomes visible", indexIntegrated.includes("function refreshPhotoAvatarLayout()") && indexIntegrated.includes("requestAnimationFrame(()=>requestAnimationFrame(notify))") && indexIntegrated.includes('if(safeMode==="avatar")refreshPhotoAvatarLayout();'));
