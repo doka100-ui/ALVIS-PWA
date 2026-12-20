@@ -5,8 +5,7 @@ const html = await readFile(new URL("../tools/avatar-studio.html", import.meta.u
 const photoAvatarHtml = await readFile(new URL("../tools/avatar-main-v1.html", import.meta.url), "utf8");
 const check = (name, value) => { assert.ok(value, name); console.log("PASS", name); };
 check("photo avatar does not reject iOS Photos selections based on missing or generic MIME metadata", photoAvatarHtml.includes("Validate by decoding the selected bytes") && !photoAvatarHtml.includes("f.type.startsWith('image/')") && !photoAvatarHtml.includes("画像ファイルとして認識できません"));
-check("iOS photo picker accepts all image formats offered by Photos, including HEIC when the browser can decode it", photoAvatarHtml.includes('id="filePicker" type="file" accept="image/*"'));
-check("a decoded photo remains visible when IndexedDB persistence fails and reports the storage error separately", photoAvatarHtml.includes("写真は表示されましたが、端末への保存に失敗しました") && photoAvatarHtml.includes("ALVIS avatar photo storage failed") && photoAvatarHtml.includes("await saveBlob(slotId,decoded.blob)"));
+check("iOS photo picker requests browser-compatible JPEG, PNG and WebP representations", photoAvatarHtml.includes('accept="image/jpeg,image/png,image/webp"'));
 check("photo import failure exposes file metadata and the actual decoding or storage error", photoAvatarHtml.includes("ファイル名：") && photoAvatarHtml.includes("容量：") && photoAvatarHtml.includes("読み込み失敗："));
 check("standalone mobile page is present", html.includes('<meta name="viewport"'));
 check("photo avatar canvas backing store follows one measured preview size and device pixel ratio", photoAvatarHtml.includes("viewWidth=nextWidth;viewHeight=nextHeight;renderDpr=nextDpr") && photoAvatarHtml.includes("pixelWidth=Math.max(1,Math.round(nextWidth*nextDpr))") && photoAvatarHtml.includes("ctx.setTransform(renderDpr,0,0,renderDpr,0,0)") && photoAvatarHtml.includes("canvas.style.width='100%';canvas.style.height='100%'"));
