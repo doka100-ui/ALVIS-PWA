@@ -50,7 +50,7 @@ for (const browserType of [chromium, webkit]) {
       await page.screenshot({ path: `artifacts/photo-avatar-${browserType.name()}-${viewport.width}.png`, fullPage: true });
       // Verify the exact photo-avatar iframe embedded by the ALVIS dashboard.
       await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 60000 });
-      await page.waitForSelector("#alvisPhotoAvatarFrame", { timeout: 15000 });
+      await page.waitForSelector("#alvisPhotoAvatarFrame", { state: "attached", timeout: 15000 });
       await page.evaluate(() => document.getElementById("appPanel")?.classList.remove("hidden"));
       const embedded = page.frameLocator("#alvisPhotoAvatarFrame");
       await embedded.locator("#baseSlots .slot").first().waitFor({ state: "visible", timeout: 15000 });
