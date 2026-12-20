@@ -158,6 +158,8 @@ check("continuous head profile uses a softer oval jaw and balanced cheek fullnes
 
 
 const indexIntegrated = await readFile(new URL("../index-integrated.html", import.meta.url), "utf8");
+check("embedded photo avatar keeps a real portrait aspect ratio so the canvas has measurable height", photoAvatarHtml.includes("html.embedded-avatar .canvas-wrap{width:100%;max-width:none;min-width:0;aspect-ratio:960/1023;height:auto}"));
+check("embedded photo avatar iframe expands to its content height instead of clipping adjustment controls", indexIntegrated.includes("function syncPhotoAvatarFrameHeight(frame)") && indexIntegrated.includes("frame.style.height=Math.ceil(height+16)+\"px\"") && indexIntegrated.includes("new ResizeObserver(()=>syncPhotoAvatarFrameHeight(frame))") && indexIntegrated.includes("new MutationObserver(()=>syncPhotoAvatarFrameHeight(frame))"));
 check("avatar mode refreshes the embedded photo canvas after it becomes visible", indexIntegrated.includes("function refreshPhotoAvatarLayout()") && indexIntegrated.includes("requestAnimationFrame(()=>requestAnimationFrame(notify))") && indexIntegrated.includes('if(safeMode==="avatar")refreshPhotoAvatarLayout();'));
 const photoAvatar = await readFile(new URL("../tools/avatar-main-v1.html", import.meta.url), "utf8");
 check("photo avatar keeps its last valid canvas size when its container is temporarily hidden", photoAvatar.includes("if(rect.width<10||rect.height<10)return;"));
