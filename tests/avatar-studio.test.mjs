@@ -5,7 +5,7 @@ const html = await readFile(new URL("../tools/avatar-studio.html", import.meta.u
 const photoAvatarHtml = await readFile(new URL("../tools/avatar-main-v1.html", import.meta.url), "utf8");
 const check = (name, value) => { assert.ok(value, name); console.log("PASS", name); };
 check("photo avatar does not reject iOS Photos selections based on missing or generic MIME metadata", photoAvatarHtml.includes("Validate by decoding the selected bytes") && !photoAvatarHtml.includes("f.type.startsWith('image/')") && !photoAvatarHtml.includes("画像ファイルとして認識できません"));
-check("base photo upload is directly visible in the Basic Photo section and selects the base slot", photoAvatarHtml.includes('id="addBasePhoto"') && photoAvatarHtml.includes("元写真を追加") && photoAvatarHtml.includes("addEventListener('click',()=>pick('base'))"));
+check("base photo upload remains available through the original base photo slot card", photoAvatarHtml.includes("baseDefs.forEach(d=>addSlotCard(d,$('baseSlots')))") && photoAvatarHtml.includes("up.onclick=()=>pick(id);") && photoAvatarHtml.includes("id==='base'?'写真を変更':'写真を追加'"));
 check("iOS photo picker accepts all Photos image formats and validates by decoding", photoAvatarHtml.includes('accept="image/*"'));
 check("photo import failure exposes file metadata and the actual decoding or storage error", photoAvatarHtml.includes("ファイル名：") && photoAvatarHtml.includes("容量：") && photoAvatarHtml.includes("読み込み失敗："));
 check("standalone mobile page is present", html.includes('<meta name="viewport"'));
