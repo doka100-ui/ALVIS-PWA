@@ -17,12 +17,25 @@ for (const browserType of [chromium, webkit]) {
       page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
       const response = await page.goto(avatarUrl, { waitUntil: "domcontentloaded", timeout: 60000 });
       assert.ok(response?.ok(), browserType.name() + ": photo avatar must return HTTP 200");
-      await page.waitForFunction(() => {
-        const base = document.querySelectorAll("#baseSlots .slot").length;
-        const vowels = document.querySelectorAll("#vowelSlots .slot").length;
-        const extended = document.querySelectorAll("#extendedSlots .slot").length;
-        return base === 3 && vowels === 5 && extended >= 7;
-      }, null, { timeout: 15000 });
+      try {
+        await page.waitForFunction(() => {
+          const base = document.querySelectorAll("#baseSlots .slot").length;
+          const vowels = document.querySelectorAll("#vowelSlots .slot").length;
+          const extended = document.querySelectorAll("#extendedSlots .slot").length;
+          return base === 3 && vowels === 5 && extended >= 7;
+        }, null, { timeout: 15000 });
+      } catch (error) {
+        const diagnostic = await page.evaluate(() => ({
+          readyState: document.readyState,
+          title: document.title,
+          counts: Object.fromEntries(["baseSlots", "vowelSlots", "extendedSlots"].map(id => [id, document.querySelectorAll("#" + id + " .slot").length])),
+          scriptCount: document.scripts.length,
+          scriptStates: [...document.scripts].map(s => ({ src: s.src, type: s.type, textLength: s.textContent.length })),
+          picker: !!document.getElementById("photoFilePicker"),
+          bodyText: document.body?.innerText?.slice(0, 1200)
+        }));
+        throw new Error(browserType.name() + " avatar initialization timeout; diagnostic=" + JSON.stringify(diagnostic) + "; pageErrors=" + JSON.stringify(errors) + "; cause=" + error.message);
+      }
       const layout = await page.evaluate(() => {
         const ids = ["baseSlots", "vowelSlots", "extendedSlots"];
         return Object.fromEntries(ids.map(id => {
