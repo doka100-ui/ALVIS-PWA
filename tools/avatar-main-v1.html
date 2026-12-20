@@ -358,7 +358,7 @@ render();
 }
 window.addEventListener('resize',scheduleResizeCanvas,{passive:true});
 window.addEventListener('orientationchange',scheduleResizeCanvas,{passive:true});
-if('ResizeObserver' in window){const canvasLayoutObserver=new ResizeObserver(scheduleResizeCanvas);canvasLayoutObserver.observe($('canvasWrap'));canvasLayoutObserver.observe($('preview'));}
+if('ResizeObserver' in window){const canvasLayoutObserver=new ResizeObserver(scheduleResizeCanvas);for(const target of [$('canvasWrap'),$('preview')]){if(target instanceof Element)canvasLayoutObserver.observe(target);}}
 if(window.visualViewport)window.visualViewport.addEventListener('resize',scheduleResizeCanvas,{passive:true});
 window.addEventListener('pageshow',()=>{scheduleResizeCanvas();requestAnimationFrame(()=>requestAnimationFrame(scheduleResizeCanvas));});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInterval(blinkTimer);if(speechSynthesis.speaking)speechSynthesis.pause();}else{scheduleResizeCanvas();if(speechSynthesis.paused)speechSynthesis.resume();}});
