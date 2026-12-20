@@ -79,7 +79,7 @@ for (const browserType of [chromium, webkit]) {
       assert.equal(await embedded.locator("#vowelSlots .slot").count(), 5, browserType.name() + ": integrated iframe must show 5 vowel cards");
       assert.ok(await embedded.locator("#extendedSlots .slot").count() >= 7, browserType.name() + ": integrated iframe must show extended cards");
       await page.waitForTimeout(1500);
-      const iframeHeight = await page.locator("#alvisPhotoAvatarFrame").evaluate(frame => ({ frame: frame.getBoundingClientRect().height, body: frame.contentDocument.body.scrollHeight, document: frame.contentDocument.documentElement.scrollHeight, slotTop: frame.contentDocument.querySelector("#baseSlots").getBoundingClientRect().top, slotBottom: frame.contentDocument.querySelector("#extendedSlots").getBoundingClientRect().bottom }));
+      const iframeHeight = await page.locator("#alvisPhotoAvatarFrame").evaluate(frame => ({ frame: frame.getBoundingClientRect().height, inline: frame.style.height, max: getComputedStyle(frame).maxHeight, body: frame.contentDocument.body.scrollHeight, document: frame.contentDocument.documentElement.scrollHeight, slotTop: frame.contentDocument.querySelector("#baseSlots").getBoundingClientRect().top, slotBottom: frame.contentDocument.querySelector("#extendedSlots").getBoundingClientRect().bottom }));
       console.log("INTEGRATED IFRAME HEIGHT DIAGNOSTIC", browserType.name(), JSON.stringify(iframeHeight));
       await embedded.locator("#addBasePhoto").click();
       await embedded.locator("#filePicker").setInputFiles(testPng);
