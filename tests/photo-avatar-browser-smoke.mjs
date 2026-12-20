@@ -10,7 +10,7 @@ await mkdir("artifacts", { recursive: true });
 for (const browserType of [chromium, webkit]) {
   const browser = await browserType.launch({ headless: true });
   try {
-    for (const viewport of [{ width: 1440, height: 1100 }, { width: 390, height: 844 }]) {
+    for (const viewport of [{ width: 1440, height: 1100 }, { width: 1024, height: 1366 }, { width: 390, height: 844 }]) {
       const page = await browser.newPage({ viewport });
       const errors = [];
       page.on("pageerror", error => errors.push(error.stack || error.message));
