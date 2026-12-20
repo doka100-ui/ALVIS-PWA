@@ -234,72 +234,14 @@ function drawMasked(im,cx,cy,rx,ry,feather){
  maskCtx.save();ellipse(maskCtx,cx,cy,rx,ry);maskCtx.clip();maskCtx.drawImage(im,0,0,w,h);maskCtx.restore();
  ctx.save();ctx.filter='blur('+feather+'px)';ctx.drawImage(maskCanvas,0,0,w,h);ctx.filter='none';ctx.drawImage(maskCanvas,0,0,w,h);ctx.restore();
 }
-function smoothStep(edge0,edge1,value){
- const t=Math.max(0,Math.min(1,(value-edge0)/(edge1-edge0)));
- return t*t*(3-2*t);
-}
-function drawBreathingTriangle(image,w,h,source,dest){
- const [p1,p2,p3]=source,[q1,q2,q3]=dest;
- const [x1,y1]=p1,[x2,y2]=p2,[x3,y3]=p3;
- const [u1,v1]=q1,[u2,v2]=q2,[u3,v3]=q3;
- const det=x1*(y2-y3)+x2*(y3-y1)+x3*(y1-y2);
- if(Math.abs(det)<.001)return;
- const a=(u1*(y2-y3)+u2*(y3-y1)+u3*(y1-y2))/det;
- const c=(u1*(x3-x2)+u2*(x1-x3)+u3*(x2-x1))/det;
- const e=(u1*(x2*y3-x3*y2)+u2*(x3*y1-x1*y3)+u3*(x1*y2-x2*y1))/det;
- const b=(v1*(y2-y3)+v2*(y3-y1)+v3*(y1-y2))/det;
- const d=(v1*(x3-x2)+v2*(x1-x3)+v3*(x2-x1))/det;
- const f=(v1*(x2*y3-x3*y2)+v2*(x3*y1-x1*y3)+v3*(x1*y2-x2*y1))/det;
- ctx.save();
- ctx.beginPath();ctx.moveTo(u1,v1);ctx.lineTo(u2,v2);ctx.lineTo(u3,v3);ctx.closePath();ctx.clip();
- ctx.transform(a,b,c,d,e,f);
- ctx.drawImage(image,0,0,w,h);
- ctx.restore();
-}
-function drawTorsoBreathing(image,w,h,phase){
- const columns=10,rows=12;
- // Locate the chest below the configured mouth mask so existing face settings remain valid.
- const centerX=w*.5;
- const centerY=Math.max(.76,Math.min(.88,(cfg.mouthY+cfg.mouthH*1.05)/100))*h;
- const points=[];
- for(let row=0;row<=rows;row++){
-  const y=h*row/rows;
-  for(let col=0;col<=columns;col++){
-   const x=w*col/columns;
-   const lowerFade=smoothStep(h*.70,h*.79,y)*(1-smoothStep(h*.94,h*.995,y));
-   const horizontal=Math.exp(-Math.pow((x-centerX)/(w*.48),2)*1.25);
-   const vertical=Math.exp(-Math.pow((y-centerY)/(h*.14),2)*1.65);
-   const influence=lowerFade*horizontal*vertical;
-   // Inhale: chest gently widens and lifts. Exhale: it settles back.
-   const dx=(x-centerX)*phase*.018*influence;
-   const dy=-phase*h*.0035*influence;
-   points.push({source:[x,y],dest:[x+dx,y+dy]});
-  }
- }
- const at=(row,col)=>points[row*(columns+1)+col];
- for(let row=0;row<rows;row++){
-  for(let col=0;col<columns;col++){
-   const tl=at(row,col),tr=at(row,col+1),br=at(row+1,col+1),bl=at(row+1,col);
-   drawBreathingTriangle(image,w,h,[tl.source,tr.source,br.source],[tl.dest,tr.dest,br.dest]);
-   drawBreathingTriangle(image,w,h,[tl.source,br.source,bl.source],[tl.dest,br.dest,bl.dest]);
-  }
- }
-}
 function render(){
  const liveRect=$('canvasWrap').getBoundingClientRect();
  if(liveRect.width>=10&&(Math.abs(liveRect.width-viewWidth)>1||Math.abs(liveRect.height-viewHeight)>1))resizeCanvas();
  const base=images.get('base'),w=viewWidth,h=viewHeight;
  ctx.clearRect(0,0,w,h);
  if(base){
-  // Localized torso breathing: deform only the lower chest area; keep the face and
-  // all facial overlays stationary. This is a 2D photo approximation, not a rig.
-  const reduceMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
-  const breathPhase=reduceMotion?0:Math.sin(performance.now()/1000*(Math.PI*2/4.6));
-  if(Math.abs(breathPhase)<0.015){
-   ctx.drawImage(base,0,0,w,h);
-  }else{
-   drawTorsoBreathing(base,w,h,breathPhase);
-  }
+  // Keep the source photo undistorted; no triangular warp or visible mesh.
+  ctx.drawImage(base,0,0,w,h);
   const eyeState=active==='blink_full'?images.get('blink_full'):active==='blink_half'?images.get('blink_half'):(eye>.5?images.get('blink_full'):eye>0?images.get('blink_half'):null);
   if(eyeState)drawMasked(eyeState,w*cfg.eyeX/100,h*cfg.eyeY/100,w*cfg.eyeW/100,h*cfg.eyeH/100,cfg.feather);
   if(vowels.includes(active)&&images.get(active))drawMasked(images.get(active),w*cfg.mouthX/100,h*cfg.mouthY/100,w*cfg.mouthW/100,h*cfg.mouthH/100,cfg.feather);
