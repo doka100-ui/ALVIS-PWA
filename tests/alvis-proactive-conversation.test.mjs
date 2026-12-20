@@ -31,7 +31,7 @@ test("prompt supports a natural conversational back-and-forth", () => {
   });
   assert.match(prompt, /昨日の映画の続き/);
   assert.match(prompt, /あの結末が気になってる/);
-  assert.match(prompt, /返事をしたら/);
+  assert.match(prompt, /返事をした後だけ/);
 });
 
 test("prompt excludes sensitive content", () => {
