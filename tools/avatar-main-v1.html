@@ -76,7 +76,7 @@ input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);b
 <div class="canvas-wrap" id="canvasWrap"><canvas id="avatarCanvas"></canvas><canvas id="selectionCanvas" aria-label="動かす範囲の指定"></canvas><div class="status" id="statusText">写真を準備中</div><div class="tag">ALVIS 18号｜メインアバター</div></div>
 <div class="panel range-panel">
  <div class="panel-title"><span>動かす範囲を指定（背景は固定）</span><span class="sub" id="rangeStatus">範囲指定 OFF</span></div>
- <div style="display:flex;gap:7px;flex-wrap:wrap"><button class="primary" id="rangeToggle" type="button" aria-pressed="false">✏️ 範囲指定を開始</button><button id="rangeUndo" type="button">↶ 1つ戻す</button><button id="rangeClear" type="button">消去</button></div>
+ <div style="display:flex;gap:7px;flex-wrap:wrap"><button class="primary" id="rangeToggle" type="button" aria-pressed="false">✏️ 範囲指定を開始</button><button id="rangeEraseMode" type="button" aria-pressed="false">消しゴム OFF</button><button id="rangeUndo" type="button">↶ 1つ戻す</button><button id="rangeClear" type="button">全消去</button></div>
  <div class="sliders" style="margin-top:10px">
   <label class="slider"><span>ブラシの太さ <b id="v-rangeBrush">5%</b></span><input id="rangeBrush" type="range" min="1" max="20" value="5"></label>
   <label class="slider"><span>境界のぼかし <b id="v-rangeFeather">12%</b></span><input id="rangeFeather" type="range" min="0" max="40" value="12"></label>
@@ -118,7 +118,7 @@ const maskCanvas=document.createElement('canvas'),maskCtx=maskCanvas.getContext(
 const selectionCanvas=$('selectionCanvas'),selectionCtx=selectionCanvas.getContext('2d');
 const RANGE_SELECTION_KEY='ALVISAvatarMainV1.range-selection.v1';
 const rangeSelection={strokes:[],brush:5,feather:12,enabled:false};
-let activeRangeStroke=null;
+let activeRangeStroke=null,rangeMode="paint";
 const cfg={mouthX:50,mouthY:65,mouthW:25,mouthH:15,eyeX:50,eyeY:38,eyeW:52,eyeH:16,feather:18,showGuide:false};
 const SETTINGS_KEY='ALVISAvatarMainV1.settings.v1';
 const MASK_PRESET_KEY='ALVISAvatarMainV1.mask-preset.v1';
@@ -171,7 +171,7 @@ function drawRangeSelection(){
  selectionCtx.setTransform(renderDpr,0,0,renderDpr,0,0);selectionCtx.clearRect(0,0,w,h);
  for(const stroke of rangeSelection.strokes){
   selectionCtx.save();selectionCtx.globalCompositeOperation=stroke.mode==='erase'?'destination-out':'source-over';
-  selectionCtx.strokeStyle='rgba(0,229,255,.48)';selectionCtx.fillStyle='rgba(0,229,255,.48)';
+  selectionCtx.strokeStyle='rgba(0,229,255,.48)';selectionCtx.fillStyle='rgba(0,229,255,.48)';selectionCtx.filter=rangeSelection.feather>0?'blur('+((rangeSelection.feather*w/100)+'px')+')':'none';
   selectionCtx.lineWidth=Math.max(2,stroke.size*w);selectionCtx.lineCap='round';selectionCtx.lineJoin='round';
   const pts=stroke.points;
   if(pts.length===1){selectionCtx.beginPath();selectionCtx.arc(pts[0].x*w,pts[0].y*h,Math.max(1,stroke.size*w/2),0,Math.PI*2);selectionCtx.fill();}
@@ -192,7 +192,7 @@ function rangePoint(event){
 selectionCanvas.addEventListener('pointerdown',event=>{
  if(!rangeSelection.enabled||!images.has('base'))return;
  event.preventDefault();selectionCanvas.setPointerCapture?.(event.pointerId);
- activeRangeStroke={mode:event.button===2?'erase':'paint',size:rangeSelection.brush/100,points:[rangePoint(event)]};
+ activeRangeStroke={mode:rangeMode,size:rangeSelection.brush/100,points:[rangePoint(event)]};
  rangeSelection.strokes.push(activeRangeStroke);drawRangeSelection();
 });
 selectionCanvas.addEventListener('pointermove',event=>{
@@ -204,10 +204,11 @@ const finishRangeStroke=()=>{if(activeRangeStroke){activeRangeStroke=null;saveRa
 selectionCanvas.addEventListener('pointerup',finishRangeStroke);selectionCanvas.addEventListener('pointercancel',finishRangeStroke);selectionCanvas.addEventListener('lostpointercapture',finishRangeStroke);
 selectionCanvas.addEventListener('contextmenu',event=>event.preventDefault());
 $('rangeToggle').onclick=()=>setRangeEnabled(!rangeSelection.enabled);
+$('rangeEraseMode').onclick=()=>{rangeMode=rangeMode==='paint'?'erase':'paint';$('rangeEraseMode').textContent=rangeMode==='erase'?'消しゴム ON':'消しゴム OFF';$('rangeEraseMode').setAttribute('aria-pressed',String(rangeMode==='erase'));};
 $('rangeUndo').onclick=()=>{rangeSelection.strokes.pop();drawRangeSelection();saveRangeSelection();};
 $('rangeClear').onclick=()=>{if(!rangeSelection.strokes.length)return;if(!confirm('指定した範囲をすべて消去しますか？'))return;rangeSelection.strokes=[];drawRangeSelection();saveRangeSelection();};
 $('rangeBrush').oninput=e=>{rangeSelection.brush=Number(e.target.value);syncRangeControls();};
-$('rangeFeather').oninput=e=>{rangeSelection.feather=Number(e.target.value);syncRangeControls();};
+$('rangeFeather').oninput=e=>{rangeSelection.feather=Number(e.target.value);syncRangeControls();drawRangeSelection();};
 $('rangeSave').onclick=saveRangeSelection;
 $('rangeExport').onclick=()=>{
  try{const data={app:'ALVISAvatarRangeSelection',version:1,strokes:rangeSelection.strokes,brush:rangeSelection.brush,feather:rangeSelection.feather,savedAt:new Date().toISOString()};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='alvis-avatar-range-selection.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);$('rangeStatus').textContent='範囲データをファイル保存しました（写真は含みません）';}
