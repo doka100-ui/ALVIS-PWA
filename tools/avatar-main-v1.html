@@ -58,7 +58,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit
 .slot{position:relative;min-height:135px;padding:9px;background:var(--card);border:1px dashed var(--line);border-radius:8px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
 .slot.has{border-style:solid}.thumb{width:60px;height:60px;border-radius:6px;background:#050a12;border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;font-size:20px}.thumb img{width:100%;height:100%;object-fit:cover}
 .slot-name{font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}.slot-hint{font-size:9px;color:var(--muted)}
-.upload{width:100%;font-size:10px;padding:7px 5px;background:#1e355c;min-height:36px;touch-action:manipulation}
+.upload{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:40px;padding:4px;background:#1e355c;color:#fff;border:1px solid #345b78;border-radius:6px;font:10px -apple-system,BlinkMacSystemFont,sans-serif;touch-action:manipulation}\n.upload::file-selector-button{min-height:28px;margin-right:6px;padding:5px 8px;border:0;border-radius:4px;background:#294b78;color:#fff;font:10px -apple-system,BlinkMacSystemFont,sans-serif}
 .delete{position:absolute;right:4px;top:4px;border:0;border-radius:50%;width:19px;height:19px;padding:0;background:#b42323;display:none}.slot.custom:hover .delete{display:block}
 .add{border:2px dashed #00e5ff66;justify-content:center;cursor:pointer}
 .sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.slider{display:grid;gap:5px;font-size:11px;color:var(--muted)}.slider-head{display:flex;justify-content:space-between}
@@ -102,7 +102,6 @@ input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);b
 </section>
 </main>
 <input id="jsonPicker" type="file" accept=".json,application/json" class="hidden">
-<input id="photoFilePicker" type="file" accept="image/*" class="hidden" aria-label="写真を選択">
 <div class="modal" id="slotModal"><div class="modal-box"><strong style="color:var(--cyan)">新しい拡張スロット</strong><input id="slotName" type="text" placeholder="名前（例：ウインク）"><input id="slotId" type="text" placeholder="ID（半角英数）"><div style="display:flex;justify-content:flex-end;gap:8px"><button id="cancelSlot">キャンセル</button><button class="primary" id="confirmSlot">追加</button></div></div></div>
 <script>
 (()=> {
@@ -113,7 +112,6 @@ const cfg={mouthX:50,mouthY:65,mouthW:25,mouthH:15,eyeX:50,eyeY:38,eyeW:52,eyeH:
 const SETTINGS_KEY='ALVISAvatarMainV1.settings.v1';
 const MASK_PRESET_KEY='ALVISAvatarMainV1.mask-preset.v1';
 const images=new Map(),customSlots=[];
-let pendingPhotoSlot=null;
 function loadSettings(){
  try{
   const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null');
@@ -275,8 +273,8 @@ function addSlotCard(def,host,custom=false){
  const thumb=document.createElement('div');thumb.className='thumb';thumb.id='thumb-'+id;thumb.textContent=emoji;
  const label=document.createElement('div');label.className='slot-name';label.textContent=name;
  const sub=document.createElement('div');sub.className='slot-hint';sub.textContent=hint;
- const up=document.createElement('button');up.type='button';up.className='upload';up.textContent=id==='base'?'写真を追加・変更':'写真を追加';
- up.addEventListener('click',()=>{pendingPhotoSlot=id;const picker=$('photoFilePicker');picker.value='';picker.click();});
+ const up=document.createElement('input');up.type='file';up.accept='image/*';up.className='upload';up.dataset.slot=id;up.setAttribute('aria-label',id==='base'?'元写真を追加・変更':name+'の写真を追加');
+ up.addEventListener('change',handlePhotoFileChange);
  box.append(thumb,label,sub,up);
  if(custom){const del=document.createElement('button');del.className='delete';del.textContent='×';del.onclick=()=>{if(confirm('このスロットを削除しますか？')){box.remove();document.querySelector('[data-state="'+id+'"]')?.remove();customSlots.splice(customSlots.findIndex(x=>x.id===id),1);images.delete(id);saveAll();saveSettings();if(active===id)setState('base');}};box.append(del);}
  host.append(box);
@@ -292,8 +290,7 @@ function buildSlots(){
 }
 function updateThumb(id,url){const box=$('slot-'+id),thumb=$('thumb-'+id);if(!box||!thumb)return;box.classList.add('has');thumb.replaceChildren();const im=document.createElement('img');im.src=url;thumb.append(im);}
 async function handlePhotoFileChange(e){
- const f=e.target.files?.[0],slotId=pendingPhotoSlot;
- pendingPhotoSlot=null;
+ const f=e.target.files?.[0],slotId=e.target.dataset.slot;
  if(!f||!slotId){e.target.value='';return;}
  $('statusText').textContent='写真を読み込んでいます…';
  let decoded=null;
@@ -317,7 +314,6 @@ async function handlePhotoFileChange(e){
   alert('写真を読み込めませんでした。\n'+detail);
  }finally{e.target.value='';}
 }
-$('photoFilePicker').addEventListener('change',handlePhotoFileChange);
 
 function openDB(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('このSafariでは端末内写真保存が利用できません'));return;}const req=indexedDB.open('ALVISAvatarMainV1',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('images'))req.result.createObjectStore('images');};req.onsuccess=()=>{db=req.result;db.onversionchange=()=>db.close();resolve(db)};req.onerror=()=>reject(req.error||new Error('写真保存領域を開けません'));req.onblocked=()=>reject(new Error('別のALVIS画面が写真保存領域を使用中です。ほかのALVISタブを閉じてください'));});}
 async function saveBlob(key,blob){if(!db)await openDB();const bytes=await blob.arrayBuffer();const record={kind:'alvis-photo-bytes-v1',type:blob.type||'application/octet-stream',bytes};return new Promise((res,rej)=>{let tx,request;const fail=event=>{const error=event?.target?.error||request?.error||tx?.error;rej(error||new Error('写真の保存に失敗しました（IndexedDBの要求が失敗しました）'));};try{tx=db.transaction('images','readwrite');request=tx.objectStore('images').put(record,key);}catch(error){rej(error);return;}request.onerror=fail;tx.oncomplete=res;tx.onerror=fail;tx.onabort=event=>{const error=event?.target?.error||request?.error||tx?.error;rej(error||new Error('写真の保存が中断されました（IndexedDB transaction aborted）'));};});}
