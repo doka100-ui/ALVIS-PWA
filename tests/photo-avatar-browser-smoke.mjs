@@ -52,6 +52,7 @@ for (const browserType of [chromium, webkit]) {
       await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 60000 });
       await page.waitForSelector("#alvisPhotoAvatarFrame", { state: "attached", timeout: 15000 });
       await page.evaluate(() => document.getElementById("appPanel")?.classList.remove("hidden"));
+      await page.locator("#avatarModeButton").click();
       const embedded = page.frameLocator("#alvisPhotoAvatarFrame");
       await embedded.locator("#baseSlots .slot").first().waitFor({ state: "visible", timeout: 15000 });
       assert.equal(await embedded.locator("#baseSlots .slot").count(), 3, browserType.name() + ": integrated iframe must show 3 basic photo/eye cards");
