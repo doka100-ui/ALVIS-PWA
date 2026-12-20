@@ -58,6 +58,15 @@ for (const browserType of [chromium, webkit]) {
         return !!image && image.complete && image.naturalWidth > 0;
       }, null, { timeout: 15000 });
       assert.ok(await page.locator("#slot-a").evaluate(node => node.classList.contains("has")), browserType.name() + ": vowel photo must appear in its card after import");
+      // A real reload must reconstruct the selected photos from IndexedDB.
+      await page.reload({ waitUntil: "domcontentloaded", timeout: 60000 });
+      await page.waitForFunction(() => {
+        const base = document.querySelector("#thumb-base img");
+        const vowel = document.querySelector("#thumb-a img");
+        return !!base && base.complete && base.naturalWidth > 0 && !!vowel && vowel.complete && vowel.naturalWidth > 0;
+      }, null, { timeout: 15000 });
+      assert.ok(await page.locator("#slot-base").evaluate(node => node.classList.contains("has")), browserType.name() + ": base photo must persist across reload");
+      assert.ok(await page.locator("#slot-a").evaluate(node => node.classList.contains("has")), browserType.name() + ": vowel photo must persist across reload");
       await page.screenshot({ path: "artifacts/photo-avatar-" + browserType.name() + "-" + viewport.width + ".png", fullPage: true });
       // Verify the exact photo-avatar iframe embedded by the ALVIS dashboard.
       await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 60000 });
