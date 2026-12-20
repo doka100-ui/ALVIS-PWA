@@ -48,7 +48,19 @@ for (const browserType of [chromium, webkit]) {
       const chooser = await pickerPromise;
       assert.ok(chooser, browserType.name() + ": base photo button must open the image picker");
       await page.screenshot({ path: `artifacts/photo-avatar-${browserType.name()}-${viewport.width}.png`, fullPage: true });
-      assert.deepEqual(errors, [], browserType.name() + " " + viewport.width + ": page must not emit JS errors");
+      // Verify the exact photo-avatar iframe embedded by the ALVIS dashboard.
+      await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 60000 });
+      await page.waitForSelector("#alvisPhotoAvatarFrame", { timeout: 15000 });
+      await page.evaluate(() => document.getElementById("appPanel")?.classList.remove("hidden"));
+      const embedded = page.frameLocator("#alvisPhotoAvatarFrame");
+      await embedded.locator("#baseSlots .slot").first().waitFor({ state: "visible", timeout: 15000 });
+      assert.equal(await embedded.locator("#baseSlots .slot").count(), 3, browserType.name() + ": integrated iframe must show 3 basic photo/eye cards");
+      assert.equal(await embedded.locator("#vowelSlots .slot").count(), 5, browserType.name() + ": integrated iframe must show 5 vowel cards");
+      assert.ok(await embedded.locator("#extendedSlots .slot").count() >= 7, browserType.name() + ": integrated iframe must show extended cards");
+      const embeddedPickerPromise = page.waitForEvent("filechooser");
+      await embedded.locator("#addBasePhoto").click();
+      await embeddedPickerPromise;
+            assert.deepEqual(errors, [], browserType.name() + " " + viewport.width + ": page must not emit JS errors");
       console.log("PASS", browserType.name(), viewport.width, JSON.stringify(layout));
       await page.close();
     }
