@@ -4,10 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070d19">
+<script>if(new URLSearchParams(location.search).get("mode")==="embedded")document.documentElement.classList.add("embedded-avatar");</script>
 <title>ALVIS 18号｜写真ベース・アバターモード</title>
 <style>
 :root{color-scheme:dark;--bg:#070d19;--panel:#0d1626;--card:#142138;--line:#1e355c;--cyan:#00e5ff;--blue:#007bff;--green:#00e676;--text:#e2f1ff;--muted:#7393b3}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+html.embedded-avatar,html.embedded-avatar body{width:100%;min-width:0;overflow-x:hidden}
+html.embedded-avatar main{display:flex;flex-direction:column;gap:8px;width:100%;max-width:none;padding:8px}
+html.embedded-avatar .preview{width:100%;max-width:none;min-width:0;margin:0}
+html.embedded-avatar .canvas-wrap{width:100%;max-width:none;min-width:0;aspect-ratio:auto}
+html.embedded-avatar canvas{width:100%;height:100%;max-width:none}
+html.embedded-avatar .slots{width:100%;min-width:0}
+html.embedded-avatar header{display:none}
+html.embedded-avatar .test-toolbar{gap:5px;padding:4px 2px;margin:0;justify-content:flex-start}
+html.embedded-avatar .test-toolbar .toolbar-label{font-size:10px}
+html.embedded-avatar .test-toolbar .toolbar-mode{font-size:9px}
+html.embedded-avatar .test-toolbar button{padding:5px 8px;font-size:10px}
+html.embedded-avatar .preview-controls{padding:7px}
+html.embedded-avatar .preview-controls .grid{gap:4px}
+html.embedded-avatar .preview-controls .grid button{padding:5px 2px;font-size:10px}
+html.embedded-avatar .subtitle{display:none!important;min-height:0;padding:0}
+body{margin:0;background:var(--bg);color:var(--text);font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 header{background:var(--panel);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px}.logo{width:26px;height:26px;border:2px solid var(--cyan);border-radius:50%;display:grid;place-items:center;color:var(--cyan);font-weight:800}
 h1{font-size:16px;margin:0}.sub{font-size:11px;color:var(--muted);margin-top:3px}.actions{display:flex;gap:7px;flex-wrap:wrap}
