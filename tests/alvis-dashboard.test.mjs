@@ -146,7 +146,7 @@ console.log(checks.length + "/" + checks.length + " dashboard-image checks passe
 check("Japanese-era age calculation is imported into the chat runtime", app.includes('await import("./assets/alvis-age-calculator.mjs")'));
 check("Japanese-era age inputs are recognized before the Qwen model readiness gate", app.includes("const ageResult=calculateAlvisAge(text)") && app.includes("!ageResult.handled&&!memorySaveCommand.handled&&!aiEngine"));
 check("age results are stored and returned locally without invoking Qwen generation", app.includes("if(ageResult.handled){") && app.includes("元号年齢計算エンジンで計算しました（Qwen3未使用・オフライン対応）。"));
-check("ALVIS integrated build is v463", app.includes('const ALVIS_APP_BUILD_ID="v463"'));
+check("ALVIS integrated build is v464", app.includes('const ALVIS_APP_BUILD_ID="v464"'));
 check("proactive conversation control sits directly beneath the growth message in the left HUD", app.indexOf('class="hud-growth-card"') < proactiveControlAt && proactiveControlAt < app.indexOf('<small>— ALVIS</small>', app.indexOf('class="hud-growth-card"')) && app.includes('.hud-growth-card .alvis-proactive-toggle[aria-pressed="true"]') && !app.slice(app.indexOf('class="alvis-chat-area"')).includes('id="autonomyProactiveConversationToggle"'));
 
 check("the password unlock control remains wired to the vault unlock handler", app.includes('id="unlockButton"') && app.includes('onclick="window.ALVISUnlock?.()"') && app.includes("onkeydown=\"if(event.key==='Enter'){event.preventDefault();window.ALVISUnlock?.()}\""));
@@ -164,4 +164,4 @@ check("a question about saving is not mistaken for a save instruction", !memoryC
 check("ordinary chat without an explicit save instruction is not stored directly", !memoryCommand("味噌ラーメンが好きです。",priorChat).handled);
 check("explicitly saved memories use the encrypted vault and remain separate from conversation history", app.includes('source:"chat_explicit"') && app.includes("data.memories.push(memory)") && app.includes("saveLocal()") && app.includes("会話履歴を削除しても、この記憶は残るよ。"));
 check("explicit memory save runs before the local Qwen model readiness gate", app.indexOf("const memorySaveCommand=resolveExplicitMemorySaveCommand(text,data.history)") > app.indexOf("async function sendToAlvis()") && app.indexOf("const memorySaveCommand=resolveExplicitMemorySaveCommand(text,data.history)") < app.indexOf("if(!imageAttachment&&!ageResult.handled&&!memorySaveCommand.handled&&!aiEngine"));
-check("ALVIS integrated build is v463", app.includes('const ALVIS_APP_BUILD_ID="v463"'));
+check("ALVIS integrated build is v464", app.includes('const ALVIS_APP_BUILD_ID="v464"'));
