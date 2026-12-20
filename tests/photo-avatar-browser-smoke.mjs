@@ -43,11 +43,22 @@ for (const browserType of [chromium, webkit]) {
       assert.equal(layout.vowelSlots.count, 5, browserType.name() + ": expected 5 vowel cards");
       assert.ok(layout.extendedSlots.count >= 7, browserType.name() + ": expected 6 extended cards plus add-slot card");
       assert.ok(Object.values(layout).every(section => section.visible), browserType.name() + ": all generated cards must be visibly laid out");
-      const pickerPromise = page.waitForEvent("filechooser");
       await page.locator("#addBasePhoto").click();
-      const chooser = await pickerPromise;
-      assert.ok(chooser, browserType.name() + ": base photo button must open the image picker");
-      await page.screenshot({ path: `artifacts/photo-avatar-${browserType.name()}-${viewport.width}.png`, fullPage: true });
+      const testPng = { name: "alvis-browser-test.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/wV8AAAAASUVORK5CYII=", "base64") };
+      await page.locator("#filePicker").setInputFiles(testPng);
+      await page.waitForFunction(() => {
+        const image = document.querySelector("#thumb-base img");
+        return !!image && image.complete && image.naturalWidth > 0;
+      }, null, { timeout: 15000 });
+      assert.ok(await page.locator("#slot-base").evaluate(node => node.classList.contains("has")), browserType.name() + ": base photo must appear in its card after import");
+      await page.locator("#slot-a .upload").click();
+      await page.locator("#filePicker").setInputFiles(testPng);
+      await page.waitForFunction(() => {
+        const image = document.querySelector("#thumb-a img");
+        return !!image && image.complete && image.naturalWidth > 0;
+      }, null, { timeout: 15000 });
+      assert.ok(await page.locator("#slot-a").evaluate(node => node.classList.contains("has")), browserType.name() + ": vowel photo must appear in its card after import");
+      await page.screenshot({ path: "artifacts/photo-avatar-" + browserType.name() + "-" + viewport.width + ".png", fullPage: true });
       // Verify the exact photo-avatar iframe embedded by the ALVIS dashboard.
       await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 60000 });
       await page.waitForSelector("#alvisPhotoAvatarFrame", { state: "attached", timeout: 15000 });
@@ -58,9 +69,9 @@ for (const browserType of [chromium, webkit]) {
       assert.equal(await embedded.locator("#baseSlots .slot").count(), 3, browserType.name() + ": integrated iframe must show 3 basic photo/eye cards");
       assert.equal(await embedded.locator("#vowelSlots .slot").count(), 5, browserType.name() + ": integrated iframe must show 5 vowel cards");
       assert.ok(await embedded.locator("#extendedSlots .slot").count() >= 7, browserType.name() + ": integrated iframe must show extended cards");
-      const embeddedPickerPromise = page.waitForEvent("filechooser");
       await embedded.locator("#addBasePhoto").click();
-      await embeddedPickerPromise;
+      await embedded.locator("#filePicker").setInputFiles(testPng);
+      await embedded.locator("#thumb-base img").waitFor({ state: "visible", timeout: 15000 });
             assert.deepEqual(errors, [], browserType.name() + " " + viewport.width + ": page must not emit JS errors");
       console.log("PASS", browserType.name(), viewport.width, JSON.stringify(layout));
       await page.close();
