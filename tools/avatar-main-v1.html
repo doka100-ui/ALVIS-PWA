@@ -20,6 +20,16 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit
 .status{position:absolute;top:10px;right:10px;padding:5px 8px;border-radius:5px;background:#0d1626dd;color:var(--cyan);font-size:10px}
 .tag{position:absolute;bottom:10px;left:10px;padding:6px 9px;border:1px solid #00e5ff55;border-radius:6px;background:#0d1626cc;font-size:10px}
 .subtitle,.panel{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:12px}
+/* Compact avatar controls: keep the photo dominant on narrow screens. */
+.subtitle{display:none!important}
+.test-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 2px;margin-top:2px}
+.test-toolbar .toolbar-label{font-size:11px;font-weight:700;color:var(--cyan);margin-right:auto}
+.test-toolbar .toolbar-mode{font-size:10px;color:var(--muted)}
+.test-toolbar button{padding:7px 10px;font-size:11px}
+.test-toolbar .primary,.test-toolbar .good{flex:0 1 auto}
+.preview-controls{padding:10px;margin-top:0}
+.preview-controls .panel-title{margin-bottom:7px}
+
 .subtitle{text-align:center;min-height:44px;display:grid;place-items:center;font-size:13px}
 .panel-title{font-size:13px;font-weight:700;color:var(--cyan);margin-bottom:9px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.grid button{padding:7px 3px}.grid button.active{border-color:var(--cyan);color:var(--cyan);background:#00e5ff20}
@@ -47,10 +57,8 @@ input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);b
 <main>
 <section class="preview">
 <div class="canvas-wrap" id="canvasWrap"><canvas id="avatarCanvas"></canvas><div class="status" id="statusText">写真を準備中</div><div class="tag">ALVIS 18号｜メインアバター</div></div>
-<div class="subtitle" id="subtitle">18号の写真を読み込んでいます。</div>
-<div class="panel"><div class="panel-title"><span>発話・動作テスト</span><span id="activeMode">ベース表示中</span></div>
-<div style="display:flex;gap:6px;margin-bottom:10px"><button class="primary" id="speechTest" style="flex:1">💬 あいうえお発話テスト</button><button class="good" id="blinkTest" style="flex:1">👁 瞬きテスト</button></div>
-<div class="panel-title">手動プレビュー</div><div class="grid" id="stateButtons">
+<div class="test-toolbar"><span class="toolbar-label">発話・動作テスト</span><span class="toolbar-mode" id="activeMode">ベース表示中</span><button class="primary" id="speechTest">💬 あいうえお</button><button class="good" id="blinkTest">👁 瞬き</button></div>
+<div class="panel preview-controls"><div class="panel-title">手動プレビュー</div><div class="grid" id="stateButtons">
 <button data-state="base" class="active">ベース</button><button data-state="blink_half">半眼</button><button data-state="blink_full">閉眼</button><button data-state="a">あ (A)</button><button data-state="i">い (I)</button><button data-state="u">う (U)</button><button data-state="e">え (E)</button><button data-state="o">お (O)</button>
 </div><div class="wave" id="wave"></div></div>
 <div class="panel"><div class="panel-title"><span>マスク位置・フェザー調整</span><label><input type="checkbox" id="showGuide"> 枠表示</label></div>
@@ -233,7 +241,7 @@ $('loadMaskPreset').onclick=loadMaskPreset;
 $('maskPresetStatus').textContent=localStorage.getItem(MASK_PRESET_KEY)?'保存済みの調整値があります':'未保存';
 for(const k of ['mouthX','mouthY','mouthW','mouthH','eyeX','eyeY','eyeW','eyeH','feather'])$(k).oninput=e=>{cfg[k]=Number(e.target.value);$('v-'+k).textContent=e.target.value+(k==='feather'?'px':'%');saveSettings();};
 function vowelLoop(){let i=0;clearInterval(speechTimer);speechTimer=setInterval(()=>{const s=vowels[i++%5];setState(s);wave.forEach(el=>el.style.height=(Math.random()*17+3)+'px');if(i>=15){clearInterval(speechTimer);setState('base');wave.forEach(el=>el.style.height='2px');}},240);}
-function speak(text){if(!('speechSynthesis'in window)){alert('このブラウザでは音声合成を利用できません');return;}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.onstart=()=>{speaking=true;$('statusText').textContent='発話中';$('subtitle').textContent='ALVISが話しています';vowelLoop();};u.onend=u.onerror=()=>{speaking=false;clearInterval(speechTimer);setState('base');$('statusText').textContent='待機中';wave.forEach(el=>el.style.height='2px');};speechSynthesis.speak(u);}
+function speak(text){if(!('speechSynthesis'in window)){alert('このブラウザでは音声合成を利用できません');return;}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.onstart=()=>{speaking=true;$('statusText').textContent='発話中';vowelLoop();};u.onend=u.onerror=()=>{speaking=false;clearInterval(speechTimer);setState('base');$('statusText').textContent='待機中';wave.forEach(el=>el.style.height='2px');};speechSynthesis.speak(u);}
 $('speechTest').onclick=()=>speak('こんにちは、ALVISです。あ、い、う、え、お。自然に話せていますか？');
 $('speak').onclick=()=>speak($('speechText').value.trim());
 $('stop').onclick=()=>{speechSynthesis.cancel();speaking=false;clearInterval(speechTimer);setState('base');$('statusText').textContent='停止';};
@@ -247,8 +255,8 @@ $('importJson').onclick=()=>$('jsonPicker').click();
 $('jsonPicker').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{const d=JSON.parse(await f.text());Object.assign(cfg,d.parameters||{});for(const k of ['mouthX','mouthY','mouthW','mouthH','eyeX','eyeY','eyeW','eyeH','feather']){if(Number.isFinite(Number(cfg[k]))){$(k).value=cfg[k];$('v-'+k).textContent=cfg[k]+(k==='feather'?'px':'%');}}customSlots.splice(0,customSlots.length,...(d.customSlots||[]));buildSlots();for(const [k,url] of Object.entries(d.images||{})){const im=await imageFrom(url);images.set(k,im);updateThumb(k,url);await saveBlob(k,await fetch(url).then(r=>r.blob()));}if(images.has('base'))resizeCanvas();saveSettings();syncSettingsControls();$('subtitle').textContent='設定と画像を復元しました。';}catch(err){alert('JSONの読み込みに失敗しました');}e.target.value='';};
 async function init(){loadSettings();syncSettingsControls();buildSlots();try{await restore();}catch{}
 resizeCanvas();
-if(images.has('base')){$('statusText').textContent='待機中';$('subtitle').textContent='保存済みの写真を読み込みました。';}
-else{$('statusText').textContent='写真未設定';$('subtitle').textContent='写真を追加すると、ここにあなたの18号が表示されます。';}
+if(images.has('base')){$('statusText').textContent='待機中';$('subtitle').textContent='';}
+else{$('statusText').textContent='写真未設定';$('subtitle').textContent='';}
 render();
 }
 window.addEventListener('resize',resizeCanvas);
