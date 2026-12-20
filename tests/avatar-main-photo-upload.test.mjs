@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../tools/avatar-main-v1.html", import.meta.url), "utf8");
-assert.ok(html.includes("html.embedded-avatar .slots{width:100%;min-width:0;order:-1}"), "embedded mode must put photo slots before the preview");
-assert.ok(html.includes('id="filePicker" type="file" accept="image/*" class="file-picker-input"'), "photo picker must not use display:none");
-assert.ok(html.includes(".file-picker-input{position:fixed") && html.includes("opacity:0"), "native file input must remain rendered but visually hidden");
-assert.ok(html.includes("function pick(id){target=id;const picker=$('filePicker');try{if(typeof picker.showPicker==='function')picker.showPicker();else picker.click();}catch(error){picker.click();}}"), "picker must use the native picker API with a click fallback");
+assert.ok(html.includes('id="addBasePhoto">📷 元写真を追加<input id="filePicker" type="file" accept="image/*">'), "base photo picker must be a real input directly over the visible label");
+assert.ok(html.includes(".photo-picker-label input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0"), "native file input must cover the visible control so iPad Safari receives the real tap");
+assert.ok(html.includes("$('addBasePhoto').addEventListener('pointerdown',()=>{target='base';});"), "direct native picker tap must target the base photo slot");
+assert.ok(!html.includes("file-picker-input") && !html.includes("z-index:-1"), "base picker must not be moved offscreen or behind the page");
 assert.ok(html.includes("$('filePicker').addEventListener('change',async e=>{"), "selected photo must still enter the existing import pipeline");
 assert.ok(html.includes("async function saveBlob(key,blob)"), "existing local photo persistence must remain intact");
 assert.ok(html.includes("async function restore()"), "existing local photo restoration must remain intact");
-console.log("PASS avatar-main photo upload entry point, embedded ordering, import and persistence guards");
+console.log("PASS iPad-safe direct native photo picker, import pipeline and persistence guards");
