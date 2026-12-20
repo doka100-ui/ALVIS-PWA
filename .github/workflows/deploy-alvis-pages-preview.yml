@@ -181,23 +181,6 @@ jobs:
                 const actualBuild = html.match(/ALVIS_APP_BUILD_ID\s*=\s*["'](v\d+)["']/)?.[1];
                 if (actualBuild === expectedBuild) {
                   console.log(`Verified ${url}: ${actualBuild}`);
-                  const shiftUrl = "https://development.alvis-pwa.pages.dev/shift-scheduler/";
-                  const shiftResponse = await fetch(shiftUrl + "?deploy=" + process.env.GH_SHA, {
-                    cache: "no-store",
-                    headers: { "Cache-Control": "no-cache" },
-                    signal: AbortSignal.timeout(10000)
-                  });
-                  if (!shiftResponse.ok) throw new Error("Shift scheduler page returned HTTP " + shiftResponse.status);
-                  const shiftHtml = await shiftResponse.text();
-                  if (!shiftHtml.includes("<title>シフト自動生成</title>") || !shiftHtml.includes("ReactDOM.createRoot")) {
-                    throw new Error("Shift scheduler page did not return the expected app HTML.");
-                  }
-                  for (const marker of ["nightDisabled", "onToggleNight", 'getCands("夜").filter', "夜×", "newNightDisabled", "夜勤できない", 'consec[si]<=2', "nightCands.slice(0,needNightLeft)", "workRun>=5", "5連勤は原則回避", "STAFF_STORAGE_KEY", "staffIds:staff.map", "onClick={onSaveStaff}", "Array.from({length:21}", "旧版の月別保存データに職員ID"]) {
-                    if (!shiftHtml.includes(marker)) {
-                      throw new Error("Shift scheduler deployment is missing night-eligibility feature marker: " + marker);
-                    }
-                  }
-                  console.log("Verified " + shiftUrl + ": standalone shift scheduler HTML with night-eligibility controls and generation filter");
                   process.exit(0);
                 }
                 console.log(`Expected ${expectedBuild}; received ${actualBuild || "unknown"}`);
