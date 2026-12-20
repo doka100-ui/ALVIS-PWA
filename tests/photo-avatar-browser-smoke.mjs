@@ -78,6 +78,13 @@ for (const browserType of [chromium, webkit]) {
       assert.equal(await embedded.locator("#baseSlots .slot").count(), 3, browserType.name() + ": integrated iframe must show 3 basic photo/eye cards");
       assert.equal(await embedded.locator("#vowelSlots .slot").count(), 5, browserType.name() + ": integrated iframe must show 5 vowel cards");
       assert.ok(await embedded.locator("#extendedSlots .slot").count() >= 7, browserType.name() + ": integrated iframe must show extended cards");
+      await page.waitForFunction(() => {
+        const frame = document.getElementById("alvisPhotoAvatarFrame");
+        const bodyHeight = frame?.contentDocument?.body?.scrollHeight || 0;
+        return bodyHeight > 0 && frame.getBoundingClientRect().height >= bodyHeight;
+      }, null, { timeout: 15000 });
+      const iframeHeight = await page.locator("#alvisPhotoAvatarFrame").evaluate(frame => ({ frame: frame.getBoundingClientRect().height, content: frame.contentDocument.body.scrollHeight }));
+      console.log("PASS integrated iframe expands to full photo controls", browserType.name(), JSON.stringify(iframeHeight));
       await embedded.locator("#addBasePhoto").click();
       await embedded.locator("#filePicker").setInputFiles(testPng);
       await embedded.locator("#thumb-base img").waitFor({ state: "visible", timeout: 15000 });
