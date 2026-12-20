@@ -178,7 +178,7 @@ async function decodePhotoFile(file){
  try{
   objectUrl=URL.createObjectURL(file);
   const image=await imageFrom(objectUrl);
-  return {image,url:objectUrl,blob:file,converted:false};
+  return {image,url:objectUrl,blob:new Blob([file],{type:file.type||'application/octet-stream'}),converted:false};
  }catch(error){
   objectUrlError=error;
   if(objectUrl)URL.revokeObjectURL(objectUrl);
@@ -186,7 +186,7 @@ async function decodePhotoFile(file){
  try{
   const dataUrl=await fileAsDataURL(file);
   const image=await imageFrom(dataUrl);
-  return {image,url:dataUrl,blob:file,converted:false};
+  return {image,url:dataUrl,blob:new Blob([file],{type:file.type||'application/octet-stream'}),converted:false};
  }catch(error){dataUrlError=error;}
  if(typeof createImageBitmap!=='function')throw new Error('写真を開けませんでした。Safariで画像をデコードできません。形式：'+(file.type||'不明')+'。詳細：'+(dataUrlError?.message||objectUrlError?.message||'画像形式に非対応')+'。JPEGまたはPNGでお試しください。');
  let bitmap;
