@@ -260,6 +260,8 @@ function rebuildBreathCache(){
  breathSourceCanvas.width=width;breathSourceCanvas.height=height;
  breathMaskCanvas.width=width;breathMaskCanvas.height=height;
  breathFeatherCanvas.width=width;breathFeatherCanvas.height=height;
+ // ImageData is written into this canvas; match its backing dimensions exactly.
+ breathOutputCanvas.width=width;breathOutputCanvas.height=height;
  breathSourceCtx.clearRect(0,0,width,height);breathSourceCtx.drawImage(base,0,0,width,height);
  breathMaskCtx.clearRect(0,0,width,height);
  for(const stroke of rangeSelection.strokes){
@@ -316,8 +318,8 @@ function renderBreathingFrame(timestamp){
  const phase=Math.sin((elapsed/cycleMs)*Math.PI*2);
  const strength=breathConfig.strength/100;
  // A visible but restrained chest expansion: no canvas or background transform.
- const scaleX=1+0.012*strength*phase,scaleY=1+0.024*strength*phase;
- const regionHeight=Math.max(1,maxY-minY+1),liftY=-0.016*regionHeight*strength*phase;
+ const scaleX=1+0.004*strength*phase,scaleY=1+0.009*strength*phase;
+ const regionHeight=Math.max(1,maxY-minY+1),liftY=-0.008*regionHeight*strength*phase;
  for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
   const index=(y*width+x)*4,alpha=mask[index+3]/255;if(alpha<=0.003)continue;
   const sx=Math.max(0,Math.min(width-1,cx+(x-cx)/scaleX));
