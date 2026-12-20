@@ -17,6 +17,8 @@ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="640" view
 <path d="M70 640Q95 380 240 360Q385 380 410 640Z" fill="#e4b9a3"/>
 <path d="M120 640Q145 430 240 410Q335 430 360 640Z" fill="#f1d0bd"/>
 <path d="M180 430Q240 470 300 430" fill="none" stroke="#9d6256" stroke-width="5"/>
+<rect width="480" height="640" fill="url(#grid)" opacity=".42"/>
+<path d="M150 500H330M150 540H330M150 580H330" stroke="#8c594d" stroke-width="3" opacity=".65"/>
 </svg>`;
 
 async function pixels(page){
