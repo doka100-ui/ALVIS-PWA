@@ -64,7 +64,7 @@ input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);b
 <div class="slider"><div class="slider-head"><span>目 横幅</span><b id="v-eyeW">52%</b></div><input type="range" id="eyeW" min="5" max="100" value="52"></div>
 <div class="slider"><div class="slider-head"><span>目 縦幅</span><b id="v-eyeH">16%</b></div><input type="range" id="eyeH" min="2" max="40" value="16"></div>
 <div class="slider"><div class="slider-head"><span>フェザー</span><b id="v-feather">18px</b></div><input type="range" id="feather" min="2" max="50" value="18"></div>
-</div></div>
+</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="primary" id="saveMaskPreset">💾 調整値を保存</button><button id="loadMaskPreset">↩ 保存した調整値を読込</button><span class="sub" id="maskPresetStatus" aria-live="polite">保存データを確認中</span></div></div>
 <div class="panel"><div class="panel-title">ALVISに話させる</div><textarea id="speechText">こんにちは。私はALVIS、18号です。今日も一緒に頑張ろうね。</textarea><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="primary" id="speak">▶ 話す</button><button id="pause">Ⅱ 一時停止</button><button id="stop">■ 停止</button></div><div class="sub" id="speechStatus">端末の日本語音声を使用します。音声合成に対応した環境で動作します。</div></div>
 </section>
 <section class="slots">
@@ -82,6 +82,7 @@ const $=id=>document.getElementById(id),canvas=$('avatarCanvas'),ctx=canvas.getC
 const maskCanvas=document.createElement('canvas'),maskCtx=maskCanvas.getContext('2d');
 const cfg={mouthX:50,mouthY:65,mouthW:25,mouthH:15,eyeX:50,eyeY:38,eyeW:52,eyeH:16,feather:18,showGuide:false};
 const SETTINGS_KEY='ALVISAvatarMainV1.settings.v1';
+const MASK_PRESET_KEY='ALVISAvatarMainV1.mask-preset.v1';
 const images=new Map(),customSlots=[];
 function loadSettings(){
  try{
@@ -100,6 +101,37 @@ function loadSettings(){
 function saveSettings(){
  try{localStorage.setItem(SETTINGS_KEY,JSON.stringify({parameters:cfg,customSlots}));}
  catch(error){$('statusText').textContent='設定の保存に失敗しました';}
+}
+const maskSettingKeys=['mouthX','mouthY','mouthW','mouthH','eyeX','eyeY','eyeW','eyeH','feather'];
+function saveMaskPreset(){
+ try{
+  const preset={version:1,savedAt:new Date().toISOString(),parameters:Object.fromEntries(maskSettingKeys.map(key=>[key,cfg[key]]))};
+  localStorage.setItem(MASK_PRESET_KEY,JSON.stringify(preset));
+  $('maskPresetStatus').textContent='調整値を保存しました';
+  return true;
+ }catch(error){
+  $('maskPresetStatus').textContent='保存できませんでした';
+  return false;
+ }
+}
+function loadMaskPreset(){
+ try{
+  const preset=JSON.parse(localStorage.getItem(MASK_PRESET_KEY)||'null');
+  if(!preset||preset.version!==1||!preset.parameters)throw new Error('保存データなし');
+  const ranges={mouthX:[0,100],mouthY:[0,100],mouthW:[5,60],mouthH:[5,40],eyeX:[0,100],eyeY:[0,100],eyeW:[5,100],eyeH:[2,40],feather:[2,50]};
+  for(const key of maskSettingKeys){
+   const value=Number(preset.parameters[key]),[min,max]=ranges[key];
+   if(!Number.isFinite(value)||value<min||value>max)throw new Error('設定値が不正です');
+   cfg[key]=value;
+  }
+  syncSettingsControls();
+  saveSettings();
+  $('maskPresetStatus').textContent='保存した調整値を読み込みました';
+  return true;
+ }catch(error){
+  $('maskPresetStatus').textContent='保存データがありません';
+  return false;
+ }
 }
 function syncSettingsControls(){
  for(const key of ['mouthX','mouthY','mouthW','mouthH','eyeX','eyeY','eyeW','eyeH','feather']){
@@ -196,6 +228,9 @@ setInterval(()=>{if(!document.hidden&&!speaking&&Math.random()>.35)blink();},320
 $('blinkTest').onclick=blink;
 $('stateButtons').addEventListener('click',e=>{const b=e.target.closest('[data-state]');if(b)setState(b.dataset.state);});
 $('showGuide').onchange=e=>{cfg.showGuide=e.target.checked;saveSettings();};
+$('saveMaskPreset').onclick=saveMaskPreset;
+$('loadMaskPreset').onclick=loadMaskPreset;
+$('maskPresetStatus').textContent=localStorage.getItem(MASK_PRESET_KEY)?'保存済みの調整値があります':'未保存';
 for(const k of ['mouthX','mouthY','mouthW','mouthH','eyeX','eyeY','eyeW','eyeH','feather'])$(k).oninput=e=>{cfg[k]=Number(e.target.value);$('v-'+k).textContent=e.target.value+(k==='feather'?'px':'%');saveSettings();};
 function vowelLoop(){let i=0;clearInterval(speechTimer);speechTimer=setInterval(()=>{const s=vowels[i++%5];setState(s);wave.forEach(el=>el.style.height=(Math.random()*17+3)+'px');if(i>=15){clearInterval(speechTimer);setState('base');wave.forEach(el=>el.style.height='2px');}},240);}
 function speak(text){if(!('speechSynthesis'in window)){alert('このブラウザでは音声合成を利用できません');return;}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.onstart=()=>{speaking=true;$('statusText').textContent='発話中';$('subtitle').textContent='ALVISが話しています';vowelLoop();};u.onend=u.onerror=()=>{speaking=false;clearInterval(speechTimer);setState('base');$('statusText').textContent='待機中';wave.forEach(el=>el.style.height='2px');};speechSynthesis.speak(u);}
