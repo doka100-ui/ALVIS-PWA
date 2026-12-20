@@ -89,7 +89,7 @@ input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);b
 <div class="slider"><div class="slider-head"><span>目 横幅</span><b id="v-eyeW">52%</b></div><input type="range" id="eyeW" min="5" max="100" value="52"></div>
 <div class="slider"><div class="slider-head"><span>目 縦幅</span><b id="v-eyeH">16%</b></div><input type="range" id="eyeH" min="2" max="40" value="16"></div>
 <div class="slider"><div class="slider-head"><span>フェザー</span><b id="v-feather">18px</b></div><input type="range" id="feather" min="2" max="50" value="18"></div>
-</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="primary" id="saveMaskPreset">💾 調整値を保存</button><button id="loadMaskPreset">↩ 保存した調整値を読込</button><span class="sub" id="maskPresetStatus" aria-live="polite">保存データを確認中</span></div></div>
+</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="primary" id="saveMaskPreset">💾 調整値を保存</button><button id="loadMaskPreset">↩ 保存した調整値を読込</button><button id="exportMaskPresetFile">📥 調整値をファイル保存</button><button id="importMaskPresetFile">📂 ファイルから読込</button><span class="sub" id="maskPresetStatus" aria-live="polite">保存データを確認中</span></div></div>
 <div class="panel"><div class="panel-title">ALVISに話させる</div><textarea id="speechText">こんにちは。私はALVIS、18号です。今日も一緒に頑張ろうね。</textarea><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="primary" id="speak">▶ 話す</button><button id="pause">Ⅱ 一時停止</button><button id="stop">■ 停止</button></div><div class="sub" id="speechStatus">端末の日本語音声を使用します。音声合成に対応した環境で動作します。</div></div>
 </section>
 <section class="slots">
@@ -98,7 +98,7 @@ input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);b
 <div class="section"><div class="section-head"><h2>🔄 顔向き・仕草・拡張</h2><button class="good" id="addSlot">＋ 新規スロット</button></div><div class="slot-grid" id="extendedSlots"></div></div>
 </section>
 </main>
-<input id="filePicker" type="file" accept="image/jpeg,image/png,image/webp" class="hidden"><input id="jsonPicker" type="file" accept=".json,application/json" class="hidden">
+<input id="filePicker" type="file" accept="image/jpeg,image/png,image/webp" class="hidden"><input id="jsonPicker" type="file" accept=".json,application/json" class="hidden"><input id="maskPresetFilePicker" type="file" accept=".json,application/json" class="hidden">
 <div class="modal" id="slotModal"><div class="modal-box"><strong style="color:var(--cyan)">新しい拡張スロット</strong><input id="slotName" type="text" placeholder="名前（例：ウインク）"><input id="slotId" type="text" placeholder="ID（半角英数）"><div style="display:flex;justify-content:flex-end;gap:8px"><button id="cancelSlot">キャンセル</button><button class="primary" id="confirmSlot">追加</button></div></div></div>
 <script>
 (()=> {
@@ -327,6 +327,47 @@ $('stateButtons').addEventListener('click',e=>{const b=e.target.closest('[data-s
 $('showGuide').onchange=e=>{cfg.showGuide=e.target.checked;saveSettings();};
 $('saveMaskPreset').onclick=saveMaskPreset;
 $('loadMaskPreset').onclick=loadMaskPreset;
+const maskPresetRanges={mouthX:[0,100],mouthY:[0,100],mouthW:[5,60],mouthH:[5,40],eyeX:[0,100],eyeY:[0,100],eyeW:[5,100],eyeH:[2,40],feather:[2,50]};
+function createMaskPresetFileData(){
+ const parameters=Object.fromEntries(maskSettingKeys.map(key=>[key,cfg[key]]));
+ return {app:'ALVISAvatarMaskPreset',version:1,savedAt:new Date().toISOString(),parameters};
+}
+function validateMaskPresetFileData(data){
+ if(!data||data.app!=='ALVISAvatarMaskPreset'||data.version!==1||!data.parameters||typeof data.parameters!=='object')throw new Error('ALVISの調整値ファイルではありません');
+ const parameters={};
+ for(const key of maskSettingKeys){
+  const value=data.parameters[key],range=maskPresetRanges[key];
+  if(typeof value!=='number'||!Number.isFinite(value)||value<range[0]||value>range[1])throw new Error('設定値が不正です：'+key);
+  parameters[key]=value;
+ }
+ return parameters;
+}
+$('exportMaskPresetFile').onclick=()=>{
+ try{
+  const data=createMaskPresetFileData();
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='alvis-mask-feather-settings.json';a.style.display='none';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+  $('maskPresetStatus').textContent='調整値だけをJSONファイルに保存しました（写真は含みません）';
+ }catch(error){$('maskPresetStatus').textContent='ファイル保存に失敗しました：'+(error?.message||'不明なエラー');}
+};
+$('importMaskPresetFile').onclick=()=>$('maskPresetFilePicker').click();
+$('maskPresetFilePicker').onchange=async e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ try{
+  const data=JSON.parse(await file.text());
+  const parameters=validateMaskPresetFileData(data);
+  for(const key of maskSettingKeys)cfg[key]=parameters[key];
+  syncSettingsControls();
+  saveSettings();
+  saveMaskPreset();
+  $('maskPresetStatus').textContent='ファイルから9項目の調整値を読み込みました（写真・画像は変更していません）';
+ }catch(error){
+  $('maskPresetStatus').textContent='ファイルを読み込めませんでした：'+(error?.message||'形式を確認してください');
+ }finally{e.target.value='';}
+};
 $('maskPresetStatus').textContent=localStorage.getItem(MASK_PRESET_KEY)?'保存済みの調整値があります':'未保存';
 for(const k of ['mouthX','mouthY','mouthW','mouthH','eyeX','eyeY','eyeW','eyeH','feather'])$(k).oninput=e=>{cfg[k]=Number(e.target.value);$('v-'+k).textContent=e.target.value+(k==='feather'?'px':'%');saveSettings();};
 function vowelLoop(){let i=0;clearInterval(speechTimer);speechTimer=setInterval(()=>{const s=vowels[i++%5];setState(s);wave.forEach(el=>el.style.height=(Math.random()*17+3)+'px');if(i>=15){clearInterval(speechTimer);setState('base');wave.forEach(el=>el.style.height='2px');}},240);}
