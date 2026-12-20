@@ -128,6 +128,7 @@ const selectionCanvas=$('selectionCanvas'),selectionCtx=selectionCanvas.getConte
 const breathSourceCanvas=document.createElement('canvas'),breathSourceCtx=breathSourceCanvas.getContext('2d',{willReadFrequently:true});
 const breathMaskCanvas=document.createElement('canvas'),breathMaskCtx=breathMaskCanvas.getContext('2d',{willReadFrequently:true});
 const breathFeatherCanvas=document.createElement('canvas'),breathFeatherCtx=breathFeatherCanvas.getContext('2d',{willReadFrequently:true});
+const breathOutputCanvas=document.createElement('canvas'),breathOutputCtx=breathOutputCanvas.getContext('2d');
 const RANGE_SELECTION_KEY='ALVISAvatarMainV1.range-selection.v1';
 const BREATH_SETTINGS_KEY='ALVISAvatarMainV1.breath-settings.v1';
 const rangeSelection={strokes:[],brush:5,feather:12,enabled:false};
@@ -288,10 +289,10 @@ function rebuildBreathCache(){
  const featherPx=rangeSelection.feather*width/100;
  breathFeatherCtx.filter=featherPx>0?'blur('+featherPx+'px)':'none';
  breathFeatherCtx.drawImage(breathMaskCanvas,0,0);breathFeatherCtx.restore();
- const hardMask=breathMaskCtx.getImageData(0,0,width,height).data;
- const feathered=breathFeatherCtx.getImageData(0,0,width,height).data;
- const mask=new Uint8ClampedArray(feathered.length);
- for(let i=0;i<mask.length;i+=4)mask[i+3]=Math.round(hardMask[i+3]*feathered[i+3]/255);
+  // Use the blurred alpha itself as the feathered cut-out. Multiplying by the hard edge cancels the feather.
+  const feathered=breathFeatherCtx.getImageData(0,0,width,height).data;
+  const mask=new Uint8ClampedArray(feathered.length);
+  for(let i=0;i<mask.length;i+=4)mask[i+3]=feathered[i+3];
  let weight=0,cx=0,cy=0,minX=width,minY=height,maxX=-1,maxY=-1;
  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
   const alpha=mask[(y*width+x)*4+3]/255;if(alpha<=.015)continue;
@@ -307,30 +308,30 @@ function renderBreathingFrame(timestamp){
  if(breathCacheDirty)rebuildBreathCache();
  const cache=breathCache;if(!cache)return false;
  const {width,height,source,mask,output,cx,cy,minX,minY,maxX,maxY}=cache;
- output.data.set(source);
+ const out=output.data;out.fill(0);
  const cycleMs=60000/breathConfig.speed;
  const elapsed=Math.max(0,timestamp-(breathStartedAt??timestamp));
  const phase=Math.sin((elapsed/cycleMs)*Math.PI*2);
- const amplitude=.045*(breathConfig.strength/100)*phase;
- if(Math.abs(amplitude)>.00001){
-  const out=output.data;
-  for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
-   const index=(y*width+x)*4,alpha=mask[index+3]/255;if(alpha<=.015)continue;
-   const local=amplitude*alpha;
-   const sx=Math.max(0,Math.min(width-1,cx+(x-cx)/(1+local)));
-   const sy=Math.max(0,Math.min(height-1,cy+(y-cy)/(1+local*.58)));
-   const x0=Math.floor(sx),y0=Math.floor(sy),x1=Math.min(width-1,x0+1),y1=Math.min(height-1,y0+1);
-   const fx=sx-x0,fy=sy-y0;
-   const i00=(y0*width+x0)*4,i10=(y0*width+x1)*4,i01=(y1*width+x0)*4,i11=(y1*width+x1)*4;
-   for(let channel=0;channel<3;channel++){
-    const top=source[i00+channel]*(1-fx)+source[i10+channel]*fx;
-    const bottom=source[i01+channel]*(1-fx)+source[i11+channel]*fx;
-    out[index+channel]=top*(1-fy)+bottom*fy;
-   }
-   out[index+3]=source[index+3];
+ const strength=breathConfig.strength/100;
+ const scaleX=1+0.004*strength*phase,scaleY=1+0.009*strength*phase;
+ const regionHeight=Math.max(1,maxY-minY+1),liftY=-0.008*regionHeight*strength*phase;
+ for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
+  const index=(y*width+x)*4,alpha=mask[index+3]/255;if(alpha<=0.003)continue;
+  const sx=Math.max(0,Math.min(width-1,cx+(x-cx)/scaleX));
+  const sy=Math.max(0,Math.min(height-1,cy+(y-cy-liftY)/scaleY));
+  const x0=Math.floor(sx),y0=Math.floor(sy),x1=Math.min(width-1,x0+1),y1=Math.min(height-1,y0+1);
+  const fx=sx-x0,fy=sy-y0;
+  const i00=(y0*width+x0)*4,i10=(y0*width+x1)*4,i01=(y1*width+x0)*4,i11=(y1*width+x1)*4;
+  for(let channel=0;channel<3;channel++){
+   const top=source[i00+channel]*(1-fx)+source[i10+channel]*fx;
+   const bottom=source[i01+channel]*(1-fx)+source[i11+channel]*fx;
+   out[index+channel]=top*(1-fy)+bottom*fy;
   }
+  out[index+3]=Math.round(alpha*source[index+3]);
  }
- ctx.putImageData(output,0,0);return true;
+ breathOutputCtx.putImageData(output,0,0);
+ ctx.drawImage(breathOutputCanvas,0,0,viewWidth,viewHeight);
+ return true;
 }
 function setBreathPreview(enabled){
  breathPreviewOn=!!enabled;breathStartedAt=breathPreviewOn?performance.now():null;$('breathToggle').textContent=breathPreviewOn?'呼吸 ON':'呼吸 OFF';
@@ -474,8 +475,9 @@ function render(timestamp=performance.now()){
  const base=images.get('base'),w=viewWidth,h=viewHeight;
  ctx.clearRect(0,0,w,h);
  if(base){
-  // The remap uses the user's feathered selection mask; pixels outside it stay unchanged.
-  if(!renderBreathingFrame(timestamp))ctx.drawImage(base,0,0,w,h);
+   // Static base layer first; breathing is a transparent, feathered person-only overlay.
+   ctx.drawImage(base,0,0,w,h);
+   renderBreathingFrame(timestamp);
   const eyeState=active==='blink_full'?images.get('blink_full'):active==='blink_half'?images.get('blink_half'):(eye>.5?images.get('blink_full'):eye>0?images.get('blink_half'):null);
   if(eyeState)drawMasked(eyeState,w*cfg.eyeX/100,h*cfg.eyeY/100,w*cfg.eyeW/100,h*cfg.eyeH/100,cfg.feather);
   if(vowels.includes(active)&&images.get(active))drawMasked(images.get(active),w*cfg.mouthX/100,h*cfg.mouthY/100,w*cfg.mouthW/100,h*cfg.mouthH/100,cfg.feather);
