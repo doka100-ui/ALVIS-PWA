@@ -5,7 +5,7 @@ const html = await readFile(new URL("../tools/avatar-studio.html", import.meta.u
 const photoAvatarHtml = await readFile(new URL("../tools/avatar-main-v1.html", import.meta.url), "utf8");
 const check = (name, value) => { assert.ok(value, name); console.log("PASS", name); };
 check("photo avatar does not reject iOS Photos selections based on missing or generic MIME metadata", photoAvatarHtml.includes("Validate by decoding the selected bytes") && !photoAvatarHtml.includes("f.type.startsWith('image/')") && !photoAvatarHtml.includes("画像ファイルとして認識できません"));
-check("iOS photo picker requests browser-compatible JPEG, PNG and WebP representations", photoAvatarHtml.includes('accept="image/jpeg,image/png,image/webp"'));
+check("iOS photo picker accepts all Photos image formats and validates by decoding", photoAvatarHtml.includes('accept="image/*"'));
 check("photo import failure exposes file metadata and the actual decoding or storage error", photoAvatarHtml.includes("ファイル名：") && photoAvatarHtml.includes("容量：") && photoAvatarHtml.includes("読み込み失敗："));
 check("standalone mobile page is present", html.includes('<meta name="viewport"'));
 check("photo avatar canvas backing store follows one measured preview size and device pixel ratio", photoAvatarHtml.includes("viewWidth=nextWidth;viewHeight=nextHeight;renderDpr=nextDpr") && photoAvatarHtml.includes("pixelWidth=Math.max(1,Math.round(nextWidth*nextDpr))") && photoAvatarHtml.includes("ctx.setTransform(renderDpr,0,0,renderDpr,0,0)") && photoAvatarHtml.includes("canvas.style.width='100%';canvas.style.height='100%'"));
@@ -174,6 +174,7 @@ check("eye mask guide matches the rendered mask dimensions and position", photoA
 check("eye mask settings are included in JSON export and backward-compatible import", ["eyeX","eyeY","eyeW","eyeH"].every(id => photoAvatar.includes("'"+id+"'")) && photoAvatar.includes("Object.assign(cfg,d.parameters||{})"));
 
 check("iOS photo import retries decoding through FileReader when Blob URL decoding fails", photoAvatar.includes("function fileAsDataURL(file)") && photoAvatar.includes("const dataUrl=await fileAsDataURL(file)") && photoAvatar.includes("return {image,url:dataUrl,blob:file,converted:false}"));
+check("photo remains visible when IndexedDB persistence fails after successful decoding", photoAvatarHtml.includes("images.set(slotId,decoded.image);updateThumb(slotId,decoded.url);") && photoAvatarHtml.includes("photo storage failed after successful display") && photoAvatarHtml.includes("写真は表示しましたが、端末内保存に失敗しました"));
 check("photo import rejects empty picker results with a specific diagnostic", photoAvatar.includes("file.size<=0") && photoAvatar.includes("選択された写真データが空です"));
 check("photo import handles IndexedDB unavailable, blocked, and aborted states without a silent failure", photoAvatar.includes("別のALVIS画面が写真保存領域を使用中です") && photoAvatar.includes("tx.onabort=()=>rej"));
 check("photo import alert displays readable line breaks and the actual failure stage", photoAvatar.includes("段階：'+(decoded?'端末内への保存':'画像の読み込み')") && !photoAvatar.includes("'\\\\\\\\n段階：'"));
