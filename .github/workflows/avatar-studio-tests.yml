@@ -32,6 +32,8 @@ jobs:
           node-version: "22"
       - name: Run Avatar Studio regression tests
         run: node tests/avatar-studio.test.mjs
+      - name: Run photo avatar upload regression tests
+        run: node tests/avatar-main-photo-upload.test.mjs
 
   glb-inspector:
     name: Offline GLB inspector tests
