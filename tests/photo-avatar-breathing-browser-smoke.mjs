@@ -4,22 +4,7 @@ import { chromium, webkit } from "playwright";
 const previewUrl=process.env.ALVIS_PREVIEW_URL;
 assert.ok(previewUrl,"ALVIS_PREVIEW_URL must point to the deployed development build");
 const avatarUrl=new URL("tools/avatar-main-v1.html",previewUrl).href;
-const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="640" viewBox="0 0 480 640">
-<defs>
- <pattern id="grid" width="8" height="8" patternUnits="userSpaceOnUse">
-  <path d="M8 0H0V8" fill="none" stroke="#243f65" stroke-width="1.6"/>
-  <circle cx="4" cy="4" r="1.5" fill="#f4c56b"/>
- </pattern>
- <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#d8e8f4"/><stop offset="1" stop-color="#7896b5"/></linearGradient>
-</defs>
-<rect width="480" height="640" fill="url(#bg)"/>
-<rect width="480" height="640" fill="url(#grid)"/>
-<path d="M70 640Q95 380 240 360Q385 380 410 640Z" fill="#e4b9a3"/>
-<path d="M120 640Q145 430 240 410Q335 430 360 640Z" fill="#f1d0bd"/>
-<path d="M180 430Q240 470 300 430" fill="none" stroke="#9d6256" stroke-width="5"/>
-<rect width="480" height="640" fill="url(#grid)" opacity=".42"/>
-<path d="M150 500H330M150 540H330M150 580H330" stroke="#8c594d" stroke-width="3" opacity=".65"/>
-</svg>`;
+
 
 async function pixels(page){
  return page.evaluate(()=>{
@@ -39,7 +24,21 @@ async function exercise(browserType,label){
   assert.ok(response?.ok(),label+" photo avatar page must load");
   await page.locator("#slot-base .upload").waitFor({state:"visible",timeout:30000});
   await page.locator("#slot-base .upload").click();
-  await page.locator("#filePicker").setInputFiles({name:"breathing-test.svg",mimeType:"image/svg+xml",buffer:Buffer.from(svg)});
+  const pngDataUrl=await page.evaluate(()=>{
+   const image=document.createElement("canvas");image.width=480;image.height=640;
+   const draw=image.getContext("2d");
+   const gradient=draw.createLinearGradient(0,0,480,640);gradient.addColorStop(0,"#d8e8f4");gradient.addColorStop(1,"#7896b5");
+   draw.fillStyle=gradient;draw.fillRect(0,0,480,640);
+   draw.strokeStyle="#243f65";draw.lineWidth=1.6;
+   for(let x=0;x<=480;x+=8){draw.beginPath();draw.moveTo(x,0);draw.lineTo(x,640);draw.stroke();}
+   for(let y=0;y<=640;y+=8){draw.beginPath();draw.moveTo(0,y);draw.lineTo(480,y);draw.stroke();}
+   draw.fillStyle="#e4b9a3";draw.beginPath();draw.moveTo(70,640);draw.quadraticCurveTo(95,380,240,360);draw.quadraticCurveTo(385,380,410,640);draw.closePath();draw.fill();
+   draw.fillStyle="#f1d0bd";draw.beginPath();draw.moveTo(120,640);draw.quadraticCurveTo(145,430,240,410);draw.quadraticCurveTo(335,430,360,640);draw.closePath();draw.fill();
+   draw.strokeStyle="#9d6256";draw.lineWidth=5;draw.beginPath();draw.moveTo(180,430);draw.quadraticCurveTo(240,470,300,430);draw.stroke();
+   draw.strokeStyle="#8c594d";draw.lineWidth=3;for(const y of [500,540,580]){draw.beginPath();draw.moveTo(150,y);draw.lineTo(330,y);draw.stroke();}
+   return image.toDataURL("image/png");
+  });
+  await page.locator("#filePicker").setInputFiles({name:"breathing-test.png",mimeType:"image/png",buffer:Buffer.from(pngDataUrl.split(",")[1],"base64")});
   await page.waitForFunction(()=>document.querySelector("#statusText")?.textContent.includes("写真を読み込みました"),null,{timeout:30000});
   await page.locator("#rangeToggle").click();
   await page.locator("#rangeToolEllipse").click();
