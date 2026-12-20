@@ -276,7 +276,7 @@ $('filePicker').addEventListener('change',async e=>{
  $('statusText').textContent='写真を読み込んでいます…';
  let decoded=null;
  try{
-  if(!(f.type.startsWith('image/')||/\\.(heic|heif|jpg|jpeg|png|webp|gif|avif)$/i.test(f.name||'')))throw new Error('画像ファイルとして認識できません（'+(f.type||'形式不明')+'）');
+  if(!(f.type.startsWith('image/')||/\.(heic|heif|jpg|jpeg|png|webp|gif|avif)$/i.test(f.name||'')))throw new Error('画像ファイルとして認識できません（'+(f.type||'形式不明')+'）');
   decoded=await decodePhotoFile(f);
   images.set(slotId,decoded.image);updateThumb(slotId,decoded.url);
   if(slotId==='base'){setState('base');requestAnimationFrame(resizeCanvas);}else setState(slotId);
