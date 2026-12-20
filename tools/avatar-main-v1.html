@@ -98,7 +98,7 @@ input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);b
 <div class="section"><div class="section-head"><h2>🔄 顔向き・仕草・拡張</h2><button class="good" id="addSlot">＋ 新規スロット</button></div><div class="slot-grid" id="extendedSlots"></div></div>
 </section>
 </main>
-<input id="filePicker" type="file" accept="image/*" class="hidden"><input id="jsonPicker" type="file" accept=".json,application/json" class="hidden">
+<input id="filePicker" type="file" accept="image/jpeg,image/png,image/webp" class="hidden"><input id="jsonPicker" type="file" accept=".json,application/json" class="hidden">
 <div class="modal" id="slotModal"><div class="modal-box"><strong style="color:var(--cyan)">新しい拡張スロット</strong><input id="slotName" type="text" placeholder="名前（例：ウインク）"><input id="slotId" type="text" placeholder="ID（半角英数）"><div style="display:flex;justify-content:flex-end;gap:8px"><button id="cancelSlot">キャンセル</button><button class="primary" id="confirmSlot">追加</button></div></div></div>
 <script>
 (()=> {
@@ -293,7 +293,9 @@ $('filePicker').addEventListener('change',async e=>{
  }catch(err){
   $('statusText').textContent='写真を読み込めませんでした';$('subtitle').textContent='';
   console.error('ALVIS avatar photo import failed:',{stage:decoded?'保存':'画像デコード',type:f.type,name:f.name,error:err});
-  alert('写真の読み込みに失敗しました。形式：'+(f.type||'不明')+'\n段階：'+(decoded?'端末内への保存':'画像の読み込み')+'\n原因：'+(err?.message||'不明なエラー'));
+  const detail='形式：'+(f.type||'不明')+'\nファイル名：'+(f.name||'不明')+'\n容量：'+(Number.isFinite(f.size)?f.size+' bytes':'不明')+'\n段階：'+(decoded?'端末内への保存':'画像の読み込み')+'\n原因：'+(err?.message||'不明なエラー');
+  $('statusText').textContent='読み込み失敗：'+(err?.message||'原因不明');
+  alert('写真を読み込めませんでした。\n'+detail);
  }finally{e.target.value='';target=null;}
 });
 function openDB(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('このSafariでは端末内写真保存が利用できません'));return;}const req=indexedDB.open('ALVISAvatarMainV1',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('images'))req.result.createObjectStore('images');};req.onsuccess=()=>{db=req.result;db.onversionchange=()=>db.close();resolve(db)};req.onerror=()=>reject(req.error||new Error('写真保存領域を開けません'));req.onblocked=()=>reject(new Error('別のALVIS画面が写真保存領域を使用中です。ほかのALVISタブを閉じてください'));});}
