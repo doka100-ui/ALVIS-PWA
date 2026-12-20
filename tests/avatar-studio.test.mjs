@@ -180,7 +180,7 @@ check("photo restore remains backward compatible with existing Blob records and 
 check("bulk photo persistence uses the same Safari-compatible byte-record path", photoAvatar.includes("async function saveAll(){for(const [k,im] of images)") && photoAvatar.includes("await saveBlob(k,blob)"));
 check("photo remains visible when IndexedDB persistence fails after successful decoding", photoAvatarHtml.includes("images.set(slotId,decoded.image);updateThumb(slotId,decoded.url);") && photoAvatarHtml.includes("photo storage failed after successful display") && photoAvatarHtml.includes("写真は表示しましたが、端末内保存に失敗しました"));
 check("photo import rejects empty picker results with a specific diagnostic", photoAvatar.includes("file.size<=0") && photoAvatar.includes("選択された写真データが空です"));
-check("photo import handles IndexedDB unavailable, blocked, and aborted states without a silent failure", photoAvatar.includes("別のALVIS画面が写真保存領域を使用中です") && photoAvatar.includes("tx.onabort=()=>rej"));
+check("photo import handles IndexedDB unavailable, blocked, and aborted states without a silent failure", photoAvatar.includes("別のALVIS画面が写真保存領域を使用中です") && photoAvatar.includes("tx.onabort=event=>"));
 check("photo import alert displays readable line breaks and the actual failure stage", photoAvatar.includes("段階：'+(decoded?'端末内への保存':'画像の読み込み')") && !photoAvatar.includes("'\\\\\\\\n段階：'"));
 
 check("cross-device mask preset sharing controls and handlers are removed", !photoAvatar.includes("function shareMaskPreset()") && !photoAvatar.includes("function importMaskPresetFile(file)") && !photoAvatar.includes("navigator.share") && !photoAvatar.includes('id="maskPresetFile"') && !photoAvatar.includes("別端末へ共有") && !photoAvatar.includes("共有ファイルを読込"));
