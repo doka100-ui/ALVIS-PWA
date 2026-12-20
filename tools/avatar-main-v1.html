@@ -326,6 +326,7 @@ function renderBreathingFrame(timestamp){
 function setBreathPreview(enabled){
  breathPreviewOn=!!enabled;$('breathToggle').textContent=breathPreviewOn?'呼吸 ON':'呼吸 OFF';
  $('breathToggle').setAttribute('aria-pressed',String(breathPreviewOn));
+ selectionCanvas.style.opacity=breathPreviewOn?'0':'1';
  $('breathStatus').textContent=breathPreviewOn?'選択範囲だけを動かしています':'OFF';
 }
 $('breathToggle').onclick=()=>{
@@ -504,7 +505,7 @@ function buildSlots(){
  }
 }
 function updateThumb(id,url){const box=$('slot-'+id),thumb=$('thumb-'+id);if(!box||!thumb)return;const oldUrl=photoUrls.get(id);if(oldUrl&&oldUrl!==url)URL.revokeObjectURL(oldUrl);photoUrls.set(id,url);box.classList.add('has');thumb.replaceChildren();const im=document.createElement('img');im.src=url;thumb.append(im);}
-async function removePhoto(id,emoji){if(!images.has(id))return;if(!confirm('この写真を削除しますか？\n設定した調整値やほかの写真は残ります。'))return;try{await deleteBlob(id);images.delete(id);const oldUrl=photoUrls.get(id);if(oldUrl)URL.revokeObjectURL(oldUrl);photoUrls.delete(id);const box=$('slot-'+id),thumb=$('thumb-'+id);if(box)box.classList.remove('has');if(thumb){thumb.replaceChildren();thumb.textContent=emoji;}if(active===id)setState('base');if(id==='base'){requestAnimationFrame(resizeCanvas);$('statusText').textContent='基本写真を削除しました。新しい写真を追加できます。';}else{$('statusText').textContent='写真を削除しました';}}catch(error){console.error('ALVIS avatar photo delete failed:',id,error);alert('写真を削除できませんでした。保存データは変更していません。\n'+(error?.message||'不明なエラー'));}}
+async function removePhoto(id,emoji){if(!images.has(id))return;if(!confirm('この写真を削除しますか？\n設定した調整値やほかの写真は残ります。'))return;try{await deleteBlob(id);images.delete(id);const oldUrl=photoUrls.get(id);if(oldUrl)URL.revokeObjectURL(oldUrl);photoUrls.delete(id);const box=$('slot-'+id),thumb=$('thumb-'+id);if(box)box.classList.remove('has');if(thumb){thumb.replaceChildren();thumb.textContent=emoji;}if(active===id)setState('base');if(id==='base'){setBreathPreview(false);breathCache=null;breathCacheDirty=true;requestAnimationFrame(resizeCanvas);$('statusText').textContent='基本写真を削除しました。新しい写真を追加できます。';}else{$('statusText').textContent='写真を削除しました';}}catch(error){console.error('ALVIS avatar photo delete failed:',id,error);alert('写真を削除できませんでした。保存データは変更していません。\n'+(error?.message||'不明なエラー'));}}
 function pick(id){target=id;$('filePicker').click();}
 $('filePicker').addEventListener('change',async e=>{
  const f=e.target.files?.[0],slotId=target;
