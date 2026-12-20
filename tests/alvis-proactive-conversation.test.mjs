@@ -2,18 +2,21 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { shouldStartProactiveConversation, buildProactiveConversationPrompt, normalizeProactiveMessage, fallbackProactiveMessage, initialProactiveConversationEnabled } from "../assets/alvis-proactive-conversation.mjs";
+import { shouldStartProactiveConversation, buildProactiveConversationPrompt, normalizeProactiveMessage, fallbackProactiveMessage, initialProactiveConversationEnabled, isAwaitingUserReply } from "../assets/alvis-proactive-conversation.mjs";
 
 const base = { enabled: true, unlocked: true, visible: true, aiReady: true, busy: false };
 
-test("proactive conversation starts whenever enabled and safe, without idle or retry timers", () => {
+test("proactive conversation waits while the user has not replied to ALVIS", () => {
   assert.equal(shouldStartProactiveConversation({ ...base, enabled: false }).reason, "disabled");
   assert.equal(shouldStartProactiveConversation({ ...base, unlocked: false }).reason, "locked");
   assert.equal(shouldStartProactiveConversation({ ...base, visible: false }).reason, "hidden");
   assert.equal(shouldStartProactiveConversation({ ...base, aiReady: false }).reason, "model-offline");
   assert.equal(shouldStartProactiveConversation({ ...base, busy: true }).reason, "busy");
   assert.equal(shouldStartProactiveConversation(base).eligible, true);
-  assert.equal(shouldStartProactiveConversation({ ...base, idleMs: 0, lastAttemptAt: Date.now() }).eligible, true);
+  assert.deepEqual(shouldStartProactiveConversation({ ...base, awaitingUserReply: true }), { eligible: false, reason: "awaiting-user" });
+  assert.equal(isAwaitingUserReply([{ role: "user", text: "こんにちは" }, { role: "alvis", text: "こんにちは", proactive: true }]), true);
+  assert.equal(isAwaitingUserReply([{ role: "user", text: "こんにちは" }, { role: "alvis", text: "こんにちは" }]), false);
+  assert.equal(isAwaitingUserReply([{ role: "alvis", text: "こんにちは", proactive: true }, { role: "user", text: "ありがとう" }]), false);
 });
 
 test("prompt supports a natural conversational back-and-forth", () => {
@@ -52,10 +55,23 @@ test("message normalization rejects empty, oversized, unsafe and repeated opener
   assert.equal(normalizeProactiveMessage("そういえば、昨日の映画の話だけど"), "そういえば、昨日の映画の話だけど");
 });
 
-test("prompt always instructs ALVIS to start a chat instead of returning NO_MESSAGE", () => {
-  const prompt = buildProactiveConversationPrompt({ history: [], memories: [] });
-  assert.match(prompt, /必ず/);
-  assert.match(prompt, /NO_MESSAGEは返さない/);
+test("prompt allows NO_MESSAGE and keeps the opener on the user's actual topic", () => {
+  const prompt = buildProactiveConversationPrompt({
+    history: [{ role: "user", text: "今日関東で雪が降るみたい" }],
+    memories: []
+  });
+  assert.match(prompt, /NO_MESSAGE/);
+  assert.match(prompt, /話題を勝手に別分野へ移さない/);
+  assert.match(prompt, /食べ物や店の提案は/);
+  assert.match(prompt, /天気・ニュース/);
+  assert.doesNotMatch(prompt, /NO_MESSAGEは返さない/);
+});
+
+test("fallback does not speak again while waiting for the user's reply", () => {
+  assert.equal(fallbackProactiveMessage([
+    { role: "user", text: "今日関東で雪が降るみたい" },
+    { role: "alvis", text: "関東でも雪の予報なんだね。", proactive: true }
+  ]), "");
 });
 
 test("fallback creates a chat opener from safe recent context", () => {
@@ -82,4 +98,7 @@ test("integrated classic controller does not call module-scoped helpers", () => 
   assert.doesNotMatch(controller, /\binitialProactiveConversationEnabled\s*\(/);
   assert.match(controller, /storedProactive===null\|\|storedProactive==="true"/);
   assert.match(controller, /if\(!runtime\.aiReady\)/);
+  assert.match(controller, /runtime\.awaitingUserReply/);
+  assert.match(controller, /PROACTIVE_IDLE_MS=5\*60\*1000/);
+  assert.match(controller, /返信待ち — あなたの返事があるまで次の話しかけはしません/);
 });
