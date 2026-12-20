@@ -98,7 +98,7 @@ input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);b
 <div class="section"><div class="section-head"><h2>🔄 顔向き・仕草・拡張</h2><button class="good" id="addSlot">＋ 新規スロット</button></div><div class="slot-grid" id="extendedSlots"></div></div>
 </section>
 </main>
-<input id="filePicker" type="file" accept="image/jpeg,image/png,image/webp" class="hidden"><input id="jsonPicker" type="file" accept=".json,application/json" class="hidden">
+<input id="filePicker" type="file" accept="image/*" class="hidden"><input id="jsonPicker" type="file" accept=".json,application/json" class="hidden">
 <div class="modal" id="slotModal"><div class="modal-box"><strong style="color:var(--cyan)">新しい拡張スロット</strong><input id="slotName" type="text" placeholder="名前（例：ウインク）"><input id="slotId" type="text" placeholder="ID（半角英数）"><div style="display:flex;justify-content:flex-end;gap:8px"><button id="cancelSlot">キャンセル</button><button class="primary" id="confirmSlot">追加</button></div></div></div>
 <script>
 (()=> {
@@ -332,16 +332,23 @@ $('filePicker').addEventListener('change',async e=>{
  $('statusText').textContent='写真を読み込んでいます…';
  let decoded=null;
  try{
-  // iOS Photos may return files with an empty or generic MIME type and no extension. Validate by decoding the selected bytes instead of rejecting metadata.
+  // Accept every image type offered by iOS Photos, then validate by decoding the selected bytes.
   decoded=await decodePhotoFile(f);
   images.set(slotId,decoded.image);updateThumb(slotId,decoded.url);
   if(slotId==='base'){setState('base');requestAnimationFrame(resizeCanvas);}else setState(slotId);
-  await saveBlob(slotId,decoded.blob);
-  $('statusText').textContent=decoded.converted?'写真を読み込みました（ブラウザ互換形式に変換済み）':'写真を読み込みました';
+  try{
+   await saveBlob(slotId,decoded.blob);
+   $('statusText').textContent=decoded.converted?'写真を読み込みました（ブラウザ互換形式に変換済み）':'写真を読み込みました';
+  }catch(storageError){
+   // Keep the successfully decoded photo visible; report persistence failure separately.
+   $('statusText').textContent='写真は表示されましたが、端末への保存に失敗しました';
+   console.error('ALVIS avatar photo storage failed:',{type:f.type,name:f.name,error:storageError});
+   alert('写真は画面に表示されましたが、端末への保存に失敗しました。\nページを再読み込みすると消える可能性があります。\n原因：'+(storageError?.message||'不明なエラー'));
+  }
  }catch(err){
   $('statusText').textContent='写真を読み込めませんでした';
-  console.error('ALVIS avatar photo import failed:',{stage:decoded?'保存':'画像デコード',type:f.type,name:f.name,error:err});
-  const detail='形式：'+(f.type||'不明')+'\nファイル名：'+(f.name||'不明')+'\n容量：'+(Number.isFinite(f.size)?f.size+' bytes':'不明')+'\n段階：'+(decoded?'端末内への保存':'画像の読み込み')+'\n原因：'+(err?.message||'不明なエラー');
+  console.error('ALVIS avatar photo import failed:',{stage:'画像デコード',type:f.type,name:f.name,error:err});
+  const detail='形式：'+(f.type||'不明')+'\nファイル名：'+(f.name||'不明')+'\n容量：'+(Number.isFinite(f.size)?f.size+' bytes':'不明')+'\n段階：画像の読み込み\n原因：'+(err?.message||'不明なエラー');
   $('statusText').textContent='読み込み失敗：'+(err?.message||'原因不明');
   alert('写真を読み込めませんでした。\n'+detail);
  }finally{e.target.value='';target=null;}
