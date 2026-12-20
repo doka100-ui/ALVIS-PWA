@@ -43,7 +43,7 @@ for (const browserType of [chromium, webkit]) {
       assert.equal(layout.vowelSlots.count, 5, browserType.name() + ": expected 5 vowel cards");
       assert.ok(layout.extendedSlots.count >= 7, browserType.name() + ": expected 6 extended cards plus add-slot card");
       assert.ok(Object.values(layout).every(section => section.visible), browserType.name() + ": all generated cards must be visibly laid out");
-      await page.locator("#addBasePhoto").click();
+      await page.locator("#slot-base .upload").click();
       const testPng = { name: "alvis-browser-test.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/wV8AAAAASUVORK5CYII=", "base64") };
       await page.locator("#filePicker").setInputFiles(testPng);
       await page.waitForFunction(() => {
@@ -86,7 +86,7 @@ for (const browserType of [chromium, webkit]) {
       await page.waitForTimeout(1500);
       const iframeHeight = await page.locator("#alvisPhotoAvatarFrame").evaluate(frame => ({ frame: frame.getBoundingClientRect().height, inline: frame.style.height, max: getComputedStyle(frame).maxHeight, body: frame.contentDocument.body.scrollHeight, document: frame.contentDocument.documentElement.scrollHeight, slotTop: frame.contentDocument.querySelector("#baseSlots").getBoundingClientRect().top, slotBottom: frame.contentDocument.querySelector("#extendedSlots").getBoundingClientRect().bottom }));
       console.log("INTEGRATED IFRAME HEIGHT DIAGNOSTIC", browserType.name(), JSON.stringify(iframeHeight));
-      await embedded.locator("#addBasePhoto").click();
+      await embedded.locator("#slot-base .upload").click();
       await embedded.locator("#filePicker").setInputFiles(testPng);
       await embedded.locator("#thumb-base img").waitFor({ state: "visible", timeout: 15000 });
             assert.deepEqual(errors, [], browserType.name() + " " + viewport.width + ": page must not emit JS errors");
