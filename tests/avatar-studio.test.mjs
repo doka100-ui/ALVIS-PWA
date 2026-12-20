@@ -174,7 +174,7 @@ check("eye mask rendering uses all four adjustable parameters", photoAvatar.incl
 check("eye mask guide matches the rendered mask dimensions and position", photoAvatar.includes("ellipse(ctx,w*cfg.eyeX/100,h*cfg.eyeY/100,w*cfg.eyeW/100,h*cfg.eyeH/100)"));
 check("eye mask settings are included in JSON export and backward-compatible import", ["eyeX","eyeY","eyeW","eyeH"].every(id => photoAvatar.includes("'"+id+"'")) && photoAvatar.includes("Object.assign(cfg,d.parameters||{})"));
 
-check("iOS photo import retries decoding through FileReader when Blob URL decoding fails", photoAvatar.includes("function fileAsDataURL(file)") && photoAvatar.includes("const dataUrl=await fileAsDataURL(file)") && photoAvatar.includes("return {image,url:dataUrl,blob:file,converted:false}"));
+check("iOS photo import retries decoding through FileReader when Blob URL decoding fails", photoAvatar.includes("function fileAsDataURL(file)") && photoAvatar.includes("const dataUrl=await fileAsDataURL(file)") && photoAvatar.includes("return {image,url:dataUrl,blob:new Blob([file]"));
 check("photo remains visible when IndexedDB persistence fails after successful decoding", photoAvatarHtml.includes("images.set(slotId,decoded.image);updateThumb(slotId,decoded.url);") && photoAvatarHtml.includes("photo storage failed after successful display") && photoAvatarHtml.includes("写真は表示しましたが、端末内保存に失敗しました"));
 check("photo import rejects empty picker results with a specific diagnostic", photoAvatar.includes("file.size<=0") && photoAvatar.includes("選択された写真データが空です"));
 check("photo import handles IndexedDB unavailable, blocked, and aborted states without a silent failure", photoAvatar.includes("別のALVIS画面が写真保存領域を使用中です") && photoAvatar.includes("tx.onabort=()=>rej"));
