@@ -240,12 +240,23 @@ function render(){
  const base=images.get('base'),w=viewWidth,h=viewHeight;
  ctx.clearRect(0,0,w,h);
  if(base){
+  // Gentle photo-avatar breathing: a tiny rise/settle, anchored near the lower torso.
+  // Keep the base photo, facial masks, mouth shapes, and guide aligned as one layer.
+  const reduceMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;
+  const breathPhase=reduceMotion?0:Math.sin(performance.now()/1000*(Math.PI*2/4.6));
+  const breathScaleY=1+breathPhase*0.0022;
+  const breathLift=breathPhase* Math.max(0.35,h*0.0018);
+  ctx.save();
+  ctx.translate(w/2,h*0.78-breathLift);
+  ctx.scale(1,breathScaleY);
+  ctx.translate(-w/2,-h*0.78);
   ctx.drawImage(base,0,0,w,h);
   const eyeState=active==='blink_full'?images.get('blink_full'):active==='blink_half'?images.get('blink_half'):(eye>.5?images.get('blink_full'):eye>0?images.get('blink_half'):null);
   if(eyeState)drawMasked(eyeState,w*cfg.eyeX/100,h*cfg.eyeY/100,w*cfg.eyeW/100,h*cfg.eyeH/100,cfg.feather);
   if(vowels.includes(active)&&images.get(active))drawMasked(images.get(active),w*cfg.mouthX/100,h*cfg.mouthY/100,w*cfg.mouthW/100,h*cfg.mouthH/100,cfg.feather);
   if(!['base','blink_half','blink_full',...vowels].includes(active)&&images.get(active))ctx.drawImage(images.get(active),0,0,w,h);
   if(cfg.showGuide){ctx.save();ctx.strokeStyle='#00e5ff';ctx.lineWidth=Math.max(1,w/700);ctx.setLineDash([8,8]);ellipse(ctx,w*cfg.mouthX/100,h*cfg.mouthY/100,w*cfg.mouthW/100,w*cfg.mouthH/100);ctx.stroke();ctx.strokeStyle='#ff007f';ellipse(ctx,w*cfg.eyeX/100,h*cfg.eyeY/100,w*cfg.eyeW/100,h*cfg.eyeH/100);ctx.stroke();ctx.restore();}
+  ctx.restore();
  }else{
   ctx.fillStyle='#0a1220';ctx.fillRect(0,0,w,h);
   ctx.strokeStyle='#1e355c';ctx.lineWidth=1.5;ctx.strokeRect(10,10,w-20,h-20);
