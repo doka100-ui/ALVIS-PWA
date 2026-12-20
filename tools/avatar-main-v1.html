@@ -244,11 +244,44 @@ function buildSlots(){
 }
 function updateThumb(id,url){const box=$('slot-'+id),thumb=$('thumb-'+id);if(!box||!thumb)return;box.classList.add('has');thumb.replaceChildren();const im=document.createElement('img');im.src=url;thumb.append(im);}
 function pick(id){target=id;$('filePicker').click();}
-$('filePicker').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f||!target)return;try{const url=URL.createObjectURL(f),im=await imageFrom(url);images.set(target,im);if(target==='base')resizeCanvas();updateThumb(target,url);setState(target);await saveBlob(target,f);$('statusText').textContent='画像読込済み';$('subtitle').textContent=defsFor(target)?.[1]+'を読み込みました。';}catch(err){alert('画像を読み込めませんでした');}finally{e.target.value='';target=null;}});
+$('filePicker').addEventListener('change',async e=>{
+ const f=e.target.files?.[0],slotId=target;
+ if(!f||!slotId){e.target.value='';target=null;return;}
+ $('statusText').textContent='写真を読み込んでいます…';
+ try{
+  if(!f.type.startsWith('image/'))throw new Error('画像ファイルとして認識できません（'+(f.type||'形式不明')+'）');
+  const url=URL.createObjectURL(f),im=await imageFrom(url);
+  if(!im.naturalWidth||!im.naturalHeight)throw new Error('画像のサイズを取得できませんでした');
+  images.set(slotId,im);updateThumb(slotId,url);
+  if(slotId==='base'){setState('base');requestAnimationFrame(resizeCanvas);}else setState(slotId);
+  await saveBlob(slotId,f);
+  $('statusText').textContent='写真を読み込みました';$('subtitle').textContent='';
+ }catch(err){
+  $('statusText').textContent='写真を読み込めませんでした';$('subtitle').textContent='';
+  alert('写真の読み込みに失敗しました。形式：'+(f.type||'不明')+'\n原因：'+(err?.message||'不明なエラー'));
+ }finally{e.target.value='';target=null;}
+});
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('ALVISAvatarMainV1',1);req.onupgradeneeded=()=>req.result.createObjectStore('images');req.onsuccess=()=>{db=req.result;resolve(db)};req.onerror=()=>reject(req.error);});}
 async function saveBlob(key,blob){if(!db)await openDB();return new Promise((res,rej)=>{const tx=db.transaction('images','readwrite');tx.objectStore('images').put(blob,key);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});}
 async function saveAll(){if(!db)await openDB();const tx=db.transaction('images','readwrite');const st=tx.objectStore('images');for(const [k,im] of images){const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);c.toBlob(blob=>{if(blob)st.put(blob,k)},'image/png');}return new Promise(res=>tx.oncomplete=res);}
-async function restore(){await openDB();const entries=await new Promise((res,rej)=>{const tx=db.transaction('images','readonly'),st=tx.objectStore('images'),keys=st.getAllKeys(),vals=st.getAll();tx.oncomplete=()=>res(keys.result.map((k,i)=>[k,vals.result[i]]));tx.onerror=()=>rej(tx.error);});for(const [k,blob] of entries){const url=URL.createObjectURL(blob);try{const im=await imageFrom(url);images.set(k,im);updateThumb(k,url);}catch{}}
+async function restore(){
+ await openDB();
+ const entries=await new Promise((res,rej)=>{
+  const tx=db.transaction('images','readonly'),st=tx.objectStore('images'),keys=st.getAllKeys(),vals=st.getAll();
+  tx.oncomplete=()=>res(keys.result.map((k,i)=>[k,vals.result[i]]));
+  tx.onerror=()=>rej(tx.error);
+ });
+ for(const [k,blob] of entries){
+  const url=URL.createObjectURL(blob);
+  try{
+   const im=await imageFrom(url);
+   if(!im.naturalWidth||!im.naturalHeight)throw new Error('画像サイズを取得できません');
+   images.set(k,im);updateThumb(k,url);
+  }catch(error){
+   console.error('ALVIS avatar image restore failed:',k,error);
+   $('statusText').textContent='保存写真の読み込みに失敗しました：'+k;
+  }
+ }
 }
 function blink(){if(speaking)return;const seq=[0,.5,1,.5,0];let i=0;clearInterval(blinkTimer);blinkTimer=setInterval(()=>{eye=seq[i++];if(i>=seq.length){clearInterval(blinkTimer);eye=0;}},65);}
 setInterval(()=>{if(!document.hidden&&!speaking&&Math.random()>.35)blink();},3200);
@@ -272,7 +305,7 @@ $('backAlvis').onclick=()=>{if(history.length>1)history.back();else location.hre
 $('exportJson').onclick=async()=>{const out={version:1,parameters:cfg,customSlots,images:{}};for(const [k,im] of images){const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);out.images[k]=c.toDataURL('image/png');}const blob=new Blob([JSON.stringify(out)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='alvis-avatar-config.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 $('importJson').onclick=()=>$('jsonPicker').click();
 $('jsonPicker').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{const d=JSON.parse(await f.text());Object.assign(cfg,d.parameters||{});for(const k of ['mouthX','mouthY','mouthW','mouthH','eyeX','eyeY','eyeW','eyeH','feather']){if(Number.isFinite(Number(cfg[k]))){$(k).value=cfg[k];$('v-'+k).textContent=cfg[k]+(k==='feather'?'px':'%');}}customSlots.splice(0,customSlots.length,...(d.customSlots||[]));buildSlots();for(const [k,url] of Object.entries(d.images||{})){const im=await imageFrom(url);images.set(k,im);updateThumb(k,url);await saveBlob(k,await fetch(url).then(r=>r.blob()));}if(images.has('base'))resizeCanvas();saveSettings();syncSettingsControls();$('subtitle').textContent='設定と画像を復元しました。';}catch(err){alert('JSONの読み込みに失敗しました');}e.target.value='';};
-async function init(){loadSettings();syncSettingsControls();buildSlots();try{await restore();}catch{}
+async function init(){loadSettings();syncSettingsControls();buildSlots();try{await restore();}catch(error){console.error('ALVIS avatar storage initialization failed:',error);$('statusText').textContent='写真保存領域を開けません：'+(error?.message||'不明なエラー');}
 resizeCanvas();
 if(images.has('base')){$('statusText').textContent='待機中';$('subtitle').textContent='';}
 else{$('statusText').textContent='写真未設定';$('subtitle').textContent='';}
