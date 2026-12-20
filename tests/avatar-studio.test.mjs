@@ -171,6 +171,11 @@ check("eye mask defaults preserve the existing centered 52% by 16% shape", photo
 check("eye mask rendering uses all four adjustable parameters", photoAvatar.includes("w*cfg.eyeX/100,h*cfg.eyeY/100,w*cfg.eyeW/100,h*cfg.eyeH/100"));
 check("eye mask guide matches the rendered mask dimensions and position", photoAvatar.includes("ellipse(ctx,w*cfg.eyeX/100,h*cfg.eyeY/100,w*cfg.eyeW/100,h*cfg.eyeH/100)"));
 check("eye mask settings are included in JSON export and backward-compatible import", ["eyeX","eyeY","eyeW","eyeH"].every(id => photoAvatar.includes("'"+id+"'")) && photoAvatar.includes("Object.assign(cfg,d.parameters||{})"));
+check("mask and feather settings have a dedicated JSON file export action", photoAvatar.includes('id="exportMaskPresetFile"') && photoAvatar.includes("a.download='alvis-mask-feather-settings.json'"));
+check("mask and feather settings have a dedicated file import action", photoAvatar.includes('id="importMaskPresetFile"') && photoAvatar.includes('id="maskPresetFilePicker"') && photoAvatar.includes("validateMaskPresetFileData(data)"));
+check("portable mask preset contains only the nine numeric adjustment values and excludes photos", photoAvatar.includes("app:'ALVISAvatarMaskPreset',version:1") && photoAvatar.includes("Object.fromEntries(maskSettingKeys.map(key=>[key,cfg[key]]))") && photoAvatar.includes("return {app:'ALVISAvatarMaskPreset',version:1,savedAt:new Date().toISOString(),parameters};"));
+check("portable mask preset validates every range before applying imported values", photoAvatar.includes("const parameters=validateMaskPresetFileData(data);") && photoAvatar.includes("if(typeof value!=='number'||!Number.isFinite(value)||value<range[0]||value>range[1])"));
+check("portable mask preset import leaves photo images and custom slots untouched", !photoAvatar.includes("images.set(k") && photoAvatar.includes("ファイルから9項目の調整値を読み込みました（写真・画像は変更していません）"));
 
 check("iOS photo import retries decoding through FileReader when Blob URL decoding fails", photoAvatar.includes("function fileAsDataURL(file)") && photoAvatar.includes("const dataUrl=await fileAsDataURL(file)") && photoAvatar.includes("return {image,url:dataUrl,blob:file,converted:false}"));
 check("photo import rejects empty picker results with a specific diagnostic", photoAvatar.includes("file.size<=0") && photoAvatar.includes("選択された写真データが空です"));
