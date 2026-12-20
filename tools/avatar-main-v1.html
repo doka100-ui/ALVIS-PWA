@@ -284,7 +284,7 @@ $('filePicker').addEventListener('change',async e=>{
  $('statusText').textContent='写真を読み込んでいます…';
  let decoded=null;
  try{
-  if(!(f.type.startsWith('image/')||/\.(heic|heif|jpg|jpeg|png|webp|gif|avif)$/i.test(f.name||'')))throw new Error('画像ファイルとして認識できません（'+(f.type||'形式不明')+'）');
+  if(!((f.type||'').startsWith('image/')||/\.(heic|heif|jpg|jpeg|png|webp|gif|avif)$/i.test(f.name||'')))throw new Error('画像ファイルとして認識できません（'+(f.type||'形式不明')+'）');
   decoded=await decodePhotoFile(f);
   images.set(slotId,decoded.image);updateThumb(slotId,decoded.url);
   if(slotId==='base'){setState('base');requestAnimationFrame(resizeCanvas);}else setState(slotId);
@@ -293,7 +293,7 @@ $('filePicker').addEventListener('change',async e=>{
  }catch(err){
   $('statusText').textContent='写真を読み込めませんでした';$('subtitle').textContent='';
   console.error('ALVIS avatar photo import failed:',{stage:decoded?'保存':'画像デコード',type:f.type,name:f.name,error:err});
-  alert('写真の読み込みに失敗しました。形式：'+(f.type||'不明')+'\\n段階：'+(decoded?'端末内への保存':'画像の読み込み')+'\\n原因：'+(err?.message||'不明なエラー'));
+  alert('写真の読み込みに失敗しました。形式：'+(f.type||'不明')+'\n段階：'+(decoded?'端末内への保存':'画像の読み込み')+'\n原因：'+(err?.message||'不明なエラー'));
  }finally{e.target.value='';target=null;}
 });
 function openDB(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('このSafariでは端末内写真保存が利用できません'));return;}const req=indexedDB.open('ALVISAvatarMainV1',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('images'))req.result.createObjectStore('images');};req.onsuccess=()=>{db=req.result;db.onversionchange=()=>db.close();resolve(db)};req.onerror=()=>reject(req.error||new Error('写真保存領域を開けません'));req.onblocked=()=>reject(new Error('別のALVIS画面が写真保存領域を使用中です。ほかのALVISタブを閉じてください'));});}
