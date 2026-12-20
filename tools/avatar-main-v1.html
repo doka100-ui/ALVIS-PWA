@@ -308,13 +308,15 @@ function renderBreathingFrame(timestamp){
  if(breathCacheDirty)rebuildBreathCache();
  const cache=breathCache;if(!cache)return false;
  const {width,height,source,mask,output,cx,cy,minX,minY,maxX,maxY}=cache;
- const out=output.data;out.fill(0);
+ // Start from the untouched photo. Only masked pixels are locally remapped and feather-blended.
+ out.set(source);
  const cycleMs=60000/breathConfig.speed;
  const elapsed=Math.max(0,timestamp-(breathStartedAt??timestamp));
  const phase=Math.sin((elapsed/cycleMs)*Math.PI*2);
  const strength=breathConfig.strength/100;
- const scaleX=1+0.004*strength*phase,scaleY=1+0.009*strength*phase;
- const regionHeight=Math.max(1,maxY-minY+1),liftY=-0.008*regionHeight*strength*phase;
+ // A visible but restrained chest expansion: no canvas or background transform.
+ const scaleX=1+0.012*strength*phase,scaleY=1+0.024*strength*phase;
+ const regionHeight=Math.max(1,maxY-minY+1),liftY=-0.016*regionHeight*strength*phase;
  for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
   const index=(y*width+x)*4,alpha=mask[index+3]/255;if(alpha<=0.003)continue;
   const sx=Math.max(0,Math.min(width-1,cx+(x-cx)/scaleX));
@@ -325,9 +327,10 @@ function renderBreathingFrame(timestamp){
   for(let channel=0;channel<3;channel++){
    const top=source[i00+channel]*(1-fx)+source[i10+channel]*fx;
    const bottom=source[i01+channel]*(1-fx)+source[i11+channel]*fx;
-   out[index+channel]=top*(1-fy)+bottom*fy;
+   const warped=top*(1-fy)+bottom*fy;
+   out[index+channel]=source[index+channel]*(1-alpha)+warped*alpha;
   }
-  out[index+3]=Math.round(alpha*source[index+3]);
+  out[index+3]=source[index+3];
  }
  breathOutputCtx.putImageData(output,0,0);
  ctx.drawImage(breathOutputCanvas,0,0,viewWidth,viewHeight);
@@ -475,7 +478,7 @@ function render(timestamp=performance.now()){
  const base=images.get('base'),w=viewWidth,h=viewHeight;
  ctx.clearRect(0,0,w,h);
  if(base){
-   // Static base layer first; breathing is a transparent, feathered person-only overlay.
+   // Static base first; the breathing pass replaces only feather-masked pixels.
    ctx.drawImage(base,0,0,w,h);
    renderBreathingFrame(timestamp);
   const eyeState=active==='blink_full'?images.get('blink_full'):active==='blink_half'?images.get('blink_half'):(eye>.5?images.get('blink_full'):eye>0?images.get('blink_half'):null);
