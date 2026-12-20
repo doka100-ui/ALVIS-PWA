@@ -73,7 +73,7 @@ assert.match(app,/ログイン失敗（/,"report the precise failing login stage
 assert.match(app,/globalThis\.crypto\?\.subtle/,"check secure crypto support before decrypting the vault");
 assert.ok(app.indexOf("resetFaceIdSetup();",app.indexOf("function lockApp(){"))>app.indexOf("function lockApp(){"));
 assert.match(sw,/alvis-cache-v461-integrated/);
-assert.match(app,/const ALVIS_APP_BUILD_ID="v456"/);
+assert.match(app,/const ALVIS_APP_BUILD_ID="v457"/);
 assert.match(app,/const BACKUP_LIST_PAGE_SIZE = 100/);
 assert.match(app,/const MAX_BACKUP_LIST_PAGES = 5/);
 assert.match(app,/async function syncPublicLearning\(automatic = false\)/,"cloud learning results must be pulled by a shared automatic/manual sync function");
@@ -1415,7 +1415,7 @@ assert.ok(app.includes("applyAvatarEmotionFromConversation(text,instantReply);")
 assert.ok(app.includes("applyAvatarEmotionFromConversation(text,reply);"),"generated replies must update avatar emotion");
 assert.ok(app.includes("},5200);"),"temporary expressions must return to neutral after a short interval");
 assert.ok(app.includes('window.ALVISAvatarSetEmotion?.("neutral");'),"leaving avatar mode must clear its expression without changing the HUD");
-assert.ok(sw.includes("alvis-cache-v456-integrated"),"v385 app shell cache must be refreshed");
+assert.ok(sw.includes("alvis-cache-v457-integrated"),"v385 app shell cache must be refreshed");
 assert.ok(appStyles.includes("@media(max-width:600px) and (orientation:portrait)"), "v249 mobile layout is limited to narrow portrait screens");
 assert.ok(appStyles.includes('#chatPage[data-display-mode="jarvis"] .display-dock .alvis-hologram-frame{') && appStyles.includes("width:calc(100% + 12px)!important;"), "v249 slightly widens the ALVIS hologram only");
 assert.ok(appStyles.includes('#chatPage[data-display-mode="jarvis"] .hud-shortcuts+.inline-option{') && appStyles.includes("margin:24px 0 10px!important;"), "v249 moves online AI note below the shortcuts");
@@ -1677,7 +1677,7 @@ assert.match(app,/data:image\/jpeg;base64,/,"only normalized JPEG data URLs may 
 assert.ok(app.includes("data.photoArchive.push(archivedPhoto)") && app.includes("photoId=archivedPhoto.id"),"new photos must be retained in the separate encrypted archive rather than capped in chat history");
 assert.match(app,/if\(imageAttachment\)\{[\s\S]*?画像の中身を直接読み取れない/,"the text-only local model must not pretend to understand an attached photo");
 assert.match(app,/item\.imageDataUrl\.startsWith\("data:image\/jpeg;base64,"\)/,"chat rendering must validate stored image data before display");
-assert.match(app,/const ALVIS_APP_BUILD_ID="v456"/);
+assert.match(app,/const ALVIS_APP_BUILD_ID="v457"/);
 assert.match(sw,/alvis-cache-v461-integrated/);
 assert.ok(appStyles.includes(".alvis-chat-message-image"),"photo messages need responsive image styling");
 assert.match(app,/const ALVIS_PHOTO_DB_NAME="ALVIS_PHOTO_VAULT_V1"/,"photo archive must use a separate persistent IndexedDB store");
@@ -1701,7 +1701,7 @@ assert.ok(appStyles.includes(".alvis-history-select"),"history items need select
 
 // v385: the full conversation (user questions + ALVIS answers) is visible in a
 // compact, touch-scrollable history pane; the composer remains a separate control.
-assert.match(app,/const ALVIS_APP_BUILD_ID="v456"/);
+assert.match(app,/const ALVIS_APP_BUILD_ID="v457"/);
 assert.match(sw,/alvis-cache-v461-integrated/);
 assert.match(app,/id="alvisLatestReply"[\s\S]*?id="chatLog"/,"the conversation history must live inside the visible ALVIS RESPONSE chat box");
 assert.match(appStyles,/#chatPage \.alvis-chat-area>#alvisLatestReply>#chatLog\{[\s\S]*?overflow-y:auto!important/,"the actual response box must contain the scrollable conversation history");
