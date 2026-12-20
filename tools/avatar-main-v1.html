@@ -127,6 +127,7 @@ const maskCanvas=document.createElement('canvas'),maskCtx=maskCanvas.getContext(
 const selectionCanvas=$('selectionCanvas'),selectionCtx=selectionCanvas.getContext('2d');
 const breathSourceCanvas=document.createElement('canvas'),breathSourceCtx=breathSourceCanvas.getContext('2d',{willReadFrequently:true});
 const breathMaskCanvas=document.createElement('canvas'),breathMaskCtx=breathMaskCanvas.getContext('2d',{willReadFrequently:true});
+const breathFeatherCanvas=document.createElement('canvas'),breathFeatherCtx=breathFeatherCanvas.getContext('2d',{willReadFrequently:true});
 const RANGE_SELECTION_KEY='ALVISAvatarMainV1.range-selection.v1';
 const BREATH_SETTINGS_KEY='ALVISAvatarMainV1.breath-settings.v1';
 const rangeSelection={strokes:[],brush:5,feather:12,enabled:false};
@@ -257,13 +258,13 @@ function rebuildBreathCache(){
  if(!base||!width||!height||!rangeSelection.strokes.length){breathCache=null;breathCacheDirty=false;return null;}
  breathSourceCanvas.width=width;breathSourceCanvas.height=height;
  breathMaskCanvas.width=width;breathMaskCanvas.height=height;
+ breathFeatherCanvas.width=width;breathFeatherCanvas.height=height;
  breathSourceCtx.clearRect(0,0,width,height);breathSourceCtx.drawImage(base,0,0,width,height);
  breathMaskCtx.clearRect(0,0,width,height);
  for(const stroke of rangeSelection.strokes){
   breathMaskCtx.save();breathMaskCtx.globalCompositeOperation=stroke.mode==='erase'?'destination-out':'source-over';
   breathMaskCtx.fillStyle='rgba(255,255,255,1)';breathMaskCtx.strokeStyle='rgba(255,255,255,1)';
-  const featherPx=rangeSelection.feather*width/100;
-  breathMaskCtx.filter=featherPx>0?'blur('+featherPx+'px)':'none';
+  breathMaskCtx.filter='none';
   breathMaskCtx.lineWidth=Math.max(2,stroke.size*width);breathMaskCtx.lineCap='round';breathMaskCtx.lineJoin='round';
   const pts=stroke.points,kind=stroke.kind||'brush';
   if(kind==='ellipse'&&pts.length===2){
@@ -283,7 +284,14 @@ function rebuildBreathCache(){
   breathMaskCtx.restore();
  }
  const source=breathSourceCtx.getImageData(0,0,width,height).data;
- const mask=breathMaskCtx.getImageData(0,0,width,height).data;
+ breathFeatherCtx.clearRect(0,0,width,height);breathFeatherCtx.save();
+ const featherPx=rangeSelection.feather*width/100;
+ breathFeatherCtx.filter=featherPx>0?'blur('+featherPx+'px)':'none';
+ breathFeatherCtx.drawImage(breathMaskCanvas,0,0);breathFeatherCtx.restore();
+ const hardMask=breathMaskCtx.getImageData(0,0,width,height).data;
+ const feathered=breathFeatherCtx.getImageData(0,0,width,height).data;
+ const mask=new Uint8ClampedArray(feathered.length);
+ for(let i=0;i<mask.length;i+=4)mask[i+3]=Math.round(hardMask[i+3]*feathered[i+3]/255);
  let weight=0,cx=0,cy=0,minX=width,minY=height,maxX=-1,maxY=-1;
  for(let y=0;y<height;y++)for(let x=0;x<width;x++){
   const alpha=mask[(y*width+x)*4+3]/255;if(alpha<=.015)continue;
