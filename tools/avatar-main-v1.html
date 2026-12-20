@@ -308,6 +308,7 @@ function renderBreathingFrame(timestamp){
  if(breathCacheDirty)rebuildBreathCache();
  const cache=breathCache;if(!cache)return false;
  const {width,height,source,mask,output,cx,cy,minX,minY,maxX,maxY}=cache;
+ const out=output.data;
  // Start from the untouched photo. Only masked pixels are locally remapped and feather-blended.
  out.set(source);
  const cycleMs=60000/breathConfig.speed;
