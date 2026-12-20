@@ -28,6 +28,8 @@ on:
       - "tests/alvis-dashboard.test.mjs"
       - "tests/dashboard-preview-smoke.mjs"
       - "tools/avatar-studio-v3.html"
+      - "tools/avatar-main-v1.html"
+      - "tests/photo-avatar-breathing-browser-smoke.mjs"
       - "tests/avatar-studio-v3.test.mjs"
       - "tests/avatar-studio-v3-browser-smoke.mjs"
       - "tools/vendor/**"
@@ -101,6 +103,11 @@ jobs:
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium webkit
+      - name: Verify photo avatar breathing moves only the selected region in Chromium and WebKit
+        timeout-minutes: 8
+        env:
+          ALVIS_PREVIEW_URL: ${{ steps.preview.outputs.url }}
+        run: node tests/photo-avatar-breathing-browser-smoke.mjs
       - name: Verify Avatar Studio v3 human mesh and live shape deformation (baseline isolation)
         timeout-minutes: 8
         env:
