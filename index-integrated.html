@@ -5472,17 +5472,43 @@ function stopAlvisHudMotion(){
 function setAlvisHudMotionPaused(paused){
   alvisHudMotionAnimations.forEach(animation=>{try{if(paused)animation.pause();else animation.play();}catch(error){}});
 }
+function syncPhotoAvatarFrameHeight(frame){
+  try{
+    const doc=frame.contentDocument;
+    if(!doc?.body)return;
+    const height=Math.max(doc.documentElement.scrollHeight,doc.body.scrollHeight,doc.body.offsetHeight);
+    if(height>0)frame.style.height=Math.ceil(height+16)+"px";
+  }catch(error){}
+}
 function refreshPhotoAvatarLayout(){
   const frame=$("alvisPhotoAvatarFrame");
   if(!frame)return;
   const notify=()=>{
     try{frame.contentWindow?.dispatchEvent(new Event("resize"));}
     catch(error){}
+    requestAnimationFrame(()=>syncPhotoAvatarFrameHeight(frame));
   };
   requestAnimationFrame(()=>requestAnimationFrame(notify));
 }
 $("alvisPhotoAvatarFrame")?.addEventListener("load",()=>{
-  if($("chatPage")?.dataset.displayMode==="avatar")refreshPhotoAvatarLayout();
+  const frame=$("alvisPhotoAvatarFrame");
+  if(!frame)return;
+  try{
+    const doc=frame.contentDocument;
+    if(doc?.documentElement&&"ResizeObserver"in window){
+      const observer=new ResizeObserver(()=>syncPhotoAvatarFrameHeight(frame));
+      observer.observe(doc.documentElement);
+      if(doc.body)observer.observe(doc.body);
+      frame._alvisHeightObserver=observer;
+    }
+    if(doc?.body&&"MutationObserver"in window){
+      const observer=new MutationObserver(()=>syncPhotoAvatarFrameHeight(frame));
+      observer.observe(doc.body,{childList:true,subtree:true,attributes:true});
+      frame._alvisHeightMutationObserver=observer;
+    }
+  }catch(error){}
+  refreshPhotoAvatarLayout();
+  syncPhotoAvatarFrameHeight(frame);
 });
 function applyAlvisDisplayMode(mode,save=true){
   const safeMode=mode==="avatar"?"avatar":"jarvis";
