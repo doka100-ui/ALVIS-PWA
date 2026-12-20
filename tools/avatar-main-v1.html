@@ -32,7 +32,7 @@ button{background:var(--card);color:var(--text);border:1px solid var(--line);pad
 button.primary{background:var(--blue);border-color:var(--blue)}button.good{background:#008b4c;border-color:#008b4c}button:disabled{opacity:.45}
 main{display:grid;grid-template-columns:minmax(280px, min(42vw,480px)) minmax(0,1fr);gap:16px;padding:16px;max-width:1500px;margin:auto}
 .preview,.slots{display:flex;flex-direction:column;gap:12px;min-width:0}
-.canvas-wrap{position:relative;width:100%;aspect-ratio:960/1023;background:#000;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 4px 20px #0008}
+.canvas-wrap{position:relative;width:100%;aspect-ratio:960/1023;background:#000;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 4px 20px #0008}#avatarCanvas{z-index:1}#selectionCanvas{z-index:2;pointer-events:none;touch-action:none}#selectionCanvas.range-active{pointer-events:auto;cursor:crosshair;touch-action:none}
 canvas{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}
 .status{position:absolute;top:10px;right:10px;padding:5px 8px;border-radius:5px;background:#0d1626dd;color:var(--cyan);font-size:10px}
 .tag{position:absolute;bottom:10px;left:10px;padding:6px 9px;border:1px solid #00e5ff55;border-radius:6px;background:#0d1626cc;font-size:10px}
@@ -73,7 +73,17 @@ input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);b
 <div class="actions"><button id="importJson">📂 設定・画像読込</button><button class="primary" id="exportJson">💾 設定・画像保存</button><button id="backAlvis">ALVISへ戻る</button></div></header>
 <main>
 <section class="preview">
-<div class="canvas-wrap" id="canvasWrap"><canvas id="avatarCanvas"></canvas><div class="status" id="statusText">写真を準備中</div><div class="tag">ALVIS 18号｜メインアバター</div></div>
+<div class="canvas-wrap" id="canvasWrap"><canvas id="avatarCanvas"></canvas><canvas id="selectionCanvas" aria-label="動かす範囲の指定"></canvas><div class="status" id="statusText">写真を準備中</div><div class="tag">ALVIS 18号｜メインアバター</div></div>
+<div class="panel range-panel">
+ <div class="panel-title"><span>動かす範囲を指定（背景は固定）</span><span class="sub" id="rangeStatus">範囲指定 OFF</span></div>
+ <div style="display:flex;gap:7px;flex-wrap:wrap"><button class="primary" id="rangeToggle" type="button" aria-pressed="false">✏️ 範囲指定を開始</button><button id="rangeUndo" type="button">↶ 1つ戻す</button><button id="rangeClear" type="button">消去</button></div>
+ <div class="sliders" style="margin-top:10px">
+  <label class="slider"><span>ブラシの太さ <b id="v-rangeBrush">5%</b></span><input id="rangeBrush" type="range" min="1" max="20" value="5"></label>
+  <label class="slider"><span>境界のぼかし <b id="v-rangeFeather">12%</b></span><input id="rangeFeather" type="range" min="0" max="40" value="12"></label>
+ </div>
+ <div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:10px"><button class="good" id="rangeSave" type="button">💾 範囲を保存</button><button id="rangeExport" type="button">📥 範囲をファイル保存</button><button id="rangeImport" type="button">📂 範囲を読み込む</button></div>
+ <div class="sub" style="margin-top:7px">写真の上を指やマウスでなぞって指定。青く表示された部分が選択範囲です。範囲外は変更しません。今は範囲指定・保存のみで、画像の変形や呼吸アニメーションは動作しません。</div>
+</div>
 <div class="test-toolbar"><span class="toolbar-label">発話・動作テスト</span><span class="toolbar-mode" id="activeMode">ベース表示中</span><button class="primary" id="speechTest">💬 あいうえお</button><button class="good" id="blinkTest">👁 瞬き</button></div>
 <div class="panel preview-controls"><div class="panel-title">手動プレビュー</div><div class="grid" id="stateButtons">
 <button data-state="base" class="active">ベース</button><button data-state="blink_half">半眼</button><button data-state="blink_full">閉眼</button><button data-state="a">あ (A)</button><button data-state="i">い (I)</button><button data-state="u">う (U)</button><button data-state="e">え (E)</button><button data-state="o">お (O)</button>
@@ -98,13 +108,17 @@ input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);b
 <div class="section"><div class="section-head"><h2>🔄 顔向き・仕草・拡張</h2><button class="good" id="addSlot">＋ 新規スロット</button></div><div class="slot-grid" id="extendedSlots"></div></div>
 </section>
 </main>
-<input id="filePicker" type="file" accept="image/jpeg,image/png,image/webp" class="hidden"><input id="jsonPicker" type="file" accept=".json,application/json" class="hidden"><input id="maskPresetFilePicker" type="file" accept=".json,application/json" class="hidden">
+<input id="filePicker" type="file" accept="image/jpeg,image/png,image/webp" class="hidden"><input id="jsonPicker" type="file" accept=".json,application/json" class="hidden"><input id="maskPresetFilePicker" type="file" accept=".json,application/json" class="hidden"><input id="rangeFilePicker" type="file" accept=".json,application/json" class="hidden">
 <div class="modal" id="slotModal"><div class="modal-box"><strong style="color:var(--cyan)">新しい拡張スロット</strong><input id="slotName" type="text" placeholder="名前（例：ウインク）"><input id="slotId" type="text" placeholder="ID（半角英数）"><div style="display:flex;justify-content:flex-end;gap:8px"><button id="cancelSlot">キャンセル</button><button class="primary" id="confirmSlot">追加</button></div></div></div>
 <script>
 (()=> {
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('avatarCanvas'),ctx=canvas.getContext('2d');
 const maskCanvas=document.createElement('canvas'),maskCtx=maskCanvas.getContext('2d');
+const selectionCanvas=$('selectionCanvas'),selectionCtx=selectionCanvas.getContext('2d');
+const RANGE_SELECTION_KEY='ALVISAvatarMainV1.range-selection.v1';
+const rangeSelection={strokes:[],brush:5,feather:12,enabled:false};
+let activeRangeStroke=null;
 const cfg={mouthX:50,mouthY:65,mouthW:25,mouthH:15,eyeX:50,eyeY:38,eyeW:52,eyeH:16,feather:18,showGuide:false};
 const SETTINGS_KEY='ALVISAvatarMainV1.settings.v1';
 const MASK_PRESET_KEY='ALVISAvatarMainV1.mask-preset.v1';
@@ -127,6 +141,85 @@ function saveSettings(){
  try{localStorage.setItem(SETTINGS_KEY,JSON.stringify({parameters:cfg,customSlots}));}
  catch(error){$('statusText').textContent='設定の保存に失敗しました';}
 }
+function validRangeSelection(data){
+ if(!data||data.version!==1||!Array.isArray(data.strokes)||data.strokes.length>300)throw new Error('範囲データの形式が正しくありません');
+ let total=0;
+ const strokes=data.strokes.map(stroke=>{
+  if(!stroke||!['paint','erase'].includes(stroke.mode)||!Array.isArray(stroke.points)||stroke.points.length<1)throw new Error('範囲データが不正です');
+  total+=stroke.points.length;if(total>12000)throw new Error('範囲データが大きすぎます');
+  const size=Number(stroke.size);if(!Number.isFinite(size)||size<.005||size>.2)throw new Error('ブラシ設定が不正です');
+  const points=stroke.points.map(p=>{const x=Number(p?.x),y=Number(p?.y);if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||x>1||y<0||y>1)throw new Error('範囲座標が不正です');return{x,y};});
+  return{mode:stroke.mode,size,points};
+ });
+ const brush=Number(data.brush??5),feather=Number(data.feather??12);
+ if(!Number.isFinite(brush)||brush<1||brush>20||!Number.isFinite(feather)||feather<0||feather>40)throw new Error('範囲調整値が不正です');
+ return{version:1,strokes,brush,feather};
+}
+function saveRangeSelection(){
+ try{localStorage.setItem(RANGE_SELECTION_KEY,JSON.stringify({version:1,strokes:rangeSelection.strokes,brush:rangeSelection.brush,feather:rangeSelection.feather,savedAt:new Date().toISOString()}));$('rangeStatus').textContent='範囲をこの端末に保存しました';return true;}
+ catch(error){$('rangeStatus').textContent='保存失敗：'+(error?.message||'容量不足');return false;}
+}
+function loadRangeSelection(){
+ try{const raw=JSON.parse(localStorage.getItem(RANGE_SELECTION_KEY)||'null');if(!raw)return false;const valid=validRangeSelection(raw);rangeSelection.strokes=valid.strokes;rangeSelection.brush=valid.brush;rangeSelection.feather=valid.feather;syncRangeControls();drawRangeSelection();$('rangeStatus').textContent='保存した範囲を読み込みました';return true;}
+ catch(error){$('rangeStatus').textContent='保存範囲を読み込めません：'+(error?.message||'データ不正');return false;}
+}
+function syncRangeControls(){$('rangeBrush').value=rangeSelection.brush;$('v-rangeBrush').textContent=rangeSelection.brush+'%';$('rangeFeather').value=rangeSelection.feather;$('v-rangeFeather').textContent=rangeSelection.feather+'%';}
+function drawRangeSelection(){
+ const w=viewWidth,h=viewHeight;if(!w||!h)return;
+ const pw=Math.max(1,Math.round(w*renderDpr)),ph=Math.max(1,Math.round(h*renderDpr));
+ if(selectionCanvas.width!==pw)selectionCanvas.width=pw;if(selectionCanvas.height!==ph)selectionCanvas.height=ph;
+ selectionCtx.setTransform(renderDpr,0,0,renderDpr,0,0);selectionCtx.clearRect(0,0,w,h);
+ for(const stroke of rangeSelection.strokes){
+  selectionCtx.save();selectionCtx.globalCompositeOperation=stroke.mode==='erase'?'destination-out':'source-over';
+  selectionCtx.strokeStyle='rgba(0,229,255,.48)';selectionCtx.fillStyle='rgba(0,229,255,.48)';
+  selectionCtx.lineWidth=Math.max(2,stroke.size*w);selectionCtx.lineCap='round';selectionCtx.lineJoin='round';
+  const pts=stroke.points;
+  if(pts.length===1){selectionCtx.beginPath();selectionCtx.arc(pts[0].x*w,pts[0].y*h,Math.max(1,stroke.size*w/2),0,Math.PI*2);selectionCtx.fill();}
+  else{selectionCtx.beginPath();selectionCtx.moveTo(pts[0].x*w,pts[0].y*h);for(let i=1;i<pts.length;i++)selectionCtx.lineTo(pts[i].x*w,pts[i].y*h);selectionCtx.stroke();}
+  selectionCtx.restore();
+ }
+}
+function setRangeEnabled(enabled){
+ rangeSelection.enabled=!!enabled;selectionCanvas.classList.toggle('range-active',rangeSelection.enabled);
+ $('rangeToggle').textContent=rangeSelection.enabled?'✓ 範囲指定を終了':'✏️ 範囲指定を開始';
+ $('rangeToggle').setAttribute('aria-pressed',String(rangeSelection.enabled));
+ $('rangeStatus').textContent=rangeSelection.enabled?'写真の上をなぞって範囲指定中':'範囲指定 OFF';
+}
+function rangePoint(event){
+ const rect=selectionCanvas.getBoundingClientRect();
+ return{x:Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)),y:Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))};
+}
+selectionCanvas.addEventListener('pointerdown',event=>{
+ if(!rangeSelection.enabled||!images.has('base'))return;
+ event.preventDefault();selectionCanvas.setPointerCapture?.(event.pointerId);
+ activeRangeStroke={mode:event.button===2?'erase':'paint',size:rangeSelection.brush/100,points:[rangePoint(event)]};
+ rangeSelection.strokes.push(activeRangeStroke);drawRangeSelection();
+});
+selectionCanvas.addEventListener('pointermove',event=>{
+ if(!activeRangeStroke)return;event.preventDefault();
+ const point=rangePoint(event),last=activeRangeStroke.points[activeRangeStroke.points.length-1];
+ if(Math.hypot(point.x-last.x,point.y-last.y)>.001){activeRangeStroke.points.push(point);drawRangeSelection();}
+});
+const finishRangeStroke=()=>{if(activeRangeStroke){activeRangeStroke=null;saveRangeSelection();}};
+selectionCanvas.addEventListener('pointerup',finishRangeStroke);selectionCanvas.addEventListener('pointercancel',finishRangeStroke);selectionCanvas.addEventListener('lostpointercapture',finishRangeStroke);
+selectionCanvas.addEventListener('contextmenu',event=>event.preventDefault());
+$('rangeToggle').onclick=()=>setRangeEnabled(!rangeSelection.enabled);
+$('rangeUndo').onclick=()=>{rangeSelection.strokes.pop();drawRangeSelection();saveRangeSelection();};
+$('rangeClear').onclick=()=>{if(!rangeSelection.strokes.length)return;if(!confirm('指定した範囲をすべて消去しますか？'))return;rangeSelection.strokes=[];drawRangeSelection();saveRangeSelection();};
+$('rangeBrush').oninput=e=>{rangeSelection.brush=Number(e.target.value);syncRangeControls();};
+$('rangeFeather').oninput=e=>{rangeSelection.feather=Number(e.target.value);syncRangeControls();};
+$('rangeSave').onclick=saveRangeSelection;
+$('rangeExport').onclick=()=>{
+ try{const data={app:'ALVISAvatarRangeSelection',version:1,strokes:rangeSelection.strokes,brush:rangeSelection.brush,feather:rangeSelection.feather,savedAt:new Date().toISOString()};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='alvis-avatar-range-selection.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1200);$('rangeStatus').textContent='範囲データをファイル保存しました（写真は含みません）';}
+ catch(error){$('rangeStatus').textContent='ファイル保存に失敗しました';}
+};
+$('rangeImport').onclick=()=>$('rangeFilePicker').click();
+$('rangeFilePicker').onchange=async event=>{
+ const file=event.target.files?.[0];if(!file)return;
+ try{const data=JSON.parse(await file.text());if(data?.app!=='ALVISAvatarRangeSelection')throw new Error('ALVISの範囲データではありません');const valid=validRangeSelection(data);rangeSelection.strokes=valid.strokes;rangeSelection.brush=valid.brush;rangeSelection.feather=valid.feather;syncRangeControls();drawRangeSelection();saveRangeSelection();$('rangeStatus').textContent='範囲データを読み込みました（写真は変更していません）';}
+ catch(error){$('rangeStatus').textContent='範囲データを読み込めません：'+(error?.message||'形式を確認してください');}
+ finally{event.target.value='';}
+};
 const maskSettingKeys=['mouthX','mouthY','mouthW','mouthH','eyeX','eyeY','eyeW','eyeH','feather'];
 function saveMaskPreset(){
  try{
@@ -221,6 +314,7 @@ function resizeCanvas(){
  if(canvas.width!==pixelWidth)canvas.width=pixelWidth;
  if(canvas.height!==pixelHeight)canvas.height=pixelHeight;
  ctx.setTransform(renderDpr,0,0,renderDpr,0,0);
+ drawRangeSelection();
 }
 function setState(s){active=s;$('activeMode').textContent=({base:'ベース表示中',blink_half:'半眼プレビュー',blink_full:'閉眼プレビュー',a:'母音「あ」',i:'母音「い」',u:'母音「う」',e:'母音「え」',o:'母音「お」'})[s]||s+' プレビュー';document.querySelectorAll('[data-state]').forEach(b=>b.classList.toggle('active',b.dataset.state===s));}
 function ellipse(c,x,y,rx,ry){c.beginPath();c.ellipse(x,y,Math.max(1,rx),Math.max(1,ry),0,0,Math.PI*2);}
@@ -385,10 +479,10 @@ function openModal(){$('slotModal').classList.add('open');}
 $('addSlot').onclick=openModal;$('cancelSlot').onclick=()=>$('slotModal').classList.remove('open');
 $('confirmSlot').onclick=()=>{const name=$('slotName').value.trim(),id=$('slotId').value.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');if(!name||!id)return alert('名前とIDを入力してください');if(defsFor(id))return alert('そのIDは既に使われています');customSlots.push({id,name});saveSettings();buildSlots();$('slotModal').classList.remove('open');$('slotName').value='';$('slotId').value='';};
 $('backAlvis').onclick=()=>{if(history.length>1)history.back();else location.href='../index-integrated.html#chatPage';};
-$('exportJson').onclick=async()=>{const out={version:1,parameters:cfg,customSlots,images:{}};for(const [k,im] of images){const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);out.images[k]=c.toDataURL('image/png');}const blob=new Blob([JSON.stringify(out)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='alvis-avatar-config.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+$('exportJson').onclick=async()=>{const out={version:1,parameters:cfg,customSlots,rangeSelection:{version:1,strokes:rangeSelection.strokes,brush:rangeSelection.brush,feather:rangeSelection.feather},images:{}};for(const [k,im] of images){const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);out.images[k]=c.toDataURL('image/png');}const blob=new Blob([JSON.stringify(out)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='alvis-avatar-config.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 $('importJson').onclick=()=>$('jsonPicker').click();
-$('jsonPicker').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{const d=JSON.parse(await f.text());Object.assign(cfg,d.parameters||{});for(const k of ['mouthX','mouthY','mouthW','mouthH','eyeX','eyeY','eyeW','eyeH','feather']){if(Number.isFinite(Number(cfg[k]))){$(k).value=cfg[k];$('v-'+k).textContent=cfg[k]+(k==='feather'?'px':'%');}}customSlots.splice(0,customSlots.length,...(d.customSlots||[]));buildSlots();for(const [k,url] of Object.entries(d.images||{})){const im=await imageFrom(url);images.set(k,im);updateThumb(k,url);await saveBlob(k,await fetch(url).then(r=>r.blob()));}if(images.has('base'))resizeCanvas();saveSettings();syncSettingsControls();}catch(err){alert('JSONの読み込みに失敗しました');}e.target.value='';};
-async function init(){loadSettings();syncSettingsControls();buildSlots();try{await restore();}catch(error){console.error('ALVIS avatar storage initialization failed:',error);$('statusText').textContent='写真保存領域を開けません：'+(error?.message||'不明なエラー');}
+$('jsonPicker').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d.rangeSelection){const valid=validRangeSelection(d.rangeSelection);rangeSelection.strokes=valid.strokes;rangeSelection.brush=valid.brush;rangeSelection.feather=valid.feather;syncRangeControls();drawRangeSelection();saveRangeSelection();}Object.assign(cfg,d.parameters||{});for(const k of ['mouthX','mouthY','mouthW','mouthH','eyeX','eyeY','eyeW','eyeH','feather']){if(Number.isFinite(Number(cfg[k]))){$(k).value=cfg[k];$('v-'+k).textContent=cfg[k]+(k==='feather'?'px':'%');}}customSlots.splice(0,customSlots.length,...(d.customSlots||[]));buildSlots();for(const [k,url] of Object.entries(d.images||{})){const im=await imageFrom(url);images.set(k,im);updateThumb(k,url);await saveBlob(k,await fetch(url).then(r=>r.blob()));}if(images.has('base'))resizeCanvas();saveSettings();syncSettingsControls();}catch(err){alert('JSONの読み込みに失敗しました');}e.target.value='';};
+async function init(){loadSettings();syncSettingsControls();loadRangeSelection();syncRangeControls();buildSlots();try{await restore();}catch(error){console.error('ALVIS avatar storage initialization failed:',error);$('statusText').textContent='写真保存領域を開けません：'+(error?.message||'不明なエラー');}
 resizeCanvas();
 if(images.has('base')){$('statusText').textContent='待機中';}
 else{$('statusText').textContent='写真未設定';}
