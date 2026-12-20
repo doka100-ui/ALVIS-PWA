@@ -6,14 +6,23 @@ function cleanContextText(value, max) {
   return text;
 }
 
+export function isAwaitingUserReply(history = []) {
+  const turns = (Array.isArray(history) ? history : [])
+    .filter(item => item && (item.role === "user" || item.role === "alvis"));
+  const latest = turns.at(-1);
+  return latest?.role === "alvis" && latest?.proactive === true;
+}
+
 export function shouldStartProactiveConversation({
-  enabled = false, unlocked = false, visible = false, aiReady = false, busy = false
+  enabled = false, unlocked = false, visible = false, aiReady = false, busy = false,
+  awaitingUserReply = false
 } = {}) {
   if (!enabled) return { eligible: false, reason: "disabled" };
   if (!unlocked) return { eligible: false, reason: "locked" };
   if (!visible) return { eligible: false, reason: "hidden" };
   if (!aiReady) return { eligible: false, reason: "model-offline" };
   if (busy) return { eligible: false, reason: "busy" };
+  if (awaitingUserReply) return { eligible: false, reason: "awaiting-user" };
   return { eligible: true, reason: "ready" };
 }
 
@@ -32,12 +41,13 @@ export function buildProactiveConversationPrompt({ history = [], memories = [], 
   const timeLabel = new Date(now).toLocaleString("ja-JP", { dateStyle: "medium", timeStyle: "short" });
   return [
     "あなたはALVIS。ユーザーと長く暮らす個人AIとして、今回はユーザーから質問されるのを待つのではなく、あなたから自然に会話を始める。",
-    "会話履歴と承認済み記憶を読み、自然なきっかけがあれば自分から話しかける。会話が続いている場合は直前の内容を受けて自然につなぐ。",
-    "未完了の話題や、前の会話から自然につながる具体的なきっかけを優先する。理由のない挨拶、定型的な近況確認、同じ話題の蒸し返しはしない。",
-    "今回は必ず、ユーザーが返事をしやすい自然な話しかけを1つ作る。話題が思いつかない場合も、最近の会話や承認済み記憶から無理のない質問を作る。NO_MESSAGEは返さない。",
-    "自然な日本語の口語で、最大2文・140文字以内。押しつけず、同じ挨拶や定型文を繰り返さない。",
+    "会話履歴の最後の発言を必ず確認する。最後がALVISの自発会話（proactive）で、ユーザーの返事がまだない場合は、必ずNO_MESSAGEだけを返す。独り言を続けない。",
+    "自発会話を始める場合は、直近のユーザー発言の具体的な話題を中心にする。その話題から自然につながる短い一言か質問を1つだけ返す。",
+    "話題を勝手に別分野へ移さない。天気の話から飲食店・買い物・旅行などへ飛ばない。食べ物や店の提案は、ユーザーが食事や店を話題にした場合、または明確に希望した場合だけにする。",
+    "天気・ニュースなど最新情報が必要な話題では、確認していない予報や事実を作らず、ユーザーの話題に沿った自然な反応にとどめる。",
+    "自然な日本語の口語で、最大2文・100文字以内。質問は最大1つ。押しつけず、同じ挨拶や定型文を繰り返さない。NO_MESSAGEが適切なら必ずNO_MESSAGEだけを返す。",
     "ユーザーの健康・性生活・宗教・政治・収入・住所・在留資格などの機微な話題を自分から持ち出さない。",
-    "直近の会話がユーザーの発言なら、その内容に応じて返す。直近がALVISの発言でユーザーがまだ返していない場合、同じ話を続けて独り言を重ねない。ただし、別の新しいきっかけや未完了の話題があれば、自分から自然に会話を再開してよい。ユーザーが返事をしたら、その返事を受けて会話を続ける。",
+    "直近がALVISの自発会話でユーザーがまだ返していない場合は、別の話題を探すことも質問を重ねることもせずNO_MESSAGEを返す。ユーザーが返事をした後だけ、その返事を受けて次の会話を考える。",
     "ユーザーが以前話した未完了の話題、最近の出来事、自然な気づきなどを優先する。必要なら自然な問いかけで返事を促す。",
     "自分に人間と同じ意識や感情があると断言しない。通知や会話を捏造しない。",
     "出力は話しかける本文だけ。説明・引用符・箇条書きは禁止。",
@@ -65,6 +75,7 @@ export function normalizeProactiveMessage(value, recentMessages = []) {
 
 
 export function fallbackProactiveMessage(history = [], memories = []) {
+  if (isAwaitingUserReply(history)) return "";
   const turns = (Array.isArray(history) ? history : []).filter(item => item && item.role === "user");
   const latest = turns.length ? cleanContextText(turns[turns.length - 1].text, 160) : "";
   if (latest) return "さっきの「" + latest.slice(0, 42) + "」の話、もう少し聞いてみたいな。いちばん気になっているところはどこ？";
