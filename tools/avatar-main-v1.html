@@ -312,7 +312,7 @@ function renderBreathingFrame(timestamp){
  const cache=breathCache;if(!cache)return false;
  const {width,height,source,mask,output,cx,cy,minX,minY,maxX,maxY}=cache;
  const out=output.data;
- // Start from the untouched photo. Only masked pixels are locally remapped and feather-blended.
+ // Start from the untouched photo. Edge-tapered remapping blends smoothly into the static surroundings.
  out.set(source);
  const cycleMs=60000/breathConfig.speed;
  const elapsed=Math.max(0,timestamp-(breathStartedAt??timestamp));
@@ -323,8 +323,12 @@ function renderBreathingFrame(timestamp){
  const regionHeight=Math.max(1,maxY-minY+1),liftY=-0.008*regionHeight*strength*phase;
  for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
   const index=(y*width+x)*4,alpha=mask[index+3]/255;if(alpha<=0.003)continue;
-  const sx=Math.max(0,Math.min(width-1,cx+(x-cx)/scaleX));
-  const sy=Math.max(0,Math.min(height-1,cy+(y-cy-liftY)/scaleY));
+  // Fade the deformation itself to zero at the feathered edge. This avoids a
+  // moving cut-out boundary while keeping every pixel outside the mask untouched.
+  const edge=alpha*alpha*(3-2*alpha);
+  const localScaleX=1+(scaleX-1)*edge,localScaleY=1+(scaleY-1)*edge;
+  const sx=Math.max(0,Math.min(width-1,cx+(x-cx)/localScaleX));
+  const sy=Math.max(0,Math.min(height-1,cy+(y-cy-liftY*edge)/localScaleY));
   const x0=Math.floor(sx),y0=Math.floor(sy),x1=Math.min(width-1,x0+1),y1=Math.min(height-1,y0+1);
   const fx=sx-x0,fy=sy-y0;
   const i00=(y0*width+x0)*4,i10=(y0*width+x1)*4,i01=(y1*width+x0)*4,i11=(y1*width+x1)*4;
@@ -332,7 +336,7 @@ function renderBreathingFrame(timestamp){
    const top=source[i00+channel]*(1-fx)+source[i10+channel]*fx;
    const bottom=source[i01+channel]*(1-fx)+source[i11+channel]*fx;
    const warped=top*(1-fy)+bottom*fy;
-   out[index+channel]=source[index+channel]*(1-alpha)+warped*alpha;
+   out[index+channel]=source[index+channel]*(1-edge)+warped*edge;
   }
   out[index+3]=source[index+3];
  }
