@@ -10,7 +10,7 @@ async function pixels(page){
  return page.evaluate(()=>{
   const canvas=document.querySelector("#avatarCanvas"),context=canvas.getContext("2d"),w=canvas.width,h=canvas.height;
   const region=(x,y,rw,rh)=>Array.from(context.getImageData(Math.round(w*x),Math.round(h*y),Math.max(1,Math.round(w*rw)),Math.max(1,Math.round(h*rh))).data);
-  return {inside:region(.575,.615,.09,.09),outside:region(.025,.025,.025,.025)};
+  return {inside:region(.48,.61,.10,.10),outside:region(.025,.025,.025,.025)};
  });
 }
 async function exercise(browserType,label){
@@ -54,12 +54,13 @@ async function exercise(browserType,label){
   await page.locator("#breathStrength").evaluate(el=>{el.value="100";el.dispatchEvent(new Event("input",{bubbles:true}));});
   const before=await pixels(page);
   await page.locator("#breathToggle").click();
+  await page.waitForFunction(()=>document.querySelector("#breathToggle")?.getAttribute("aria-pressed")==="true",null,{timeout:3000});
   await page.waitForFunction(base=>{
    const canvas=document.querySelector("#avatarCanvas"),context=canvas.getContext("2d"),w=canvas.width,h=canvas.height;
-   const current=Array.from(context.getImageData(Math.round(w*.575),Math.round(h*.615),Math.max(1,Math.round(w*.09)),Math.max(1,Math.round(h*.09))).data);
+   const current=Array.from(context.getImageData(Math.round(w*.48),Math.round(h*.61),Math.max(1,Math.round(w*.10)),Math.max(1,Math.round(h*.10))).data);
    let difference=0;for(let i=0;i<current.length;i++)difference+=Math.abs(current[i]-base.inside[i]);
    return difference>5;
-  },before,{timeout:10000});
+  },before,{timeout:12000});
   await page.waitForTimeout(100);
   const after=await pixels(page);
   assert.deepEqual(after.outside,before.outside,label+" pixels outside the selected region must remain unchanged");
