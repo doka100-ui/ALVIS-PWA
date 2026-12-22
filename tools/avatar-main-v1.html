@@ -320,8 +320,8 @@ function renderBreathingFrame(timestamp){
  const strength=breathConfig.strength/100;
  // A soft breathing field: the feathered perimeter stays attached while the
  // inner area moves a little more. The center is a broad, gentle plateau—not a pinched point.
- const scaleX=1+0.0055*strength*phase,scaleY=1+0.012*strength*phase;
- const regionHeight=Math.max(1,maxY-minY+1),liftY=-0.010*regionHeight*strength*phase;
+ const scaleX=1+0.0075*strength*phase,scaleY=1+0.015*strength*phase;
+ const regionHeight=Math.max(1,maxY-minY+1),liftY=-0.0125*regionHeight*strength*phase;
  const rx=Math.max(1,cx-minX,maxX-cx),ry=Math.max(1,cy-minY,maxY-cy);
  for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
   const index=(y*width+x)*4,alpha=mask[index+3]/255;if(alpha<=0.003)continue;
