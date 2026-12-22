@@ -318,17 +318,21 @@ function renderBreathingFrame(timestamp){
  const elapsed=Math.max(0,timestamp-(breathStartedAt??timestamp));
  const phase=Math.sin((elapsed/cycleMs)*Math.PI*2);
  const strength=breathConfig.strength/100;
- // A visible but restrained chest expansion: no canvas or background transform.
- const scaleX=1+0.004*strength*phase,scaleY=1+0.009*strength*phase;
- const regionHeight=Math.max(1,maxY-minY+1),liftY=-0.008*regionHeight*strength*phase;
+ // A soft breathing field: the feathered perimeter stays attached while the
+ // inner area moves a little more. The center is a broad, gentle plateau—not a pinched point.
+ const scaleX=1+0.0055*strength*phase,scaleY=1+0.012*strength*phase;
+ const regionHeight=Math.max(1,maxY-minY+1),liftY=-0.010*regionHeight*strength*phase;
+ const rx=Math.max(1,cx-minX,maxX-cx),ry=Math.max(1,cy-minY,maxY-cy);
  for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
   const index=(y*width+x)*4,alpha=mask[index+3]/255;if(alpha<=0.003)continue;
-  // Fade the deformation itself to zero at the feathered edge. This avoids a
-  // moving cut-out boundary while keeping every pixel outside the mask untouched.
+  // Smoothly grade motion from the feathered outer edge toward the inner region.
   const edge=alpha*alpha*(3-2*alpha);
-  const localScaleX=1+(scaleX-1)*edge,localScaleY=1+(scaleY-1)*edge;
+  const radial=Math.min(1,Math.sqrt(((x-cx)/rx)**2+((y-cy)/ry)**2));
+  const inner=1-radial*radial*(3-2*radial);
+  const deformation=edge*(0.58+0.42*inner);
+  const localScaleX=1+(scaleX-1)*deformation,localScaleY=1+(scaleY-1)*deformation;
   const sx=Math.max(0,Math.min(width-1,cx+(x-cx)/localScaleX));
-  const sy=Math.max(0,Math.min(height-1,cy+(y-cy-liftY*edge)/localScaleY));
+  const sy=Math.max(0,Math.min(height-1,cy+(y-cy-liftY*deformation)/localScaleY));
   const x0=Math.floor(sx),y0=Math.floor(sy),x1=Math.min(width-1,x0+1),y1=Math.min(height-1,y0+1);
   const fx=sx-x0,fy=sy-y0;
   const i00=(y0*width+x0)*4,i10=(y0*width+x1)*4,i01=(y1*width+x0)*4,i11=(y1*width+x1)*4;
@@ -336,7 +340,7 @@ function renderBreathingFrame(timestamp){
    const top=source[i00+channel]*(1-fx)+source[i10+channel]*fx;
    const bottom=source[i01+channel]*(1-fx)+source[i11+channel]*fx;
    const warped=top*(1-fy)+bottom*fy;
-   out[index+channel]=source[index+channel]*(1-edge)+warped*edge;
+   out[index+channel]=source[index+channel]*(1-deformation)+warped*deformation;
   }
   out[index+3]=source[index+3];
  }
