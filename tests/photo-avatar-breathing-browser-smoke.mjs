@@ -49,6 +49,7 @@ async function exercise(browserType,label){
   await page.mouse.move(bounds.x+bounds.width*.68,bounds.y+bounds.height*.80,{steps:10});
   await page.mouse.up();
   await page.waitForTimeout(100);
+  await page.locator("#rangeToggle").click();
   await page.waitForFunction(()=>document.querySelector("#breathToggle")?.getAttribute("aria-pressed")==="true",null,{timeout:5000});
   await page.locator("#breathSpeed").evaluate(el=>{el.value="10";el.dispatchEvent(new Event("input",{bubbles:true}));});
   await page.locator("#breathStrength").evaluate(el=>{el.value="100";el.dispatchEvent(new Event("input",{bubbles:true}));});
