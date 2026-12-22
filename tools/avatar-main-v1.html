@@ -584,8 +584,8 @@ async function restore(){
   }
  }
 }
-function blink(){if(speaking)return;const seq=[0,.5,1,.5,0];let i=0;clearInterval(blinkTimer);blinkTimer=setInterval(()=>{eye=seq[i++];if(i>=seq.length){clearInterval(blinkTimer);eye=0;}},65);}
-setInterval(()=>{if(!document.hidden&&!speaking&&Math.random()>.35)blink();},3200);
+function blink(){const seq=[0,.5,1,.5,0];let i=0;clearInterval(blinkTimer);blinkTimer=setInterval(()=>{eye=seq[i++];if(i>=seq.length){clearInterval(blinkTimer);eye=0;}},65);}
+setInterval(()=>{if(!document.hidden&&Math.random()>.25)blink();},2600);
 $('blinkTest').onclick=blink;
 $('stateButtons').addEventListener('click',e=>{const b=e.target.closest('[data-state]');if(b)setState(b.dataset.state);});
 $('showGuide').onchange=e=>{cfg.showGuide=e.target.checked;saveSettings();};
