@@ -231,7 +231,7 @@ window.ALVISUpdateAccessMask=()=>{};
 <a id="alvisAvatarStudioLink" href="./tools/avatar-studio-v3.html" target="_blank" rel="noopener noreferrer" style="color:#8be1ff;font-size:11px;text-decoration:underline">3D Studio</a>
 <span style="color:#8be1ff;font-size:11px">PHOTO AVATAR / ACTIVE</span>
 </div>
-<iframe id="alvisPhotoAvatarFrame" title="ALVIS 18号 写真ベースアバターモード" src="./tools/avatar-main-v1.html?mode=embedded&build=avatar-main-v1-20261223-studio" loading="eager" allow="autoplay" style="display:block;width:100%;height:360px;border:1px solid #345b78;border-radius:14px;background:#07111e"></iframe>
+<iframe id="alvisPhotoAvatarFrame" title="ALVIS 18号 写真ベースアバターモード" src="./tools/avatar-main-v1.html?mode=embedded&build=avatar-main-v1-20261223-studio" loading="eager" allow="autoplay" style="display:block;width:100%;height:360px;max-height:360px;overflow:hidden;border:1px solid #345b78;border-radius:14px;background:#07111e"></iframe>
 </div>
 </div>
 <div class="alvis-hologram-frame" aria-label="ALVISホログラム・チャット表示枠">
@@ -787,7 +787,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v483";
+const ALVIS_APP_BUILD_ID="v484";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -5483,47 +5483,13 @@ function stopAlvisHudMotion(){
 function setAlvisHudMotionPaused(paused){
   alvisHudMotionAnimations.forEach(animation=>{try{if(paused)animation.pause();else animation.play();}catch(error){}});
 }
-function syncPhotoAvatarFrameHeight(frame){
-  try{
-    const doc=frame.contentDocument;
-    const main=doc?.querySelector("main");
-    if(!doc?.body||!main)return;
-    // Measure the actual avatar content, not the iframe document's viewport-sized body.
-    const contentBottom=Math.max(main.getBoundingClientRect().bottom,main.scrollHeight,main.offsetHeight);
-    const nextHeight=Math.ceil(contentBottom+24);
-    if(contentBottom>0&&Math.abs(nextHeight-frame.getBoundingClientRect().height)>12)frame.style.height=nextHeight+"px";
-  }catch(error){}
-}
 function refreshPhotoAvatarLayout(){
   const frame=$("alvisPhotoAvatarFrame");
   if(!frame)return;
-  const notify=()=>{
-    try{frame.contentWindow?.dispatchEvent(new Event("resize"));}
-    catch(error){}
-    requestAnimationFrame(()=>syncPhotoAvatarFrameHeight(frame));
-  };
-  requestAnimationFrame(()=>requestAnimationFrame(notify));
+  // Keep the embedded avatar viewport compact. Do not expand it to include hidden photo/settings panels.
+  frame.style.height="360px";
+  try{frame.contentWindow?.dispatchEvent(new Event("resize"));}catch(error){}
 }
-$("alvisPhotoAvatarFrame")?.addEventListener("load",()=>{
-  const frame=$("alvisPhotoAvatarFrame");
-  if(!frame)return;
-  try{
-    const doc=frame.contentDocument;
-    if(doc?.documentElement&&"ResizeObserver"in window){
-      const observer=new ResizeObserver(()=>syncPhotoAvatarFrameHeight(frame));
-      observer.observe(doc.documentElement);
-      if(doc.body)observer.observe(doc.body);
-      frame._alvisHeightObserver=observer;
-    }
-    if(doc?.body&&"MutationObserver"in window){
-      const observer=new MutationObserver(()=>syncPhotoAvatarFrameHeight(frame));
-      observer.observe(doc.body,{childList:true,subtree:true,attributes:true});
-      frame._alvisHeightMutationObserver=observer;
-    }
-  }catch(error){}
-  refreshPhotoAvatarLayout();
-  syncPhotoAvatarFrameHeight(frame);
-});
 function applyAlvisDisplayMode(mode,save=true){
   const safeMode=mode==="avatar"?"avatar":"jarvis";
   const chatPage=$("chatPage");
