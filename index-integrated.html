@@ -231,7 +231,7 @@ window.ALVISUpdateAccessMask=()=>{};
 <a id="alvisAvatarStudioLink" href="./tools/avatar-studio-v3.html" target="_blank" rel="noopener noreferrer" style="color:#8be1ff;font-size:11px;text-decoration:underline">3D Studio</a>
 <span style="color:#8be1ff;font-size:11px">PHOTO AVATAR / ACTIVE</span>
 </div>
-<iframe id="alvisPhotoAvatarFrame" title="ALVIS 18号 写真ベースアバターモード" src="./tools/avatar-main-v1.html?mode=embedded&build=avatar-main-v1-20261222a" loading="eager" allow="autoplay" style="display:block;width:100%;height:clamp(720px,82vh,980px);border:1px solid #345b78;border-radius:14px;background:#07111e"></iframe>
+<iframe id="alvisPhotoAvatarFrame" title="ALVIS 18号 写真ベースアバターモード" src="./tools/avatar-main-v1.html?mode=embedded&build=avatar-main-v1-20261222b" loading="eager" allow="autoplay" style="display:block;width:100%;height:clamp(720px,82vh,980px);border:1px solid #345b78;border-radius:14px;background:#07111e"></iframe>
 </div>
 </div>
 <div class="alvis-hologram-frame" aria-label="ALVISホログラム・チャット表示枠">
@@ -787,7 +787,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v479";
+const ALVIS_APP_BUILD_ID="v480";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -2653,11 +2653,20 @@ let alvisLipSyncFrame=0;
 let alvisLipSyncEnvelope=0;
 let alvisLipSyncNoiseFloor=0.006;
 const alvisMediaAudioPipelines=new WeakMap();
+function setAlvisMouthOpen(value){
+  const amount=Math.max(0,Math.min(1,Number(value)||0));
+  window.ALVISAvatarSetMouthOpen?.(amount);
+  try{document.getElementById("alvisPhotoAvatarFrame")?.contentWindow?.ALVISPhotoAvatarSetMouthOpen?.(amount);}catch(error){}
+}
+function setAlvisMouthViseme(viseme,strength=0.72){
+  window.ALVISAvatarSetMouthViseme?.(viseme,strength);
+  try{document.getElementById("alvisPhotoAvatarFrame")?.contentWindow?.ALVISPhotoAvatarSetMouthViseme?.(viseme,strength);}catch(error){}
+}
 function stopAlvisLipSync(){
   if(alvisLipSyncFrame)cancelAnimationFrame(alvisLipSyncFrame);
   alvisLipSyncFrame=0;
   alvisLipSyncEnvelope=0;
-  window.ALVISAvatarSetMouthOpen?.(0);
+  setAlvisMouthOpen(0);
 }
 // Kokoro lip-sync uses a gated, smoothed amplitude envelope rather than raw frame RMS.
 // Fast attack follows syllables; slower release avoids a chattering, mechanical jaw.
@@ -2682,7 +2691,7 @@ function startAlvisLipSync(analyser){
     const target=Math.pow(Math.min(1,activity/0.085),0.78);
     const smoothing=target>alvisLipSyncEnvelope?0.52:0.19;
     alvisLipSyncEnvelope+=(target-alvisLipSyncEnvelope)*smoothing;
-    window.ALVISAvatarSetMouthOpen?.(Math.max(0,Math.min(1,alvisLipSyncEnvelope)));
+    setAlvisMouthOpen(Math.max(0,Math.min(1,alvisLipSyncEnvelope)));
     alvisLipSyncFrame=requestAnimationFrame(tick);
   };
   tick();
@@ -2759,9 +2768,9 @@ function updateAlvisSpeechViseme(text,event){
   const first=character.charAt(0);
   const viseme=getAlvisKanaViseme(character);
   if(viseme==="hold")return;
-  if(viseme==="closed"||/[、。，．.!！?？\s　]/.test(first))window.ALVISAvatarSetMouthOpen?.(0);
-  else if(viseme)window.ALVISAvatarSetMouthViseme?.(viseme,0.72);
-  else window.ALVISAvatarSetMouthViseme?.("aa",0.42);
+  if(viseme==="closed"||/[、。，．.!！?？\s　]/.test(first))setAlvisMouthOpen(0);
+  else if(viseme)setAlvisMouthViseme(viseme,0.72);
+  else setAlvisMouthViseme("aa",0.42);
 }
 function loadSpeechVoices(){
   if(!("speechSynthesis" in window)){setStatus("voiceStatus","このブラウザは音声読み上げに対応していません。");return;}
@@ -2990,14 +2999,14 @@ function speakAlvis(text,options={}){
   const selected=$("voiceSelect").value;
   const voice=availableSpeechVoices.find(item=>item.name===selected)||availableSpeechVoices.find(item=>/^ja(?:-|$)/i.test(item.lang));
   if(voice)utterance.voice=voice;
-  utterance.onstart=()=>{window.ALVISAvatarSetMouthOpen?.(0.24);setStatus("voiceStatus","ALVISが話しています…");if(clean==="おかえりなさい")$("welcomeVoiceButton")?.classList.add("hidden");};
+  utterance.onstart=()=>{setAlvisMouthOpen(0.24);setStatus("voiceStatus","ALVISが話しています…");if(clean==="おかえりなさい")$("welcomeVoiceButton")?.classList.add("hidden");};
   utterance.onboundary=event=>{if(speechSessionGeneration!==alvisSessionGeneration)return;updateAlvisSpeechViseme(clean,event);};
-  utterance.onpause=()=>{if(speechSessionGeneration!==alvisSessionGeneration)return;window.ALVISAvatarSetMouthOpen?.(0);};
-  utterance.onresume=()=>{if(speechSessionGeneration!==alvisSessionGeneration)return;window.ALVISAvatarSetMouthOpen?.(0.2);};
-  utterance.onend=()=>{if(speechSessionGeneration!==alvisSessionGeneration)return;window.ALVISAvatarSetMouthOpen?.(0);setStatus("voiceStatus","読み上げ完了");if(clean==="おかえりなさい")$("welcomeVoiceButton")?.classList.add("hidden");};
+  utterance.onpause=()=>{if(speechSessionGeneration!==alvisSessionGeneration)return;setAlvisMouthOpen(0);};
+  utterance.onresume=()=>{if(speechSessionGeneration!==alvisSessionGeneration)return;setAlvisMouthOpen(0.2);};
+  utterance.onend=()=>{if(speechSessionGeneration!==alvisSessionGeneration)return;setAlvisMouthOpen(0);setStatus("voiceStatus","読み上げ完了");if(clean==="おかえりなさい")$("welcomeVoiceButton")?.classList.add("hidden");};
   utterance.onerror=event=>{
     if(speechSessionGeneration!==alvisSessionGeneration)return;
-    window.ALVISAvatarSetMouthOpen?.(0);
+    setAlvisMouthOpen(0);
     setStatus("voiceStatus","音声再生エラー: "+event.error);
     if(clean==="おかえりなさい")$("welcomeVoiceButton")?.classList.remove("hidden");
   };
@@ -3008,7 +3017,7 @@ window.ALVISProactiveSpeak=(text)=>speakAlvis(text);
 window.ALVISUnlockProactiveAudio=()=>unlockAlvisAudioFromGesture();
 function stopAlvisSpeech(){
   if("speechSynthesis" in window)window.speechSynthesis.cancel();
-  window.ALVISAvatarSetMouthOpen?.(0);
+  setAlvisMouthOpen(0);
   releaseKokoroAudioSource();
   releaseKokoroMediaPlayback();
   setStatus("voiceStatus","読み上げを停止しました。");
