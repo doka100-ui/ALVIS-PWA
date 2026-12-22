@@ -23,8 +23,8 @@ const visemeHelpers = runInNewContext(
     ALVISAvatarSetMouthOpen: value => visemeCalls.push(["open", value]),
     ALVISAvatarSetMouthViseme: (name, strength) => visemeCalls.push(["viseme", name, strength])
   },
-  setAlvisMouthOpen: value => window.ALVISAvatarSetMouthOpen(value),
-  setAlvisMouthViseme: (name, strength) => window.ALVISAvatarSetMouthViseme(name, strength)
+  setAlvisMouthOpen: value => visemeCalls.push(["open", value]),
+  setAlvisMouthViseme: (name, strength) => visemeCalls.push(["viseme", name, strength])
   }
 );
 const checks = [];
