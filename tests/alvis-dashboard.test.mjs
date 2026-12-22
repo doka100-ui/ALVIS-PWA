@@ -18,7 +18,7 @@ const visemeEnd = app.indexOf("function loadSpeechVoices(", visemeStart);
 assert.ok(visemeStart >= 0 && visemeEnd > visemeStart, "Japanese viseme helpers must remain available");
 const visemeCalls = [];
 const visemeHelpers = runInNewContext(
-  app.slice(visemeStart, visemeEnd) + "\n({ getAlvisKanaViseme, updateAlvisSpeechViseme })",
+  `const setAlvisMouthOpen=(value)=>window.ALVISAvatarSetMouthOpen(value);\nconst setAlvisMouthViseme=(name,strength)=>window.ALVISAvatarSetMouthViseme(name,strength);\n${app.slice(visemeStart, visemeEnd)}\n({ getAlvisKanaViseme, updateAlvisSpeechViseme })`,
   { window: {
     ALVISAvatarSetMouthOpen: value => visemeCalls.push(["open", value]),
     ALVISAvatarSetMouthViseme: (name, strength) => visemeCalls.push(["viseme", name, strength])
@@ -155,6 +155,10 @@ check("age results are stored and returned locally without invoking Qwen generat
 check("ALVIS integrated build is v477", app.includes('const ALVIS_APP_BUILD_ID="v480"'));
 check("proactive conversation control sits directly beneath the growth message in the left HUD", app.indexOf('class="hud-growth-card"') < proactiveControlAt && proactiveControlAt < app.indexOf('<small>— ALVIS</small>', app.indexOf('class="hud-growth-card"')) && app.includes('.hud-growth-card .alvis-proactive-toggle[aria-pressed="true"]') && !app.slice(app.indexOf('class="alvis-chat-area"')).includes('id="autonomyProactiveConversationToggle"'));
 
+check("photo avatar exposes live mouth controls for speech synchronization", photoAvatarMain.includes("window.ALVISPhotoAvatarSetMouthOpen=setSpeechMouthOpen") && photoAvatarMain.includes("window.ALVISPhotoAvatarSetMouthViseme=setSpeechMouthViseme"));
+check("integrated speech mouth bridge forwards vowel visemes and audio amplitude to the photo avatar iframe", app.includes("contentWindow?.ALVISPhotoAvatarSetMouthOpen?.(amount)") && app.includes("contentWindow?.ALVISPhotoAvatarSetMouthViseme?.(viseme,strength)"));
+check("photo avatar render prioritizes the live speech mouth state while retaining manual preview fallback", photoAvatarMain.includes("mouthState=speechMouthState||active") && photoAvatarMain.includes("images.get(mouthState)"));
+check("Japanese speech boundary events route vowel visemes through the shared mouth bridge", app.includes("else if(viseme)setAlvisMouthViseme(viseme,0.72)") && app.includes("setAlvisMouthOpen(0)"));
 check("the password unlock control remains wired to the vault unlock handler", app.includes('id="unlockButton"') && app.includes('onclick="window.ALVISUnlock?.()"') && app.includes("onkeydown=\"if(event.key==='Enter'){event.preventDefault();window.ALVISUnlock?.()}\""));
 check("the login failure is caused by no literal escaped newline splitting the date-question declaration", !app.includes('const userIsDateQuestion=isDateQuestion(text);\\n  const userIsTomorrowDateQuestion=') && app.includes('const userIsDateQuestion=isDateQuestion(text);\n  const userIsTomorrowDateQuestion='));
 
