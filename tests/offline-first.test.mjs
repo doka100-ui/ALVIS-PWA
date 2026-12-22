@@ -1049,14 +1049,14 @@ assert.match(app,/ゔ/,"voiced u must map to the u vowel shape");
 assert.match(app,/を/,"wo must map to the o vowel shape");
 assert.match(app,/function updateAlvisSpeechViseme\(text,event\)/,"speech boundary events must update Avatar mouth shapes");
 assert.match(app,/utterance\.onboundary=event=>\{[\s\S]*?updateAlvisSpeechViseme\(clean,event\)/,"standard speech must drive mouth visemes from boundary events");
-assert.match(app,/utterance\.onpause=\(\)=>\{[\s\S]*?ALVISAvatarSetMouthOpen\?\.\(0\)/,"speech pause must close the Avatar mouth");
-assert.match(app,/utterance\.onresume=\(\)=>\{[\s\S]*?ALVISAvatarSetMouthOpen\?\.\(0\.2\)/,"speech resume must restart subtle mouth movement");
+assert.match(app,/utterance\.onpause=\(\)=>\{[\s\S]*?setAlvisMouthOpen\?\.\(0\)/,"speech pause must close the Avatar mouth");
+assert.match(app,/utterance\.onresume=\(\)=>\{[\s\S]*?setAlvisMouthOpen\?\.\(0\.2\)/,"speech resume must restart subtle mouth movement");
 assert.match(app,/index<0\|\|index>=String\(text\|\|""\)\.length/,"invalid speech boundary indices must be ignored");
 assert.match(app,/window\.ALVISAvatarSetMouthViseme=mounted\.setMouthViseme/,"VRM mouth viseme bridge must be connected");
 assert.match(app,/口形 \(aa \/ ih \/ ou \/ ee \/ oh\)/,"Avatar diagnostics must show supported vowel presets");
 assert.match(app,/report\.mouthVisemes\?\.length===5&&"5 VOWELS"/,"Avatar ready status must identify complete five-vowel support");
 assert.ok(app.includes("?？\\s　"),"Japanese speech mapping must recognize whitespace boundaries");
-assert.match(app,/utterance\.onend=\(\)=>\{[\s\S]*?ALVISAvatarSetMouthOpen\?\.\(0\)/,"standard speech end must close Avatar mouth");
+assert.match(app,/utterance\.onend=\(\)=>\{[\s\S]*?setAlvisMouthOpen\?\.\(0\)/,"standard speech end must close Avatar mouth");
 assert.match(vrmRuntime,/lookAt: !!vrm\.lookAt\?\.target/,"diagnostics must check look-at support");
 assert.match(vrmRuntime,/getDiagnostics,/,"diagnostics API must be returned by the runtime");
 // v258: VRM rendering is suspended while the document is hidden and resumes when visible.
