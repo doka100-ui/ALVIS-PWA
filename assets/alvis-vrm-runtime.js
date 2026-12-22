@@ -114,7 +114,7 @@ export async function mountVrmAvatar(host, blob) {
   // Randomized blink timing avoids a mechanical, metronomic appearance.
   let blinkStartedAt = -1;
   let blinkDuration = 0.14;
-  let nextBlinkAt = 2.8 + Math.random() * 2.8;
+  let nextBlinkAt = 2.2 + Math.random() * 2.5;
   let mouthOpen = 0;
   let mouthTarget = 0;
   const mouthVisemeNames = ["aa", "ih", "ou", "ee", "oh"];
@@ -310,7 +310,7 @@ export async function mountVrmAvatar(host, blob) {
         blinkDuration = 0.12 + Math.random() * 0.06;
         // Occasionally add a soft second blink; otherwise wait a varied interval.
         nextBlinkAt = elapsed + blinkDuration +
-          (Math.random() < 0.12 ? 0.20 : 3.0 + Math.random() * 3.5);
+          (Math.random() < 0.16 ? 0.20 : 2.4 + Math.random() * 2.8);
       }
       const blinkProgress = (elapsed - blinkStartedAt) / blinkDuration;
       const blink = blinkProgress >= 0 && blinkProgress <= 1
