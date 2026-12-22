@@ -15,6 +15,15 @@ html.embedded-avatar .preview{width:100%;max-width:none;min-width:0;margin:0}
 html.embedded-avatar .canvas-wrap{width:100%;max-width:none;min-width:0;aspect-ratio:960/1023;height:auto}
 html.embedded-avatar canvas{width:100%;height:100%;max-width:none}
 html.embedded-avatar .slots{width:100%;min-width:0}
+html.embedded-avatar .studio-controls{display:none!important}
+.studio-controls{grid-column:1/-1;min-width:0}
+.studio-drawer{display:flex;flex-direction:column;gap:12px;min-width:0}
+.studio-drawer>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:13px 15px;border:1px solid #28708b;border-radius:11px;background:linear-gradient(110deg,#0b2940,#10243a 58%,#142138);color:#dff7ff;font-weight:750;cursor:pointer;box-shadow:inset 0 0 18px #0ea5e911,0 4px 16px #0005}
+.studio-drawer>summary::-webkit-details-marker{display:none}
+.studio-drawer>summary small{font-size:11px;font-weight:500;color:#8fb4ce}
+.studio-drawer[open]>summary{border-color:#00c8e8}
+html.studio-page main{grid-template-columns:minmax(260px, min(34vw,400px)) minmax(0,1fr)}
+html.studio-page .studio-controls{grid-column:1/-1}
 html.embedded-avatar header{display:none}
 html.embedded-avatar .test-toolbar{gap:5px;padding:4px 2px;margin:0;justify-content:flex-start}
 html.embedded-avatar .test-toolbar .toolbar-label{font-size:10px}
@@ -74,6 +83,10 @@ input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);b
 <main>
 <section class="preview">
 <div class="canvas-wrap" id="canvasWrap"><canvas id="avatarCanvas"></canvas><canvas id="selectionCanvas" aria-label="動かす範囲の指定"></canvas><div class="status" id="statusText">写真を準備中</div><div class="tag">ALVIS 18号｜メインアバター</div></div>
+</section>
+<section class="studio-controls">
+<details class="studio-drawer" id="studioSettings">
+<summary><span>◈ 3D Studio｜アバター設定</span><small>表情・写真・動作・範囲・音声の調整</small></summary>
 <div class="panel preview-controls"><div class="panel-title">手動プレビュー</div><div class="grid" id="stateButtons">
 <button data-state="base" class="active">ベース</button><button data-state="blink_half">半眼</button><button data-state="blink_full">閉眼</button><button data-state="a">あ (A)</button><button data-state="i">い (I)</button><button data-state="u">う (U)</button><button data-state="e">え (E)</button><button data-state="o">お (O)</button>
 </div><div class="wave" id="wave"></div></div>
@@ -110,11 +123,12 @@ input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);b
 <div class="slider"><div class="slider-head"><span>フェザー</span><b id="v-feather">18px</b></div><input type="range" id="feather" min="2" max="50" value="18"></div>
 </div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="primary" id="saveMaskPreset">💾 調整値を保存</button><button id="loadMaskPreset">↩ 保存した調整値を読込</button><button id="exportMaskPresetFile">📥 調整値をファイル保存</button><button id="importMaskPresetFile">📂 ファイルから読込</button><span class="sub" id="maskPresetStatus" aria-live="polite">保存データを確認中</span></div></div>
 <div class="panel"><div class="panel-title">ALVISに話させる</div><textarea id="speechText">こんにちは。私はALVIS、18号です。今日も一緒に頑張ろうね。</textarea><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="primary" id="speak">▶ 話す</button><button id="pause">Ⅱ 一時停止</button><button id="stop">■ 停止</button></div><div class="sub" id="speechStatus">端末の日本語音声を使用します。音声合成に対応した環境で動作します。</div></div>
-</section>
-<section class="slots">
+
 <div class="section"><div class="section-head"><h2>📸 基本写真・瞬き</h2><span class="sub">ベースと目元差分</span></div><div class="slot-grid" id="baseSlots"></div></div>
 <div class="section"><div class="section-head"><h2>👄 日本語5母音</h2><span class="sub">音声中に口形を切替</span></div><div class="slot-grid" id="vowelSlots"></div></div>
 <div class="section"><div class="section-head"><h2>🔄 顔向き・仕草・拡張</h2><button class="good" id="addSlot">＋ 新規スロット</button></div><div class="slot-grid" id="extendedSlots"></div></div>
+</section>
+</details>
 </section>
 </main>
 <input id="filePicker" type="file" accept="image/jpeg,image/png,image/webp" class="hidden"><input id="jsonPicker" type="file" accept=".json,application/json" class="hidden"><input id="maskPresetFilePicker" type="file" accept=".json,application/json" class="hidden"><input id="rangeFilePicker" type="file" accept=".json,application/json" class="hidden">
@@ -123,6 +137,8 @@ input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);b
 (()=> {
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('avatarCanvas'),ctx=canvas.getContext('2d');
+const avatarPageMode=new URLSearchParams(location.search).get('mode');
+if(avatarPageMode==='studio'){document.documentElement.classList.add('studio-page');document.title='ALVIS 18号｜3D Studio';const heading=document.querySelector('header h1');if(heading)heading.textContent='ALVIS 18号｜3D Studio';}
 const maskCanvas=document.createElement('canvas'),maskCtx=maskCanvas.getContext('2d');
 const selectionCanvas=$('selectionCanvas'),selectionCtx=selectionCanvas.getContext('2d');
 const breathSourceCanvas=document.createElement('canvas'),breathSourceCtx=breathSourceCanvas.getContext('2d',{willReadFrequently:true});
@@ -668,6 +684,7 @@ window.addEventListener('resize',resizeCanvas);
 if('ResizeObserver' in window)new ResizeObserver(resizeCanvas).observe($('canvasWrap'));
 window.addEventListener('pageshow',()=>requestAnimationFrame(resizeCanvas));
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInterval(blinkTimer);if(speechSynthesis.speaking)speechSynthesis.pause();}else{requestAnimationFrame(resizeCanvas);if(speechSynthesis.paused)speechSynthesis.resume();}});
+if(avatarPageMode==='studio')$('studioSettings').open=true;
 init();
 })();
 </script>
