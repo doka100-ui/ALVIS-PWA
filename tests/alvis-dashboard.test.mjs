@@ -2,14 +2,15 @@ import assert from "node:assert/strict";
 import { runInNewContext } from "node:vm";
 import { readFile } from "node:fs/promises";
 
-const [app, appCss, sw, image, startupCheck, avatarRuntime, photoTalkingPage] = await Promise.all([
+const [app, appCss, sw, image, startupCheck, avatarRuntime, photoTalkingPage, photoAvatarMain] = await Promise.all([
   readFile(new URL("../index-integrated.html", import.meta.url), "utf8"),
   readFile(new URL("../assets/alvis-app.css", import.meta.url), "utf8"),
   readFile(new URL("../service-worker.js", import.meta.url), "utf8"),
   readFile(new URL("../assets/alvis-dashboard-reference.avif", import.meta.url)),
   readFile(new URL("../startup-check.html", import.meta.url), "utf8"),
   readFile(new URL("../assets/alvis-vrm-runtime.js", import.meta.url), "utf8"),
-  readFile(new URL("../tools/avatar-talking-v2.html", import.meta.url), "utf8")
+  readFile(new URL("../tools/avatar-talking-v2.html", import.meta.url), "utf8"),
+  readFile(new URL("../tools/avatar-main-v1.html", import.meta.url), "utf8")
 ]);
 const appStyles = app + appCss;
 const visemeStart = app.indexOf("function getAlvisKanaViseme(");
@@ -63,7 +64,7 @@ visemeCalls.length=0;
 visemeHelpers.updateAlvisSpeechViseme("こんにちは",{charIndex:99});
 check("invalid speech boundary indices do not change the avatar mouth", visemeCalls.length===0);
 check("photo avatar iframe receives the same Japanese speech visemes as the VRM mouth controller", app.includes('contentWindow?.ALVISPhotoAvatarSetMouthViseme?.(viseme,strength)') && app.includes('contentWindow?.ALVISPhotoAvatarSetMouthOpen?.(amount)'));
-check("photo avatar maps the five visemes to the uploaded vowel images without replacing manual preview state", photoTalkingPage.includes("speechMouthState") && photoTalkingPage.includes("window.ALVISPhotoAvatarSetMouthViseme=setSpeechMouthViseme") && photoTalkingPage.includes("vowels.includes(mouthState)"));
+check("photo avatar maps the five visemes to the uploaded vowel images without replacing manual preview state", photoAvatarMain.includes("speechMouthState") && photoAvatarMain.includes("window.ALVISPhotoAvatarSetMouthViseme=setSpeechMouthViseme") && photoAvatarMain.includes("vowels.includes(mouthState)"));
 check("the actual chat composer remains outside the static artwork", app.includes('id="chatInput"') && app.includes('id="sendChat"'));
 check("ALVIS and Avatar display modes remain separate", app.includes('id="jarvisModeButton"') && app.includes('id="avatarModeButton"') && app.includes('class="mode-stage avatar-stage"') && app.includes('class="mode-stage jarvis-stage"'));
 check("the photo-based 18 talking mode is linked from Avatar mode without replacing Avatar Studio v3", app.includes('id="alvisPhotoTalkingLink"') && app.includes('href="./tools/avatar-talking-v2.html') && app.includes('href="./tools/avatar-studio-v3.html"'));
