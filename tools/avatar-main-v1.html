@@ -423,7 +423,7 @@ function syncSettingsControls(){
 const baseDefs=[['base','元写真（18号）','ALVIS 18号 高画質ベース','👤'],['blink_half','瞬き・半眼','中間まぶた','👁'],['blink_full','瞬き・閉眼','閉じた目','😑']];
 const vowelDefs=[['a','母音「あ」','縦に開いた口','👄'],['i','母音「い」','横に広がった口','👄'],['u','母音「う」','小さくすぼめた口','👄'],['e','母音「え」','横に開いた口','👄'],['o','母音「お」','丸く開いた口','👄']];
 const extDefs=[['head_front','正面向き','顔を真っ直ぐ向ける','😐'],['head_side','横を向く','横向き・視線転向','😏'],['head_up','上を向く','上を仰ぎ見る','🙄'],['head_down','下を向く','下を見下ろす','😔'],['gesture_hand','腕・手の仕草','手振り・ジェスチャー','👋'],['gesture_nod','頷き・相槌','肯定・共感','😊']];
-let active='base',target=null,eye=0,speaking=false,blinkTimer=0,speechTimer=0,raf=0,db=null,baseReady=false;
+let active='base',target=null,eye=0,speaking=false,blinkTimer=0,speechTimer=0,raf=0,db=null,baseReady=false,speechMouthState='';
 const vowels=['a','i','u','e','o'],wave=[];
 for(let i=0;i<24;i++){const el=document.createElement('i');$('wave').append(el);wave.push(el);}
 function imageFrom(src){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{if(im.naturalWidth&&im.naturalHeight)resolve(im);else reject(new Error('画像サイズを取得できません'));};im.onerror=()=>reject(new Error('ブラウザがこの画像形式をデコードできません'));im.src=src;});}
@@ -480,6 +480,17 @@ function resizeCanvas(){
  ctx.setTransform(renderDpr,0,0,renderDpr,0,0);
  drawRangeSelection();
 }
+function setSpeechMouthViseme(viseme,strength=0.72){
+ const map={aa:'a',ih:'i',ou:'u',ee:'e',oh:'o',closed:'',hold:speechMouthState};
+ const next=map[String(viseme||'').toLowerCase()];
+ speechMouthState=next===undefined?'a':next;
+}
+function setSpeechMouthOpen(value){
+ const amount=Math.max(0,Math.min(1,Number(value)||0));
+ speechMouthState=amount<0.14?'':amount<0.36?'u':amount<0.64?'o':'a';
+}
+window.ALVISPhotoAvatarSetMouthOpen=setSpeechMouthOpen;
+window.ALVISPhotoAvatarSetMouthViseme=setSpeechMouthViseme;
 function setState(s){active=s;$('activeMode').textContent=({base:'ベース表示中',blink_half:'半眼プレビュー',blink_full:'閉眼プレビュー',a:'母音「あ」',i:'母音「い」',u:'母音「う」',e:'母音「え」',o:'母音「お」'})[s]||s+' プレビュー';document.querySelectorAll('[data-state]').forEach(b=>b.classList.toggle('active',b.dataset.state===s));}
 function ellipse(c,x,y,rx,ry){c.beginPath();c.ellipse(x,y,Math.max(1,rx),Math.max(1,ry),0,0,Math.PI*2);}
 function drawMasked(im,cx,cy,rx,ry,feather){
@@ -495,7 +506,7 @@ function drawMasked(im,cx,cy,rx,ry,feather){
 function render(timestamp=performance.now()){
  const liveRect=$('canvasWrap').getBoundingClientRect();
  if(liveRect.width>=10&&(Math.abs(liveRect.width-viewWidth)>1||Math.abs(liveRect.height-viewHeight)>1))resizeCanvas();
- const base=images.get('base'),w=viewWidth,h=viewHeight;
+ const base=images.get('base'),w=viewWidth,h=viewHeight,mouthState=speechMouthState||active;
  ctx.clearRect(0,0,w,h);
  if(base){
    // Static base first; the breathing pass replaces only feather-masked pixels.
@@ -503,7 +514,7 @@ function render(timestamp=performance.now()){
    renderBreathingFrame(timestamp);
   const eyeState=active==='blink_full'?images.get('blink_full'):active==='blink_half'?images.get('blink_half'):(eye>.5?images.get('blink_full'):eye>0?images.get('blink_half'):null);
   if(eyeState)drawMasked(eyeState,w*cfg.eyeX/100,h*cfg.eyeY/100,w*cfg.eyeW/100,h*cfg.eyeH/100,cfg.feather);
-  if(vowels.includes(active)&&images.get(active))drawMasked(images.get(active),w*cfg.mouthX/100,h*cfg.mouthY/100,w*cfg.mouthW/100,h*cfg.mouthH/100,cfg.feather);
+  if(vowels.includes(mouthState)&&images.get(mouthState))drawMasked(images.get(mouthState),w*cfg.mouthX/100,h*cfg.mouthY/100,w*cfg.mouthW/100,h*cfg.mouthH/100,cfg.feather);
   if(!['base','blink_half','blink_full',...vowels].includes(active)&&images.get(active))ctx.drawImage(images.get(active),0,0,w,h);
   if(cfg.showGuide){ctx.save();ctx.strokeStyle='#00e5ff';ctx.lineWidth=Math.max(1,w/700);ctx.setLineDash([8,8]);ellipse(ctx,w*cfg.mouthX/100,h*cfg.mouthY/100,w*cfg.mouthW/100,w*cfg.mouthH/100);ctx.stroke();ctx.strokeStyle='#ff007f';ellipse(ctx,w*cfg.eyeX/100,h*cfg.eyeY/100,w*cfg.eyeW/100,h*cfg.eyeH/100);ctx.stroke();ctx.restore();}
   ctx.restore();
