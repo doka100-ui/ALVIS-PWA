@@ -27,6 +27,8 @@
 .hud-growth-card .alvis-proactive-status{flex:0 1 auto;min-width:0;font-size:clamp(6px,.58vw,8px);color:#6f9db5;padding:0;white-space:nowrap}
 @media(max-width:760px){.hud-growth-card .alvis-proactive-control{padding-left:12%;gap:3px}.hud-growth-card .alvis-proactive-toggle{padding:3px 6px;font-size:8px}.hud-growth-card .alvis-proactive-status{font-size:6px}}
 #chatPage[data-display-mode="avatar"] .alvis-proactive-control{display:none}
+/* The JARVIS-only hologram stage must not reserve vertical space in photo-avatar mode. */
+#chatPage[data-display-mode="avatar"] .alvis-hologram-frame{display:none!important}
 @media(max-width:480px){.alvis-chat-titlebar{gap:7px}.alvis-chat-titlebar h2{font-size:16px}.alvis-proactive-control{gap:4px;padding:3px 4px}.alvis-proactive-toggle{font-size:10px;padding:6px 7px}.alvis-proactive-status{font-size:9px;padding:0 2px}}
 
 *{box-sizing:border-box}
@@ -787,7 +789,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v484";
+const ALVIS_APP_BUILD_ID="v485";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
