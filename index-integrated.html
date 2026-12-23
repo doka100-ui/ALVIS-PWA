@@ -34,6 +34,13 @@
 #chatPage[data-display-mode="avatar"] .alvis-chat-composer{order:0;margin:0}
 #chatPage[data-display-mode="avatar"] #alvisLatestReply{order:1}
 #chatPage[data-display-mode="avatar"] #chatLog{min-height:0;max-height:42vh}
+#chatPage[data-display-mode="avatar"] .alvis-chat-area>#alvisLatestReply{height:auto!important;min-height:0!important;max-height:none!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}
+#chatPage[data-display-mode="avatar"] .alvis-chat-area>#alvisLatestReply .alvis-latest-heading{display:none!important}
+#chatPage[data-display-mode="avatar"] .alvis-chat-area>#alvisLatestReply>#chatLog{height:auto!important;min-height:0!important;max-height:24vh!important;flex:0 1 auto!important;padding:0!important}
+#chatPage .alvis-chat-comment-wrap{width:100%;margin:0;display:flex;flex-direction:column;gap:4px}
+#chatPage .alvis-chat-comment-wrap label{font-size:12px;color:#9bdcf2;padding-left:4px}
+#chatPage .alvis-chat-comment-wrap textarea{width:100%;min-height:54px;height:54px;max-height:120px;margin:0;padding:10px 12px;border:1px solid #38536b;border-radius:12px;background:#0b1727;color:#f1f5f9;font:inherit;font-size:15px;line-height:1.45;resize:vertical}
+#chatPage .alvis-chat-comment-wrap textarea::placeholder{color:#8298ad;opacity:1}
 @media(max-width:480px){.alvis-chat-titlebar{gap:7px}.alvis-chat-titlebar h2{font-size:16px}.alvis-proactive-control{gap:4px;padding:3px 4px}.alvis-proactive-toggle{font-size:10px;padding:6px 7px}.alvis-proactive-status{font-size:9px;padding:0 2px}}
 
 *{box-sizing:border-box}
@@ -161,7 +168,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v487</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v488</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -388,6 +395,10 @@ window.ALVISUpdateAccessMask=()=>{};
     <div id="alvisLatestReplyText" hidden>こんにちは。ALVISだよ。起動できたね。今日は何を一緒に進めようか？</div>
     <div id="chatLog" aria-label="質問と回答の会話履歴"></div>
   </section>
+  <div id="chatCommentWrap" class="alvis-chat-comment-wrap">
+    <label for="chatComment">コメント</label>
+    <textarea id="chatComment" rows="2" placeholder="補足や伝えておきたいこと（任意）" aria-label="コメント"></textarea>
+  </div>
   <div id="chatImagePreview" class="alvis-chat-image-preview" hidden aria-live="polite"></div>
   <div class="alvis-chat-composer" role="group" aria-label="ALVISチャット入力">
     <button id="attachChatImage" type="button" class="alvis-chat-attach" aria-label="写真や画像を追加" title="写真や画像を追加"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -4354,7 +4365,10 @@ async function sendToAlvis(){
     return;
   }
   const input=$("chatInput");
-  const text=input.value.trim();
+  const commentInput=$("chatComment");
+  const messageText=input.value.trim();
+  const comment=commentInput?.value.trim()||"";
+  const text=comment ? "【コメント】\\n"+comment+"\\n\\n"+messageText : messageText;
   const {calculateAlvisAge}=await import("./assets/alvis-age-calculator.mjs");
   const ageResult=calculateAlvisAge(text);
   const imageAttachment=pendingChatImage;
@@ -4389,6 +4403,7 @@ async function sendToAlvis(){
     updateHudConversationState("thinking");
     $("sendChat").disabled=true;
     input.value="";
+    if(commentInput)commentInput.value="";
     pendingChatImage=null;$("chatImageInput").value="";renderChatImagePreview();
     const userEntry={role:"user",text,createdAt:new Date().toISOString()};
     if(imageAttachment){
