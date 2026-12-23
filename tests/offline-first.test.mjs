@@ -74,8 +74,8 @@ assert.match(app,/globalThis\.crypto\?\.subtle/,"check secure crypto support bef
 assert.ok(app.indexOf("resetFaceIdSetup();",app.indexOf("function lockApp(){"))>app.indexOf("function lockApp(){"));
 assert.match(sw,/alvis-cache-v492-integrated/);
 assert.match(app,/const ALVIS_APP_BUILD_ID="v488"/);
-assert.match(app,/#chatPage\\[data-display-mode="avatar"\\] \\.alvis-chat-area>#alvisLatestReply\\{height:auto!important;min-height:0!important;max-height:none!important;/);
-assert.match(app,/id="chatComment"[\\s\\S]*?const commentInput=\\$\\("chatComment"\\)[\\s\\S]*?【コメント】/);
+assert.ok(app.includes('#chatPage[data-display-mode="avatar"] .alvis-chat-area>#alvisLatestReply{height:auto!important;min-height:0!important;max-height:none!important;'));
+assert.ok(app.includes('id="chatComment"') && app.includes('const commentInput=$("chatComment")') && app.includes('【コメント】'));
 
 assert.match(app,/const BACKUP_LIST_PAGE_SIZE = 100/);
 assert.match(app,/const MAX_BACKUP_LIST_PAGES = 5/);
