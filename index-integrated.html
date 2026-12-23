@@ -4368,7 +4368,7 @@ async function sendToAlvis(){
   const commentInput=$("chatComment");
   const messageText=input.value.trim();
   const comment=commentInput?.value.trim()||"";
-  const text=comment ? "【コメント】\\n"+comment+"\\n\\n"+messageText : messageText;
+  const text=comment ? "【コメント】\n"+comment+"\n\n"+messageText : messageText;
   const {calculateAlvisAge}=await import("./assets/alvis-age-calculator.mjs");
   const ageResult=calculateAlvisAge(text);
   const imageAttachment=pendingChatImage;
