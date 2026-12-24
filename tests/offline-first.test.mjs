@@ -1370,7 +1370,7 @@ assert.match(app,/端末内の暗号化保存に失敗しました/,"local stora
 const cloudCheck=app.slice(app.indexOf("async function checkCloud(options={}){"),app.indexOf("async function saveCloudCore(){"));
 assert.match(cloudCheck,/checkSessionGeneration=alvisSessionGeneration[\s\S]*?await api\(LOAD_PATH\)[\s\S]*?checkSessionGeneration!==alvisSessionGeneration/,"cloud status polling must discard results from a previous or locked session");
 const manualSave=app.slice(app.indexOf("async function manualSyncSave(){"),app.indexOf("async function syncLoad(){"));
-assert.match(manualSave,/catch\(error\)[\s\S]*?error\.status===409[\s\S]*?remoteChanged=true[\s\S]*?autoSyncEnabled=false[\s\S]*?saveTimer=null/,"manual cloud-save conflicts must stop autosync and preserve the remote version");
+assert.match(manualSave,/catch\(error\)[\s\S]*?error\.status===409[\s\S]*?autoSyncEnabled=false[\s\S]*?remoteChanged=true[\s\S]*?saveTimer=null/,"manual cloud-save conflicts must stop autosync and preserve the remote version");
 const cloudSave=app.slice(app.indexOf("async function saveCloudCore(){"),app.indexOf("async function autoSaveToCloud(){"));
 assert.match(cloudSave,/saveSessionGeneration=alvisSessionGeneration[\s\S]*?await encryptData\(\)[\s\S]*?await api\(SAVE_PATH[\s\S]*?saveSessionGeneration!==alvisSessionGeneration/,"cloud saves must abort state mutation when their originating session changes");
 assert.match(cloudSave,/localChangeSequenceAtStart=localChangeSequence[\s\S]*?if\(localChangeSequence===localChangeSequenceAtStart\)[\s\S]*?localDirty=false[\s\S]*?else\{\s*localDirty=true;\s*scheduleAutoSave\(\);/,"edits made during an in-flight cloud save must remain dirty for a follow-up upload");
