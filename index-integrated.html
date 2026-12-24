@@ -166,7 +166,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v494</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v495</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -214,19 +214,28 @@ window.ALVISUpdateAccessMask=()=>{};
 </script>
 
 <div id="appPanel" class="hidden">
-<nav>
-<button data-page="chatPage">チャット</button>
-<button data-page="voicePage">音声会話</button>
-<button data-page="candidatePage">記憶候補</button>
-<button data-page="memoryPage">長期記憶</button>
-<button data-page="historyPage">履歴</button>
-<button data-page="growthPage">成長計画</button>
-<button data-page="externalAiPage">外部AIの回答</button>
-<button data-page="aiConnectPage">AI連携</button>
-<button data-page="syncPage">クラウド同期</button>
-<button data-page="devicePage">端末診断</button>
+<nav aria-label="メインメニュー">
+<button type="button" data-page="settingsPage" aria-label="設定">⚙ 設定</button>
 </nav>
 <main>
+<section id="settingsPage" class="hidden">
+<div class="panel settings-panel">
+<h2>設定</h2>
+<p class="small">開きたい項目を選んでください。</p>
+<div class="settings-menu">
+<button type="button" data-page="chatPage"><span>ALVISとの会話</span><span aria-hidden="true">›</span></button>
+<button type="button" data-page="voicePage"><span>音声会話</span><span aria-hidden="true">›</span></button>
+<button type="button" data-page="candidatePage"><span>記憶候補</span><span aria-hidden="true">›</span></button>
+<button type="button" data-page="memoryPage"><span>長期記憶</span><span aria-hidden="true">›</span></button>
+<button type="button" data-page="historyPage"><span>履歴</span><span aria-hidden="true">›</span></button>
+<button type="button" data-page="growthPage"><span>成長計画</span><span aria-hidden="true">›</span></button>
+<button type="button" data-page="externalAiPage"><span>外部AIの回答</span><span aria-hidden="true">›</span></button>
+<button type="button" data-page="aiConnectPage"><span>AI連携</span><span aria-hidden="true">›</span></button>
+<button type="button" data-page="syncPage"><span>クラウド同期</span><span aria-hidden="true">›</span></button>
+<button type="button" data-page="devicePage"><span>端末診断</span><span aria-hidden="true">›</span></button>
+</div>
+</div>
+</section>
 <section id="chatPage">
 <div class="panel">
 <div class="alvis-chat-titlebar">
@@ -801,7 +810,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v494";
+const ALVIS_APP_BUILD_ID="v495";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
