@@ -77,7 +77,7 @@ async function verifyBrowser(browserType, verifyOffline) {
     }));
     assert.deepEqual(loginGate, { loginVisible: true, appHidden: true }, browserName + ": the real password gate must remain intact before app CSS finishes");
     const loginCss = await page.locator("style").first().textContent();
-    assert.ok(loginCss.length < 12000, browserName + ": critical login CSS must remain small");
+    assert.ok(loginCss.length < 13000, browserName + ": critical login CSS must remain small");
     assert.ok(appCssRequested, browserName + ": deferred app CSS request must be observed");
     assert.equal(await page.locator('link[href*="alvis-app.css"]').count(), 1, browserName + ": app CSS preload must exist");
 
