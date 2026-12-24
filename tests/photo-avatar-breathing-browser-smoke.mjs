@@ -18,7 +18,9 @@ async function exercise(browserType,label){
  const context=await browser.newContext({viewport:{width:1100,height:900},acceptDownloads:true});
  const page=await context.newPage();
  const errors=[];
+ const consoleErrors=[];
  page.on("pageerror",error=>errors.push(error.message));
+ page.on("console",message=>{if(message.type()==="error")consoleErrors.push(message.text());});
  try{
   const response=await page.goto(avatarUrl,{waitUntil:"domcontentloaded",timeout:60000});
   assert.ok(response?.ok(),label+" photo avatar page must load");
@@ -54,7 +56,7 @@ async function exercise(browserType,label){
         canvas: {width:document.querySelector("#avatarCanvas")?.width,height:document.querySelector("#avatarCanvas")?.height}
       };
     });
-    throw new Error(label + " photo upload did not complete: " + JSON.stringify({state,errors}) + "; " + error.message);
+    throw new Error(label + " photo upload did not complete: " + JSON.stringify({state,errors,consoleErrors}) + "; " + error.message);
   }
   await page.locator("#rangeToggle").click();
   await page.waitForFunction(()=>document.querySelector("#rangeToggle")?.getAttribute("aria-pressed")==="true",null,{timeout:3000});
