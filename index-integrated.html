@@ -805,7 +805,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v506";
+const ALVIS_APP_BUILD_ID="v507";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -3264,7 +3264,13 @@ async function api(path,options={}){
 }
 
 async function checkCloud(options={}){
+  const checkSessionGeneration=alvisSessionGeneration;
+  const checkSessionKey=cryptoKey;
+  const checkSessionData=data;
   const result=await api(LOAD_PATH);
+  if(!unlocked||checkSessionGeneration!==alvisSessionGeneration||checkSessionKey!==cryptoKey||checkSessionData!==data){
+    throw new Error("セッションが切り替わったため、クラウド状態の確認結果を破棄しました。");
+  }
   const revision=Number(result.revision||0);
   if(!Number.isInteger(revision)||revision<0)throw new Error("revisionが不正です。");
 
@@ -3386,6 +3392,16 @@ async function manualSyncSave(){
     setStatus("syncStatus",{status:"クラウド保存完了",revision:serverRevision});
     setAutoState("有効・最新 revision "+serverRevision);
     return result;
+  }catch(error){
+    if(error.status===409){
+      autoSyncEnabled=false;
+      remoteChanged=true;
+      if(saveTimer)clearTimeout(saveTimer);
+      saveTimer=null;
+      setAutoState("競合を検出・自動保存停止中");
+      setStatus("syncStatus","競合を検出しました。別端末のデータを上書きしないため自動保存を停止しました。状態を確認してください。");
+    }
+    throw error;
   }finally{syncBusy=false;}
 }
 
