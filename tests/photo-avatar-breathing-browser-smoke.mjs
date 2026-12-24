@@ -45,6 +45,7 @@ async function exercise(browserType,label){
   const rangeLayer=await page.locator("#selectionCanvas").evaluate(el=>({className:el.className,pointerEvents:getComputedStyle(el).pointerEvents}));
   assert.ok(rangeLayer.className.includes("range-active")&&rangeLayer.pointerEvents==="auto",label+" range selection must enable pointer input");
   await page.locator("#rangeToolEllipse").click();
+  await page.locator("#selectionCanvas").scrollIntoViewIfNeeded();
   const bounds=await page.locator("#selectionCanvas").boundingBox();
   assert.ok(bounds&&bounds.width>100&&bounds.height>100,label+" selection canvas must have a real measured size");
   await page.mouse.move(bounds.x+bounds.width*.34,bounds.y+bounds.height*.52);
