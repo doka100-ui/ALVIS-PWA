@@ -3,7 +3,7 @@ import { chromium, webkit } from "playwright";
 
 const previewUrl=process.env.ALVIS_PREVIEW_URL;
 assert.ok(previewUrl,"ALVIS_PREVIEW_URL must point to the deployed development build");
-const avatarUrl=new URL("tools/avatar-main-v1.html",previewUrl).href;
+const avatarUrl=new URL("tools/avatar-main-v1.html?mode=studio",previewUrl).href;
 
 
 async function pixels(page){
