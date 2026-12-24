@@ -821,6 +821,7 @@ let syncBusy = false;
 let lastLocalChange = 0;
 // Serialize encrypted local commits so a slower older save cannot overwrite a newer one.
 let localSaveQueue=Promise.resolve();
+let localChangeSequence=0;
 let aiEngine = null;
 let aiLoading = false;
 // Prevent a new WebGPU engine from starting before a previous logout cleanup finishes.
@@ -1752,6 +1753,7 @@ async function saveLocal(){
       throw new Error("端末内の暗号化保存に失敗しました。Safariの保存容量を確認してください。詳細: "+String(error?.message||error).slice(0,120));
     }
     localDirty=true;
+    localChangeSequence++;
     lastLocalChange=Date.now();
     scheduleAutoSave();
     return true;
@@ -3313,7 +3315,7 @@ async function saveCloudCore(){
   const saveSessionGeneration=alvisSessionGeneration;
   const saveSessionKey=cryptoKey;
   const saveSessionData=data;
-  const localChangeAtStart=lastLocalChange;
+  const localChangeSequenceAtStart=localChangeSequence;
   const expectedRevision=serverRevision;
   const localRecord=await encryptData();
   if(!unlocked||saveSessionGeneration!==alvisSessionGeneration||saveSessionKey!==cryptoKey||saveSessionData!==data){
@@ -3338,7 +3340,7 @@ async function saveCloudCore(){
   remoteChanged=false;
   // A local edit made while the network request was in flight must remain dirty.
   // The next autosave will upload that newer state against the revision just returned.
-  if(lastLocalChange===localChangeAtStart){
+  if(localChangeSequence===localChangeSequenceAtStart){
     localDirty=false;
   }else{
     localDirty=true;
