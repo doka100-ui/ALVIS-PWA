@@ -47,6 +47,19 @@ assert.equal(await strictKnowledge("AIとは",[]),null,"generic low-confidence q
 assert.equal(await strictKnowledge("モデルとは",[]),null,"broad ambiguous terms must not select an unrelated entry");
 const comparison=await strictKnowledge("RAGとLLMの違い",[]);
 assert.deepEqual(comparison.entries.map(item=>item.id).sort(),["llm","rag"],"comparison questions must retain both distinct high-confidence topics");
+const evidenceStart=app.indexOf("function buildAlvisEvidenceBundle(");
+const evidenceEnd=app.indexOf("\nasync function sendToAlvis()",evidenceStart);
+assert.ok(evidenceStart>=0&&evidenceEnd>evidenceStart,"evidence budget helper must be isolated for tests");
+const evidenceFactory=new Function(app.slice(evidenceStart,evidenceEnd)+"; return buildAlvisEvidenceBundle;");
+const buildEvidence=evidenceFactory();
+const largeKnowledge=[{title:"知識A",content:"あ".repeat(500)},{title:"知識B",content:"い".repeat(500)},{title:"知識C",content:"う".repeat(500)}];
+const evidence=buildEvidence("個人記憶。".repeat(100),"承認済み学び。".repeat(100),largeKnowledge);
+assert.ok(evidence.memoryText.length<=180,"personal memory context must remain within its dedicated budget");
+assert.ok(evidence.learningText.length<=600,"approved learning context must be bounded");
+assert.ok(evidence.knowledgeText.length<=650,"public knowledge context must be bounded and limited to two entries");
+assert.ok(evidence.totalChars<=1430,"all retrieved evidence combined must stay within the 1,430-character budget");
+assert.equal(evidence.totalChars,evidence.memoryText.length+evidence.learningText.length+evidence.knowledgeText.length,"reported evidence size must match actual prompt content");
+assert.match(app,/buildAlvisEvidenceBundle\(memoryText,learningContext,alvisKnowledgeResult\?\.entries\|\|\[\]\)/,"the generation prompt must use the combined evidence budget");
 
 const manifest = JSON.parse(await readFile(new URL("../manifest-integrated.json", import.meta.url), "utf8"));
 const refresh = await readFile(new URL("../refresh.html", import.meta.url), "utf8");
