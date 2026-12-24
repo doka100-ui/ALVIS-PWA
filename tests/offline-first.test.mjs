@@ -1367,6 +1367,10 @@ assert.match(app,/async function saveLocal\(\)[\s\S]*?saveSessionGeneration=alvi
 assert.match(app,/let localSaveQueue=Promise\.resolve\(\)/,"encrypted local commits must be serialized");
 assert.match(app,/const operation=localSaveQueue\.then\(async\(\)=>\{[\s\S]*?const record=await encryptData\(\);[\s\S]*?localStorage\.setItem\(DB_KEY,JSON\.stringify\(record\)\);[\s\S]*?localSaveQueue=operation\.catch\(\(\)=>false\)/,"local saves must commit in call order and keep the queue usable after a failed write");
 assert.match(app,/端末内の暗号化保存に失敗しました/,"local storage quota/write errors must be reported instead of silently losing a save");
+const cloudCheck=app.slice(app.indexOf("async function checkCloud(options={}){"),app.indexOf("async function saveCloudCore(){"));
+assert.match(cloudCheck,/checkSessionGeneration=alvisSessionGeneration[\\s\\S]*?await api\\(LOAD_PATH\\)[\\s\\S]*?checkSessionGeneration!==alvisSessionGeneration/,"cloud status polling must discard results from a previous or locked session");
+const manualSave=app.slice(app.indexOf("async function manualSyncSave(){"),app.indexOf("async function syncLoad(){"));
+assert.match(manualSave,/catch\\(error\\)[\\s\\S]*?error\\.status===409[\\s\\S]*?remoteChanged=true[\\s\\S]*?autoSyncEnabled=false[\\s\\S]*?saveTimer=null/,"manual cloud-save conflicts must stop autosync and preserve the remote version");
 const cloudSave=app.slice(app.indexOf("async function saveCloudCore(){"),app.indexOf("async function autoSaveToCloud(){"));
 assert.match(cloudSave,/saveSessionGeneration=alvisSessionGeneration[\s\S]*?await encryptData\(\)[\s\S]*?await api\(SAVE_PATH[\s\S]*?saveSessionGeneration!==alvisSessionGeneration/,"cloud saves must abort state mutation when their originating session changes");
 assert.match(cloudSave,/localChangeSequenceAtStart=localChangeSequence[\s\S]*?if\(localChangeSequence===localChangeSequenceAtStart\)[\s\S]*?localDirty=false[\s\S]*?else\{\s*localDirty=true;\s*scheduleAutoSave\(\);/,"edits made during an in-flight cloud save must remain dirty for a follow-up upload");
