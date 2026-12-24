@@ -5702,27 +5702,33 @@ document.querySelectorAll("button[data-page]").forEach(button=>{
 document.querySelectorAll(".hud-shortcut[data-scroll]").forEach(button=>button.addEventListener("click",()=>{
   const target=$(button.dataset.scroll);if(target)target.scrollIntoView({behavior:"smooth",block:"start"});
 }));
-/* v146: connect hologram interface controls to existing ALVIS screens */
+/* v158: route HUD shortcuts through the unified Settings page. */
+function navigateAlvisHudToPage(pageId){
+  const settingsButton=document.querySelector('#appPanel > nav button[data-page="settingsPage"]');
+  const pageButton=document.querySelector('#settingsPage button[data-page="'+pageId+'"]');
+  if(!settingsButton||!pageButton)return false;
+  settingsButton.click();
+  pageButton.click();
+  return true;
+}
 document.querySelectorAll(".hud-interface-action[data-hud-action], .hud-readout-action[data-hud-action], .hud-side-foot-action[data-hud-action]").forEach(button=>button.addEventListener("click",()=>{
   const action=button.dataset.hudAction;
   if(action==="model"||action==="diagnostics"){
-    document.querySelector('nav button[data-page="devicePage"]')?.click();
+    navigateAlvisHudToPage("devicePage");
     const target=$(action==="model"?"aiStatus":"runDeviceDiagnostics");
     if(target)target.scrollIntoView({behavior:"smooth",block:"center"});
     return;
   }
   if(action==="vault"||action==="memory"||action==="growth"){
-    const page=action==="growth"?"growthPage":"memoryPage";
-    document.querySelector(`nav button[data-page="${page}"]`)?.click();
+    navigateAlvisHudToPage(action==="growth"?"growthPage":"memoryPage");
     return;
   }
   if(action==="voice"){
-    document.querySelector('nav button[data-page="voicePage"]')?.click();
+    navigateAlvisHudToPage("voicePage");
     return;
   }
   if(action==="process"||action==="search"){
-    const chatNav=document.querySelector('nav button[data-page="chatPage"]');
-    chatNav?.click();
+    navigateAlvisHudToPage("chatPage");
     const input=$("chatInput");
     if(input){input.focus({preventScroll:true});input.scrollIntoView({behavior:"smooth",block:"center"});}
   }
