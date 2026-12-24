@@ -602,11 +602,11 @@ for (const sample of ["私の名前は？", "今日の天気は？", "富士山�
   assert.equal(isAlvisNameQuestion(sample), false, `must not misclassify unrelated question: ${sample}`);
 }
 const unlockBlock=app.slice(app.indexOf("async function unlock(){"),app.indexOf("async function api(",app.indexOf("async function unlock(){")));
-assert.match(unlockBlock,/alvisUnlockAttempt[\\s\\S]*?ensureUnlockCurrent[\\s\\S]*?await decryptRecord[\\s\\S]*?ensureUnlockCurrent/,"login must reject stale unlock attempts after vault decryption");
-assert.match(unlockBlock,/alvisUnlockInProgress[\\s\\S]*?ログイン処理中です/,"login attempts must be serialized");
+assert.match(unlockBlock,/alvisUnlockAttempt[\s\S]*?ensureUnlockCurrent[\s\S]*?await decryptRecord[\s\S]*?ensureUnlockCurrent/,"login must reject stale unlock attempts after vault decryption");
+assert.match(unlockBlock,/alvisUnlockInProgress[\s\S]*?ログイン処理中です/,"login attempts must be serialized");
 assert.ok(unlockBlock.indexOf("if(alvisUnlockInProgress)")<unlockBlock.indexOf("const unlockAttempt=++alvisUnlockAttempt"),"duplicate taps must not invalidate the active login attempt");
-assert.match(unlockBlock,/localStorage\\.setItem\\(DB_KEY,JSON\\.stringify\\(loginRecord\\)\\)[\\s\\S]*?catch\\(storageError\\)/,"login settings persistence must report local storage failures");
-assert.match(unlockBlock,/if\\(unlocked\\)lockApp\\(\\)/,"failed login initialization must return the vault to locked state");
+assert.match(unlockBlock,/localStorage\.setItem\(DB_KEY,JSON\.stringify\(loginRecord\)\)[\s\S]*?catch\(storageError\)/,"login settings persistence must report local storage failures");
+assert.match(unlockBlock,/if\(unlocked\)lockApp\(\)/,"failed login initialization must return the vault to locked state");
 assert.ok(app.includes('id="loginBuildVersion"') && app.includes("ALVIS APP "+appBuildId),"login screen must show the current app version before authentication");
 assert.match(app,/#chatPage\[data-display-mode="avatar"\] \.alvis-chat-composer\{order:0/,"avatar mode must place the composer directly below the avatar");
 assert.match(app,/#chatPage\[data-display-mode="avatar"\] #chatLog\{min-height:0/,"empty chat history must not reserve viewport height in avatar mode");
