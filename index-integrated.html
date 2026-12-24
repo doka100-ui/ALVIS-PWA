@@ -4903,7 +4903,9 @@ async function sendToAlvis(){
     reply=citationResult.text||reply;
     // Qwenが引用番号を出し忘れても、回答生成時に渡した関連資料への導線を失わない。
     // 引用番号がある場合だけ「参考にした」、ない場合は「関連する承認済み資料」と区別する。
-    // 文脈や個人記憶に依存しない一般質問だけを、端末内で暗号化して再利用する。\n    if(!imageAttachment&&!memoryText&&!learningContext&&!onlineReferenceText&&!numberedResearchSources.length&&!isWeatherQuestion(text)&&!userIsDateQuestion&&!userIsTimeQuestion&&!userIsCountryTimeFollowup){await storeAlvisCachedAnswer(text,reply);}\n    const attachedResearchSources=citationResult.sources.length?citationResult.sources:numberedResearchSources;
+    // 文脈や個人記憶に依存しない一般質問だけを、端末内で暗号化して再利用する。
+    if(!imageAttachment&&!memoryText&&!learningContext&&!onlineReferenceText&&!numberedResearchSources.length&&!isWeatherQuestion(text)&&!userIsDateQuestion&&!userIsTimeQuestion&&!userIsCountryTimeFollowup){await storeAlvisCachedAnswer(text,reply);}
+    const attachedResearchSources=citationResult.sources.length?citationResult.sources:numberedResearchSources;
     const sourceLabel=citationResult.sources.length?"参考にした情報源：":"関連する承認済み資料：";
     applyAvatarEmotionFromConversation(text,reply);
     data.history.push({role:"alvis",text:reply,...(attachedResearchSources.length?{sources:attachedResearchSources,sourceLabel}:{}),createdAt:new Date().toISOString()});
