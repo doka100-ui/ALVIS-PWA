@@ -1375,6 +1375,7 @@ assert.match(app,/const operation=localSaveQueue\.then\(async\(\)=>\{[\s\S]*?con
 assert.match(app,/端末内の暗号化保存に失敗しました/,"local storage quota/write errors must be reported instead of silently losing a save");
 const cloudCheck=app.slice(app.indexOf("async function checkCloud(options={}){"),app.indexOf("async function saveCloudCore(){"));
 assert.match(cloudCheck,/checkSessionGeneration=alvisSessionGeneration[\s\S]*?await api\(LOAD_PATH\)[\s\S]*?checkSessionGeneration!==alvisSessionGeneration/,"cloud status polling must discard results from a previous or locked session");
+assert.match(cloudCheck,/Number\.isSafeInteger\(revision\)/,"cloud status must reject revisions outside JavaScript safe-integer precision");
 const manualSave=app.slice(app.indexOf("async function manualSyncSave(){"),app.indexOf("async function syncLoad(){"));
 assert.match(manualSave,/catch\(error\)[\s\S]*?error\.status===409[\s\S]*?autoSyncEnabled=false[\s\S]*?remoteChanged=true[\s\S]*?saveTimer=null/,"manual cloud-save conflicts must stop autosync and preserve the remote version");
 const cloudSave=app.slice(app.indexOf("async function saveCloudCore(){"),app.indexOf("async function autoSaveToCloud(){"));
