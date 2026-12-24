@@ -4561,7 +4561,8 @@ async function sendToAlvis(){
   unlockAlvisAudioFromGesture();
   const priorConversationCount=data.history.filter(item=>item.role==="user"||item.role==="alvis").length;
   const userIsGreeting=/^(こんにちは|おはようございます|こんばんは|おはよう|やあ|はじめまして)(?:[、,\s　]*(?:ALVIS|アルヴィス|アルビス))?[！!。…\s　]*$/iu.test(text);
-  const instantConversationReply=buildInstantConversationalReply(text,data.history);\n  const cachedConversationReply=!imageAttachment&&!ageResult.handled?await findAlvisCachedAnswer(text):null;
+  const instantConversationReply=buildInstantConversationalReply(text,data.history);
+  const cachedConversationReply=!imageAttachment&&!ageResult.handled?await findAlvisCachedAnswer(text):null;
   // 短い感情共有は4Bモデルを起動せず端末内で返す。重い推論を避け、会話のテンポを保つ。
   const userIsSimpleFatigueShare=text.length<=80&&!/[?？]/u.test(text)&&/(?:疲れた|疲れちゃった|くたくた|へとへと|しんどい|今日は大変だった|疲れている)/u.test(text);
   // AI自身の「今日は何をしていた？」は、日常生活を装わず短く自然に即答する。
