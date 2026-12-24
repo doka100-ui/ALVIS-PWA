@@ -3,7 +3,8 @@
 // v514: encrypted exact-question response cache is part of the integrated app shell.
 // v515: reject contextual follow-ups from exact-answer cache.
 // v516: cache validation expressions corrected.
-// v517: cache encryption context is independent of browser globals.\nconst CACHE_NAME = "alvis-cache-v520-integrated";
+// v517: cache encryption context is independent of browser globals.
+const CACHE_NAME = "alvis-cache-v520-integrated";
 // v251: keep the integrated PWA launch path available after the first online visit.
 const DEPENDENCY_CACHE_NAME = "alvis-deps-v2";
 const DEPENDENCY_ORIGINS = new Set([
