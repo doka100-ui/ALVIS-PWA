@@ -50,6 +50,11 @@ h2{font-size:18px;margin:0 0 12px}
 .status{font-size:12px;color:#86efac;margin-top:5px}
 nav{display:flex;gap:8px;padding:10px;background:#172235;overflow-x:auto}
 nav button{white-space:nowrap;width:auto;margin:0}
+.app-bottom-nav{display:flex;justify-content:center;position:static;inset:auto;z-index:auto;width:100%;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#172235;border-top:1px solid #334155;box-shadow:none}
+.app-bottom-nav button{min-width:112px}
+.app-bottom-nav{position:relative}
+.app-bottom-nav:before{content:none}
+@media(max-width:760px){.app-bottom-nav{position:static}}
 button{border:0;border-radius:10px;padding:11px 14px;background:#2563eb;color:white;font-size:14px;cursor:pointer}
 button.secondary{background:#475569}
 button.danger{background:#991b1b}
@@ -163,7 +168,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v496</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v497</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -211,9 +216,6 @@ window.ALVISUpdateAccessMask=()=>{};
 </script>
 
 <div id="appPanel" class="hidden">
-<nav aria-label="メインメニュー">
-<button type="button" data-page="settingsPage" aria-label="設定">⚙ 設定</button>
-</nav>
 <main>
 <section id="settingsPage" class="hidden">
 <div class="panel settings-panel">
@@ -753,6 +755,9 @@ window.ALVISUpdateAccessMask=()=>{};
 </div>
 </section>
 </main>
+<nav class="app-bottom-nav" aria-label="設定メニュー">
+<button type="button" data-page="settingsPage" aria-label="設定">⚙ 設定</button>
+</nav>
 </div>
 
 <script type="importmap">
@@ -800,7 +805,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v496";
+const ALVIS_APP_BUILD_ID="v497";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
