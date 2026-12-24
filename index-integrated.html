@@ -4598,10 +4598,6 @@ async function sendToAlvis(){
     setStatus("aiStatus","前の応答を処理中です。完了するまで少し待ってください。");
     return;
   }
-  if(aiLoading){
-    setStatus("aiStatus",ALVIS_MODEL_LABEL+"を読み込み中です。読み込み完了後に、もう一度送信してください。");
-    return;
-  }
   const input=$("chatInput");
   const text=input.value.trim();
   const {calculateAlvisAge}=await import("./assets/alvis-age-calculator.mjs");
@@ -4631,7 +4627,7 @@ async function sendToAlvis(){
   const memorySaveCommand=resolveExplicitMemorySaveCommand(text,data.history);
   const alvisKnowledgeQuickAnswer=alvisKnowledgeResult?.quickAnswer||"";
   if(!imageAttachment&&!ageResult.handled&&!memorySaveCommand.handled&&!aiEngine&&!userIsDateQuestion&&!userIsTimeQuestion&&!userIsCountryTimeFollowup&&!userIsGreeting&&!userIsAssistantActivityQuestion&&!userIsAlvisNameQuestion&&!userIsSimpleFatigueShare&&!instantConversationReply&&!cachedConversationReply&&!alvisKnowledgeQuickAnswer){
-    setStatus("aiStatus","先にQwen3-4Bを読み込んでください。");
+    setStatus("aiStatus",aiLoading?ALVIS_MODEL_LABEL+"を読み込み中です。完了後にもう一度送信してください。":"先にQwen3-4Bを読み込んでください。");
     return;
   }
   const requestResponseToken=++alvisResponseToken;
