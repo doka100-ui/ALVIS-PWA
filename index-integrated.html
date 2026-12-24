@@ -168,7 +168,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v518</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v519</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -805,7 +805,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v518";
+const ALVIS_APP_BUILD_ID="v519";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -4538,6 +4538,60 @@ async function storeAlvisCachedAnswer(question,answer){
   }catch(error){return false;}
 }
 
+// Public, versioned knowledge pack: separate from the encrypted personal-memory vault.
+let alvisKnowledgePackPromise=null;
+const ALVIS_KNOWLEDGE_PACK_URL="./assets/alvis-knowledge-ja-v1.json";
+function normalizeAlvisKnowledgeText(value){
+  return String(value||"").normalize("NFKC").toLowerCase()
+    .replace(/[\\s　。、,.!！?？:：;；「」『』（）()【】\\[\\]]/gu,"");
+}
+async function loadAlvisKnowledgePack(){
+  if(!alvisKnowledgePackPromise){
+    alvisKnowledgePackPromise=(async()=>{
+      try{
+        const response=await fetch(ALVIS_KNOWLEDGE_PACK_URL,{cache:"force-cache"});
+        if(!response.ok)throw new Error("knowledge pack unavailable");
+        const pack=await response.json();
+        if(pack?.version!=="1.0.0"||!Array.isArray(pack.entries))throw new Error("invalid knowledge pack");
+        return pack;
+      }catch(error){return null;}
+    })();
+  }
+  return alvisKnowledgePackPromise;
+}
+function isStandaloneGeneralKnowledgeQuestion(value,history){
+  const text=String(value||"").normalize("NFKC").trim();
+  if(text.length<3||text.length>100||buildContextualQuery(text,history).usedContext)return false;
+  if(/(?:私|僕|自分|あなた|うち|家族|住所|電話|病気|薬|症状|投資|株価|為替|天気|ニュース|最新|今日|明日|昨日|最近|今週|来週|何時|何日)/u.test(text))return false;
+  if(/(?:して|作って|直して|調べて|確認して|進めて|覚えて|記憶|保存|削除|変更|予約|購入|送って|電話して)/u.test(text))return false;
+  return /(?:とは|って何|ってなに|の意味|何ですか|何なの|何？|何\\?|仕組み|違い|どうやって|なぜ|教えて)/u.test(text);
+}
+async function findAlvisKnowledge(question,history){
+  if(!isStandaloneGeneralKnowledgeQuestion(question,history))return null;
+  const pack=await loadAlvisKnowledgePack();
+  if(!pack)return null;
+  const query=normalizeAlvisKnowledgeText(question);
+  // Fully specified aliases only: safe definitions can bypass the model; no fuzzy quick-answer guessing.
+  for(const entry of pack.entries){
+    if((entry.quickQuestions||[]).some(alias=>normalizeAlvisKnowledgeText(alias)===query)){
+      return {quickAnswer:String(entry.quickAnswer||""),entries:[entry],version:pack.version};
+    }
+  }
+  const ranked=pack.entries.map(entry=>{
+    const fields=[entry.title,...(entry.keywords||[]),entry.content].map(normalizeAlvisKnowledgeText);
+    let score=0;
+    for(const keyword of entry.keywords||[]){
+      const term=normalizeAlvisKnowledgeText(keyword);
+      if(term.length>=2&&query.includes(term))score+=4;
+      else if(term.length>=3&&term.includes(query))score+=1;
+    }
+    if(fields[0]&&query.includes(fields[0]))score+=3;
+    return {entry,score};
+  }).filter(item=>item.score>=4).sort((a,b)=>b.score-a.score).slice(0,2);
+  if(!ranked.length)return null;
+  return {quickAnswer:"",entries:ranked.map(item=>item.entry),version:pack.version};
+}
+
 async function sendToAlvis(){
   // 処理中でも無反応にせず、送信できない理由を画面に表示する。
   if(alvisResponseInProgress){
@@ -4563,6 +4617,7 @@ async function sendToAlvis(){
   const userIsGreeting=/^(こんにちは|おはようございます|こんばんは|おはよう|やあ|はじめまして)(?:[、,\s　]*(?:ALVIS|アルヴィス|アルビス))?[！!。…\s　]*$/iu.test(text);
   const instantConversationReply=buildInstantConversationalReply(text,data.history);
   const cachedConversationReply=!imageAttachment&&!ageResult.handled?await findAlvisCachedAnswer(text):null;
+  const alvisKnowledgeResult=!imageAttachment&&!ageResult.handled?await findAlvisKnowledge(text,data.history):null;
   // 短い感情共有は4Bモデルを起動せず端末内で返す。重い推論を避け、会話のテンポを保つ。
   const userIsSimpleFatigueShare=text.length<=80&&!/[?？]/u.test(text)&&/(?:疲れた|疲れちゃった|くたくた|へとへと|しんどい|今日は大変だった|疲れている)/u.test(text);
   // AI自身の「今日は何をしていた？」は、日常生活を装わず短く自然に即答する。
@@ -4574,7 +4629,8 @@ async function sendToAlvis(){
   const userIsTimeQuestion=isTimeQuestion(text);
   const userIsCountryTimeFollowup=isCountryTimeFollowup(text,data.history);
   const memorySaveCommand=resolveExplicitMemorySaveCommand(text,data.history);
-  if(!imageAttachment&&!ageResult.handled&&!memorySaveCommand.handled&&!aiEngine&&!userIsDateQuestion&&!userIsTimeQuestion&&!userIsCountryTimeFollowup&&!userIsGreeting&&!userIsAssistantActivityQuestion&&!userIsAlvisNameQuestion&&!userIsSimpleFatigueShare&&!instantConversationReply&&!cachedConversationReply){
+  const alvisKnowledgeQuickAnswer=alvisKnowledgeResult?.quickAnswer||"";
+  if(!imageAttachment&&!ageResult.handled&&!memorySaveCommand.handled&&!aiEngine&&!userIsDateQuestion&&!userIsTimeQuestion&&!userIsCountryTimeFollowup&&!userIsGreeting&&!userIsAssistantActivityQuestion&&!userIsAlvisNameQuestion&&!userIsSimpleFatigueShare&&!instantConversationReply&&!cachedConversationReply&&!alvisKnowledgeQuickAnswer){
     setStatus("aiStatus","先にQwen3-4Bを読み込んでください。");
     return;
   }
@@ -4672,6 +4728,14 @@ async function sendToAlvis(){
       setStatus("aiStatus","端末内の暗号化済み回答キャッシュから即答しました（Qwen3未使用）。");
       return;
     }
+    if(alvisKnowledgeQuickAnswer){
+      applyAvatarEmotionFromConversation(text,alvisKnowledgeQuickAnswer);
+      data.history.push({role:"alvis",text:alvisKnowledgeQuickAnswer,knowledgePack:"1.0.0",createdAt:new Date().toISOString()});
+      await saveLocal();
+      if(!isCurrentSession())return;
+      setStatus("aiStatus","ダウンロード済み日本語知識データから即答しました（Qwen3未使用・オフライン対応）。");
+      return;
+    }
     setStatus("aiStatus","ALVISが考えています…");
     const relevantMemories=selectRelevantMemories(text,data.memories,data.history);
     const memoryText=relevantMemories.map(item=>item.text).join("\n").slice(0,180);
@@ -4713,7 +4777,8 @@ async function sendToAlvis(){
     const hasUntrustedReferences=numberedResearchSources.length>0||relevantLearnings.some(item=>item.sourceType==="external_ai")||!!onlineReferenceText;
     const systemPrompt=buildCompactAlvisSystemPrompt(japanDateTime.date,japanDateTime.time,hasUntrustedReferences,isWeatherQuestion(text));
     const activeSystemPrompt=systemPrompt;
-    const activePromptWithJapanesePack=activeSystemPrompt+"\n"+buildJapaneseLanguageGuidance(text,true)+"\n"+buildCompactConversationVariationGuidance(text,data.history)+"\n【承認済み記憶】"+(memoryText||"なし")+"\n【承認済み学び・参考資料】"+(learningContext||"なし");
+    const knowledgeContext=alvisKnowledgeResult?.entries?.length?alvisKnowledgeResult.entries.map(item=>"【"+item.title+"】\n"+String(item.content||"").slice(0,700)).join("\n").slice(0,1100):"";
+    const activePromptWithJapanesePack=activeSystemPrompt+"\n"+buildJapaneseLanguageGuidance(text,true)+"\n"+buildCompactConversationVariationGuidance(text,data.history)+"\n【承認済み記憶】"+(memoryText||"なし")+"\n【承認済み学び・参考資料】"+(learningContext||"なし");+"\n【ダウンロード済み一般知識・参考資料】"+(knowledgeContext||"なし")
     inferenceDiagnostic={webllmVersion:alvisWebLLMVersion,model:ALVIS_MODEL_ID,contextWindow:ALVIS_CONTEXT_WINDOW,userChars:text.length,systemChars:activePromptWithJapanesePack.length,conversationChars:conversationForGeneration.reduce((total,item)=>total+String(item.content||"").length,0),externalReferenceChars:onlineReferenceText.length,messageCount:1+conversationForGeneration.length+(onlineReferenceText?1:0),maxTokens:responseTokenLimit};
     // 単独の挨拶はモデルに任せず、短く自然に返す。
     // Qwen3が履歴や長期記憶に引っ張られて話題を広げるのを防ぐ。
