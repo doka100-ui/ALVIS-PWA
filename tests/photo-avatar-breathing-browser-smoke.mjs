@@ -23,7 +23,9 @@ async function exercise(browserType,label){
   const response=await page.goto(avatarUrl,{waitUntil:"domcontentloaded",timeout:60000});
   assert.ok(response?.ok(),label+" photo avatar page must load");
   await page.locator("#slot-base .upload").waitFor({state:"visible",timeout:30000});
+  const fileChooserPromise=page.waitForEvent("filechooser");
   await page.locator("#slot-base .upload").click();
+  const fileChooser=await fileChooserPromise;
   const pngDataUrl=await page.evaluate(()=>{
    const image=document.createElement("canvas");image.width=480;image.height=640;
    const draw=image.getContext("2d");
@@ -38,7 +40,7 @@ async function exercise(browserType,label){
    draw.strokeStyle="#8c594d";draw.lineWidth=3;for(const y of [500,540,580]){draw.beginPath();draw.moveTo(150,y);draw.lineTo(330,y);draw.stroke();}
    return image.toDataURL("image/png");
   });
-  await page.locator("#filePicker").setInputFiles({name:"breathing-test.png",mimeType:"image/png",buffer:Buffer.from(pngDataUrl.split(",")[1],"base64")});
+  await fileChooser.setFiles({name:"breathing-test.png",mimeType:"image/png",buffer:Buffer.from(pngDataUrl.split(",")[1],"base64")});
   try {
     await page.waitForFunction(()=>document.querySelector("#statusText")?.textContent.includes("写真を読み込みました"),null,{timeout:30000});
   } catch (error) {
