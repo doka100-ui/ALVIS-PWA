@@ -147,10 +147,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 </head>
 <body>
 <!-- v385: display user questions and ALVIS answers in a compact scrollable conversation pane. -->
-<header>
-<h1>ALVIS</h1>
-<div class="status" id="status">● 起動しています</div>
-</header>
+<div class="status hidden" id="status" aria-hidden="true"></div>
 
 <!-- v401: native current-password input restores Safari/iCloud Keychain AutoFill. -->
 <section id="lockPanel" class="panel">
@@ -166,7 +163,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v495</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v496</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -275,14 +272,7 @@ window.ALVISUpdateAccessMask=()=>{};
     <div><strong>ALVIS</strong><small>Your AI Partner<br>Always with you</small></div>
   </div>
   <!-- v234: transparent image-aligned hotspots keep the selected dashboard connected to existing ALVIS pages. -->
-  <nav class="hud-nav" aria-label="ALVISメニュー">
-    <button type="button" class="hud-shortcut" data-page="chatPage" aria-label="チャット">チャット</button>
-
-    <button type="button" class="hud-shortcut" data-page="candidatePage"><span aria-hidden="true">✧</span>記憶候補</button>
-    <button type="button" class="hud-shortcut" data-page="memoryPage"><span aria-hidden="true">▤</span>長期記憶</button>
-    <button type="button" class="hud-shortcut" data-page="historyPage"><span aria-hidden="true">◷</span>履歴</button>
-    <button type="button" class="hud-shortcut" data-page="syncPage"><span aria-hidden="true">☁</span>クラウド同期</button>
-  </nav>
+  
   <button id="hudAiAction" class="hud-ai-launch" type="button" data-state="offline" aria-label="ローカルAIを起動">
     <span class="hud-ai-ring"><strong id="hudAiPercent">0%</strong></span>
     <span class="hud-ai-copy"><b id="hudAiState">OFFLINE</b><small id="hudAiDetail">LOCAL AI 未起動</small></span>
@@ -810,7 +800,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v495";
+const ALVIS_APP_BUILD_ID="v496";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
