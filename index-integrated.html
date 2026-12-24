@@ -168,7 +168,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v508</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v509</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -805,7 +805,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v508";
+const ALVIS_APP_BUILD_ID="v509";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -3258,6 +3258,8 @@ async function unlock(){
     },Math.max(transitionDuration,0)+180);
   }catch(error){
     if(unlockAttempt!==alvisUnlockAttempt||unlockGeneration!==alvisSessionGeneration)return;
+    // A failed migration or settings write must never leave a partially initialized vault unlocked.
+    if(unlocked)lockApp();
     const message=hasStoredVault&&error?.name==="OperationError"
       ?"パスワードが一致しないか、保管庫を復号できませんでした。パスワードを確認してください。"
       :"ログイン失敗（"+stage+"）: "+String(error?.message||error).slice(0,180);
