@@ -50,7 +50,31 @@ async function exercise(browserType,label){
   await page.mouse.up();
   await page.waitForTimeout(100);
   await page.locator("#rangeToggle").click();
-  await page.waitForFunction(()=>document.querySelector("#breathToggle")?.getAttribute("aria-pressed")==="true",null,{timeout:5000});
+  try {
+    await page.waitForFunction(()=>document.querySelector("#breathToggle")?.getAttribute("aria-pressed")==="true",null,{timeout:5000});
+  } catch (error) {
+    const state = await page.evaluate(() => {
+      const canvas = document.querySelector("#selectionCanvas");
+      const context = canvas?.getContext("2d");
+      let paintedPixels = 0;
+      if (canvas && context) {
+        const data = context.getImageData(0,0,canvas.width,canvas.height).data;
+        for (let i=3;i<data.length;i+=4) if (data[i] > 0) paintedPixels++;
+      }
+      return {
+        breathPressed: document.querySelector("#breathToggle")?.getAttribute("aria-pressed"),
+        breathStatus: document.querySelector("#breathStatus")?.textContent,
+        rangePressed: document.querySelector("#rangeToggle")?.getAttribute("aria-pressed"),
+        rangeStatus: document.querySelector("#rangeStatus")?.textContent,
+        selectionClass: canvas?.className,
+        paintedPixels,
+        canvasWidth: canvas?.width,
+        canvasHeight: canvas?.height,
+        photoStatus: document.querySelector("#statusText")?.textContent
+      };
+    });
+    throw new Error(label + " breathing did not auto-start: " + JSON.stringify(state) + "; " + error.message);
+  }
   await page.locator("#breathSpeed").evaluate(el=>{el.value="10";el.dispatchEvent(new Event("input",{bubbles:true}));});
   await page.locator("#breathStrength").evaluate(el=>{el.value="100";el.dispatchEvent(new Event("input",{bubbles:true}));});
   const before=await pixels(page);
