@@ -376,13 +376,15 @@ async function verifyBrowser(browserType, verifyOffline) {
     assert.ok(chatScroll.containsQuestion && chatScroll.containsAnswer, browserName + ": both questions and ALVIS answers must be present");
     assert.equal(await page.locator("#attachChatImage").getAttribute("aria-label"), "写真や画像を追加", browserName + ": plus control must have an accessible label");
     assert.equal(await page.locator("#chatImageInput").getAttribute("accept"), "image/*", browserName + ": photo picker must accept images");
-    await page.locator('nav button[data-page="historyPage"]').first().click();
+    await page.locator('#appPanel > nav button[data-page="settingsPage"]').click();
+    await page.locator('#settingsPage button[data-page="historyPage"]').click();
     assert.equal(await page.locator("#selectAllHistory").isVisible(), true, browserName + ": history bulk selection must be visible");
     assert.equal(await page.locator("#deleteSelectedHistory").isVisible(), true, browserName + ": selected history deletion must be visible");
     assert.equal(await page.locator("#photoArchiveList").count(), 1, browserName + ": long-term photo archive container must be present");
     assert.equal(await page.locator("#selectAllPhotos").isVisible(), true, browserName + ": photo bulk selection must be visible");
     assert.equal(await page.locator("#deleteSelectedPhotos").isVisible(), true, browserName + ": selected photo deletion must be visible");
-    await page.locator('nav button[data-page="chatPage"]').first().click();
+    await page.locator('#appPanel > nav button[data-page="settingsPage"]').click();
+    await page.locator('#settingsPage button[data-page="chatPage"]').click();
 
     const tinyPng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC", "base64");
     await page.locator("#chatImageInput").setInputFiles({ name: "alvis-photo-test.png", mimeType: "image/png", buffer: tinyPng });
