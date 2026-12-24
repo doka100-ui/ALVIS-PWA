@@ -5,7 +5,8 @@
 // v516: cache validation expressions corrected.
 // v517: cache encryption context is independent of browser globals.
 // v517: login build label matches the current app build.
-const CACHE_NAME = "alvis-cache-v521-integrated";
+// v518: answer-cache AAD uses a portable byte literal for test and browser parity.
+const CACHE_NAME = "alvis-cache-v522-integrated";
 // v251: keep the integrated PWA launch path available after the first online visit.
 const DEPENDENCY_CACHE_NAME = "alvis-deps-v2";
 const DEPENDENCY_ORIGINS = new Set([
