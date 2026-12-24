@@ -168,7 +168,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v510</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v512</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -805,7 +805,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v511";
+const ALVIS_APP_BUILD_ID="v512";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -4338,6 +4338,29 @@ function buildNonRepeatingEmotionFallback(value, history=[]){
   return options[0];
 }
 
+// ALVISの事前学習済み会話表現。短い定型会話はQwen3を起動せず、端末内で即答する。
+// 質問や説明を含む文は対象外にし、直近の返答と同じ表現を避ける。
+const ALVIS_CONVERSATION_PHRASE_MEMORY=Object.freeze([
+  {pattern:/^(?:ありがとう|ありがと|ありがとうございます|助かった|助かりました)$/u,phrases:["どういたしまして。役に立ててよかった。","ううん、気にしないで。いつでも続けてね。","こちらこそ、伝えてくれてありがとう。"]},
+  {pattern:/^(?:わかった|わかりました|了解|了解です|承知しました)$/u,phrases:["うん、了解。続けよう。","わかったよ。次に進めるね。","了解。必要なところはそのまま手伝うよ。"]},
+  {pattern:/^(?:おやすみ|おやすみなさい)$/u,phrases:["おやすみ。ゆっくり休んでね。","おやすみなさい。また話そうね。","今日もお疲れさま。穏やかに休めますように。"]},
+  {pattern:/^(?:ただいま|帰ったよ|戻ったよ)$/u,phrases:["おかえり。戻ってきたんだね。","おかえり。ひと息つけそう？","おかえりなさい。続きがあれば聞かせてね。"]},
+  {pattern:/^(?:行ってきます|いってきます)$/u,phrases:["いってらっしゃい。気をつけてね。","いってらっしゃい。またあとで話そう。","気をつけて行ってきてね。"]},
+  {pattern:/^(?:お疲れ|お疲れさま|お疲れ様|お疲れさまでした)$/u,phrases:["お疲れさま。少しひと息つけるといいね。","今日もお疲れさま。ここで少しゆっくりしてね。","お疲れさま。話したいことがあれば聞くよ。"]}
+]);
+
+function buildInstantConversationalReply(value,history=[]){
+  const normalized=String(value||"").normalize("NFKC").trim().replace(/[。！!…\s　]+$/u,"");
+  if(!normalized||normalized.length>36||/[?？、,]/u.test(normalized))return null;
+  const entry=ALVIS_CONVERSATION_PHRASE_MEMORY.find(item=>item.pattern.test(normalized));
+  if(!entry)return null;
+  for(const phrase of entry.phrases){
+    if(!analyzeConversationRepetition(phrase,history).repeated)return phrase;
+  }
+  return entry.phrases[(Array.isArray(history)?history.length:0)%entry.phrases.length];
+}
+
+
 
 function isWeatherQuestion(value){
   return /天気|天候|気温|降水確率|傘は必要|雨は降|雪は降/u.test(String(value||""));
@@ -4477,6 +4500,7 @@ async function sendToAlvis(){
   unlockAlvisAudioFromGesture();
   const priorConversationCount=data.history.filter(item=>item.role==="user"||item.role==="alvis").length;
   const userIsGreeting=/^(こんにちは|おはようございます|こんばんは|おはよう|やあ|はじめまして)(?:[、,\s　]*(?:ALVIS|アルヴィス|アルビス))?[！!。…\s　]*$/iu.test(text);
+  const instantConversationReply=buildInstantConversationalReply(text,data.history);
   // 短い感情共有は4Bモデルを起動せず端末内で返す。重い推論を避け、会話のテンポを保つ。
   const userIsSimpleFatigueShare=text.length<=80&&!/[?？]/u.test(text)&&/(?:疲れた|疲れちゃった|くたくた|へとへと|しんどい|今日は大変だった|疲れている)/u.test(text);
   // AI自身の「今日は何をしていた？」は、日常生活を装わず短く自然に即答する。
@@ -4488,7 +4512,7 @@ async function sendToAlvis(){
   const userIsTimeQuestion=isTimeQuestion(text);
   const userIsCountryTimeFollowup=isCountryTimeFollowup(text,data.history);
   const memorySaveCommand=resolveExplicitMemorySaveCommand(text,data.history);
-  if(!imageAttachment&&!ageResult.handled&&!memorySaveCommand.handled&&!aiEngine&&!userIsDateQuestion&&!userIsTimeQuestion&&!userIsCountryTimeFollowup&&!userIsGreeting&&!userIsAssistantActivityQuestion&&!userIsAlvisNameQuestion){
+  if(!imageAttachment&&!ageResult.handled&&!memorySaveCommand.handled&&!aiEngine&&!userIsDateQuestion&&!userIsTimeQuestion&&!userIsCountryTimeFollowup&&!userIsGreeting&&!userIsAssistantActivityQuestion&&!userIsAlvisNameQuestion&&!userIsSimpleFatigueShare&&!instantConversationReply){
     setStatus("aiStatus","先にQwen3-4Bを読み込んでください。");
     return;
   }
@@ -4568,6 +4592,14 @@ async function sendToAlvis(){
       await saveLocal();
       if(!isCurrentSession())return;
       setStatus("aiStatus","短い気持ちの共有へ端末内で即答しました（Qwen3未使用・オフライン対応）。");
+      return;
+    }
+    if(instantConversationReply){
+      applyAvatarEmotionFromConversation(text,instantConversationReply);
+      data.history.push({role:"alvis",text:instantConversationReply,createdAt:new Date().toISOString()});
+      await saveLocal();
+      if(!isCurrentSession())return;
+      setStatus("aiStatus","事前学習済みの会話表現から即答しました（Qwen3未使用・オフライン対応）。");
       return;
     }
     setStatus("aiStatus","ALVISが考えています…");
