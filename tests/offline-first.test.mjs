@@ -38,6 +38,15 @@ assert.equal(await contextualKnowledge("RAGとは",[]),null,"context-dependent f
 const offlineKnowledgeFactory=new Function("fetch","buildContextualQuery",knowledgeRuntimeSource+"; return {findAlvisKnowledge};");
 const offlineKnowledge=offlineKnowledgeFactory(async()=>{throw new Error("offline");},()=>({usedContext:false})).findAlvisKnowledge;
 assert.equal(await offlineKnowledge("RAGとは",[]),null,"a missing knowledge pack must fall back safely without breaking chat");
+const strictKnowledgeFactory=new Function("fetch","buildContextualQuery",knowledgeRuntimeSource+"; return {findAlvisKnowledge};");
+const strictKnowledge=strictKnowledgeFactory(mockKnowledgeFetch,()=>({usedContext:false})).findAlvisKnowledge;
+const fuzzyAlias=await strictKnowledge("RAGとは何ですか",[]);
+assert.equal(fuzzyAlias.quickAnswer,"","near-matching phrases must never trigger a canned quick answer");
+assert.equal(fuzzyAlias.entries[0].id,"rag","near-matching phrases may retrieve bounded source context");
+assert.equal(await strictKnowledge("AIとは",[]),null,"generic low-confidence questions must not retrieve an arbitrary entry");
+assert.equal(await strictKnowledge("モデルとは",[]),null,"broad ambiguous terms must not select an unrelated entry");
+const comparison=await strictKnowledge("RAGとLLMの違い",[]);
+assert.deepEqual(comparison.entries.map(item=>item.id).sort(),["llm","rag"],"comparison questions must retain both distinct high-confidence topics");
 
 const manifest = JSON.parse(await readFile(new URL("../manifest-integrated.json", import.meta.url), "utf8"));
 const refresh = await readFile(new URL("../refresh.html", import.meta.url), "utf8");
