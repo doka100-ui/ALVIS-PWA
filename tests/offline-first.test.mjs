@@ -294,6 +294,10 @@ assert.ok(app.includes("analyzeConversationRepetition(reply,data.history).repeat
 assert.ok(app.includes("buildNonRepeatingEmotionFallback(text,data.history)"),"emotion fallback must remain active");
 assert.match(send,/userIsSimpleFatigueShare=text\.length<=80/,"short fatigue sharing must be recognized for local instant response");
 assert.match(send,/if\(userIsSimpleFatigueShare\)[\s\S]*?Qwen3未使用・オフライン対応/,"simple fatigue sharing must bypass slow model inference");
+assert.match(send,/const instantConversationReply=buildInstantConversationalReply\(text,data\.history\)/,"short conversational turns should be classified against the phrase memory");
+assert.match(send,/!userIsSimpleFatigueShare&&!instantConversationReply/,"prelearned phrases should bypass the model-ready guard when Qwen3 is not loaded");
+assert.match(send,/if\(instantConversationReply\)[\s\S]*?事前学習済みの会話表現から即答しました/,"prelearned phrases should be returned locally without Qwen3");
+
 
 assert.match(send,/const responseTokenLimit=isBriefConversationalTurn\?64:192/,"local inference output is capped to reduce iPad latency and GPU pressure");
 assert.ok(app.includes("function buildBoundedGenerationMessages(recent,currentText){"),"bounded generation context helper must exist");
@@ -318,8 +322,18 @@ assert.match(send,/if\(generationAttempts===1 && reply && isInternalMetaReply\(r
 const jaStart=app.indexOf("const ALVIS_JAPANESE_LANGUAGE_PACK=");
 const jaEnd=app.indexOf("\n\nfunction isWeatherQuestion",jaStart);
 assert.ok(jaStart>=0&&jaEnd>jaStart,"Japanese language pack helpers must exist");
-const japanesePack=new Function(app.slice(jaStart,jaEnd)+"; return {ALVIS_JAPANESE_LANGUAGE_PACK,analyzeJapaneseIntent,buildJapaneseLanguageGuidance,buildConversationVariationGuidance,analyzeJapaneseOutputQuality,repairKnownJapanesePhrases,trimIncompleteJapaneseEnding,retainCompleteJapaneseSentences,analyzeConversationRepetition,buildNonRepeatingEmotionFallback};")();
+const japanesePack=new Function(app.slice(jaStart,jaEnd)+"; return {ALVIS_JAPANESE_LANGUAGE_PACK,analyzeJapaneseIntent,buildJapaneseLanguageGuidance,buildConversationVariationGuidance,analyzeJapaneseOutputQuality,repairKnownJapanesePhrases,trimIncompleteJapaneseEnding,retainCompleteJapaneseSentences,analyzeConversationRepetition,buildNonRepeatingEmotionFallback,buildInstantConversationalReply};")();
 assert.equal(japanesePack.ALVIS_JAPANESE_LANGUAGE_PACK.version,"ja-core-1");
+const instantReply=japanesePack.buildInstantConversationalReply;
+assert.equal(typeof instantReply("ありがとう",[]),"string","short gratitude should use the prelearned phrase bank");
+assert.equal(typeof instantReply("おやすみ",[]),"string","good-night exchange should be answered locally");
+assert.equal(typeof instantReply("ただいま",[]),"string","return-home exchange should be answered locally");
+assert.equal(instantReply("ありがとう、料金は？",[]),null,"a mixed question must not be swallowed by a canned reply");
+assert.equal(instantReply("今日はありがとう",[]),null,"a longer sentence must remain with Qwen3");
+const firstInstantReply=instantReply("ありがとう",[]);
+const secondInstantReply=instantReply("ありがとう",[{role:"alvis",text:firstInstantReply}]);
+assert.notEqual(secondInstantReply,firstInstantReply,"the phrase bank should avoid repeating the latest answer");
+
 assert.equal(japanesePack.analyzeJapaneseOutputQuality("富士山は日本最高峰です。また、富士山").incompleteEnding,true,"unfinished trailing clause must be detected");
 assert.equal(japanesePack.analyzeJapaneseOutputQuality("富士山は日本最高峰です。また").incompleteEnding,true,"dangling connector must be detected");
 assert.equal(japanesePack.analyzeJapaneseOutputQuality("富士山は日本最高峰です。さらに").incompleteEnding,true,"dangling continuation must be detected");
