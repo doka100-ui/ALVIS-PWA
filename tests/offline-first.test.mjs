@@ -512,7 +512,7 @@ assert.match(app,/learning\.sourceType==="external_ai"\|\|learning\.sourceType==
 assert.match(app,/未検証参考情報としてALVISが今後の会話で参照/);
 
 // Dedicated external AI answer review UI
-assert.match(app, /data-page="externalAiPage">外部AIの回答/);
+assert.match(app, /data-page="externalAiPage"><span>外部AIの回答<\/span>/);
 assert.match(app, /id="externalAiPage"/);
 assert.match(app, /id="externalAiLearningList"/);
 assert.match(app, /function renderExternalAiResponses\(\)/);
