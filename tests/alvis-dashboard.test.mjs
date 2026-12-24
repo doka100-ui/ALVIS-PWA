@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { runInNewContext } from "node:vm";
 import { readFile } from "node:fs/promises";
 
-const [app, appCss, sw, image, startupCheck, avatarRuntime, photoTalkingPage, photoAvatarMain, avatarStudioPage] = await Promise.all([
+const [app, appCss, sw, image, startupCheck, avatarRuntime, photoTalkingPage, photoAvatarMain] = await Promise.all([
   readFile(new URL("../index-integrated.html", import.meta.url), "utf8"),
   readFile(new URL("../assets/alvis-app.css", import.meta.url), "utf8"),
   readFile(new URL("../service-worker.js", import.meta.url), "utf8"),
@@ -11,7 +11,6 @@ const [app, appCss, sw, image, startupCheck, avatarRuntime, photoTalkingPage, ph
   readFile(new URL("../assets/alvis-vrm-runtime.js", import.meta.url), "utf8"),
   readFile(new URL("../tools/avatar-talking-v2.html", import.meta.url), "utf8"),
   readFile(new URL("../tools/avatar-main-v1.html", import.meta.url), "utf8"),
-  readFile(new URL("../tools/avatar-studio-v3.html", import.meta.url), "utf8")
 ]);
 const appStyles = app + appCss;
 const visemeStart = app.indexOf("function getAlvisKanaViseme(");
@@ -28,7 +27,7 @@ const visemeHelpers = runInNewContext(
   setAlvisMouthViseme: (name, strength) => visemeCalls.push(["viseme", name, strength])
   }
 );
-const checks = [];
+const appBuildId = app.match(/const ALVIS_APP_BUILD_ID="(v\\d+)"/)?.[1];\nconst cacheName = sw.match(/const CACHE_NAME = "(alvis-cache-v\\d+-integrated)"/)?.[1];\nassert.ok(appBuildId && cacheName, "current app and cache versions must be discoverable");\nconst checks = [];
 const proactiveControlAt = app.indexOf('id="autonomyProactiveConversationToggle"');
 const chatAreaAt = app.indexOf('class="alvis-chat-area"');
 const autonomyPanelAt = app.indexOf('id="autonomyRuntimePanel"');
@@ -69,7 +68,7 @@ check("photo avatar maps the five visemes to the uploaded vowel images without r
 check("the actual chat composer remains outside the static artwork", app.includes('id="chatInput"') && app.includes('id="sendChat"'));
 check("avatar mode places the chat composer below the avatar and removes empty history height", app.includes('#chatPage[data-display-mode="avatar"] .alvis-chat-composer{order:0') && app.includes('#chatPage[data-display-mode="avatar"] #chatLog{min-height:0'));
 check("ALVIS and Avatar display modes remain separate", app.includes('id="jarvisModeButton"') && app.includes('id="avatarModeButton"') && app.includes('class="mode-stage avatar-stage"') && app.includes('class="mode-stage jarvis-stage"'));
-check("the photo-based 18 talking mode is linked from Avatar mode without replacing Avatar Studio v3", app.includes('id="alvisPhotoTalkingLink"') && app.includes('href="./tools/avatar-talking-v2.html') && app.includes('href="./tools/avatar-studio-v3.html"'));
+check("the photo-based 18 talking mode remains available and 3D Studio opens the existing ALVIS 18 settings page", app.includes('id="alvisPhotoTalkingLink"') && app.includes('href="./tools/avatar-talking-v2.html') && app.includes('id="alvisAvatarStudioLink"') && app.includes('href="./tools/avatar-main-v1.html?mode=studio'));
 check("18 photo avatar is larger on desktop and mobile while preserving the approved portrait asset", photoTalkingPage.includes("max-width:1180px") && photoTalkingPage.includes("grid-template-columns:minmax(0,1.3fr) minmax(250px,.7fr)") && photoTalkingPage.includes("max-width:760px") && photoTalkingPage.includes('id="portrait"'));
 check("photo avatar has ALVIS holographic identity chips, orbit frame, and animated voice waveform", photoTalkingPage.includes("class=\"hud-top\"") && photoTalkingPage.includes("class=\"hud-chip\"") && photoTalkingPage.includes("class=\"hud-wave\"") && photoTalkingPage.includes("frame.talking .hud-wave"));
 check("photo avatar includes nine reference-sheet expression choices and selection preview", ["通常","微笑み","話す","怒り","目を閉じる","驚き","悲しみ","横顔","舌出し"].every(label=>photoTalkingPage.includes(`data-label="${label}"`)) && photoTalkingPage.includes("function applyExpression(name)") && photoTalkingPage.includes("selectedExpression"));
@@ -100,10 +99,10 @@ check("failed GLB loads revoke the temporary object URL and preserve the previou
 
 check("encrypted memory, history, synchronization, backup and Kokoro code remain", app.includes("encryptData") && app.includes("data.history") && app.includes("saveCloudCore") && app.toLowerCase().includes("backup") && app.includes("Kokoro"));
 check("avatar mode collapses the fixed empty response panel and keeps its chat history scrollable", app.includes('#chatPage[data-display-mode="avatar"] .alvis-chat-area>#alvisLatestReply{height:auto!important;min-height:0!important;max-height:none!important;') && app.includes('#chatPage[data-display-mode="avatar"] .alvis-chat-area>#alvisLatestReply>#chatLog{height:auto!important;min-height:0!important;max-height:24vh!important;'));
-check("the login screen displays the current ALVIS app version before authentication", app.includes("id=\"loginBuildVersion\"") && app.includes("ALVIS APP v489") && app.includes("login-build-version"));
+check("the login screen displays the current ALVIS app version before authentication", app.includes("id=\"loginBuildVersion\"") && app.includes("ALVIS APP "+appBuildId) && app.includes("login-build-version"));
 check("the login uses a native password field with Safari AutoFill semantics and disables AutoFill only in embedded iOS WebViews", app.includes('<input id="accessCodeInput" name="access-code" type="password" autocomplete="current-password"') && app.includes('input.setAttribute("autocomplete","off")') && app.includes('classList.contains("alvis-embedded-ios")'));
-check("the v489 app shell activates with only login-critical assets and caches app assets on demand", sw.includes('alvis-cache-v493-integrated') && sw.includes("REQUIRED_FILES_TO_CACHE") && sw.includes("url.origin === self.location.origin") && sw.includes("cache.put(cacheRequest, response.clone())"));
-check("the diagnostic distinguishes the page build, controlling Worker, and registered active Worker", app.includes('const ALVIS_APP_BUILD_ID="v489"') && app.includes("ALVIS_GET_BUILD_INFO") && sw.includes("ALVIS_GET_BUILD_INFO") && app.includes("現在この画面を制御するWorker版") && app.includes("登録済みactive Worker版"));
+check("the v489 app shell activates with only login-critical assets and caches app assets on demand", sw.includes(cacheName) && sw.includes("REQUIRED_FILES_TO_CACHE") && sw.includes("url.origin === self.location.origin") && sw.includes("cache.put(cacheRequest, response.clone())"));
+check("the diagnostic distinguishes the page build, controlling Worker, and registered active Worker", app.includes('const ALVIS_APP_BUILD_ID="'+appBuildId+'"') && app.includes("ALVIS_GET_BUILD_INFO") && sw.includes("ALVIS_GET_BUILD_INFO") && app.includes("現在この画面を制御するWorker版") && app.includes("登録済みactive Worker版"));
 check("public learning import refreshes the separate history panel after the encrypted save", app.includes("await saveLocal();") && app.includes("renderAll();") && app.includes("window.renderPublicLearningHistory?.();"));
 check("public learning fetch reports the exact failed phase and preserves the pending-approval boundary", app.includes('diagnosticPhase = "Worker機能の読み込み"') && app.includes('diagnosticPhase = "Worker稼働状態の取得"') && app.includes('diagnosticPhase = "学習結果の取得"') && app.includes('diagnosticPhase = "学習履歴の画面表示"') && app.includes('diagnosticPhase = "端末内への学習候補保存"') && app.includes('"取得エラー（" + diagnosticPhase + "）: "') && app.includes("承認するまで会話には反映されません"));
 
@@ -160,7 +159,7 @@ check("ALVIS integrated build is v489", app.includes('const ALVIS_APP_BUILD_ID="
 check("proactive conversation control sits directly beneath the growth message in the left HUD", app.indexOf('class="hud-growth-card"') < proactiveControlAt && proactiveControlAt < app.indexOf('<small>— ALVIS</small>', app.indexOf('class="hud-growth-card"')) && app.includes('.hud-growth-card .alvis-proactive-toggle[aria-pressed="true"]') && !app.slice(app.indexOf('class="alvis-chat-area"')).includes('id="autonomyProactiveConversationToggle"'));
 
 check("the photo avatar settings are hidden from the compact embedded avatar view", photoAvatarMain.includes("html.embedded-avatar .studio-controls{display:none!important}") && photoAvatarMain.includes('id="studioSettings"'));
-check("the existing 3D Studio keeps its human mesh and adds one ALVIS 18 settings entry", avatarStudioPage.includes("ALVIS Avatar Studio v3 — Human Mesh") && avatarStudioPage.includes("ALVIS 18号の設定（表情・写真・呼吸・音声）") && avatarStudioPage.includes("avatar-main-v1.html?mode=studio"));
+check("the existing ALVIS 18 settings drawer opens directly in Studio mode with photo, breathing, mask, and voice controls", photoAvatarMain.includes("avatarPageMode===\'studio\'") && photoAvatarMain.includes(\'id="studioSettings"\') && photoAvatarMain.includes("手動プレビュー") && photoAvatarMain.includes("呼吸アニメーション") && photoAvatarMain.includes("マスク位置・フェザー調整") && photoAvatarMain.includes("日本語5母音"));
 check("the dedicated ALVIS 18 settings page opens the Studio drawer and contains the full settings set", photoAvatarMain.includes("avatarPageMode==='studio'") && photoAvatarMain.includes("手動プレビュー") && photoAvatarMain.includes("呼吸アニメーション") && photoAvatarMain.includes("マスク位置・フェザー調整") && photoAvatarMain.includes("日本語5母音"));
 
 check("photo avatar exposes live mouth controls for speech synchronization", photoAvatarMain.includes("window.ALVISPhotoAvatarSetMouthOpen=setSpeechMouthOpen") && photoAvatarMain.includes("window.ALVISPhotoAvatarSetMouthViseme=setSpeechMouthViseme"));
