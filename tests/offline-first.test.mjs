@@ -1374,6 +1374,8 @@ assert.doesNotMatch(cloudSave,/localStorage\.setItem\(DB_KEY/,"cloud completion 
 const cloudLoad=app.slice(app.indexOf("async function syncLoad(){"),app.indexOf("function startPolling(){"));
 assert.match(cloudLoad,/restoreGeneration=alvisSessionGeneration[\s\S]*?await api\(LOAD_PATH\)[\s\S]*?restoreGeneration!==alvisSessionGeneration/,"cloud restore must recheck session identity after network and decrypt awaits");
 assert.match(cloudLoad,/const previous=\{data,cryptoKey,encryptionSalt\}[\s\S]*?await saveLocal\(\)[\s\S]*?data=previous\.data;cryptoKey=previous\.cryptoKey;encryptionSalt=previous\.encryptionSalt/,"failed local persistence during cloud restore must roll back in-memory vault state");
+const backupRestore=app.slice(app.indexOf("window.ALVISRestoreBackupJsonText"),app.indexOf("async function saveLocal(){"));
+assert.match(backupRestore,/const previous=\{data,cryptoKey,encryptionSalt\}[\\s\\S]*?await saveLocal\\(\\)[\\s\\S]*?data=previous\\.data;cryptoKey=previous\\.cryptoKey;encryptionSalt=previous\\.encryptionSalt/,"failed encrypted backup persistence must restore the previous in-memory vault");
 assert.match(send,/await aiEngine\.chat\.completions\.create\([\s\S]*?if\(!isCurrentSession\(\)\)return;[\s\S]*?reply=extractVisibleAnswer/,"chat must not process a model result after logout");
 assert.match(send,/if\(!isCurrentSession\(\)\)return;[\s\S]*?const citationResult=/,"chat must not append assistant history or memory candidates to a later session");
 assert.match(send,/requestResponseToken===alvisResponseToken[\s\S]*?alvisResponseInProgress=false/,"an old request's finally block must not unlock a newer session's send operation");
