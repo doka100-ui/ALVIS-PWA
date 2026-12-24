@@ -168,7 +168,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v520</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v521</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -805,7 +805,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v520";
+const ALVIS_APP_BUILD_ID="v521";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -4603,6 +4603,26 @@ async function findAlvisKnowledge(question,history){
   return {quickAnswer:"",entries:selected.map(item=>item.entry),version:pack.version};
 }
 
+function buildAlvisEvidenceBundle(memoryText,learningText,knowledgeEntries){
+  const trimAtBoundary=(value,maxChars)=>{
+    const text=String(value||"").trim();
+    if(text.length<=maxChars)return text;
+    const head=text.slice(0,maxChars);
+    const boundary=Math.max(head.lastIndexOf("。"),head.lastIndexOf("！"),head.lastIndexOf("？"),head.lastIndexOf("\n"));
+    return boundary>=Math.floor(maxChars*0.68)?head.slice(0,boundary+1).trim():head.trim();
+  };
+  // Keep the total retrieved evidence small to reduce WebGPU prefill work.
+  // Personal memory remains separate and receives its own strict budget.
+  const memory=trimAtBoundary(memoryText,180);
+  const learning=trimAtBoundary(learningText,600);
+  const knowledgeSource=(Array.isArray(knowledgeEntries)?knowledgeEntries:[])
+    .slice(0,2)
+    .map(item=>"【"+String(item?.title||"参考資料")+"】\n"+String(item?.content||"").slice(0,360))
+    .join("\n");
+  const knowledge=trimAtBoundary(knowledgeSource,650);
+  return {memoryText:memory,learningText:learning,knowledgeText:knowledge,totalChars:memory.length+learning.length+knowledge.length};
+}
+
 async function sendToAlvis(){
   // 処理中でも無反応にせず、送信できない理由を画面に表示する。
   if(alvisResponseInProgress){
@@ -4745,7 +4765,7 @@ async function sendToAlvis(){
     }
     setStatus("aiStatus","ALVISが考えています…");
     const relevantMemories=selectRelevantMemories(text,data.memories,data.history);
-    const memoryText=relevantMemories.map(item=>item.text).join("\n").slice(0,180);
+    const memoryText=relevantMemories.map(item=>item.text).join("\n");
     const relevantLearnings=selectRelevantLearnings(text,data.history,data.learnings);
     const numberedResearchSources=[];
     const learningContext=buildApprovedLearningContext(relevantLearnings.map(item=>{
@@ -4755,7 +4775,7 @@ async function sendToAlvis(){
         return formatApprovedLearningForPrompt(item,sourceIndex+1);
       }
       return formatApprovedLearningForPrompt(item);
-    }),760);
+    }),600);
     // 保存済みの全履歴は保持し、推論時だけ直近の関連会話に絞る。
     const recent=buildConversationMessages(data.history,text);
     let onlineReferenceText="";
@@ -4784,8 +4804,8 @@ async function sendToAlvis(){
     const hasUntrustedReferences=numberedResearchSources.length>0||relevantLearnings.some(item=>item.sourceType==="external_ai")||!!onlineReferenceText;
     const systemPrompt=buildCompactAlvisSystemPrompt(japanDateTime.date,japanDateTime.time,hasUntrustedReferences,isWeatherQuestion(text));
     const activeSystemPrompt=systemPrompt;
-    const knowledgeContext=alvisKnowledgeResult?.entries?.length?alvisKnowledgeResult.entries.map(item=>"【"+item.title+"】\n"+String(item.content||"").slice(0,700)).join("\n").slice(0,1100):"";
-    const activePromptWithJapanesePack=activeSystemPrompt+"\n"+buildJapaneseLanguageGuidance(text,true)+"\n"+buildCompactConversationVariationGuidance(text,data.history)+"\n【承認済み記憶】"+(memoryText||"なし")+"\n【承認済み学び・参考資料】"+(learningContext||"なし")+"\n【ダウンロード済み一般知識・参考資料】"+(knowledgeContext||"なし");
+    const evidenceBundle=buildAlvisEvidenceBundle(memoryText,learningContext,alvisKnowledgeResult?.entries||[]);
+    const activePromptWithJapanesePack=activeSystemPrompt+"\n"+buildJapaneseLanguageGuidance(text,true)+"\n"+buildCompactConversationVariationGuidance(text,data.history)+"\n【承認済み記憶】"+(evidenceBundle.memoryText||"なし")+"\n【承認済み学び・参考資料】"+(evidenceBundle.learningText||"なし")+"\n【ダウンロード済み一般知識・参考資料】"+(evidenceBundle.knowledgeText||"なし");
     inferenceDiagnostic={webllmVersion:alvisWebLLMVersion,model:ALVIS_MODEL_ID,contextWindow:ALVIS_CONTEXT_WINDOW,userChars:text.length,systemChars:activePromptWithJapanesePack.length,conversationChars:conversationForGeneration.reduce((total,item)=>total+String(item.content||"").length,0),externalReferenceChars:onlineReferenceText.length,messageCount:1+conversationForGeneration.length+(onlineReferenceText?1:0),maxTokens:responseTokenLimit};
     // 単独の挨拶はモデルに任せず、短く自然に返す。
     // Qwen3が履歴や長期記憶に引っ張られて話題を広げるのを防ぐ。
