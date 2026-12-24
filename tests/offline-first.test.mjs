@@ -81,6 +81,7 @@ assert.match(app,/const ALVIS_ANSWER_CACHE_KEY="ALVIS_ANSWER_CACHE_ENCRYPTED_V1"
 assert.match(app,/crypto\.subtle\.encrypt\(\{name:"AES-GCM",iv,additionalData:ALVIS_ANSWER_CACHE_AAD\}/,"answer cache must be encrypted with the existing vault key");
 assert.match(app,/crypto\.subtle\.decrypt\(\{name:"AES-GCM",iv:new Uint8Array\(record\.iv\),additionalData:ALVIS_ANSWER_CACHE_AAD\}/,"cached answers must be decrypted only after vault unlock");
 assert.match(app,/isAlvisCacheableQuestion/,"context-dependent and sensitive questions must be excluded from answer caching");
+assert.match(app,/buildContextualQuery\(question,data\.history\)\.usedContext/,"contextual follow-ups must bypass exact-answer cache");
 assert.match(app,/端末内の暗号化済み回答キャッシュから即答しました/,"cached answers must bypass Qwen inference");
 assert.ok(app.includes('#chatPage[data-display-mode="avatar"] .alvis-chat-area>#alvisLatestReply{height:auto!important;min-height:0!important;max-height:none!important;'));
 assert.ok(!app.includes("chatComment") && !app.includes("commentInput"));
