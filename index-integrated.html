@@ -819,6 +819,8 @@ let saveTimer = null;
 let pollTimer = null;
 let syncBusy = false;
 let lastLocalChange = 0;
+// Serialize encrypted local commits so a slower older save cannot overwrite a newer one.
+let localSaveQueue=Promise.resolve();
 let aiEngine = null;
 let aiLoading = false;
 // Prevent a new WebGPU engine from starting before a previous logout cleanup finishes.
@@ -1728,14 +1730,24 @@ async function saveLocal(){
   const saveSessionGeneration=alvisSessionGeneration;
   const saveSessionKey=cryptoKey;
   const saveSessionData=data;
-  const record=await encryptData();
-  // Encryption may finish after logout/re-login. Never let an old session overwrite newer local data.
-  if(!unlocked||saveSessionGeneration!==alvisSessionGeneration||saveSessionKey!==cryptoKey||saveSessionData!==data)return false;
-  localStorage.setItem(DB_KEY,JSON.stringify(record));
-  localDirty=true;
-  lastLocalChange=Date.now();
-  scheduleAutoSave();
-  return true;
+  const operation=localSaveQueue.then(async()=>{
+    if(!unlocked||saveSessionGeneration!==alvisSessionGeneration||saveSessionKey!==cryptoKey||saveSessionData!==data)return false;
+    const record=await encryptData();
+    // Encryption may finish after logout/re-login or a restore. Never commit into another session.
+    if(!unlocked||saveSessionGeneration!==alvisSessionGeneration||saveSessionKey!==cryptoKey||saveSessionData!==data)return false;
+    try{
+      localStorage.setItem(DB_KEY,JSON.stringify(record));
+    }catch(error){
+      throw new Error("端末内の暗号化保存に失敗しました。Safariの保存容量を確認してください。詳細: "+String(error?.message||error).slice(0,120));
+    }
+    localDirty=true;
+    lastLocalChange=Date.now();
+    scheduleAutoSave();
+    return true;
+  });
+  // Keep the queue usable after a failed write while returning the original error to this caller.
+  localSaveQueue=operation.catch(()=>false);
+  return operation;
 }
 
 // Bridge the classic autonomy controller to this module's private ALVIS runtime.
@@ -3287,19 +3299,40 @@ async function checkCloud(options={}){
 async function saveCloudCore(){
   if(!unlocked)throw new Error("先に保管庫を解除してください。");
   if(serverRevision===null)throw new Error("先に状態を確認してください。");
+  const saveSessionGeneration=alvisSessionGeneration;
+  const saveSessionKey=cryptoKey;
+  const saveSessionData=data;
+  const localChangeAtStart=lastLocalChange;
+  const expectedRevision=serverRevision;
   const localRecord=await encryptData();
+  if(!unlocked||saveSessionGeneration!==alvisSessionGeneration||saveSessionKey!==cryptoKey||saveSessionData!==data){
+    throw new Error("セッションが切り替わったため、クラウド保存を中止しました。");
+  }
   const result=await api(SAVE_PATH,{
     method:"POST",
     body:JSON.stringify({
       version:1,
-      expectedRevision:serverRevision,
+      expectedRevision,
       encryptedRecord:recordToCloud(localRecord)
     })
   });
-  serverRevision=Number(result.revision);
-  localStorage.setItem(DB_KEY,JSON.stringify(localRecord));
-  localDirty=false;
+  if(!unlocked||saveSessionGeneration!==alvisSessionGeneration||saveSessionKey!==cryptoKey||saveSessionData!==data){
+    throw new Error("セッションが切り替わりました。新しいセッションのデータは変更していません。");
+  }
+  const nextRevision=Number(result.revision);
+  if(!Number.isSafeInteger(nextRevision)||nextRevision<=expectedRevision){
+    throw new Error("クラウド保存後のrevisionが不正です。状態を再確認してください。");
+  }
+  serverRevision=nextRevision;
   remoteChanged=false;
+  // A local edit made while the network request was in flight must remain dirty.
+  // The next autosave will upload that newer state against the revision just returned.
+  if(lastLocalChange===localChangeAtStart){
+    localDirty=false;
+  }else{
+    localDirty=true;
+    scheduleAutoSave();
+  }
   return result;
 }
 
@@ -3345,8 +3378,12 @@ async function manualSyncSave(){
 
 async function syncLoad(){
   if(!unlocked)throw new Error("先に保管庫を解除してください。");
+  const restoreGeneration=alvisSessionGeneration;
+  const restoreKey=cryptoKey;
   const result=await api(LOAD_PATH);
+  if(!unlocked||restoreGeneration!==alvisSessionGeneration||restoreKey!==cryptoKey)throw new Error("セッションが切り替わったため、クラウド復元を中止しました。");
   const revision=Number(result.revision||0);
+  if(!Number.isSafeInteger(revision)||revision<0)throw new Error("クラウドrevisionが不正です。");
   if(!result.exists||!result.data||!result.data.encryptedRecord){
     serverRevision=revision;
     setStatus("syncStatus","クラウドに復元データはありません。\nrevision: "+revision);
@@ -3356,12 +3393,23 @@ async function syncLoad(){
   if(password===null)return;
   const localRecord=cloudToRecord(result.data.encryptedRecord);
   const decrypted=await decryptRecord(localRecord,password);
+  if(!unlocked||restoreGeneration!==alvisSessionGeneration||restoreKey!==cryptoKey)throw new Error("セッションが切り替わったため、クラウド復元を中止しました。");
   if(!confirm("クラウドの記憶で、この端末の現在のデータを置き換えますか？"))return;
+  if(!unlocked||restoreGeneration!==alvisSessionGeneration||restoreKey!==cryptoKey)throw new Error("セッションが切り替わったため、クラウド復元を中止しました。");
 
   if(saveTimer)clearTimeout(saveTimer);
-  data=normalizeData(decrypted.parsed);cryptoKey=decrypted.key;encryptionSalt=decrypted.salt;
-  const newLocalRecord=await encryptData();
-  localStorage.setItem(DB_KEY,JSON.stringify(newLocalRecord));
+  const previous={data,cryptoKey,encryptionSalt};
+  const restoredData=normalizeData(decrypted.parsed);
+  data=restoredData;cryptoKey=decrypted.key;encryptionSalt=decrypted.salt;
+  try{
+    const saved=await saveLocal();
+    if(!saved||!unlocked||restoreGeneration!==alvisSessionGeneration||data!==restoredData)throw new Error("端末内への復元保存を確認できませんでした。");
+  }catch(error){
+    if(unlocked&&restoreGeneration===alvisSessionGeneration&&data===restoredData){
+      data=previous.data;cryptoKey=previous.cryptoKey;encryptionSalt=previous.encryptionSalt;
+    }
+    throw error;
+  }
   serverRevision=revision;
   localDirty=false;remoteChanged=false;autoSyncEnabled=true;
   renderAll();
