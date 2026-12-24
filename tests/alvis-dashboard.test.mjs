@@ -42,6 +42,9 @@ const stageStart = app.indexOf('<div class="mode-stage jarvis-stage"');
 const stageEnd = app.indexOf('<div class="alvis-chat-area"', stageStart);
 const stage = stageStart >= 0 && stageEnd > stageStart ? app.slice(stageStart, stageEnd) : "";
 const menuCount = (stage.match(/class="hud-shortcut" data-page=/g) || []).length;
+const settingsStart = app.indexOf('<section id="settingsPage"');
+const settingsEnd = app.indexOf('<section id="chatPage"', settingsStart);
+const settingsBlock = settingsStart >= 0 && settingsEnd > settingsStart ? app.slice(settingsStart, settingsEnd) : "";
 check("proactive conversation control sits directly beneath the growth message in the left HUD", stage.indexOf('class="hud-growth-card"') < stage.indexOf('id="autonomyProactiveConversationToggle"') && stage.indexOf('id="autonomyProactiveConversationToggle"') < stage.indexOf('<small>— ALVIS</small>', stage.indexOf('class="hud-growth-card"')) && !app.slice(app.indexOf('class="alvis-chat-area"')).includes('id="autonomyProactiveConversationToggle"'));
 
 check("the approved dashboard asset exists as a valid AVIF file", image.length > 20000 && image.toString("ascii", 4, 12) === "ftypavif");
@@ -49,7 +52,7 @@ check("the approved 700x564 reference artwork remains available without replacin
 check("ALVIS mode restores the responsive live HUD stage and globe", appStyles.includes('#chatPage[data-display-mode="jarvis"] .display-dock .mode-stage.jarvis-stage{') && appStyles.includes("hud-globe-map") && appStyles.includes("display:grid!important"));
 check("the static reference image is hidden while the live globe and rings are displayed", appStyles.includes(">.alvis-reference-image{display:none!important}") && appStyles.includes(">.hud-center{display:grid!important;visibility:visible!important}"));
 check("the original live left and right HUD panels remain visible", appStyles.includes(">.hud-side{") && appStyles.includes(">.hud-center{display:grid!important;visibility:visible!important}"));
-check("the left navigation keeps all five existing page destinations", menuCount === 5 && ["chatPage", "candidatePage", "memoryPage", "historyPage", "syncPage"].every(id => stage.includes('data-page="' + id + '"')));
+check("the dashboard keeps three compact HUD shortcuts and groups all settings destinations under one Settings page", menuCount === 3 && ["memoryPage", "growthPage", "devicePage"].every(id => stage.includes('data-page="' + id + '"')) && ["chatPage", "voicePage", "candidatePage", "memoryPage", "historyPage", "growthPage", "externalAiPage", "aiConnectPage", "syncPage", "devicePage"].every(id => settingsBlock.includes('data-page="' + id + '"')) && app.includes('data-page="settingsPage"'));
 check("the local AI launch button remains connected to the live HUD", stage.includes('id="hudAiAction"') && app.includes('$("hudAiAction")?.addEventListener("click"'));
 check("the right memory and growth hotspots are wired to existing page navigation", stage.includes('class="hud-info-action hud-interface-action" data-hud-action="memory"') && stage.includes('class="hud-info-action hud-interface-action" data-hud-action="growth"') && app.includes('.hud-interface-action[data-hud-action]'));
 check("the outer ALVIS gear aligns to the globe core's exact 50%/42% anchor and keeps its independent rotation", app.includes('duration:22000') && appCss.includes("from{rotate:9deg}") && appCss.includes("to{rotate:369deg}") && appCss.includes("left:50%!important;top:42%!important") && appCss.includes("translate:-50% -50%!important") && appCss.includes("transform:none!important"));
