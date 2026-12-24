@@ -1,6 +1,6 @@
 // Previous cache generation was alvis-cache-v461-integrated; this version intentionally invalidates it for the new avatar main screen.
 // v456 snapshot cleanup: temporary end-of-file restore marker removed; app shell content is otherwise unchanged.
-// v514: encrypted exact-question response cache is part of the integrated app shell.\nconst CACHE_NAME = "alvis-cache-v517-integrated";
+// v514: encrypted exact-question response cache is part of the integrated app shell.\n// v515: reject contextual follow-ups from exact-answer cache.\nconst CACHE_NAME = "alvis-cache-v518-integrated";
 // v251: keep the integrated PWA launch path available after the first online visit.
 const DEPENDENCY_CACHE_NAME = "alvis-deps-v2";
 const DEPENDENCY_ORIGINS = new Set([
