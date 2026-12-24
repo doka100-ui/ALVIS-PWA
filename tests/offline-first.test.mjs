@@ -1369,7 +1369,7 @@ assert.match(app,/const operation=localSaveQueue\.then\(async\(\)=>\{[\s\S]*?con
 assert.match(app,/端末内の暗号化保存に失敗しました/,"local storage quota/write errors must be reported instead of silently losing a save");
 const cloudSave=app.slice(app.indexOf("async function saveCloudCore(){"),app.indexOf("async function autoSaveToCloud(){"));
 assert.match(cloudSave,/saveSessionGeneration=alvisSessionGeneration[\s\S]*?await encryptData\(\)[\s\S]*?await api\(SAVE_PATH[\s\S]*?saveSessionGeneration!==alvisSessionGeneration/,"cloud saves must abort state mutation when their originating session changes");
-assert.match(cloudSave,/localChangeAtStart=lastLocalChange[\s\S]*?if\(lastLocalChange===localChangeAtStart\)[\s\S]*?localDirty=false[\s\S]*?else\{\s*localDirty=true;\s*scheduleAutoSave\(\);/,"edits made during an in-flight cloud save must remain dirty for a follow-up upload");
+assert.match(cloudSave,/localChangeSequenceAtStart=localChangeSequence[\s\S]*?if\(localChangeSequence===localChangeSequenceAtStart\)[\s\S]*?localDirty=false[\s\S]*?else\{\s*localDirty=true;\s*scheduleAutoSave\(\);/,"edits made during an in-flight cloud save must remain dirty for a follow-up upload");
 assert.doesNotMatch(cloudSave,/localStorage\.setItem\(DB_KEY/,"cloud completion must not overwrite the newer locally encrypted vault record");
 const cloudLoad=app.slice(app.indexOf("async function syncLoad(){"),app.indexOf("function startPolling(){"));
 assert.match(cloudLoad,/restoreGeneration=alvisSessionGeneration[\s\S]*?await api\(LOAD_PATH\)[\s\S]*?restoreGeneration!==alvisSessionGeneration/,"cloud restore must recheck session identity after network and decrypt awaits");
