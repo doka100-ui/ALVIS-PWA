@@ -805,7 +805,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v515";
+const ALVIS_APP_BUILD_ID="v516";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -4486,12 +4486,12 @@ const ALVIS_ANSWER_CACHE_KEY="ALVIS_ANSWER_CACHE_ENCRYPTED_V1";
 const ALVIS_ANSWER_CACHE_AAD=new TextEncoder().encode("ALVIS_ANSWER_CACHE_V1|"+location.origin);
 function normalizeAlvisCacheQuestion(value){
   return String(value||"").normalize("NFKC").toLowerCase().trim()
-    .replace(/[\\s　。、,.!！?？:：;；「」『』（）()【】\\[\\]]/gu,"").slice(0,180);
+    .replace(/[\s　。、,.!！?？:：;；「」『』（）()【】\[\]]/gu,"").slice(0,180);
 }
 function isAlvisCacheableQuestion(value){
   const text=String(value||"").normalize("NFKC").trim();
   const key=normalizeAlvisCacheQuestion(text);
-  if(!key||key.length<5||key.length>180||/[\\n\\r]/u.test(text))return false;
+  if(!key||key.length<5||key.length>180||/[\n\r]/u.test(text))return false;
   // 文脈依存・個人情報・日付時刻・操作指示・健康や金融など更新/慎重さが必要な話題は除外。
   if(/(?:これ|それ|あれ|ここ|そこ|さっき|前の|続き|私|僕|自分|あなた|今日|明日|昨日|今|現在|最近|うち|家族|仕事先|住所|電話|病気|薬|症状|投資|株価|為替|天気|ニュース|最新|今週|来週|いつ|何時)/u.test(text))return false;
   if(/(?:して|作って|直して|調べて|確認して|進めて|覚えて|記憶|保存|削除|変更|予約|購入|送って|電話して)/u.test(text))return false;
@@ -4525,7 +4525,7 @@ async function findAlvisCachedAnswer(question){
 async function storeAlvisCachedAnswer(question,answer){
   if(!isAlvisCacheableQuestion(question)||buildContextualQuery(question,data.history).usedContext||!unlocked||!cryptoKey)return false;
   const text=String(answer||"").trim();
-  if(text.length<8||text.length>1400||/\\[出典\\d+\\]|https?:\\/\\//u.test(text))return false;
+  if(text.length<8||text.length>1400||/\[出典\d+\]|https?:\/\//u.test(text))return false;
   try{
     const entries=await readAlvisAnswerCache();
     const key=normalizeAlvisCacheQuestion(question);
