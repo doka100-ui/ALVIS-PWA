@@ -4543,7 +4543,7 @@ let alvisKnowledgePackPromise=null;
 const ALVIS_KNOWLEDGE_PACK_URL="./assets/alvis-knowledge-ja-v1.json";
 function normalizeAlvisKnowledgeText(value){
   return String(value||"").normalize("NFKC").toLowerCase()
-    .replace(/[\\s　。、,.!！?？:：;；「」『』（）()【】\\[\\]]/gu,"");
+    .replace(/[\s　。、,.!！?？:：;；「」『』（）()【】\[\]]/gu,"");
 }
 async function loadAlvisKnowledgePack(){
   if(!alvisKnowledgePackPromise){
@@ -4564,7 +4564,7 @@ function isStandaloneGeneralKnowledgeQuestion(value,history){
   if(text.length<3||text.length>100||buildContextualQuery(text,history).usedContext)return false;
   if(/(?:私|僕|自分|あなた|うち|家族|住所|電話|病気|薬|症状|投資|株価|為替|天気|ニュース|最新|今日|明日|昨日|最近|今週|来週|何時|何日)/u.test(text))return false;
   if(/(?:して|作って|直して|調べて|確認して|進めて|覚えて|記憶|保存|削除|変更|予約|購入|送って|電話して)/u.test(text))return false;
-  return /(?:とは|って何|ってなに|の意味|何ですか|何なの|何？|何\\?|仕組み|違い|どうやって|なぜ|教えて)/u.test(text);
+  return /(?:とは|って何|ってなに|の意味|何ですか|何なの|何？|何\?|仕組み|違い|どうやって|なぜ|教えて)/u.test(text);
 }
 async function findAlvisKnowledge(question,history){
   if(!isStandaloneGeneralKnowledgeQuestion(question,history))return null;
