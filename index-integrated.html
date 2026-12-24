@@ -168,7 +168,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v517</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v518</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -805,7 +805,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v517";
+const ALVIS_APP_BUILD_ID="v518";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -4483,7 +4483,7 @@ function resolveExplicitMemorySaveCommand(command,history){
 // 同じ一般質問の再推論を避ける、端末内・暗号化済み回答キャッシュ。
 // 個人記憶・外部資料・オンライン回答・時事情報を含む回答は登録しない。
 const ALVIS_ANSWER_CACHE_KEY="ALVIS_ANSWER_CACHE_ENCRYPTED_V1";
-const ALVIS_ANSWER_CACHE_AAD=new TextEncoder().encode("ALVIS_ANSWER_CACHE_V1");
+const ALVIS_ANSWER_CACHE_AAD=new Uint8Array([65,76,86,73,83,95,65,78,83,87,69,82,95,67,65,67,72,69,95,86,49]);
 function normalizeAlvisCacheQuestion(value){
   return String(value||"").normalize("NFKC").toLowerCase().trim()
     .replace(/[\s　。、,.!！?？:：;；「」『』（）()【】\[\]]/gu,"").slice(0,180);
