@@ -13,8 +13,8 @@ const [app, appCss, sw, image, startupCheck, avatarRuntime, photoTalkingPage, ph
   readFile(new URL("../tools/avatar-main-v1.html", import.meta.url), "utf8"),
 ]);
 const appStyles = app + appCss;
-const appBuildId = app.match(/const ALVIS_APP_BUILD_ID="(v\\d+)"/)?.[1];
-const cacheName = sw.match(/const CACHE_NAME = "(alvis-cache-v\\d+-integrated)"/)?.[1];
+const appBuildId = app.match(/const ALVIS_APP_BUILD_ID="(v\d+)"/)?.[1];
+const cacheName = sw.match(/const CACHE_NAME = "(alvis-cache-v\d+-integrated)"/)?.[1];
 assert.ok(appBuildId && cacheName, "current app and cache versions must be discoverable");
 const visemeStart = app.indexOf("function getAlvisKanaViseme(");
 const visemeEnd = app.indexOf("function loadSpeechVoices(", visemeStart);
@@ -30,7 +30,7 @@ const visemeHelpers = runInNewContext(
   setAlvisMouthViseme: (name, strength) => visemeCalls.push(["viseme", name, strength])
   }
 );
-const appBuildId = app.match(/const ALVIS_APP_BUILD_ID="(v\\d+)"/)?.[1];\nconst cacheName = sw.match(/const CACHE_NAME = "(alvis-cache-v\\d+-integrated)"/)?.[1];\nassert.ok(appBuildId && cacheName, "current app and cache versions must be discoverable");\nconst checks = [];
+const checks = [];
 const proactiveControlAt = app.indexOf('id="autonomyProactiveConversationToggle"');
 const chatAreaAt = app.indexOf('class="alvis-chat-area"');
 const autonomyPanelAt = app.indexOf('id="autonomyRuntimePanel"');
