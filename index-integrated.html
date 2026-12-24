@@ -805,7 +805,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v514";
+const ALVIS_APP_BUILD_ID="v515";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -4516,14 +4516,14 @@ async function readAlvisAnswerCache(){
   }
 }
 async function findAlvisCachedAnswer(question){
-  if(!isAlvisCacheableQuestion(question))return null;
+  if(!isAlvisCacheableQuestion(question)||buildContextualQuery(question,data.history).usedContext)return null;
   const key=normalizeAlvisCacheQuestion(question);
   const entries=await readAlvisAnswerCache();
   const found=entries.slice().reverse().find(item=>item.question===key);
   return found?.answer||null;
 }
 async function storeAlvisCachedAnswer(question,answer){
-  if(!isAlvisCacheableQuestion(question)||!unlocked||!cryptoKey)return false;
+  if(!isAlvisCacheableQuestion(question)||buildContextualQuery(question,data.history).usedContext||!unlocked||!cryptoKey)return false;
   const text=String(answer||"").trim();
   if(text.length<8||text.length>1400||/\\[出典\\d+\\]|https?:\\/\\//u.test(text))return false;
   try{
