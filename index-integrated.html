@@ -851,6 +851,7 @@ let alvisPhotoDbPromise=null;
 // Ignore async chat work that belongs to a session closed by logout.
 let alvisSessionGeneration=0;
 let alvisUnlockAttempt=0;
+let alvisUnlockInProgress=false;
 let alvisFaceIdSetup={phase:"password",password:"",credentialId:"",salt:null,expiresAt:0};
 let alvisFaceIdSetupGeneration=0;
 
@@ -3151,6 +3152,8 @@ async function unlock(){
   let hasStoredVault=false;
   const password=$("accessCodeInput")?.value||"";
   if(password.length<8){setStatus("lockStatus","パスワードは8文字以上にしてください。");return;}
+  if(alvisUnlockInProgress){setStatus("lockStatus","ログイン処理中です。完了するまでお待ちください。");return;}
+  alvisUnlockInProgress=true;
   try{
     ensureUnlockCurrent();
     stage="暗号化機能の確認";
@@ -3259,6 +3262,8 @@ async function unlock(){
       ?"パスワードが一致しないか、保管庫を復号できませんでした。パスワードを確認してください。"
       :"ログイン失敗（"+stage+"）: "+String(error?.message||error).slice(0,180);
     setStatus("lockStatus",message);
+  }finally{
+    alvisUnlockInProgress=false;
   }
 }
 async function api(path,options={}){
