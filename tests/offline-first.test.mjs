@@ -333,6 +333,11 @@ assert.equal(instantReply("今日はありがとう",[]),null,"a longer sentence
 const firstInstantReply=instantReply("ありがとう",[]);
 const secondInstantReply=instantReply("ありがとう",[{role:"alvis",text:firstInstantReply}]);
 assert.notEqual(secondInstantReply,firstInstantReply,"the phrase bank should avoid repeating the latest answer");
+assert.match(instantReply("最近どう？",[]),/最近は|変わらず/u,"ALVIS should answer a social check-in about itself, not echo the question");
+assert.match(instantReply("元気？",[]),/最近は|変わらず|いつでも/u,"short well-being check-ins should receive a natural self-response");
+assert.equal(japanesePack.analyzeJapaneseIntent("最近どう？").intent,"socialCheckIn","social check-ins should be classified separately from generic questions");
+assert.equal(japanesePack.analyzeJapaneseIntent("調子はどう？").intent,"socialCheckIn","well-being check-ins should use the social intent");
+
 
 assert.equal(japanesePack.analyzeJapaneseOutputQuality("富士山は日本最高峰です。また、富士山").incompleteEnding,true,"unfinished trailing clause must be detected");
 assert.equal(japanesePack.analyzeJapaneseOutputQuality("富士山は日本最高峰です。また").incompleteEnding,true,"dangling connector must be detected");
