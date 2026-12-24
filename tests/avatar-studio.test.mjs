@@ -95,7 +95,7 @@ check("VRM metadata restricts this personal ALVIS avatar to its author and disab
 
 const appHtml = await readFile(new URL("../index-integrated.html", import.meta.url), "utf8");
 const vrmRuntimeSource = await readFile(new URL("../assets/alvis-vrm-runtime.js", import.meta.url), "utf8");
-check("ALVIS avatar mode links to the current standalone Avatar Studio v3 and retains the isolated photo-avatar frame", appHtml.includes('id="alvisAvatarStudioLink"') && appHtml.includes('href="./tools/avatar-studio-v3.html"') && appHtml.includes('target="_blank" rel="noopener noreferrer"') && appHtml.includes('id="alvisPhotoAvatarFrame"'));
+check("ALVIS avatar mode links directly to the existing ALVIS 18 settings page and retains the isolated photo-avatar frame", appHtml.includes('id="alvisAvatarStudioLink"') && appHtml.includes('href="./tools/avatar-main-v1.html?mode=studio&amp;build=avatar-main-v1-20261224-settings"') && appHtml.includes('target="_blank" rel="noopener noreferrer"') && appHtml.includes('id="alvisPhotoAvatarFrame"'));
 check("ALVIS avatar mode also exposes the isolated photo-based 18 talking experiment", appHtml.includes('id="alvisPhotoTalkingLink"') && appHtml.includes('href="./tools/avatar-talking-v2.html?'));
 check("ALVIS VRM runtime dependencies resolve through the main app import map", appHtml.includes('"three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"') && appHtml.includes('"@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.5.5/lib/three-vrm.module.min.js"') && vrmRuntimeSource.includes('from "three/addons/loaders/GLTFLoader.js"'));
 
