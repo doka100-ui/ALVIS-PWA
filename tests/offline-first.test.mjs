@@ -78,7 +78,8 @@ assert.ok(app.indexOf("resetFaceIdSetup();",app.indexOf("function lockApp(){"))>
 assert.ok(cacheName && sw.includes(cacheName), "service worker must use its current versioned integrated cache");
 assert.ok(appBuildId && app.includes(`const ALVIS_APP_BUILD_ID="${appBuildId}"`), "app build ID must match its declared current version");
 assert.match(app,/const ALVIS_ANSWER_CACHE_KEY="ALVIS_ANSWER_CACHE_ENCRYPTED_V1"/,"repeat answers use a separate encrypted on-device cache");
-assert.match(app,/crypto\.subtle\.encrypt\(\{name:"AES-GCM",iv,additionalData:ALVIS_ANSWER_CACHE_AAD\}/,"answer cache must be encrypted with the existing vault key");\nassert.match(app,/crypto\.subtle\.decrypt\(\{name:"AES-GCM",iv:new Uint8Array\(record\.iv\),additionalData:ALVIS_ANSWER_CACHE_AAD\}/,"cached answers must be decrypted only after vault unlock");
+assert.match(app,/crypto\.subtle\.encrypt\(\{name:"AES-GCM",iv,additionalData:ALVIS_ANSWER_CACHE_AAD\}/,"answer cache must be encrypted with the existing vault key");
+assert.match(app,/crypto\.subtle\.decrypt\(\{name:"AES-GCM",iv:new Uint8Array\(record\.iv\),additionalData:ALVIS_ANSWER_CACHE_AAD\}/,"cached answers must be decrypted only after vault unlock");
 assert.match(app,/isAlvisCacheableQuestion\(text\)/,"context-dependent and sensitive questions must be excluded from answer caching");
 assert.match(app,/端末内の暗号化済み回答キャッシュから即答しました/,"cached answers must bypass Qwen inference");
 assert.ok(app.includes('#chatPage[data-display-mode="avatar"] .alvis-chat-area>#alvisLatestReply{height:auto!important;min-height:0!important;max-height:none!important;'));
