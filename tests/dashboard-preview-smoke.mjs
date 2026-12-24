@@ -4,7 +4,7 @@ import { chromium, webkit } from "playwright";
 
 const previewUrl = process.env.ALVIS_PREVIEW_URL;
 assert.ok(previewUrl, "ALVIS_PREVIEW_URL must point to this commit's Cloudflare Pages preview");
-const expectedPages = ["chatPage", "candidatePage", "memoryPage", "historyPage", "syncPage"];
+const expectedPages = ["chatPage", "voicePage", "candidatePage", "memoryPage", "historyPage", "growthPage", "externalAiPage", "aiConnectPage", "syncPage", "devicePage"];
 
 async function waitForDashboardImage(page) {
   await page.waitForFunction(() => {
@@ -262,10 +262,11 @@ async function verifyBrowser(browserType, verifyOffline) {
     assert.ok(Math.abs(liveHud.ringCenterOffsets[2].x) < 3 && Math.abs(liveHud.ringCenterOffsets[2].y) < 3,
       browserName + ": the outer gear ring C must share the exact globe center; offsets=" + JSON.stringify(liveHud.ringCenterOffsets[2]));
 
-    const menuCount = await page.locator(".hud-side-left .hud-nav button[data-page]").count();
-    assert.equal(menuCount, 5, browserName + ": all five image-aligned menu hit areas must exist");
+    const menuCount = await page.locator(".hud-shortcut[data-page]").count();
+    assert.equal(menuCount, 3, browserName + ": the three compact HUD shortcuts must exist");
     const returnToChat = async () => {
-      await page.evaluate(() => document.querySelector('#appPanel > nav button[data-page="chatPage"]').click());
+      await page.locator('#appPanel > nav button[data-page="settingsPage"]').click();
+      await page.locator('#settingsPage button[data-page="chatPage"]').click();
       await page.waitForFunction(() => {
         const target = document.getElementById("chatPage");
         return !!target && !target.classList.contains("hidden");
@@ -274,14 +275,16 @@ async function verifyBrowser(browserType, verifyOffline) {
 
     for (const pageId of expectedPages) {
       await returnToChat();
-      await page.locator('.hud-side-left .hud-nav button[data-page="' + pageId + '"]').click();
+      await page.locator('#appPanel > nav button[data-page="settingsPage"]').click();
+      await page.locator('#settingsPage button[data-page="' + pageId + '"]').click();
       await page.waitForFunction(id => {
         const target = document.getElementById(id);
         return !!target && !target.classList.contains("hidden");
       }, pageId, { timeout: 15000 });
     }
 
-    await page.locator('#appPanel > nav button[data-page="devicePage"]').click();
+    await page.locator('#appPanel > nav button[data-page="settingsPage"]').click();
+    await page.locator('#settingsPage button[data-page="devicePage"]').click();
     await page.waitForFunction(() => !document.getElementById("devicePage").classList.contains("hidden"));
     await page.locator("#generateDevelopmentHandoff").waitFor({ state: "visible" });
     await page.locator("#generateDevelopmentHandoff").click();
@@ -693,7 +696,8 @@ async function verifyLoginFlow(browserType) {
       }
       await route.fulfill({ status: 404, headers, body: "{}" });
     });
-    await page.locator('#appPanel > nav button[data-page="growthPage"]').click();
+    await page.locator('#appPanel > nav button[data-page="settingsPage"]').click();
+    await page.locator('#settingsPage button[data-page="growthPage"]').click();
     await page.locator("#fetchPublicLearningResults").click();
     await page.waitForFunction(() => {
       const status = document.getElementById("publicLearningWorkerStatus")?.textContent || "";
