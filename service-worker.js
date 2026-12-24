@@ -4,7 +4,7 @@
 // v515: reject contextual follow-ups from exact-answer cache.
 // v516: cache validation expressions corrected.
 // v517: cache encryption context is independent of browser globals.
-const CACHE_NAME = "alvis-cache-v520-integrated";
+// v517: login build label matches the current app build.\nconst CACHE_NAME = "alvis-cache-v521-integrated";
 // v251: keep the integrated PWA launch path available after the first online visit.
 const DEPENDENCY_CACHE_NAME = "alvis-deps-v2";
 const DEPENDENCY_ORIGINS = new Set([
