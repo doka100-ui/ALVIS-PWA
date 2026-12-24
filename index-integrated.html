@@ -3142,6 +3142,7 @@ function transitionIntoAlvis(){
 }
 
 async function unlock(){
+  if(alvisUnlockInProgress){setStatus("lockStatus","ログイン処理中です。完了するまでお待ちください。");return;}
   const unlockAttempt=++alvisUnlockAttempt;
   const unlockGeneration=alvisSessionGeneration;
   const ensureUnlockCurrent=()=>{
@@ -3152,7 +3153,6 @@ async function unlock(){
   let hasStoredVault=false;
   const password=$("accessCodeInput")?.value||"";
   if(password.length<8){setStatus("lockStatus","パスワードは8文字以上にしてください。");return;}
-  if(alvisUnlockInProgress){setStatus("lockStatus","ログイン処理中です。完了するまでお待ちください。");return;}
   alvisUnlockInProgress=true;
   try{
     ensureUnlockCurrent();
