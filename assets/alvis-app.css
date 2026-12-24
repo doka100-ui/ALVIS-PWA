@@ -2139,13 +2139,10 @@ header .status{margin-top:2px}
 #chatPage[data-display-mode="avatar"] #alvisPhotoAvatarFrame{
   display:block!important;
   width:100%!important;
-  height:auto!important;
+  height:auto;
   min-height:0!important;
   max-height:none!important;
   border:0!important;
   border-radius:12px!important;
   background:#07111e!important;
-}
-@media(min-width:761px){
-  #chatPage[data-display-mode="avatar"] #alvisPhotoAvatarFrame{height:auto!important}
 }
