@@ -168,7 +168,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v504</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v505</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -805,7 +805,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v504";
+const ALVIS_APP_BUILD_ID="v505";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -1716,11 +1716,22 @@ window.ALVISRestoreBackupJsonText = async function(content) {
   if (!unlocked || restoreGeneration !== alvisSessionGeneration) {
     throw new Error("ALVISがロックされたため、復元を中止しました。");
   }
-  data = normalizeData(decrypted.parsed);
-  cryptoKey = decrypted.key;
-  encryptionSalt = decrypted.salt;
-  const saved = await saveLocal();
-  if (!saved) throw new Error("復元中にセッションが変わったため、端末内データは更新しませんでした。");
+  const previous={data,cryptoKey,encryptionSalt};
+  const restoredData=normalizeData(decrypted.parsed);
+  data=restoredData;
+  cryptoKey=decrypted.key;
+  encryptionSalt=decrypted.salt;
+  try{
+    const saved=await saveLocal();
+    if(!saved||!unlocked||restoreGeneration!==alvisSessionGeneration||data!==restoredData){
+      throw new Error("復元中にセッションが変わったため、端末内データは更新しませんでした。");
+    }
+  }catch(error){
+    if(unlocked&&restoreGeneration===alvisSessionGeneration&&data===restoredData){
+      data=previous.data;cryptoKey=previous.cryptoKey;encryptionSalt=previous.encryptionSalt;
+    }
+    throw error;
+  }
   renderAll();
   alert("端末内に復元しました。クラウドにも反映するには同期状態を確認してください。");
   return true;
