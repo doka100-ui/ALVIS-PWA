@@ -168,7 +168,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v512</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v513</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -805,7 +805,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v512";
+const ALVIS_APP_BUILD_ID="v513";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -3842,6 +3842,7 @@ function buildCompactAlvisSystemPrompt(date,time,hasResearch=false,weatherQuesti
   const lines=[
     "あなたはALVIS。ユーザー専用AI。自然で簡潔な日本語を使い、一人称は「私」。",
     "質問には直接答え、複数の質問を漏らさず、直近の話題を引き継ぐ。短い雑談は1〜3文。必要な場合だけ一つ確認する。",
+    "『最近どう？』『元気？』『調子はどう？』はALVIS自身への問いかけ。質問を言い換えたり、同じ質問を返したりせず、AIとしての状態や取り組みを自然に答える。人間の生活を送っているようには装わない。",
     "「妻は？」「料金は？」のような短い名詞句の追加質問は直前の話題と照合する。指す対象が曖昧なら決めつけず、一つだけ確認する。",
     "事実を捏造せず、不明は不明と伝える。引用・確認・冗談・反語を本人の主張と混同しない。ユーザーが言っていない経験・感情・意見を勝手に補わない。承認済み記憶だけを本人の事実として扱う。"
   ];
@@ -4145,6 +4146,7 @@ const ALVIS_JAPANESE_LANGUAGE_PACK=Object.freeze({
   version:"ja-core-1",
   intentGuidance:Object.freeze({
     greeting:"挨拶には同じ温度感で短く返す。挨拶のあとに質問があれば、その質問にも答える。",
+    socialCheckIn:"『最近どう？』『元気？』は相手からALVISへの気遣いとして受け取る。質問を言い換えて返さず、AIとしての実際の状態や取り組みを自然に答え、必要なら相手にも聞き返す。人間の生活や感情を装わない。",
     gratitude:"感謝には短く自然に応じる。大げさに褒めたり、会話を無理に引き延ばしたりしない。",
     question:"質問の中心語・対象・時制を確認し、答えを先に示す。必要なら理由や補足を続ける。",
     consultation:"困りごとの背景と希望を読み取り、まず状況を整理する。選択肢は現実的なものに絞る。",
@@ -4172,6 +4174,7 @@ function analyzeJapaneseIntent(value){
   const text=String(value||"").normalize("NFKC").trim();
   let intent="casual";
   if(/^(こんにちは|おはよう|こんばんは|やあ|はじめまして)/u.test(text))intent="greeting";
+  else if(/^(?:最近どう|最近どうしてる|最近どうしている|最近元気|元気|元気にしてる|元気にしている|調子どう|調子はどう|そっちはどう|最近はどう)[？?。！!\s　]*$/u.test(text))intent="socialCheckIn";
   else if(/ありがとう|助かった|感謝して/u.test(text))intent="gratitude";
   else if(/どうしたら|どうすれば|相談|困って|迷って|悩んで|おすすめ|選ぶべき/u.test(text))intent="consultation";
   else if(/疲れ|眠い|嬉し|悲し|不安|怖い|楽しみ|つら|寂し|腹が立|大変|しんど|忙し|へとへと|くたくた|落ち込/u.test(text))intent="emotion";
@@ -4341,6 +4344,7 @@ function buildNonRepeatingEmotionFallback(value, history=[]){
 // ALVISの事前学習済み会話表現。短い定型会話はQwen3を起動せず、端末内で即答する。
 // 質問や説明を含む文は対象外にし、直近の返答と同じ表現を避ける。
 const ALVIS_CONVERSATION_PHRASE_MEMORY=Object.freeze([
+  {pattern:/^(?:最近どう|最近どうしてる|最近どうしている|最近元気|元気|元気にしてる|元気にしている|調子どう|調子はどう|そっちはどう|最近はどう)$/u,phrases:["最近は、あなたともっと自然に話せるように、会話の仕組みを整えているところだよ。そっちはどう？","私はいつでもここにいるよ。最近は、話の流れをきちんとくみ取れるように改善しているんだ。あなたは元気？","変わらずここにいるよ。もっと自然に会話できるように少しずつ工夫しているところ。あなたはどう？"]},
   {pattern:/^(?:ありがとう|ありがと|ありがとうございます|助かった|助かりました)$/u,phrases:["どういたしまして。役に立ててよかった。","ううん、気にしないで。いつでも続けてね。","こちらこそ、伝えてくれてありがとう。"]},
   {pattern:/^(?:わかった|わかりました|了解|了解です|承知しました)$/u,phrases:["うん、了解。続けよう。","わかったよ。次に進めるね。","了解。必要なところはそのまま手伝うよ。"]},
   {pattern:/^(?:おやすみ|おやすみなさい)$/u,phrases:["おやすみ。ゆっくり休んでね。","おやすみなさい。また話そうね。","今日もお疲れさま。穏やかに休めますように。"]},
@@ -4350,7 +4354,7 @@ const ALVIS_CONVERSATION_PHRASE_MEMORY=Object.freeze([
 ]);
 
 function buildInstantConversationalReply(value,history=[]){
-  const normalized=String(value||"").normalize("NFKC").trim().replace(/[。！!…\s　]+$/u,"");
+  const normalized=String(value||"").normalize("NFKC").trim().replace(/[。！!…?？\s　]+$/u,"");
   if(!normalized||normalized.length>36||/[?？、,]/u.test(normalized))return null;
   const entry=ALVIS_CONVERSATION_PHRASE_MEMORY.find(item=>item.pattern.test(normalized));
   if(!entry)return null;
