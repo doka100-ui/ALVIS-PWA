@@ -39,7 +39,21 @@ async function exercise(browserType,label){
    return image.toDataURL("image/png");
   });
   await page.locator("#filePicker").setInputFiles({name:"breathing-test.png",mimeType:"image/png",buffer:Buffer.from(pngDataUrl.split(",")[1],"base64")});
-  await page.waitForFunction(()=>document.querySelector("#statusText")?.textContent.includes("写真を読み込みました"),null,{timeout:30000});
+  try {
+    await page.waitForFunction(()=>document.querySelector("#statusText")?.textContent.includes("写真を読み込みました"),null,{timeout:30000});
+  } catch (error) {
+    const state = await page.evaluate(() => {
+      const file = document.querySelector("#filePicker")?.files?.[0];
+      return {
+        status: document.querySelector("#statusText")?.textContent,
+        file: file ? {name:file.name,type:file.type,size:file.size} : null,
+        slotClass: document.querySelector("#slot-base")?.className,
+        slotThumb: !!document.querySelector("#thumb-base img"),
+        canvas: {width:document.querySelector("#avatarCanvas")?.width,height:document.querySelector("#avatarCanvas")?.height}
+      };
+    });
+    throw new Error(label + " photo upload did not complete: " + JSON.stringify({state,errors}) + "; " + error.message);
+  }
   await page.locator("#rangeToggle").click();
   await page.waitForFunction(()=>document.querySelector("#rangeToggle")?.getAttribute("aria-pressed")==="true",null,{timeout:3000});
   const rangeLayer=await page.locator("#selectionCanvas").evaluate(el=>({className:el.className,pointerEvents:getComputedStyle(el).pointerEvents}));
