@@ -9,6 +9,15 @@ const sw = await readFile(new URL("../service-worker.js", import.meta.url), "utf
 const appBuildId = app.match(/const ALVIS_APP_BUILD_ID="(v\d+)"/)?.[1];
 const cacheName = sw.match(/const CACHE_NAME = "(alvis-cache-v\d+-integrated)"/)?.[1];
 assert.ok(appBuildId && cacheName, "current app and cache versions must be discoverable");
+const knowledgePack=JSON.parse(await readFile(new URL("../assets/alvis-knowledge-ja-v1.json",import.meta.url),"utf8"));
+assert.equal(knowledgePack.version,"1.0.0");
+assert.ok(knowledgePack.entries.length>=20,"offline knowledge pack must contain a useful starter corpus");
+assert.ok(knowledgePack.entries.every(item=>item.id&&item.title&&item.content&&Array.isArray(item.quickQuestions)),"knowledge entries must have stable IDs and searchable content");
+assert.ok(sw.includes("./assets/alvis-knowledge-ja-v1.json"),"the knowledge pack must be precached for first-use offline availability");
+assert.match(app,/async function loadAlvisKnowledgePack\(\)/,"ALVIS must load its separate public knowledge pack");
+assert.match(app,/async function findAlvisKnowledge\(question,history\)/,"ALVIS must retrieve relevant knowledge without an embedding model");
+assert.match(app,/ダウンロード済み日本語知識データから即答しました/,"high-confidence fixed definitions must bypass local LLM inference");
+assert.match(app,/ダウンロード済み一般知識・参考資料/,"retrieved knowledge must be provided as bounded context for novel questions");
 const manifest = JSON.parse(await readFile(new URL("../manifest-integrated.json", import.meta.url), "utf8"));
 const refresh = await readFile(new URL("../refresh.html", import.meta.url), "utf8");
 const photoTalking = await readFile(new URL("../tools/avatar-talking-v2.html", import.meta.url), "utf8");
