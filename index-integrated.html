@@ -4778,7 +4778,7 @@ async function sendToAlvis(){
     const systemPrompt=buildCompactAlvisSystemPrompt(japanDateTime.date,japanDateTime.time,hasUntrustedReferences,isWeatherQuestion(text));
     const activeSystemPrompt=systemPrompt;
     const knowledgeContext=alvisKnowledgeResult?.entries?.length?alvisKnowledgeResult.entries.map(item=>"【"+item.title+"】\n"+String(item.content||"").slice(0,700)).join("\n").slice(0,1100):"";
-    const activePromptWithJapanesePack=activeSystemPrompt+"\n"+buildJapaneseLanguageGuidance(text,true)+"\n"+buildCompactConversationVariationGuidance(text,data.history)+"\n【承認済み記憶】"+(memoryText||"なし")+"\n【承認済み学び・参考資料】"+(learningContext||"なし");+"\n【ダウンロード済み一般知識・参考資料】"+(knowledgeContext||"なし")
+    const activePromptWithJapanesePack=activeSystemPrompt+"\n"+buildJapaneseLanguageGuidance(text,true)+"\n"+buildCompactConversationVariationGuidance(text,data.history)+"\n【承認済み記憶】"+(memoryText||"なし")+"\n【承認済み学び・参考資料】"+(learningContext||"なし")+"\n【ダウンロード済み一般知識・参考資料】"+(knowledgeContext||"なし");
     inferenceDiagnostic={webllmVersion:alvisWebLLMVersion,model:ALVIS_MODEL_ID,contextWindow:ALVIS_CONTEXT_WINDOW,userChars:text.length,systemChars:activePromptWithJapanesePack.length,conversationChars:conversationForGeneration.reduce((total,item)=>total+String(item.content||"").length,0),externalReferenceChars:onlineReferenceText.length,messageCount:1+conversationForGeneration.length+(onlineReferenceText?1:0),maxTokens:responseTokenLimit};
     // 単独の挨拶はモデルに任せず、短く自然に返す。
     // Qwen3が履歴や長期記憶に引っ張られて話題を広げるのを防ぐ。
