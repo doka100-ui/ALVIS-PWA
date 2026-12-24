@@ -2146,3 +2146,17 @@ header .status{margin-top:2px}
   border-radius:12px!important;
   background:#07111e!important;
 }
+
+
+/* v495: simplify the primary shell and gather all destinations in Settings. */
+#appPanel>header,body>header,header{display:none!important}
+#appPanel>nav{position:sticky;top:0;z-index:100;display:flex;justify-content:flex-end;gap:0;padding:7px 10px;background:rgba(10,20,36,.96);border-bottom:1px solid #29445f}
+#appPanel>nav button{min-width:92px;padding:9px 16px;border-radius:12px;font-size:14px;font-weight:700}
+.settings-panel{max-width:680px;margin:8px auto;padding:16px}
+.settings-panel>h2{margin:0 0 4px}
+.settings-panel>p{margin:0 0 14px}
+.settings-menu{display:grid;grid-template-columns:1fr;gap:8px}
+.settings-menu button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:11px 14px;border:1px solid #315d7b;border-radius:12px;background:linear-gradient(110deg,#102943,#0b1b30);color:#e5f7ff;text-align:left;font-size:15px;font-weight:650}
+.settings-menu button span:last-child{color:#75dfff;font-size:23px;line-height:1}
+.settings-menu button:active{transform:scale(.99);background:#16466a}
+@media(min-width:700px){.settings-menu{grid-template-columns:1fr 1fr}}
