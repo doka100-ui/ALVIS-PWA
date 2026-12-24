@@ -41,6 +41,9 @@ async function exercise(browserType,label){
   await page.locator("#filePicker").setInputFiles({name:"breathing-test.png",mimeType:"image/png",buffer:Buffer.from(pngDataUrl.split(",")[1],"base64")});
   await page.waitForFunction(()=>document.querySelector("#statusText")?.textContent.includes("写真を読み込みました"),null,{timeout:30000});
   await page.locator("#rangeToggle").click();
+  await page.waitForFunction(()=>document.querySelector("#rangeToggle")?.getAttribute("aria-pressed")==="true",null,{timeout:3000});
+  const rangeLayer=await page.locator("#selectionCanvas").evaluate(el=>({className:el.className,pointerEvents:getComputedStyle(el).pointerEvents}));
+  assert.ok(rangeLayer.className.includes("range-active")&&rangeLayer.pointerEvents==="auto",label+" range selection must enable pointer input");
   await page.locator("#rangeToolEllipse").click();
   const bounds=await page.locator("#selectionCanvas").boundingBox();
   assert.ok(bounds&&bounds.width>100&&bounds.height>100,label+" selection canvas must have a real measured size");
@@ -48,6 +51,13 @@ async function exercise(browserType,label){
   await page.mouse.down();
   await page.mouse.move(bounds.x+bounds.width*.68,bounds.y+bounds.height*.80,{steps:10});
   await page.mouse.up();
+  await page.waitForFunction(()=>{
+    const canvas=document.querySelector("#selectionCanvas"),context=canvas?.getContext("2d");
+    if(!canvas||!context)return false;
+    const data=context.getImageData(0,0,canvas.width,canvas.height).data;
+    for(let i=3;i<data.length;i+=4)if(data[i]>0)return true;
+    return false;
+  },null,{timeout:3000});
   await page.waitForTimeout(100);
   await page.locator("#rangeToggle").click();
   try {
