@@ -27,11 +27,8 @@ on:
       - "assets/alvis-dashboard-reference.avif"
       - "tests/alvis-dashboard.test.mjs"
       - "tests/dashboard-preview-smoke.mjs"
-      - "tools/avatar-studio-v3.html"
       - "tools/avatar-main-v1.html"
       - "tests/photo-avatar-breathing-browser-smoke.mjs"
-      - "tests/avatar-studio-v3.test.mjs"
-      - "tests/avatar-studio-v3-browser-smoke.mjs"
       - "tools/vendor/**"
       - "docs/HANDOFF.md"
       - "docs/ARCHITECTURE.md"
@@ -96,7 +93,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-browsers-ubuntu-latest-${{ hashFiles('tests/avatar-studio-v3-browser-smoke.mjs') }}
+          key: playwright-browsers-ubuntu-latest-${{ hashFiles('tests/photo-avatar-breathing-browser-smoke.mjs') }}
           restore-keys: |
             playwright-browsers-ubuntu-latest-
       - name: Install Playwright browsers
@@ -108,11 +105,6 @@ jobs:
         env:
           ALVIS_PREVIEW_URL: ${{ steps.preview.outputs.url }}
         run: node tests/photo-avatar-breathing-browser-smoke.mjs
-      - name: Verify Avatar Studio v3 human mesh and live shape deformation (baseline isolation)
-        timeout-minutes: 8
-        env:
-          ALVIS_PREVIEW_URL: ${{ steps.preview.outputs.url }}
-        run: node tests/avatar-studio-v3-browser-smoke.mjs
       - name: Verify the deployed ALVIS dashboard
         timeout-minutes: 12
         env:
