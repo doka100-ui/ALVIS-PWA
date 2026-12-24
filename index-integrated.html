@@ -168,7 +168,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v497</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v498</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -250,7 +250,7 @@ window.ALVISUpdateAccessMask=()=>{};
 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px">
 <strong style="color:#dff7ff;font-size:14px">ALVIS 18号｜標準アバター</strong>
 <a id="alvisPhotoTalkingLink" href="./tools/avatar-talking-v2.html?build=c442632-restore-20261219" target="_blank" rel="noopener" style="color:#8be1ff;font-size:11px;text-decoration:underline">別画面で開く</a>
-<a id="alvisAvatarStudioLink" href="./tools/avatar-studio-v3.html" target="_blank" rel="noopener noreferrer" style="color:#8be1ff;font-size:11px;text-decoration:underline">3D Studio</a>
+<a id="alvisAvatarStudioLink" href="./tools/avatar-main-v1.html?mode=studio&amp;build=avatar-main-v1-20261224-settings" target="_blank" rel="noopener noreferrer" style="color:#8be1ff;font-size:11px;text-decoration:underline">3D Studio</a>
 <span style="color:#8be1ff;font-size:11px">PHOTO AVATAR / ACTIVE</span>
 </div>
 <iframe id="alvisPhotoAvatarFrame" title="ALVIS 18号 写真ベースアバターモード" src="./tools/avatar-main-v1.html?mode=embedded&build=avatar-main-v1-20261223-studio" loading="eager" allow="autoplay" style="display:block;width:100%;height:auto;max-height:none;overflow:hidden;border:1px solid #345b78;border-radius:14px;background:#07111e"></iframe>
@@ -805,7 +805,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v497";
+const ALVIS_APP_BUILD_ID="v498";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
