@@ -168,7 +168,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v507</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v508</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -805,7 +805,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v507";
+const ALVIS_APP_BUILD_ID="v508";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -850,6 +850,7 @@ if(alvisChatInputEarly&&alvisChatSendEarly){
 let alvisPhotoDbPromise=null;
 // Ignore async chat work that belongs to a session closed by logout.
 let alvisSessionGeneration=0;
+let alvisUnlockAttempt=0;
 let alvisFaceIdSetup={phase:"password",password:"",credentialId:"",salt:null,expiresAt:0};
 let alvisFaceIdSetupGeneration=0;
 
@@ -3140,12 +3141,18 @@ function transitionIntoAlvis(){
 }
 
 async function unlock(){
+  const unlockAttempt=++alvisUnlockAttempt;
+  const unlockGeneration=alvisSessionGeneration;
+  const ensureUnlockCurrent=()=>{
+    if(unlockAttempt!==alvisUnlockAttempt||unlockGeneration!==alvisSessionGeneration)throw new Error("ログイン処理が中断されたため、古い処理を破棄しました。");
+  };
   let audioUnlockPromise=Promise.resolve(false);
   let stage="入力確認";
   let hasStoredVault=false;
   const password=$("accessCodeInput")?.value||"";
   if(password.length<8){setStatus("lockStatus","パスワードは8文字以上にしてください。");return;}
   try{
+    ensureUnlockCurrent();
     stage="暗号化機能の確認";
     setStatus("lockStatus","ログイン処理を開始しています…");
     if(!globalThis.crypto?.subtle||!globalThis.crypto?.getRandomValues){
@@ -3160,26 +3167,35 @@ async function unlock(){
       stage="パスワード認証と保管庫の復号";
       setStatus("lockStatus","パスワードを確認しています…");
       const result=await decryptRecord(JSON.parse(stored),password);
+      ensureUnlockCurrent();
       data=normalizeData(result.parsed);cryptoKey=result.key;encryptionSalt=result.salt;
     }else{
       stage="初回保管庫の作成";
       setStatus("lockStatus","暗号化保管庫を安全に作成しています…");
       encryptionSalt=crypto.getRandomValues(new Uint8Array(16));
       cryptoKey=await deriveKey(password,encryptionSalt);
+      ensureUnlockCurrent();
       data={memories:[],candidates:[],history:[],photoArchive:[],improvements:[],autonomyTasks:[],learnings:[],autonomyIssues:[]};
       const record=await encryptData();
-      localStorage.setItem(DB_KEY,JSON.stringify(record));
+      ensureUnlockCurrent();
+      try{localStorage.setItem(DB_KEY,JSON.stringify(record));}
+      catch(storageError){throw new Error("初回保管庫を端末に保存できませんでした。Safariの保存容量を確認してください。詳細: "+String(storageError?.message||storageError).slice(0,100));}
     }
     stage="既存データの移行";
     unlocked=true;
     await migrateLegacyInlinePhotos();
+    ensureUnlockCurrent();
     stage="設定と保管庫の保存";
     updateHudSystemStatus();
     // 旧保管庫にも現在の音声設定を暗号化して取り込む。ログインだけで同期の未保存フラグは立てない。
     data.voiceSettings=collectVoiceSettings();
-    localStorage.setItem(DB_KEY,JSON.stringify(await encryptData()));
+    const loginRecord=await encryptData();
+    ensureUnlockCurrent();
+    try{localStorage.setItem(DB_KEY,JSON.stringify(loginRecord));}
+    catch(storageError){throw new Error("ログイン設定を端末内に保存できませんでした。現在の暗号化データを確認してください。詳細: "+String(storageError?.message||storageError).slice(0,100));}
     stage="同期設定の復元";
     await restoreRememberedSyncToken();
+    ensureUnlockCurrent();
     $("accessCodeInput").value="";
     window.ALVISUpdateAccessMask?.();
     const transitionDuration=transitionIntoAlvis();
@@ -3238,6 +3254,7 @@ async function unlock(){
       }
     },Math.max(transitionDuration,0)+180);
   }catch(error){
+    if(unlockAttempt!==alvisUnlockAttempt||unlockGeneration!==alvisSessionGeneration)return;
     const message=hasStoredVault&&error?.name==="OperationError"
       ?"パスワードが一致しないか、保管庫を復号できませんでした。パスワードを確認してください。"
       :"ログイン失敗（"+stage+"）: "+String(error?.message||error).slice(0,180);
@@ -3467,7 +3484,8 @@ function stopPolling(){
 
 function lockApp(){
   resetFaceIdSetup();
-  // Invalidate pending chat/voice callbacks before clearing the unlocked session.
+  // Invalidate pending login, chat, voice, and storage callbacks before clearing the session.
+  alvisUnlockAttempt++;
   alvisSessionGeneration++;
   alvisResponseToken++;
   alvisResponseInProgress=false;
