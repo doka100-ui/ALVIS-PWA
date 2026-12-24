@@ -43,6 +43,8 @@ async function exercise(browserType,label){
   await page.locator("#filePicker").setInputFiles({name:"breathing-test.png",mimeType:"image/png",buffer:Buffer.from(pngDataUrl.split(",")[1],"base64")});
   try {
     await page.waitForFunction(()=>document.querySelector("#statusText")?.textContent.includes("写真を読み込みました"),null,{timeout:30000});
+    await page.reload({waitUntil:"domcontentloaded"});
+    await page.waitForFunction(()=>document.querySelector("#slot-base")?.classList.contains("has") && document.querySelector("#avatarCanvas")?.width>100,null,{timeout:15000});
   } catch (error) {
     const state = await page.evaluate(() => {
       const file = document.querySelector("#filePicker")?.files?.[0];
