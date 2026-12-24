@@ -2139,7 +2139,7 @@ header .status{margin-top:2px}
 #chatPage[data-display-mode="avatar"] #alvisPhotoAvatarFrame{
   display:block!important;
   width:100%!important;
-  height:980px!important;
+  height:auto!important;
   min-height:0!important;
   max-height:none!important;
   border:0!important;
@@ -2147,5 +2147,5 @@ header .status{margin-top:2px}
   background:#07111e!important;
 }
 @media(min-width:761px){
-  #chatPage[data-display-mode="avatar"] #alvisPhotoAvatarFrame{height:820px!important}
+  #chatPage[data-display-mode="avatar"] #alvisPhotoAvatarFrame{height:auto!important}
 }
