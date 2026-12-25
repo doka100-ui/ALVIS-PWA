@@ -5952,40 +5952,7 @@ function navigateAlvisPageInternal(pageId){
   document.querySelectorAll("main section[id$='Page']").forEach(section=>{
     section.classList.toggle("hidden",section!==page);
   });
-  // v522: Safari Back stays inside ALVIS while the encrypted vault is unlocked.
-function navigateAlvisPage(pageId,options={}){
-  const target=$(pageId);
-  if(!target || !target.matches("main section[id$='Page']"))return false;
-  if(options.history!==false && unlocked && !$("appPanel")?.classList.contains("hidden")){
-    try{history.pushState({alvisApp:true,alvisPage:pageId},"",location.href);}catch(error){}
-  }
-  return navigateAlvisPageInternal(pageId);
-}
-function installAlvisBackButtons(){
-  const style=document.createElement("style");
-  style.textContent=".alvis-inline-back{display:flex;align-items:center;gap:7px;margin:0 0 14px;padding:9px 13px;border:1px solid #38bdf866;border-radius:10px;background:#0b2940;color:#c9f4ff;font:inherit;font-size:12px;cursor:pointer}";
-  document.head.appendChild(style);
-  const settings=$("settingsPage");
-  if(settings&&!settings.querySelector("[data-alvis-back]")){
-    const button=document.createElement("button");button.type="button";button.className="alvis-inline-back";button.dataset.alvisBack="chatPage";button.textContent="‹  ALVISとの会話へ戻る";
-    const panel=settings.querySelector(".settings-panel");if(panel)panel.insertBefore(button,panel.firstChild);
-  }
-  document.querySelectorAll("main section[id$='Page']:not(#chatPage):not(#settingsPage)").forEach(section=>{
-    if(section.querySelector("[data-alvis-back]"))return;
-    const button=document.createElement("button");button.type="button";button.className="alvis-inline-back";button.dataset.alvisBack="settingsPage";button.textContent="‹  設定へ戻る";section.insertBefore(button,section.firstChild);
-  });
-  document.querySelectorAll("[data-alvis-back]").forEach(button=>button.addEventListener("click",()=>navigateAlvisPage(button.dataset.alvisBack)));
-}
-installAlvisBackButtons();
-window.addEventListener("popstate",event=>{
-  if(!unlocked)return;
-  const id=event.state?.alvisApp?event.state.alvisPage:null;
-  if(typeof id==="string"&&$(id)?.matches("main section[id$='Page']")){navigateAlvisPage(id,{history:false});return;}
-  try{history.pushState({alvisApp:true,alvisPage:"chatPage"},"",location.href);}catch(error){}
-  navigateAlvisPage("chatPage",{history:false});
-});
-
-document.querySelectorAll("button[data-page]").forEach(button=>{
+  document.querySelectorAll("button[data-page]").forEach(button=>{
     const active=button.dataset.page===pageId;
     if(button.closest("nav") && !button.classList.contains("hud-shortcut")){
       button.classList.toggle("secondary",!active);
@@ -6025,6 +5992,38 @@ document.querySelectorAll("button[data-page]").forEach(button=>{
   if(pageId==="chatPage")requestAnimationFrame(startAlvisHudMotion);
   return true;
 }
+// v522: keep browser Back inside ALVIS while the encrypted vault is unlocked.
+function navigateAlvisPage(pageId,options={}){
+  const target=$(pageId);
+  if(!target || !target.matches("main section[id$='Page']"))return false;
+  if(options.history!==false && unlocked && !$("appPanel")?.classList.contains("hidden")){
+    try{history.pushState({alvisApp:true,alvisPage:pageId},"",location.href);}catch(error){}
+  }
+  return navigateAlvisPageInternal(pageId);
+}
+function installAlvisBackButtons(){
+  const style=document.createElement("style");
+  style.textContent=".alvis-inline-back{display:flex;align-items:center;gap:7px;margin:0 0 14px;padding:9px 13px;border:1px solid #38bdf866;border-radius:10px;background:#0b2940;color:#c9f4ff;font:inherit;font-size:12px;cursor:pointer}";
+  document.head.appendChild(style);
+  const settings=$("settingsPage");
+  if(settings&&!settings.querySelector("[data-alvis-back]")){
+    const button=document.createElement("button");button.type="button";button.className="alvis-inline-back";button.dataset.alvisBack="chatPage";button.textContent="‹  ALVISとの会話へ戻る";
+    const panel=settings.querySelector(".settings-panel");if(panel)panel.insertBefore(button,panel.firstChild);
+  }
+  document.querySelectorAll("main section[id$='Page']:not(#chatPage):not(#settingsPage)").forEach(section=>{
+    if(section.querySelector("[data-alvis-back]"))return;
+    const button=document.createElement("button");button.type="button";button.className="alvis-inline-back";button.dataset.alvisBack="settingsPage";button.textContent="‹  設定へ戻る";section.insertBefore(button,section.firstChild);
+  });
+  document.querySelectorAll("[data-alvis-back]").forEach(button=>button.addEventListener("click",()=>navigateAlvisPage(button.dataset.alvisBack)));
+}
+installAlvisBackButtons();
+window.addEventListener("popstate",event=>{
+  if(!unlocked)return;
+  const id=event.state?.alvisApp?event.state.alvisPage:null;
+  if(typeof id==="string"&&$(id)?.matches("main section[id$='Page']")){navigateAlvisPage(id,{history:false});return;}
+  try{history.pushState({alvisApp:true,alvisPage:"chatPage"},"",location.href);}catch(error){}
+  navigateAlvisPage("chatPage",{history:false});
+});
 document.querySelectorAll("button[data-page]").forEach(button=>{
   button.addEventListener("click",event=>{
     event.preventDefault();
