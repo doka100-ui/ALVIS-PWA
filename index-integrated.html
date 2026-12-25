@@ -168,7 +168,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v521</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v522</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -805,7 +805,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v521";
+const ALVIS_APP_BUILD_ID="v522";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -3202,6 +3202,7 @@ async function unlock(){
     $("accessCodeInput").value="";
     window.ALVISUpdateAccessMask?.();
     const transitionDuration=transitionIntoAlvis();
+    try{history.pushState({alvisApp:true,alvisPage:"chatPage"},"",location.href);}catch(error){}
     window.setTimeout(startAlvisHudMotion,Math.max(transitionDuration,0)+100);
     renderAll();
     // 選択済みエンジンとKokoro音声を使う。固定の歓迎フレーズは初回生成後に端末内保存する。
@@ -3490,6 +3491,7 @@ function stopPolling(){
 }
 
 function lockApp(){
+  try{history.replaceState(null,"",location.href);}catch(error){}
   resetFaceIdSetup();
   // Invalidate pending login, chat, voice, and storage callbacks before clearing the session.
   alvisUnlockAttempt++;
@@ -5942,7 +5944,7 @@ window.addEventListener("pagehide",()=>setAlvisHudMotionPaused(true));
 
 /* v157: unified navigation with a cinematic but lightweight page transition. */
 let alvisPageTransitionCleanup=null;
-function navigateAlvisPage(pageId){
+function navigateAlvisPageInternal(pageId){
   const page=$(pageId);
   if(!page || !page.matches("main section[id$='Page']"))return false;
   const current=document.querySelector("main section[id$='Page']:not(.hidden)");
@@ -5950,7 +5952,40 @@ function navigateAlvisPage(pageId){
   document.querySelectorAll("main section[id$='Page']").forEach(section=>{
     section.classList.toggle("hidden",section!==page);
   });
-  document.querySelectorAll("button[data-page]").forEach(button=>{
+  // v522: Safari Back stays inside ALVIS while the encrypted vault is unlocked.
+function navigateAlvisPage(pageId,options={}){
+  const target=$(pageId);
+  if(!target || !target.matches("main section[id$='Page']"))return false;
+  if(options.history!==false && unlocked && !$("appPanel")?.classList.contains("hidden")){
+    try{history.pushState({alvisApp:true,alvisPage:pageId},"",location.href);}catch(error){}
+  }
+  return navigateAlvisPageInternal(pageId);
+}
+function installAlvisBackButtons(){
+  const style=document.createElement("style");
+  style.textContent=".alvis-inline-back{display:flex;align-items:center;gap:7px;margin:0 0 14px;padding:9px 13px;border:1px solid #38bdf866;border-radius:10px;background:#0b2940;color:#c9f4ff;font:inherit;font-size:12px;cursor:pointer}";
+  document.head.appendChild(style);
+  const settings=$("settingsPage");
+  if(settings&&!settings.querySelector("[data-alvis-back]")){
+    const button=document.createElement("button");button.type="button";button.className="alvis-inline-back";button.dataset.alvisBack="chatPage";button.textContent="‹  ALVISとの会話へ戻る";
+    const panel=settings.querySelector(".settings-panel");if(panel)panel.insertBefore(button,panel.firstChild);
+  }
+  document.querySelectorAll("main section[id$='Page']:not(#chatPage):not(#settingsPage)").forEach(section=>{
+    if(section.querySelector("[data-alvis-back]"))return;
+    const button=document.createElement("button");button.type="button";button.className="alvis-inline-back";button.dataset.alvisBack="settingsPage";button.textContent="‹  設定へ戻る";section.insertBefore(button,section.firstChild);
+  });
+  document.querySelectorAll("[data-alvis-back]").forEach(button=>button.addEventListener("click",()=>navigateAlvisPage(button.dataset.alvisBack)));
+}
+installAlvisBackButtons();
+window.addEventListener("popstate",event=>{
+  if(!unlocked)return;
+  const id=event.state?.alvisApp?event.state.alvisPage:null;
+  if(typeof id==="string"&&$(id)?.matches("main section[id$='Page']")){navigateAlvisPage(id,{history:false});return;}
+  try{history.pushState({alvisApp:true,alvisPage:"chatPage"},"",location.href);}catch(error){}
+  navigateAlvisPage("chatPage",{history:false});
+});
+
+document.querySelectorAll("button[data-page]").forEach(button=>{
     const active=button.dataset.page===pageId;
     if(button.closest("nav") && !button.classList.contains("hud-shortcut")){
       button.classList.toggle("secondary",!active);
