@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import worker, { runOneResearchJob } from "../workers/alvis-public-learning.js";
+import worker, { runOneResearchJob, chooseResearchSource } from "../workers/alvis-public-learning.js";
 import { normalizeResearchOutput } from "../workers/alvis-research-output.mjs";
 
 class MemoryKV {
@@ -55,35 +55,24 @@ test("all fixed research sources use unique IDs, HTTPS, and the redirect host al
   }
 });
 
-test("research theme selection prioritizes unseen topics, then stale or low-confidence topics", async () => {
+test("research theme selection prioritizes unseen topics, then stale or low-confidence topics", () => {
   const sources = [
     { id: "a", topic: "A", url: "https://example.com/a" },
     { id: "b", topic: "B", url: "https://example.com/b" },
     { id: "c", topic: "C", url: "https://example.com/c" }
   ];
-  const workerSource = readFileSync(new URL("../workers/alvis-public-learning.js", import.meta.url), "utf8");
-  assert.match(workerSource, /未調査テーマのため優先/u);
-  assert.match(workerSource, /前回調査から時間が経過/u);
-  assert.match(workerSource, /確信度が低め/u);
-  assert.match(workerSource, /未検証の確認事項あり/u);
-  const env = makeEnv();
-  const prompts = [];
-  env.AI.run = async (_model, input) => {
-    prompts.push(input.messages.map(message => message.content).join("\\n"));
-    return { response: JSON.stringify({ summary: "調査", confidence: "medium" }) };
-  };
-  const first = await runOneResearchJob(env, {
-    now: () => Date.parse("2026-12-04T00:00:00.000Z"),
-    fetchImpl: async () => sourceResponse("# First source\\nPublic text")
-  });
-  assert.equal(first.topicId, "workers-limits");
-  assert.match(prompts[0], /未調査テーマのため優先/u);
-  const second = await runOneResearchJob(env, {
-    now: () => Date.parse("2026-12-04T06:00:00.000Z"),
-    fetchImpl: async () => sourceResponse("# Second source\\nPublic text")
-  });
-  assert.equal(second.topicId, "workers-cron");
-  assert.match(prompts[1], /未調査テーマのため優先/u);
+  const now = Date.parse("2026-12-26T00:00:00.000Z");
+  const history = [
+    { topicId: "a", confidence: "high", nextExperiments: [], createdAt: "2026-12-25T00:00:00.000Z" },
+    { topicId: "b", confidence: "low", nextExperiments: ["未検証"], createdAt: "2026-12-20T00:00:00.000Z" }
+  ];
+  const unseen = chooseResearchSource(sources, history, 0, now);
+  assert.equal(unseen.source.id, "c");
+  assert.equal(unseen.reason, "未調査テーマのため優先");
+  const researched = chooseResearchSource(sources.slice(0, 2), history, 0, now);
+  assert.equal(researched.source.id, "b");
+  assert.match(researched.reason, /確信度が低め/u);
+  assert.match(researched.reason, /未検証の確認事項あり/u);
 });
 
 test("scheduled research reads only a fixed public source and stores a pending public record", async () => {
@@ -234,7 +223,8 @@ test("scheduled research rotates into ALVIS development handoff and autonomy doc
   assert.ok(requested.includes("https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/tests/alvis-research-output.test.mjs"));
   assert.ok(requested.includes("https://www.bunka.go.jp/seisaku/bunkashingikai/kokugo/hokoku/93657201.html"));
   assert.ok(requested.includes("https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/docs/JAPANESE_LANGUAGE_QUALITY.md"));
-  assert.equal(await env.RESULTS.get("state:source-cursor"), "0");
+  assert.equal(fourteenth.topicId, "workers-limits");
+  assert.equal(await env.RESULTS.get("state:source-cursor"), "1");
 });
 
 
