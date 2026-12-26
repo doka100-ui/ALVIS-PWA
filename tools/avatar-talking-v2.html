@@ -169,7 +169,7 @@ const gazeCanvas=document.getElementById('gazeOverlay');
 const gazeCtx=gazeCanvas.getContext('2d');
 const gazeImages={left:null,right:null,up:null,down:null};
 const gazeLayers={left:null,right:null,up:null,down:null};
-let currentGaze='center',targetGaze='center',gazeAlpha=0,nextGazeTime=performance.now()+1800+Math.random()*2800,gazeAnimationFrame=0,gazeLastFrame=0;
+let currentGaze='center',targetGaze='center',gazeAlpha=0,nextGazeTime=performance.now()+1800+Math.random()*2800,gazeAnimationFrame=0,gazeLastFrame=0,gazeWakeTimer=0;
 const gazeDirections=['left','right','up','down'];
 const gazeInputs={left:document.getElementById('gazeLeftFile'),right:document.getElementById('gazeRightFile'),up:document.getElementById('gazeUpFile'),down:document.getElementById('gazeDownFile')};
 const gazeStatus=document.getElementById('gazeStatus');
@@ -181,12 +181,16 @@ function prepareGazeLayer(img){
  const c=canvas.getContext('2d');
  c.drawImage(img,0,0,w,h);
  c.globalCompositeOperation='destination-in';
- c.save();c.translate(w*.628,h*.389);c.scale(w*.265,h*.16);
- const gradient=c.createRadialGradient(0,0,.42,0,0,1);
- gradient.addColorStop(0,'rgba(0,0,0,1)');
- gradient.addColorStop(.72,'rgba(0,0,0,.98)');
- gradient.addColorStop(1,'rgba(0,0,0,0)');
- c.fillStyle=gradient;c.beginPath();c.arc(0,0,1,0,Math.PI*2);c.fill();c.restore();
+ const softEye=(cx,cy,rx,ry)=>{
+  c.save();c.translate(cx*w,cy*h);c.scale(rx*w,ry*h);
+  const gradient=c.createRadialGradient(0,0,.48,0,0,1);
+  gradient.addColorStop(0,'rgba(0,0,0,1)');
+  gradient.addColorStop(.72,'rgba(0,0,0,.98)');
+  gradient.addColorStop(1,'rgba(0,0,0,0)');
+  c.fillStyle=gradient;c.beginPath();c.arc(0,0,1,0,Math.PI*2);c.fill();c.restore();
+ };
+ softEye(323/627,151/414,94/627,66/414);
+ softEye(465/627,171/414,94/627,64/414);
  c.globalCompositeOperation='source-over';
  return canvas;
 }
@@ -217,6 +221,7 @@ function setGaze(dir){
  updateGazeButtons();scheduleGazeAnimation();
 }
 function scheduleGazeAnimation(){
+ clearTimeout(gazeWakeTimer);gazeWakeTimer=0;
  if(gazeAnimationFrame||document.hidden)return;
  gazeLastFrame=0;gazeAnimationFrame=requestAnimationFrame(updateGaze);
 }
@@ -247,7 +252,10 @@ function updateGaze(now){
  gazeCtx.clearRect(0,0,w,h);
  const layer=currentGaze==='center'?null:gazeLayers[currentGaze];
  if(layer&&gazeAlpha>.005){gazeCtx.globalAlpha=gazeAlpha;gazeCtx.drawImage(layer,0,0,w,h);gazeCtx.globalAlpha=1;}
- if(autoGaze.checked||currentGaze!==targetGaze||gazeAlpha>.008)gazeAnimationFrame=requestAnimationFrame(updateGaze);
+ const goal=currentGaze==='center'?0:1;
+ const transitioning=currentGaze!==targetGaze||Math.abs(goal-gazeAlpha)>.008;
+ if(transitioning)gazeAnimationFrame=requestAnimationFrame(updateGaze);
+ else if(autoGaze.checked)gazeWakeTimer=setTimeout(scheduleGazeAnimation,Math.max(80,nextGazeTime-now));
 }
 document.querySelectorAll('[data-gaze]').forEach(button=>button.addEventListener('click',()=>setGaze(button.dataset.gaze)));
 Object.entries(gazeInputs).forEach(([dir,input])=>input.addEventListener('change',async()=>{
@@ -258,7 +266,7 @@ autoGaze.addEventListener('change',()=>{
  updateGazeButtons();scheduleGazeAnimation();
 });
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){if(gazeAnimationFrame)cancelAnimationFrame(gazeAnimationFrame);gazeAnimationFrame=0;gazeLastFrame=0;}
+ if(document.hidden){if(gazeAnimationFrame)cancelAnimationFrame(gazeAnimationFrame);clearTimeout(gazeWakeTimer);gazeWakeTimer=0;gazeAnimationFrame=0;gazeLastFrame=0;}
  else{scheduleGazeAnimation();}
 });
 window.addEventListener('resize',()=>scheduleGazeAnimation(),{passive:true});
