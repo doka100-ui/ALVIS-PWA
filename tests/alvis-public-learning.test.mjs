@@ -55,6 +55,37 @@ test("all fixed research sources use unique IDs, HTTPS, and the redirect host al
   }
 });
 
+test("research theme selection prioritizes unseen topics, then stale or low-confidence topics", async () => {
+  const sources = [
+    { id: "a", topic: "A", url: "https://example.com/a" },
+    { id: "b", topic: "B", url: "https://example.com/b" },
+    { id: "c", topic: "C", url: "https://example.com/c" }
+  ];
+  const workerSource = readFileSync(new URL("../workers/alvis-public-learning.js", import.meta.url), "utf8");
+  assert.match(workerSource, /未調査テーマのため優先/u);
+  assert.match(workerSource, /前回調査から時間が経過/u);
+  assert.match(workerSource, /確信度が低め/u);
+  assert.match(workerSource, /未検証の確認事項あり/u);
+  const env = makeEnv();
+  const prompts = [];
+  env.AI.run = async (_model, input) => {
+    prompts.push(input.messages.map(message => message.content).join("\\n"));
+    return { response: JSON.stringify({ summary: "調査", confidence: "medium" }) };
+  };
+  const first = await runOneResearchJob(env, {
+    now: () => Date.parse("2026-12-04T00:00:00.000Z"),
+    fetchImpl: async () => sourceResponse("# First source\\nPublic text")
+  });
+  assert.equal(first.topicId, "workers-limits");
+  assert.match(prompts[0], /未調査テーマのため優先/u);
+  const second = await runOneResearchJob(env, {
+    now: () => Date.parse("2026-12-04T06:00:00.000Z"),
+    fetchImpl: async () => sourceResponse("# Second source\\nPublic text")
+  });
+  assert.equal(second.topicId, "workers-cron");
+  assert.match(prompts[1], /未調査テーマのため優先/u);
+});
+
 test("scheduled research reads only a fixed public source and stores a pending public record", async () => {
   const env = makeEnv();
   let requestedUrl = "";
