@@ -323,6 +323,7 @@ function setBlinkStage(stage){
   portrait.style.backgroundPosition='0% '+(index*25)+'%';
   portrait.style.transform='translateZ(0)';
   portrait.style.filter='none';
+  gazeCanvas.style.visibility=index===0?'visible':'hidden';
  }
 }
 async function makeStableBlinkSheet(blob){
