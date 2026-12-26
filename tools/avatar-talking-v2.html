@@ -251,7 +251,7 @@ function updateGaze(now){
  if(gazeCanvas.width!==w||gazeCanvas.height!==h){gazeCanvas.width=w;gazeCanvas.height=h;}
  gazeCtx.clearRect(0,0,w,h);
  const layer=currentGaze==='center'?null:gazeLayers[currentGaze];
- if(layer&&gazeAlpha>.005){gazeCtx.globalAlpha=gazeAlpha;gazeCtx.drawImage(layer,0,0,w,h);gazeCtx.globalAlpha=1;}
+ if(layer&&gazeAlpha>.005){gazeCtx.globalAlpha=gazeAlpha;const scale=Math.max(w/layer.width,h/layer.height),dw=layer.width*scale,dh=layer.height*scale;gazeCtx.drawImage(layer,(w-dw)/2,(h-dh)/2,dw,dh);gazeCtx.globalAlpha=1;}
  const goal=currentGaze==='center'?0:1;
  const transitioning=currentGaze!==targetGaze||Math.abs(goal-gazeAlpha)>.008;
  if(transitioning)gazeAnimationFrame=requestAnimationFrame(updateGaze);
