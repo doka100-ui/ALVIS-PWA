@@ -472,6 +472,7 @@ async function setHomeAvatarImage(blob,persist=true){
 }
 function applyExpression(name){
  stopAlvisBlink();
+ gazeCanvas.style.visibility='visible';
  const index=expressionItems.findIndex(item=>item[0]===name);
  const safeIndex=index<0?0:index;
  const key=String(safeIndex+1).padStart(2,'0');
