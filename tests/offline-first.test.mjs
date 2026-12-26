@@ -928,15 +928,17 @@ assert.match(appStyles,/v109: spatial hologram control room/);
 assert.match(appStyles,/#(?:[0-9a-fA-F]{3,8})\b/);
 assert.match(sw,/const CACHE_NAME = "alvis-cache-v\d+-integrated"/);
 
-// A single user turn must own the conversation pipeline until its finally block.
+// A single user turn owns the pipeline from synchronous preflight through response completion.
 assert.match(app,/let alvisResponseInProgress = false;/);
- assert.match(app,/let alvisResponseToken=0;/);
+assert.match(app,/let alvisSendPreparationInProgress=false;/);
+assert.match(app,/let alvisResponseToken=0;/);
 const sendTurnStart=app.indexOf("async function sendToAlvis()");
 const sendTurnEnd=app.indexOf('\nfunction ',sendTurnStart+30);
 assert.ok(sendTurnStart>=0&&sendTurnEnd>sendTurnStart,"sendToAlvis must exist");
 const sendTurn=app.slice(sendTurnStart,sendTurnEnd);
-assert.ok(sendTurn.indexOf("if(alvisResponseInProgress)return;")<sendTurn.indexOf("alvisResponseInProgress=true;"),"duplicate turn guard must run before starting a turn");
-assert.match(sendTurn,/alvisResponseInProgress=true;/);
+assert.ok(sendTurn.indexOf("if(alvisResponseInProgress||alvisSendPreparationInProgress)")<sendTurn.indexOf("alvisSendPreparationInProgress=true;"),"duplicate send guard must run synchronously before any await");
+assert.ok(sendTurn.indexOf("alvisSendPreparationInProgress=true;")<sendTurn.indexOf("await import("),"preflight lock must be acquired before asynchronous module loading");
+assert.ok(sendTurn.indexOf("alvisSendPreparationInProgress=false;")<sendTurn.indexOf("alvisResponseInProgress=true;"),"preflight lock must hand off to response lock without a gap");
 assert.match(sendTurn,/finally\{[\s\S]*?alvisResponseInProgress=false;/);
 assert.match(sw,/alvis-cache-v\d+-integrated/);
 
