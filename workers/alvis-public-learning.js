@@ -152,6 +152,34 @@ async function readLatestResults(kv, limit = 10) {
   return records.filter(record => record && record.privacyClass === "public" && record.reviewStatus === "pending");
 }
 
+function chooseResearchSource(sources, growthThread, cursor, now) {
+  const history = Array.isArray(growthThread) ? growthThread : [];
+  const candidates = sources.map((source, index) => {
+    const previous = history.find(item => item?.topicId === source.id) || null;
+    if (!previous) {
+      return { source, index, previous: null, score: 1000, reason: "未調査テーマのため優先" };
+    }
+    const createdAt = Date.parse(String(previous.createdAt || ""));
+    const ageDays = Number.isFinite(createdAt) ? Math.max(0, (now - createdAt) / 86400000) : 0;
+    const confidence = previous.confidence === "low" ? 30 : previous.confidence === "medium" ? 15 : 0;
+    const unresolved = Array.isArray(previous.nextExperiments) ? Math.min(3, previous.nextExperiments.length) * 6 : 0;
+    const score = Math.min(45, ageDays) * 2 + confidence + unresolved;
+    const reason = [
+      ageDays >= 1 ? "前回調査から時間が経過" : "前回調査からの経過が短い",
+      confidence ? "確信度が低め" : "",
+      unresolved ? "未検証の確認事項あり" : ""
+    ].filter(Boolean).join("・");
+    return { source, index, previous, score, reason };
+  });
+  candidates.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    const aDistance = (a.index - cursor + sources.length) % sources.length;
+    const bDistance = (b.index - cursor + sources.length) % sources.length;
+    return aDistance - bDistance;
+  });
+  return candidates[0];
+}
+
 export async function runOneResearchJob(env, options = {}) {
   let stage = "configuration";
   let sourceId = null;
@@ -168,7 +196,9 @@ export async function runOneResearchJob(env, options = {}) {
   const cursor = Number.isSafeInteger(storedCursor) && storedCursor >= 0
     ? storedCursor % SOURCES.length
     : 0;
-  const source = SOURCES[cursor];
+  const growthThread = await env.RESULTS.get(GROWTH_THREAD_KEY, "json").catch(() => null);
+  const selected = chooseResearchSource(SOURCES, growthThread, cursor, now);
+  const source = selected.source;
   sourceId = source.id;
   const day = new Date(now).toISOString().slice(0, 10);
   const month = day.slice(0, 7);
@@ -199,7 +229,6 @@ export async function runOneResearchJob(env, options = {}) {
   // Private conversations and the local encrypted memory vault are never available here.
   stage = "kv-read";
   const previousRecord = (await readLatestResults(env.RESULTS, 1))[0] || null;
-  const growthThread = await env.RESULTS.get(GROWTH_THREAD_KEY, "json").catch(() => null);
   const safeGrowthThread = Array.isArray(growthThread) ? growthThread.slice(0, MAX_GROWTH_THREAD_ENTRIES).map(item => ({
     topicId: String(item?.topicId || "").slice(0, 80),
     topic: String(item?.topic || "").slice(0, 160),
@@ -232,7 +261,9 @@ export async function runOneResearchJob(env, options = {}) {
     "今回の学習では、直近1回だけでなく成長記録全体を見てください。過去のtopicId・findings・proposalTitle・proposalGoal・proposalAreasを今回の内容と明示的に比較し、同じ改善案を言い換えただけの重複提案は避けてください。新しい根拠がない既存提案は再掲せず、未検証のまま維持してください。過去の提案を実行済みと誤認せず、今回の資料に検証結果がなければ必ず未検証としてください。今回の学習で新しい事実が増えた場合は、何が新しく何が既知かを分けてください。",
     "日本語品質も継続的に点検してください。会話では、相手の言葉遣い・文脈・求める詳しさに合わせる、自然な口語を使う、過剰な敬語や直訳調を避ける、結論を先に伝える、同じ説明や不要な確認質問を繰り返さない、短くても必要な情報を落とさない、曖昧さや誤情報を避ける、を評価軸にします。公用文の資料は分かりやすさの原則だけを参考にし、会話を役所文書のような硬い文体にしないでください。",
     "改善提案は必ず具体的で小さく、現行コード・資料の根拠を示してください。変更対象を推測で断定せず、個人データや秘密情報を扱わないこと。提案は実装ではなく、承認待ちの設計案です。アプリ本体・Service Worker・認証・暗号化・記憶・同期・バックアップを自動変更対象にしないでください。日本語品質の提案では、自然さ・文脈適合・簡潔さ・質問の適切さを具体的なテスト観点にしてください。根拠が弱ければimprovementProposalをnullにしてください。",
-    "調査テーマ: " + source.topic,
+    "今回の調査テーマ: " + source.topic,
+    "テーマ選定理由（過去の公開学習履歴に基づく）: " + selected.reason,
+    "選定時の前回記録: " + JSON.stringify(selected.previous ? { confidence: selected.previous.confidence, nextExperiments: selected.previous.nextExperiments, createdAt: selected.previous.createdAt } : null),
     "出典URL: " + source.url,
     "公開資料本文:",
     excerpt
@@ -311,7 +342,7 @@ export async function runOneResearchJob(env, options = {}) {
     createdAt: fetchedAt
   };
   await env.RESULTS.put(GROWTH_THREAD_KEY, JSON.stringify([threadEntry, ...priorThread.filter(item => item?.topicId !== source.id && item?.id !== id)].slice(0, MAX_GROWTH_THREAD_ENTRIES)));
-  await env.RESULTS.put(CURSOR_KEY, String((cursor + 1) % SOURCES.length));
+  await env.RESULTS.put(CURSOR_KEY, String((selected.index + 1) % SOURCES.length));
   return record;
   } catch (error) {
     const annotated = error instanceof Error ? error : new Error(String(error));
