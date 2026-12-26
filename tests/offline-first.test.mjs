@@ -1828,15 +1828,16 @@ assert.match(appStyles,/#chatPage \.alvis-chat-area>#alvisLatestReply\{[\s\S]*?h
 // v530: ALVIS free time runs only on the local model, stores bounded research notes in the encrypted vault,
 // and can report the latest unreported discovery when the user asks what ALVIS has been doing.
 assert.match(app,/id="freeTimePage"/,"free time must have a dedicated page");
-assert.match(app,/id="freeTimeEnabled"/,"automatic free-time activity must be controllable");
-assert.match(app,/5分間操作がないと1回だけ活動/,"automatic work must be delayed until an idle period");
+assert.match(app,/自動活動：常時オン/,"free-time automatic activity must be always on");
+assert.doesNotMatch(app,/id="freeTimeEnabled"|id="pauseFreeTime"/,"always-on activity must not expose an off switch");
+assert.match(app,/Math\.max\(5\*60\*1000,cooldown\)/,"automatic work must wait for idle time and respect the research cooldown");
 assert.match(app,/async function runAlvisFreeTimeSession/,"free-time activity must have a concrete execution path");
 assert.match(app,/buildAlvisFreeTimePrompt\(data\.history,data\.learnings\)/,"free-time research must use local conversation history and approved learnings");
 assert.match(app,/data\.freeTimeRecords\.push/,"research results must be saved in the encrypted vault data");
 assert.match(app,/freeTimeReport\.reportedAt=new Date\(\)\.toISOString\(\)/,"the next activity-question response must mark the discovery as reported");
 assert.match(app,/自由時間に、以前の会話を振り返っていました/,"ALVIS must be able to tell the user about its free-time work");
 assert.match(app,/document\.visibilityState!=="visible"/,"free-time activity must not run while the page is hidden");
-assert.match(app,/data\.freeTimeSettings\?\.enabled===false/,"automatic activity must respect the user's pause setting");
+assert.match(app,/value\.freeTimeSettings=\{enabled:true\}/,"existing vault settings must migrate to always-on free-time activity");
 const freeTimeHelpersStart=app.indexOf("function buildAlvisFreeTimePrompt(history,learnings){");
 const freeTimeHelpersEnd=app.indexOf("\nasync function runAlvisFreeTimeSession",freeTimeHelpersStart);
 assert.ok(freeTimeHelpersStart>=0&&freeTimeHelpersEnd>freeTimeHelpersStart,"free-time prompt and result parser must be independently testable");
