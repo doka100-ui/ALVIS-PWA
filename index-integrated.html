@@ -2083,7 +2083,7 @@ function updateAlvisFreeTimeSchedule(){
   if(alvisFreeTimeTimer)clearTimeout(alvisFreeTimeTimer);alvisFreeTimeTimer=null;
   if(!unlocked||!aiEngine||data.freeTimeSettings?.enabled===false||document.visibilityState!=="visible"||alvisFreeTimeInProgress)return;
   const last=Date.parse(data.freeTimeRecords?.slice(-1)[0]?.createdAt||"");
-  const cooldown=30*60*1000-(Date.now()-last);
+  const cooldown=Number.isFinite(last)?30*60*1000-(Date.now()-last):0;
   alvisFreeTimeTimer=setTimeout(()=>{
     if(!unlocked||!aiEngine||data.freeTimeSettings?.enabled===false||document.visibilityState!=="visible")return;
     if(aiLoading||alvisResponseInProgress||alvisSendPreparationInProgress||syncBusy){updateAlvisFreeTimeSchedule();return;}
@@ -4936,7 +4936,13 @@ async function sendToAlvis(){
     let reply;
     let generationStatusDetails="";
     if(userIsAssistantActivityQuestion){
-      reply="私は人のように一日を過ごすわけではないけど、今はあなたと話しているよ。";
+      const freeTimeReport=(Array.isArray(data.freeTimeRecords)?data.freeTimeRecords.slice().reverse():[]).find(item=>!item.reportedAt);
+      if(freeTimeReport){
+        reply="自由時間に、以前の会話を振り返っていました。「"+String(freeTimeReport.title||"気になっていたテーマ")+"」について、こんなことに気づいたよ。"+String(freeTimeReport.summary||"");
+        freeTimeReport.reportedAt=new Date().toISOString();
+      }else{
+        reply="私は人のように一日を過ごすわけではないけど、今はあなたと話しているよ。";
+      }
       setStatus("aiStatus","短い会話への即時応答（Qwen3未使用・オフライン対応）。");
     }else if(userIsGreeting){
       const greeting=text.replace(/[！!。\s]+$/g,"");
