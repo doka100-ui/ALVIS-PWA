@@ -139,7 +139,14 @@ test("next learning cycle compares only the previous public research and stores 
   assert.equal(growthThread[0].id, second.id);
   assert.equal(growthThread[1].id, first.id);
   assert.equal(growthThread[0].topic, second.topic);
+  assert.equal(growthThread[0].topicId, "workers-cron");
+  assert.deepEqual(growthThread[0].findings, ["今回の資料で確認できた事項"]);
+  assert.deepEqual(growthThread[0].nextExperiments, ["次回に確認する項目"]);
+  assert.equal(growthThread[0].proposalTitle, "");
+  assert.deepEqual(growthThread[0].proposalAreas, []);
   assert.equal(growthThread[0].confidence, "medium");
+  assert.match(prompts[1], /proposalTitle・proposalGoal・proposalAreas/u);
+  assert.match(prompts[1], /重複提案は避けてください/u);
   assert.equal(first.previousLearningReview, "初回のため照合対象なし");
   assert.equal(second.previousLearningReview, "前回の検証案は今回の資料では確認できず、未検証です。");
   assert.equal(second.privacyClass, "public");
