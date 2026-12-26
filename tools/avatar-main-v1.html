@@ -164,7 +164,7 @@ const cfg={mouthX:50,mouthY:65,mouthW:25,mouthH:15,eyeX:50,eyeY:38,eyeW:52,eyeH:
 const SETTINGS_KEY='ALVISAvatarMainV1.settings.v1';
 const MASK_PRESET_KEY='ALVISAvatarMainV1.mask-preset.v1';
 const images=new Map(),photoUrls=new Map(),customSlots=[];
-const gazeImages=new Map();let currentGaze='center',targetGaze='center',gazeTransitionFrom='center',gazeTransitionTo='center',gazeTransition=1,nextGazeTime=performance.now()+1800+Math.random()*2800,lastGazeFrame=0;
+const gazeImages=new Map();let currentGaze='center',targetGaze='center',gazeTransitionFrom='center',gazeTransitionTo='center',gazeTransition=1,nextGazeTime=performance.now()+1800+Math.random()*2800,lastGazeFrame=0,speechGazeWasAuto=false,speechGazeBefore='center';
 const gazeDirs=['left','right','up','down'],gazeInputs={left:$('gazeLeftFile'),right:$('gazeRightFile'),up:$('gazeUpFile'),down:$('gazeDownFile')};
 function loadSettings(){
  try{
@@ -531,7 +531,7 @@ function drawMasked(im,cx,cy,rx,ry,feather){
  ctx.save();ctx.filter='blur('+feather+'px)';ctx.drawImage(maskCanvas,0,0,w,h);ctx.filter='none';ctx.drawImage(maskCanvas,0,0,w,h);ctx.restore();
 }
 function updateGaze(timestamp){
-  if($('autoGaze').checked&&timestamp>=nextGazeTime){const available=['center','center',...gazeDirs.filter(dir=>gazeImages.has(dir))];targetGaze=available[Math.floor(Math.random()*available.length)];nextGazeTime=timestamp+1800+Math.random()*2800;updateGazeButtons();}
+  if($('autoGaze').checked&&!speaking&&timestamp>=nextGazeTime){const available=['center','center',...gazeDirs.filter(dir=>gazeImages.has(dir))];targetGaze=available[Math.floor(Math.random()*available.length)];nextGazeTime=timestamp+1800+Math.random()*2800;updateGazeButtons();}
   const elapsed=Math.min(48,Math.max(1,timestamp-(lastGazeFrame||timestamp-16)));lastGazeFrame=timestamp;
   // Keep the previous direction visible while the next gaze image fades in.
   if(targetGaze!==gazeTransitionTo){gazeTransitionFrom=currentGaze;gazeTransitionTo=targetGaze;gazeTransition=0;}
@@ -701,10 +701,10 @@ $('maskPresetFilePicker').onchange=async e=>{
 $('maskPresetStatus').textContent=localStorage.getItem(MASK_PRESET_KEY)?'保存済みの調整値があります':'未保存';
 for(const k of ['mouthX','mouthY','mouthW','mouthH','eyeX','eyeY','eyeW','eyeH','feather'])$(k).oninput=e=>{cfg[k]=Number(e.target.value);$('v-'+k).textContent=e.target.value+(k==='feather'?'px':'%');saveSettings();};
 function vowelLoop(){let i=0;clearInterval(speechTimer);speechTimer=setInterval(()=>{const s=vowels[i++%5];setState(s);wave.forEach(el=>el.style.height=(Math.random()*17+3)+'px');if(i>=15){clearInterval(speechTimer);setState('base');wave.forEach(el=>el.style.height='2px');}},240);}
-function speak(text){if(!('speechSynthesis'in window)){alert('このブラウザでは音声合成を利用できません');return;}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.onstart=()=>{speaking=true;$('statusText').textContent='発話中';vowelLoop();};u.onend=u.onerror=()=>{speaking=false;clearInterval(speechTimer);setState('base');$('statusText').textContent='待機中';wave.forEach(el=>el.style.height='2px');};speechSynthesis.speak(u);}
+function holdFrontForSpeech(){if(!speaking){speechGazeWasAuto=$('autoGaze').checked;speechGazeBefore=targetGaze;}targetGaze='center';updateGazeButtons();}\n function releaseSpeechGaze(){if(speechGazeWasAuto){$('autoGaze').checked=true;targetGaze='center';nextGazeTime=performance.now()+1200;}else{$('autoGaze').checked=false;targetGaze=speechGazeBefore||'center';}updateGazeButtons();}\n function speak(text){if(!('speechSynthesis'in window)){alert('このブラウザでは音声合成を利用できません');return;}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.onstart=()=>{speaking=true;holdFrontForSpeech();$('statusText').textContent='発話中';vowelLoop();};u.onend=u.onerror=()=>{speaking=false;clearInterval(speechTimer);setState('base');releaseSpeechGaze();$('statusText').textContent='待機中';wave.forEach(el=>el.style.height='2px');};speechSynthesis.speak(u);}
 $('speechTest').onclick=()=>speak('こんにちは、ALVISです。あ、い、う、え、お。自然に話せていますか？');
 $('speak').onclick=()=>speak($('speechText').value.trim());
-$('stop').onclick=()=>{speechSynthesis.cancel();speaking=false;clearInterval(speechTimer);setState('base');$('statusText').textContent='停止';};
+$('stop').onclick=()=>{speechSynthesis.cancel();speaking=false;clearInterval(speechTimer);setState('base');releaseSpeechGaze();$('statusText').textContent='停止';};
 $('pause').onclick=()=>{if(speechSynthesis.paused)speechSynthesis.resume();else speechSynthesis.pause();};
 function openModal(){$('slotModal').classList.add('open');}
 $('addSlot').onclick=openModal;$('cancelSlot').onclick=()=>$('slotModal').classList.remove('open');
