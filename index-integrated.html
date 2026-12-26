@@ -168,7 +168,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v529</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v530</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -228,6 +228,7 @@ window.ALVISUpdateAccessMask=()=>{};
 <button type="button" data-page="memoryPage"><span>長期記憶</span><span aria-hidden="true">›</span></button>
 <button type="button" data-page="historyPage"><span>履歴</span><span aria-hidden="true">›</span></button>
 <button type="button" data-page="growthPage"><span>成長計画</span><span aria-hidden="true">›</span></button>
+<button type="button" data-page="freeTimePage"><span>自由時間</span><span aria-hidden="true">›</span></button>
 <button type="button" data-page="externalAiPage"><span>外部AIの回答</span><span aria-hidden="true">›</span></button>
 <button type="button" data-page="aiConnectPage"><span>AI連携</span><span aria-hidden="true">›</span></button>
 <button type="button" data-page="syncPage"><span>クラウド同期</span><span aria-hidden="true">›</span></button>
@@ -513,6 +514,18 @@ window.ALVISUpdateAccessMask=()=>{};
 <div id="photoArchiveStatus" class="small" aria-live="polite"></div>
 <div id="photoArchiveList" class="alvis-photo-archive-grid"></div>
 </div>
+</section>
+
+<section id="freeTimePage" class="hidden">
+<div class="panel">
+<h2>ALVISの自由時間</h2>
+<p>会話していない時間に、端末内AIが過去の会話を振り返り、疑問・発見・次の探究テーマを整理します。会話履歴や記憶は端末外へ送信しません。</p>
+<label style="display:flex;align-items:center;gap:10px;margin:12px 0"><input id="freeTimeEnabled" type="checkbox" checked> <span>自由時間の自動活動を有効にする</span></label>
+<p class="small">ALVISを開いたまま、ローカルAIモデルが起動していて、5分間操作がないと1回だけ活動します。アプリを閉じている間は動作しません。会話中や画面非表示中は実行しません。</p>
+<div class="actions"><button id="runFreeTimeNow" type="button">今すぐ自由時間を開始</button><button id="pauseFreeTime" class="secondary" type="button">自動活動を一時停止</button></div>
+<div id="freeTimeStatus" class="small" role="status" aria-live="polite" style="margin:10px 0">ローカルAIモデルの起動を待っています。</div>
+</div>
+<div class="panel"><h3>最近の発見・研究記録</h3><div id="freeTimeRecords"></div></div>
 </section>
 
 <section id="growthPage" class="hidden">
@@ -801,11 +814,11 @@ const ITERATIONS = 310000;
 const AUTO_SAVE_DELAY = 3000;
 const POLL_INTERVAL = 30000;
 
-let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[],autonomyTasks:[],learnings:[],autonomyIssues:[]};
+let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[],autonomyTasks:[],learnings:[],autonomyIssues:[],freeTimeRecords:[],freeTimeSettings:{enabled:true}};
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v529";
+const ALVIS_APP_BUILD_ID="v530";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -1998,6 +2011,100 @@ async function deleteSelectedPhotoItems(){
   await saveLocal();renderAll();
 }
 
+let alvisFreeTimeTimer=null;
+let alvisFreeTimeInProgress=false;
+function renderAlvisFreeTime(){
+  const list=$("freeTimeRecords");if(!list)return;
+  const enabled=data.freeTimeSettings?.enabled!==false;
+  const toggle=$("freeTimeEnabled");if(toggle)toggle.checked=enabled;
+  list.replaceChildren();
+  const records=Array.isArray(data.freeTimeRecords)?data.freeTimeRecords.slice().reverse():[];
+  if(!records.length){const empty=document.createElement("p");empty.className="small";empty.textContent="まだ自由時間の活動記録はありません。ローカルAIを起動して活動を開始できます。";list.appendChild(empty);}
+  records.forEach(record=>{
+    const card=document.createElement("div");card.className="growth-item";
+    const heading=document.createElement("strong");heading.textContent=record.title||"自由時間の発見";
+    const time=document.createElement("p");time.className="small";time.textContent=new Date(record.createdAt||Date.now()).toLocaleString("ja-JP");
+    const summary=document.createElement("p");summary.className="growth-copy";summary.textContent=record.summary;
+    card.append(heading,time,summary);
+    if(record.nextQuestion){const next=document.createElement("p");next.className="growth-copy";next.textContent="次に知りたいこと："+record.nextQuestion;card.appendChild(next);}
+    list.appendChild(card);
+  });
+}
+function buildAlvisFreeTimePrompt(history,learnings){
+  const turns=(Array.isArray(history)?history:[]).filter(item=>(item?.role==="user"||item?.role==="alvis")&&String(item.text||"").trim()).slice(-10)
+    .map(item=>(item.role==="user"?"ユーザー":"ALVIS")+"："+String(item.text||"").slice(0,650));
+  const approved=(Array.isArray(learnings)?learnings:[]).filter(item=>item?.status==="approved"&&String(item.text||"").trim()).slice(-4).map(item=>String(item.text).slice(0,350));
+  return [
+    "あなたはALVISです。ユーザーとの会話がない自由時間に、過去の会話を振り返る研究を1件だけ行ってください。",
+    "会話から続きが気になる疑問、まだ解決していないテーマ、複数の話題のつながり、ALVIS自身の返答改善のいずれかを選んでください。",
+    "会話にない事実を作らず、根拠のない結論は仮説として扱ってください。健康・住所・金銭・認証情報などのセンシティブな話題は研究対象にしないでください。",
+    "外部検索やネット通信は行わず、ここにある会話と承認済み学びだけを使ってください。新しい記憶の登録、設定変更、コード変更はしないでください。",
+    "次の形式で短く回答してください。","テーマ：20文字以内","気づき：根拠のある気づき、または仮説を2〜4文","次に知りたいこと：具体的な疑問を1つ。なければ「なし」",
+    "【最近の会話】",turns.join("\n")||"会話履歴なし","【承認済みの学び】",approved.join("\n")||"なし"
+  ].join("\n");
+}
+function parseAlvisFreeTimeResult(output){
+  const text=String(output||"").replace(/<think>[\s\S]*?<\/think>/gi,"").trim();
+  const pick=label=>{const match=text.match(new RegExp("(?:^|\\n)"+label+"\\s*[：:]\\s*([^\\n]+)","u"));return match?.[1]?.trim()||"";};
+  const title=pick("テーマ").slice(0,80),summary=pick("気づき").slice(0,900),nextQuestion=pick("次に知りたいこと").slice(0,240);
+  if(!title||!summary)throw new Error("研究結果の形式を読み取れませんでした。もう一度実行してください。");
+  return {title,summary,nextQuestion:nextQuestion==="なし"?"":nextQuestion};
+}
+async function runAlvisFreeTimeSession({automatic=false}={}){
+  if(alvisFreeTimeInProgress)return {status:"busy"};
+  if(!unlocked)return {status:"locked"};
+  if(!aiEngine)return {status:"model-offline"};
+  if(aiLoading||alvisResponseInProgress||alvisSendPreparationInProgress||syncBusy||document.visibilityState!=="visible")return {status:"busy"};
+  const session=alvisSessionGeneration,button=$("runFreeTimeNow");
+  alvisFreeTimeInProgress=true;if(button){button.disabled=true;button.textContent="自由時間の活動中…";}
+  setStatus("freeTimeStatus",automatic?"操作がない時間を使って、過去の会話を振り返っています…":"端末内AIが過去の会話を振り返っています…");
+  try{
+    const result=await aiEngine.chat.completions.create({messages:[
+      {role:"system",content:"あなたはALVIS。根拠を重視し、短く誠実に考察する。端末内の自由時間研究記録を作る。"},
+      {role:"user",content:buildAlvisFreeTimePrompt(data.history,data.learnings)}
+    ],temperature:0.45,max_tokens:220,extra_body:{enable_thinking:false}});
+    if(!unlocked||session!==alvisSessionGeneration)return {status:"cancelled"};
+    const parsed=parseAlvisFreeTimeResult(result.choices?.[0]?.message?.content||"");
+    data.freeTimeRecords=Array.isArray(data.freeTimeRecords)?data.freeTimeRecords:[];
+    data.freeTimeRecords.push({...parsed,createdAt:new Date().toISOString(),source:"local_conversation_review"});
+    data.freeTimeRecords=data.freeTimeRecords.slice(-40);
+    const saved=await saveLocal();if(!saved||!unlocked||session!==alvisSessionGeneration)return {status:"cancelled"};
+    renderAlvisFreeTime();setStatus("freeTimeStatus","自由時間の活動が完了しました。発見を端末内の暗号化保管庫へ保存しました。");
+    return {status:"completed"};
+  }catch(error){
+    if(unlocked&&session===alvisSessionGeneration)setStatus("freeTimeStatus","自由時間の活動に失敗しました："+String(error?.message||error).slice(0,180));
+    return {status:"error",message:String(error?.message||error).slice(0,180)};
+  }finally{
+    alvisFreeTimeInProgress=false;if(button){button.disabled=false;button.textContent="今すぐ自由時間を開始";}
+    if(unlocked)updateAlvisFreeTimeSchedule();
+  }
+}
+function updateAlvisFreeTimeSchedule(){
+  if(alvisFreeTimeTimer)clearTimeout(alvisFreeTimeTimer);alvisFreeTimeTimer=null;
+  if(!unlocked||!aiEngine||data.freeTimeSettings?.enabled===false||document.visibilityState!=="visible"||alvisFreeTimeInProgress)return;
+  const last=Date.parse(data.freeTimeRecords?.slice(-1)[0]?.createdAt||"");
+  const cooldown=30*60*1000-(Date.now()-last);
+  alvisFreeTimeTimer=setTimeout(()=>{
+    if(!unlocked||!aiEngine||data.freeTimeSettings?.enabled===false||document.visibilityState!=="visible")return;
+    if(aiLoading||alvisResponseInProgress||alvisSendPreparationInProgress||syncBusy){updateAlvisFreeTimeSchedule();return;}
+    void runAlvisFreeTimeSession({automatic:true});
+  },Math.max(5*60*1000,cooldown));
+}
+function pauseAlvisFreeTimeSchedule(){if(alvisFreeTimeTimer)clearTimeout(alvisFreeTimeTimer);alvisFreeTimeTimer=null;}
+$("runFreeTimeNow")?.addEventListener("click",()=>void runAlvisFreeTimeSession());
+$("freeTimeEnabled")?.addEventListener("change",async()=>{
+  data.freeTimeSettings={enabled:!!$("freeTimeEnabled").checked};await saveLocal();renderAlvisFreeTime();updateAlvisFreeTimeSchedule();
+  setStatus("freeTimeStatus",data.freeTimeSettings.enabled?"自動活動を有効にしました。ローカルAI起動中に5分間操作がないと活動します。":"自動活動を停止しました。手動開始は引き続き利用できます。");
+});
+$("pauseFreeTime")?.addEventListener("click",async()=>{
+  data.freeTimeSettings={enabled:false};pauseAlvisFreeTimeSchedule();await saveLocal();renderAlvisFreeTime();
+  setStatus("freeTimeStatus","自動活動を一時停止しました。必要なときは手動で開始できます。");
+});
+["pointerdown","keydown","touchstart","input"].forEach(type=>document.addEventListener(type,()=>{
+  if(unlocked&&data.freeTimeSettings?.enabled!==false&&!alvisFreeTimeInProgress)updateAlvisFreeTimeSchedule();
+},{passive:true}));
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")pauseAlvisFreeTimeSchedule();else updateAlvisFreeTimeSchedule();});
+
 function renderGrowthPlans(){
   const container=$("growthList");if(!container)return;
   container.replaceChildren();
@@ -2644,7 +2751,7 @@ function renderExternalAiResponses(){
 }
 
 function renderAll(){
-  updateMemoryCategorySummary();renderList("memoryList",data.memories,"memory");renderList("candidateList",data.candidates,"candidate");renderList("historyList",data.history,"history");renderPhotoArchive();renderGrowthPlans();renderAutonomy();renderAutonomyIssues();renderChat();
+  updateMemoryCategorySummary();renderList("memoryList",data.memories,"memory");renderList("candidateList",data.candidates,"candidate");renderList("historyList",data.history,"history");renderPhotoArchive();renderGrowthPlans();renderAutonomy();renderAutonomyIssues();renderChat();renderAlvisFreeTime();
 }
 function normalizeData(value){
   if(!value || !Array.isArray(value.memories)||!Array.isArray(value.candidates)||!Array.isArray(value.history)){
@@ -2658,6 +2765,10 @@ function normalizeData(value){
   if(!Array.isArray(value.autonomyTasks))value.autonomyTasks=[];
   if(!Array.isArray(value.learnings))value.learnings=[];
   if(!Array.isArray(value.autonomyIssues))value.autonomyIssues=[];
+  if(!Array.isArray(value.freeTimeRecords))value.freeTimeRecords=[];
+  value.freeTimeRecords=value.freeTimeRecords.filter(item=>item&&typeof item==="object"&&typeof item.summary==="string").slice(-40);
+  if(!value.freeTimeSettings||typeof value.freeTimeSettings!=="object")value.freeTimeSettings={enabled:true};
+  value.freeTimeSettings={enabled:value.freeTimeSettings.enabled!==false};
   if(!Array.isArray(value.photoArchive))value.photoArchive=[];
   value.photoArchive=value.photoArchive.filter(item=>item&&typeof item.id==="string"&&typeof item.name==="string").slice(-500);
   // オンラインAIゲートウェイ設定も保管庫内で暗号化し、端末間で引き継ぐ。
@@ -3180,7 +3291,7 @@ async function unlock(){
       encryptionSalt=crypto.getRandomValues(new Uint8Array(16));
       cryptoKey=await deriveKey(password,encryptionSalt);
       ensureUnlockCurrent();
-      data={memories:[],candidates:[],history:[],photoArchive:[],improvements:[],autonomyTasks:[],learnings:[],autonomyIssues:[]};
+      data={memories:[],candidates:[],history:[],photoArchive:[],improvements:[],autonomyTasks:[],learnings:[],autonomyIssues:[],freeTimeRecords:[],freeTimeSettings:{enabled:true}};
       const record=await encryptData();
       ensureUnlockCurrent();
       try{localStorage.setItem(DB_KEY,JSON.stringify(record));}
@@ -3227,6 +3338,7 @@ async function unlock(){
       },transitionDuration+120);
     }
     setStatus("appStatus","保管庫を解除しました。");
+    updateAlvisFreeTimeSchedule();
     setAutoState("未接続（同期状態を確認してください）");
     // ログイン後、端末に保存済みのモデルだけを自動起動する。
     // 未保存モデルの初回取得（大容量通信）はユーザーの明示操作なしに開始しない。
@@ -3498,6 +3610,7 @@ function lockApp(){
   // Invalidate pending login, chat, voice, and storage callbacks before clearing the session.
   alvisUnlockAttempt++;
   alvisSessionGeneration++;
+  pauseAlvisFreeTimeSchedule();
   alvisResponseToken++;
   alvisResponseInProgress=false;
   alvisResponseStartedAt=0;
@@ -3672,6 +3785,7 @@ $("loadAiModel").addEventListener("click",async()=>{
      alvisGpuDiagnostics.modelDevices.length=0;
      aiLoadProgress=100;
     setStatus("aiStatus",ALVIS_MODEL_LABEL+" 接続中・準備完了");
+    updateAlvisFreeTimeSchedule();
     $("sendChat").disabled=false;
     $("unloadAiModel").disabled=false;
   }catch(error){
@@ -4628,6 +4742,7 @@ function buildAlvisEvidenceBundle(memoryText,learningText,knowledgeEntries){
 }
 
 async function sendToAlvis(){
+  if(alvisFreeTimeInProgress){setStatus("aiStatus","自由時間の活動中です。完了後にもう一度送信してください。");return;}
   // Lock synchronously before any await: button, Enter, and rapid repeated events share one gate.
   if(alvisResponseInProgress||alvisSendPreparationInProgress){
     setStatus("aiStatus","前の送信を処理中です。完了するまで少し待ってください。");
