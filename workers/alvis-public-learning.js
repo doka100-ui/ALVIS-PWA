@@ -152,7 +152,7 @@ async function readLatestResults(kv, limit = 10) {
   return records.filter(record => record && record.privacyClass === "public" && record.reviewStatus === "pending");
 }
 
-function chooseResearchSource(sources, growthThread, cursor, now) {
+export function chooseResearchSource(sources, growthThread, cursor, now) {
   const history = Array.isArray(growthThread) ? growthThread : [];
   const candidates = sources.map((source, index) => {
     const previous = history.find(item => item?.topicId === source.id) || null;
