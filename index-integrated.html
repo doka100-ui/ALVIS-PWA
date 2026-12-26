@@ -168,7 +168,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v528</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v529</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -805,7 +805,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v528";
+const ALVIS_APP_BUILD_ID="v529";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -829,6 +829,8 @@ let alvisEngineCleanupPromise=Promise.resolve();
 let alvisEngineCleanupError=null;
 let aiLoadProgress = 0;
 let alvisResponseInProgress = false;
+// Synchronous guard covers async preflight before the response lock is acquired.
+let alvisSendPreparationInProgress=false;
 let alvisResponseToken=0;
 let alvisResponseStartedAt = 0;
 let pendingChatImage=null;
@@ -4626,17 +4628,20 @@ function buildAlvisEvidenceBundle(memoryText,learningText,knowledgeEntries){
 }
 
 async function sendToAlvis(){
-  // 処理中でも無反応にせず、送信できない理由を画面に表示する。
-  if(alvisResponseInProgress){
-    setStatus("aiStatus","前の応答を処理中です。完了するまで少し待ってください。");
+  // Lock synchronously before any await: button, Enter, and rapid repeated events share one gate.
+  if(alvisResponseInProgress||alvisSendPreparationInProgress){
+    setStatus("aiStatus","前の送信を処理中です。完了するまで少し待ってください。");
     return;
   }
+  alvisSendPreparationInProgress=true;
   const input=$("chatInput");
   const text=input.value.trim();
-  const {calculateAlvisAge}=await import("./assets/alvis-age-calculator.mjs");
+  let calculateAlvisAge;
+  try{({calculateAlvisAge}=await import("./assets/alvis-age-calculator.mjs"));}
+  catch(error){alvisSendPreparationInProgress=false;setStatus("aiStatus","年齢計算モジュールを読み込めませんでした。入力内容は保持しています。");return;}
   const ageResult=calculateAlvisAge(text);
   const imageAttachment=pendingChatImage;
-  if(!text&&!imageAttachment)return;
+  if(!text&&!imageAttachment){alvisSendPreparationInProgress=false;return;}
   const requestSessionGeneration=alvisSessionGeneration;
   const isCurrentSession=()=>unlocked&&requestSessionGeneration===alvisSessionGeneration;
   let inferenceDiagnostic={webllmVersion:alvisWebLLMVersion,model:ALVIS_MODEL_ID,contextWindow:ALVIS_CONTEXT_WINDOW,userChars:text.length,systemChars:0,conversationChars:0,externalReferenceChars:0,messageCount:0,maxTokens:0};
@@ -4660,10 +4665,12 @@ async function sendToAlvis(){
   const memorySaveCommand=resolveExplicitMemorySaveCommand(text,data.history);
   const alvisKnowledgeQuickAnswer=alvisKnowledgeResult?.quickAnswer||"";
   if(!imageAttachment&&!ageResult.handled&&!memorySaveCommand.handled&&!aiEngine&&!userIsDateQuestion&&!userIsTimeQuestion&&!userIsCountryTimeFollowup&&!userIsGreeting&&!userIsAssistantActivityQuestion&&!userIsAlvisNameQuestion&&!userIsSimpleFatigueShare&&!instantConversationReply&&!cachedConversationReply&&!alvisKnowledgeQuickAnswer){
+    alvisSendPreparationInProgress=false;
     setStatus("aiStatus",aiLoading?ALVIS_MODEL_LABEL+"を読み込み中です。完了後にもう一度送信してください。":"先にQwen3-4Bを読み込んでください。");
     return;
   }
   const requestResponseToken=++alvisResponseToken;
+  alvisSendPreparationInProgress=false;
   alvisResponseInProgress=true;
   try{
     // UI更新や履歴描画で例外が起きても、下のfinallyで必ず送信ロックを解除する。
