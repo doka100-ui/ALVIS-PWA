@@ -152,6 +152,7 @@ async function readLatestResults(kv, limit = 10) {
   return records.filter(record => record && record.privacyClass === "public" && record.reviewStatus === "pending");
 }
 
+// Deterministic scoring: unseen topics first; otherwise age, low confidence, and unverified follow-ups raise priority.
 export function chooseResearchSource(sources, growthThread, cursor, now) {
   const history = Array.isArray(growthThread) ? growthThread : [];
   const candidates = sources.map((source, index) => {
