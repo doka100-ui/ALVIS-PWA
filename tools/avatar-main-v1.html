@@ -164,7 +164,7 @@ const cfg={mouthX:50,mouthY:65,mouthW:25,mouthH:15,eyeX:50,eyeY:38,eyeW:52,eyeH:
 const SETTINGS_KEY='ALVISAvatarMainV1.settings.v1';
 const MASK_PRESET_KEY='ALVISAvatarMainV1.mask-preset.v1';
 const images=new Map(),photoUrls=new Map(),customSlots=[];
-const gazeImages=new Map();let currentGaze='center',targetGaze='center',gazeAlpha=0,nextGazeTime=performance.now()+1800+Math.random()*2800,lastGazeFrame=0;
+const gazeImages=new Map();let currentGaze='center',targetGaze='center',gazeTransitionFrom='center',gazeTransitionTo='center',gazeTransition=1,nextGazeTime=performance.now()+1800+Math.random()*2800,lastGazeFrame=0;
 const gazeDirs=['left','right','up','down'],gazeInputs={left:$('gazeLeftFile'),right:$('gazeRightFile'),up:$('gazeUpFile'),down:$('gazeDownFile')};
 function loadSettings(){
  try{
@@ -531,18 +531,27 @@ function drawMasked(im,cx,cy,rx,ry,feather){
  ctx.save();ctx.filter='blur('+feather+'px)';ctx.drawImage(maskCanvas,0,0,w,h);ctx.filter='none';ctx.drawImage(maskCanvas,0,0,w,h);ctx.restore();
 }
 function updateGaze(timestamp){
- if($('autoGaze').checked&&timestamp>=nextGazeTime){const available=['center','center',...gazeDirs.filter(dir=>gazeImages.has(dir))];targetGaze=available[Math.floor(Math.random()*available.length)];nextGazeTime=timestamp+1800+Math.random()*2800;updateGazeButtons();}
- const elapsed=Math.min(48,Math.max(1,timestamp-(lastGazeFrame||timestamp-16)));lastGazeFrame=timestamp;const factor=1-Math.pow(.82,elapsed/16.67);
- if(currentGaze!==targetGaze){gazeAlpha*=1-factor;if(gazeAlpha<.025){currentGaze=targetGaze;gazeAlpha=0;}}else{const goal=currentGaze==='center'?0:1;gazeAlpha+=(goal-gazeAlpha)*factor;if(Math.abs(goal-gazeAlpha)<.008)gazeAlpha=goal;}
-}
-function updateGazeButtons(){document.querySelectorAll('[data-gaze]').forEach(button=>{const dir=button.dataset.gaze;button.disabled=dir!=='center'&&!gazeImages.has(dir);button.classList.toggle('active',dir===targetGaze);});const names={left:'左',right:'右',up:'上',down:'下'},ready=gazeDirs.filter(dir=>gazeImages.has(dir)).map(dir=>names[dir]);$('gazeStatus').textContent=ready.length?'登録済み：'+ready.join('・'):'画像未登録';}
+  if($('autoGaze').checked&&timestamp>=nextGazeTime){const available=['center','center',...gazeDirs.filter(dir=>gazeImages.has(dir))];targetGaze=available[Math.floor(Math.random()*available.length)];nextGazeTime=timestamp+1800+Math.random()*2800;updateGazeButtons();}
+  const elapsed=Math.min(48,Math.max(1,timestamp-(lastGazeFrame||timestamp-16)));lastGazeFrame=timestamp;
+  // Keep the previous direction visible while the next gaze image fades in.
+  if(targetGaze!==gazeTransitionTo){gazeTransitionFrom=currentGaze;gazeTransitionTo=targetGaze;gazeTransition=0;}
+  if(gazeTransition<1){gazeTransition=Math.min(1,gazeTransition+elapsed/190);if(gazeTransition>=1)currentGaze=gazeTransitionTo;}
+ }
+ function updateGazeButtons(){document.querySelectorAll('[data-gaze]').forEach(button=>{const dir=button.dataset.gaze;button.disabled=dir!=='center'&&!gazeImages.has(dir);button.classList.toggle('active',dir===targetGaze);});const names={left:'左',right:'右',up:'上',down:'下'},ready=gazeDirs.filter(dir=>gazeImages.has(dir)).map(dir=>names[dir]);$('gazeStatus').textContent=ready.length?'登録済み：'+ready.join('・'):'画像未登録';}
 function setGaze(dir){if(dir!=='center'&&!gazeImages.has(dir))return;targetGaze=dir;$('autoGaze').checked=false;updateGazeButtons();}
 async function loadGazeImage(dir,file){if(!file)return;try{const decoded=await decodePhotoFile(file);gazeImages.set(dir,decoded.image);await saveBlob('gaze_'+dir,decoded.blob);updateGazeButtons();$('statusText').textContent='視線差分画像を保存しました：'+({left:'左',right:'右',up:'上',down:'下'}[dir]);}catch(error){console.error('ALVIS gaze image import failed:',dir,error);alert('視線画像を読み込めませんでした：'+(error?.message||'不明なエラー'));}}
 Object.entries(gazeInputs).forEach(([dir,input])=>input.addEventListener('change',async event=>{await loadGazeImage(dir,event.target.files?.[0]);event.target.value='';}));
 document.querySelectorAll('[data-gaze]').forEach(button=>button.addEventListener('click',()=>setGaze(button.dataset.gaze)));
 $('autoGaze').addEventListener('change',()=>{if($('autoGaze').checked){targetGaze='center';nextGazeTime=performance.now()+1800+Math.random()*2800;}updateGazeButtons();});
-function drawGazeLayer(c,w,h){const img=currentGaze==='center'?null:gazeImages.get(currentGaze);if(!img||gazeAlpha<=.005)return;c.save();c.globalAlpha*=gazeAlpha;drawMasked(img,w*cfg.eyeX/100,h*cfg.eyeY/100,w*cfg.eyeW/100,h*cfg.eyeH/100,cfg.feather);c.restore();}
-function render(timestamp=performance.now()){
+function drawGazeLayer(c,w,h){
+  const draw=(dir,alpha)=>{const img=dir==='center'?null:gazeImages.get(dir);if(!img||alpha<=.005)return;c.save();c.globalAlpha*=alpha;drawMasked(img,w*cfg.eyeX/100,h*cfg.eyeY/100,w*cfg.eyeW/100,h*cfg.eyeH/100,cfg.feather);c.restore();};
+  if(gazeTransition<1){
+   const fromAlpha=gazeTransitionTo==='center'?1-gazeTransition:1;
+   const toAlpha=gazeTransitionTo==='center'?0:gazeTransition;
+   draw(gazeTransitionFrom,fromAlpha);draw(gazeTransitionTo,toAlpha);
+  }else draw(currentGaze,currentGaze==='center'?0:1);
+ }
+ function render(timestamp=performance.now()){
  const liveRect=$('canvasWrap').getBoundingClientRect();
  if(liveRect.width>=10&&(Math.abs(liveRect.width-viewWidth)>1||Math.abs(liveRect.height-viewHeight)>1))resizeCanvas();
  const base=images.get('base'),w=viewWidth,h=viewHeight,mouthState=speechMouthState||active;
