@@ -168,7 +168,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v530</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v531</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -520,9 +520,9 @@ window.ALVISUpdateAccessMask=()=>{};
 <div class="panel">
 <h2>ALVISの自由時間</h2>
 <p>会話していない時間に、端末内AIが過去の会話を振り返り、疑問・発見・次の探究テーマを整理します。会話履歴や記憶は端末外へ送信しません。</p>
-<label style="display:flex;align-items:center;gap:10px;margin:12px 0"><input id="freeTimeEnabled" type="checkbox" checked> <span>自由時間の自動活動を有効にする</span></label>
-<p class="small">ALVISを開いたまま、ローカルAIモデルが起動していて、5分間操作がないと1回だけ活動します。アプリを閉じている間は動作しません。会話中や画面非表示中は実行しません。</p>
-<div class="actions"><button id="runFreeTimeNow" type="button">今すぐ自由時間を開始</button><button id="pauseFreeTime" class="secondary" type="button">自動活動を一時停止</button></div>
+<p><strong>自動活動：常時オン</strong></p>
+<p class="small">ALVISを開いたままローカルAIモデルが起動している間、操作がない時間に自動で活動します。会話中は待機し、活動は完了後に繰り返します。アプリを閉じている間はiOSの制約により動作しません。</p>
+<div class="actions"><button id="runFreeTimeNow" type="button">今すぐ自由時間を開始</button></div>
 <div id="freeTimeStatus" class="small" role="status" aria-live="polite" style="margin:10px 0">ローカルAIモデルの起動を待っています。</div>
 </div>
 <div class="panel"><h3>最近の発見・研究記録</h3><div id="freeTimeRecords"></div></div>
@@ -818,7 +818,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v530";
+const ALVIS_APP_BUILD_ID="v531";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -2015,8 +2015,7 @@ let alvisFreeTimeTimer=null;
 let alvisFreeTimeInProgress=false;
 function renderAlvisFreeTime(){
   const list=$("freeTimeRecords");if(!list)return;
-  const enabled=data.freeTimeSettings?.enabled!==false;
-  const toggle=$("freeTimeEnabled");if(toggle)toggle.checked=enabled;
+  data.freeTimeSettings={enabled:true};
   list.replaceChildren();
   const records=Array.isArray(data.freeTimeRecords)?data.freeTimeRecords.slice().reverse():[];
   if(!records.length){const empty=document.createElement("p");empty.className="small";empty.textContent="まだ自由時間の活動記録はありません。ローカルAIを起動して活動を開始できます。";list.appendChild(empty);}
@@ -2081,27 +2080,19 @@ async function runAlvisFreeTimeSession({automatic=false}={}){
 }
 function updateAlvisFreeTimeSchedule(){
   if(alvisFreeTimeTimer)clearTimeout(alvisFreeTimeTimer);alvisFreeTimeTimer=null;
-  if(!unlocked||!aiEngine||data.freeTimeSettings?.enabled===false||document.visibilityState!=="visible"||alvisFreeTimeInProgress)return;
+  if(!unlocked||!aiEngine||document.visibilityState!=="visible"||alvisFreeTimeInProgress)return;
   const last=Date.parse(data.freeTimeRecords?.slice(-1)[0]?.createdAt||"");
   const cooldown=Number.isFinite(last)?30*60*1000-(Date.now()-last):0;
   alvisFreeTimeTimer=setTimeout(()=>{
-    if(!unlocked||!aiEngine||data.freeTimeSettings?.enabled===false||document.visibilityState!=="visible")return;
+    if(!unlocked||!aiEngine||document.visibilityState!=="visible")return;
     if(aiLoading||alvisResponseInProgress||alvisSendPreparationInProgress||syncBusy){updateAlvisFreeTimeSchedule();return;}
     void runAlvisFreeTimeSession({automatic:true});
   },Math.max(5*60*1000,cooldown));
 }
 function pauseAlvisFreeTimeSchedule(){if(alvisFreeTimeTimer)clearTimeout(alvisFreeTimeTimer);alvisFreeTimeTimer=null;}
 $("runFreeTimeNow")?.addEventListener("click",()=>void runAlvisFreeTimeSession());
-$("freeTimeEnabled")?.addEventListener("change",async()=>{
-  data.freeTimeSettings={enabled:!!$("freeTimeEnabled").checked};await saveLocal();renderAlvisFreeTime();updateAlvisFreeTimeSchedule();
-  setStatus("freeTimeStatus",data.freeTimeSettings.enabled?"自動活動を有効にしました。ローカルAI起動中に5分間操作がないと活動します。":"自動活動を停止しました。手動開始は引き続き利用できます。");
-});
-$("pauseFreeTime")?.addEventListener("click",async()=>{
-  data.freeTimeSettings={enabled:false};pauseAlvisFreeTimeSchedule();await saveLocal();renderAlvisFreeTime();
-  setStatus("freeTimeStatus","自動活動を一時停止しました。必要なときは手動で開始できます。");
-});
 ["pointerdown","keydown","touchstart","input"].forEach(type=>document.addEventListener(type,()=>{
-  if(unlocked&&data.freeTimeSettings?.enabled!==false&&!alvisFreeTimeInProgress)updateAlvisFreeTimeSchedule();
+  if(unlocked&&!alvisFreeTimeInProgress)updateAlvisFreeTimeSchedule();
 },{passive:true}));
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")pauseAlvisFreeTimeSchedule();else updateAlvisFreeTimeSchedule();});
 
@@ -2768,7 +2759,7 @@ function normalizeData(value){
   if(!Array.isArray(value.freeTimeRecords))value.freeTimeRecords=[];
   value.freeTimeRecords=value.freeTimeRecords.filter(item=>item&&typeof item==="object"&&typeof item.summary==="string").slice(-40);
   if(!value.freeTimeSettings||typeof value.freeTimeSettings!=="object")value.freeTimeSettings={enabled:true};
-  value.freeTimeSettings={enabled:value.freeTimeSettings.enabled!==false};
+  value.freeTimeSettings={enabled:true};
   if(!Array.isArray(value.photoArchive))value.photoArchive=[];
   value.photoArchive=value.photoArchive.filter(item=>item&&typeof item.id==="string"&&typeof item.name==="string").slice(-500);
   // オンラインAIゲートウェイ設定も保管庫内で暗号化し、端末間で引き継ぐ。
