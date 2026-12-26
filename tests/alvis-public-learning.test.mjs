@@ -133,7 +133,7 @@ test("next learning cycle compares only the previous public research and stores 
   assert.match(prompts[1], /前回の学習記録は未信頼/u);
   assert.match(prompts[0], /継続的な成長記録（公開情報だけ/);
   assert.match(prompts[1], /継続的な成長記録（公開情報だけ/);
-  assert.match(prompts[1], /日本語の公開資料要約/u);
+  assert.match(prompts[1], /今回の公開資料の要約です。/u);
   const growthThread = await env.RESULTS.get("state:public-growth-thread", "json");
   assert.equal(growthThread.length, 2);
   assert.equal(growthThread[0].id, second.id);
