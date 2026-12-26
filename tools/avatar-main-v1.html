@@ -54,6 +54,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit
 .test-toolbar button{padding:7px 10px;font-size:11px}
 .test-toolbar .primary,.test-toolbar .good{flex:0 1 auto}
 .preview-controls{padding:10px;margin-top:0}
+.gaze-panel{display:grid;gap:10px}.gaze-buttons{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.gaze-buttons button{padding:8px 3px;font-size:11px}.gaze-buttons button.active{border-color:var(--cyan);color:var(--cyan);background:#00e5ff20}.gaze-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.gaze-slot{min-width:0;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card)}.gaze-slot label{display:block;font-size:11px;margin-bottom:5px;color:var(--muted)}.gaze-slot input{width:100%;max-width:100%;font-size:10px}.gaze-note{font-size:10px;color:var(--muted);line-height:1.5}@media(max-width:420px){.gaze-buttons{gap:3px}.gaze-buttons button{font-size:10px;padding:7px 1px}}
 .preview-controls .panel-title{margin-bottom:7px}
 
 .subtitle{text-align:center;min-height:0;display:none!important}
@@ -90,6 +91,13 @@ input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);b
 <div class="panel preview-controls"><div class="panel-title">手動プレビュー</div><div class="grid" id="stateButtons">
 <button data-state="base" class="active">ベース</button><button data-state="blink_half">半眼</button><button data-state="blink_full">閉眼</button><button data-state="a">あ (A)</button><button data-state="i">い (I)</button><button data-state="u">う (U)</button><button data-state="e">え (E)</button><button data-state="o">お (O)</button>
 </div><div class="wave" id="wave"></div></div>
+<div class="panel gaze-panel" id="gazePanel">
+ <div class="panel-title"><span>👁 視線シフト（瞬きとは独立）</span><span class="sub" id="gazeStatus">画像未登録</span></div>
+ <div class="gaze-buttons"><button type="button" data-gaze="center" class="active">中央</button><button type="button" data-gaze="left" disabled>左</button><button type="button" data-gaze="right" disabled>右</button><button type="button" data-gaze="up" disabled>上</button><button type="button" data-gaze="down" disabled>下</button></div>
+ <label style="font-size:11px;color:var(--muted)"><input type="checkbox" id="autoGaze" checked> 自動で視線をキョロキョロさせる</label>
+ <div class="gaze-slots"><div class="gaze-slot"><label for="gazeLeftFile">左（gaze_left）</label><input id="gazeLeftFile" type="file" accept="image/*"></div><div class="gaze-slot"><label for="gazeRightFile">右（gaze_right）</label><input id="gazeRightFile" type="file" accept="image/*"></div><div class="gaze-slot"><label for="gazeUpFile">上（gaze_up）</label><input id="gazeUpFile" type="file" accept="image/*"></div><div class="gaze-slot"><label for="gazeDownFile">下（gaze_down）</label><input id="gazeDownFile" type="file" accept="image/*"></div></div>
+ <div class="gaze-note">視線差分画像を登録すると、その方向を選択できます。目の位置・幅・高さ・フェザーは既存のマスク調整と連動します。画像はこの端末に保存されます。</div>
+</div>
 <div class="panel range-panel">
  <div class="panel-title"><span>動かす範囲を指定（背景は固定）</span><span class="sub" id="rangeStatus">範囲指定 OFF</span></div>
  <div style="display:flex;gap:7px;flex-wrap:wrap"><button class="primary" id="rangeToggle" type="button" aria-pressed="false">✏️ 範囲指定を開始</button><button id="rangeToolBrush" type="button" aria-pressed="true">ブラシ</button><button id="rangeToolEllipse" type="button" aria-pressed="false">◯ 輪っか</button><button id="rangeToolLasso" type="button" aria-pressed="false">自由に囲む</button><button id="rangeEraseMode" type="button" aria-pressed="false">消しゴム OFF</button><button id="rangeUndo" type="button">↶ 1つ戻す</button><button id="rangeClear" type="button">全消去</button></div>
@@ -156,6 +164,8 @@ const cfg={mouthX:50,mouthY:65,mouthW:25,mouthH:15,eyeX:50,eyeY:38,eyeW:52,eyeH:
 const SETTINGS_KEY='ALVISAvatarMainV1.settings.v1';
 const MASK_PRESET_KEY='ALVISAvatarMainV1.mask-preset.v1';
 const images=new Map(),photoUrls=new Map(),customSlots=[];
+const gazeImages=new Map();let currentGaze='center',targetGaze='center',gazeAlpha=0,nextGazeTime=performance.now()+1800+Math.random()*2800,lastGazeFrame=0;
+const gazeDirs=['left','right','up','down'],gazeInputs={left:$('gazeLeftFile'),right:$('gazeRightFile'),up:$('gazeUpFile'),down:$('gazeDownFile')};
 function loadSettings(){
  try{
   const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null');
@@ -520,6 +530,18 @@ function drawMasked(im,cx,cy,rx,ry,feather){
  maskCtx.save();ellipse(maskCtx,cx,cy,rx,ry);maskCtx.clip();maskCtx.drawImage(im,0,0,w,h);maskCtx.restore();
  ctx.save();ctx.filter='blur('+feather+'px)';ctx.drawImage(maskCanvas,0,0,w,h);ctx.filter='none';ctx.drawImage(maskCanvas,0,0,w,h);ctx.restore();
 }
+function updateGaze(timestamp){
+ if($('autoGaze').checked&&timestamp>=nextGazeTime){const available=['center','center',...gazeDirs.filter(dir=>gazeImages.has(dir))];targetGaze=available[Math.floor(Math.random()*available.length)];nextGazeTime=timestamp+1800+Math.random()*2800;updateGazeButtons();}
+ const elapsed=Math.min(48,Math.max(1,timestamp-(lastGazeFrame||timestamp-16)));lastGazeFrame=timestamp;const factor=1-Math.pow(.82,elapsed/16.67);
+ if(currentGaze!==targetGaze){gazeAlpha*=1-factor;if(gazeAlpha<.025){currentGaze=targetGaze;gazeAlpha=0;}}else{const goal=currentGaze==='center'?0:1;gazeAlpha+=(goal-gazeAlpha)*factor;if(Math.abs(goal-gazeAlpha)<.008)gazeAlpha=goal;}
+}
+function updateGazeButtons(){document.querySelectorAll('[data-gaze]').forEach(button=>{const dir=button.dataset.gaze;button.disabled=dir!=='center'&&!gazeImages.has(dir);button.classList.toggle('active',dir===targetGaze);});const names={left:'左',right:'右',up:'上',down:'下'},ready=gazeDirs.filter(dir=>gazeImages.has(dir)).map(dir=>names[dir]);$('gazeStatus').textContent=ready.length?'登録済み：'+ready.join('・'):'画像未登録';}
+function setGaze(dir){if(dir!=='center'&&!gazeImages.has(dir))return;targetGaze=dir;$('autoGaze').checked=false;updateGazeButtons();}
+async function loadGazeImage(dir,file){if(!file)return;try{const decoded=await decodePhotoFile(file);gazeImages.set(dir,decoded.image);await saveBlob('gaze_'+dir,decoded.blob);updateGazeButtons();$('statusText').textContent='視線差分画像を保存しました：'+({left:'左',right:'右',up:'上',down:'下'}[dir]);}catch(error){console.error('ALVIS gaze image import failed:',dir,error);alert('視線画像を読み込めませんでした：'+(error?.message||'不明なエラー'));}}
+Object.entries(gazeInputs).forEach(([dir,input])=>input.addEventListener('change',async event=>{await loadGazeImage(dir,event.target.files?.[0]);event.target.value='';}));
+document.querySelectorAll('[data-gaze]').forEach(button=>button.addEventListener('click',()=>setGaze(button.dataset.gaze)));
+$('autoGaze').addEventListener('change',()=>{if($('autoGaze').checked){targetGaze='center';nextGazeTime=performance.now()+1800+Math.random()*2800;}updateGazeButtons();});
+function drawGazeLayer(c,w,h){const img=currentGaze==='center'?null:gazeImages.get(currentGaze);if(!img||gazeAlpha<=.005)return;c.save();c.globalAlpha*=gazeAlpha;drawMasked(img,w*cfg.eyeX/100,h*cfg.eyeY/100,w*cfg.eyeW/100,h*cfg.eyeH/100,cfg.feather);c.restore();}
 function render(timestamp=performance.now()){
  const liveRect=$('canvasWrap').getBoundingClientRect();
  if(liveRect.width>=10&&(Math.abs(liveRect.width-viewWidth)>1||Math.abs(liveRect.height-viewHeight)>1))resizeCanvas();
@@ -531,6 +553,7 @@ function render(timestamp=performance.now()){
    renderBreathingFrame(timestamp);
   const eyeState=active==='blink_full'?images.get('blink_full'):active==='blink_half'?images.get('blink_half'):(eye>.5?images.get('blink_full'):eye>0?images.get('blink_half'):null);
   if(eyeState)drawMasked(eyeState,w*cfg.eyeX/100,h*cfg.eyeY/100,w*cfg.eyeW/100,h*cfg.eyeH/100,cfg.feather);
+  updateGaze(timestamp);drawGazeLayer(ctx,w,h);
   if(vowels.includes(mouthState)&&images.get(mouthState))drawMasked(images.get(mouthState),w*cfg.mouthX/100,h*cfg.mouthY/100,w*cfg.mouthW/100,h*cfg.mouthH/100,cfg.feather);
   if(!['base','blink_half','blink_full',...vowels].includes(active)&&images.get(active))ctx.drawImage(images.get(active),0,0,w,h);
   if(cfg.showGuide){ctx.save();ctx.strokeStyle='#00e5ff';ctx.lineWidth=Math.max(1,w/700);ctx.setLineDash([8,8]);ellipse(ctx,w*cfg.mouthX/100,h*cfg.mouthY/100,w*cfg.mouthW/100,w*cfg.mouthH/100);ctx.stroke();ctx.strokeStyle='#ff007f';ellipse(ctx,w*cfg.eyeX/100,h*cfg.eyeY/100,w*cfg.eyeW/100,h*cfg.eyeH/100);ctx.stroke();ctx.restore();}
@@ -610,7 +633,7 @@ async function restore(){
   try{
    const im=await imageFrom(url);
    if(!im.naturalWidth||!im.naturalHeight)throw new Error('画像サイズを取得できません');
-   images.set(k,im);updateThumb(k,url);
+   if(/^gaze_(left|right|up|down)$/.test(String(k))){gazeImages.set(String(k).slice(5),im);URL.revokeObjectURL(url);}else{images.set(k,im);updateThumb(k,url);}
   }catch(error){
    URL.revokeObjectURL(url);
    console.error('ALVIS avatar image restore failed:',k,error);
@@ -682,6 +705,7 @@ $('exportJson').onclick=async()=>{const out={version:1,parameters:cfg,customSlot
 $('importJson').onclick=()=>$('jsonPicker').click();
 $('jsonPicker').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d.rangeSelection){const valid=validRangeSelection(d.rangeSelection);rangeSelection.strokes=valid.strokes;rangeSelection.brush=valid.brush;rangeSelection.feather=valid.feather;syncRangeControls();drawRangeSelection();saveRangeSelection();}if(d.breathing?.version===1){if(Number.isFinite(d.breathing.strength))breathConfig.strength=Math.max(5,Math.min(100,d.breathing.strength));if(Number.isFinite(d.breathing.speed))breathConfig.speed=Math.max(3,Math.min(10,d.breathing.speed));syncBreathControls();saveBreathSettings();}Object.assign(cfg,d.parameters||{});for(const k of ['mouthX','mouthY','mouthW','mouthH','eyeX','eyeY','eyeW','eyeH','feather']){if(Number.isFinite(Number(cfg[k]))){$(k).value=cfg[k];$('v-'+k).textContent=cfg[k]+(k==='feather'?'px':'%');}}customSlots.splice(0,customSlots.length,...(d.customSlots||[]));buildSlots();for(const [k,url] of Object.entries(d.images||{})){const im=await imageFrom(url);images.set(k,im);updateThumb(k,url);await saveBlob(k,await fetch(url).then(r=>r.blob()));}if(images.has('base')){resizeCanvas();startBreathingIfReady();}saveSettings();syncSettingsControls();}catch(err){alert('JSONの読み込みに失敗しました');}e.target.value='';};
 async function init(){loadSettings();syncSettingsControls();loadRangeSelection();syncRangeControls();loadBreathSettings();buildSlots();try{await restore();}catch(error){console.error('ALVIS avatar storage initialization failed:',error);$('statusText').textContent='写真保存領域を開けません：'+(error?.message||'不明なエラー');}
+updateGazeButtons();
 resizeCanvas();
 if(images.has('base')){$('statusText').textContent='待機中';startBreathingIfReady();}
 else{$('statusText').textContent='写真未設定';}
