@@ -84,6 +84,10 @@ input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);b
 <main>
 <section class="preview">
 <div class="canvas-wrap" id="canvasWrap"><canvas id="avatarCanvas"></canvas><canvas id="selectionCanvas" aria-label="動かす範囲の指定"></canvas><div class="status" id="statusText">写真を準備中</div><div class="tag">ALVIS 18号｜メインアバター</div></div>
+</section>
+<section class="studio-controls">
+<details class="studio-drawer" id="studioSettings">
+<summary><span>◈ 3D Studio｜アバター設定</span><small>表情・写真・動作・範囲・音声の調整</small></summary>
 <div class="panel gaze-panel" id="gazePanel">
  <div class="panel-title"><span>👁 視線シフト（瞬きとは独立）</span><span class="sub" id="gazeStatus">画像未登録</span></div>
  <div class="gaze-buttons"><button type="button" data-gaze="center" class="active">中央</button><button type="button" data-gaze="left" disabled>左</button><button type="button" data-gaze="right" disabled>右</button><button type="button" data-gaze="up" disabled>上</button><button type="button" data-gaze="down" disabled>下</button></div>
@@ -91,10 +95,6 @@ input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);b
  <div class="gaze-slots"><div class="gaze-slot"><label for="gazeLeftFile">左（gaze_left）</label><input id="gazeLeftFile" type="file" accept="image/*"></div><div class="gaze-slot"><label for="gazeRightFile">右（gaze_right）</label><input id="gazeRightFile" type="file" accept="image/*"></div><div class="gaze-slot"><label for="gazeUpFile">上（gaze_up）</label><input id="gazeUpFile" type="file" accept="image/*"></div><div class="gaze-slot"><label for="gazeDownFile">下（gaze_down）</label><input id="gazeDownFile" type="file" accept="image/*"></div></div>
  <div class="gaze-note">視線差分画像を登録すると、その方向を選択できます。目の位置・幅・高さ・フェザーは既存のマスク調整と連動します。画像はこの端末に保存されます。</div>
 </div>
-</section>
-<section class="studio-controls">
-<details class="studio-drawer" id="studioSettings">
-<summary><span>◈ 3D Studio｜アバター設定</span><small>表情・写真・動作・範囲・音声の調整</small></summary>
 <div class="panel preview-controls"><div class="panel-title">手動プレビュー</div><div class="grid" id="stateButtons">
 <button data-state="base" class="active">ベース</button><button data-state="blink_half">半眼</button><button data-state="blink_full">閉眼</button><button data-state="a">あ (A)</button><button data-state="i">い (I)</button><button data-state="u">う (U)</button><button data-state="e">え (E)</button><button data-state="o">お (O)</button>
 </div><div class="wave" id="wave"></div></div>
