@@ -8,7 +8,7 @@ const LAST_RUN_KEY = "state:last-run";
 const LAST_SCHEDULED_RUN_KEY = "state:last-scheduled-run";
 const RUN_HISTORY_KEY = "state:run-history";
 const GROWTH_THREAD_KEY = "state:public-growth-thread";
-const MAX_GROWTH_THREAD_ENTRIES = 8;
+const MAX_GROWTH_THREAD_ENTRIES = 16;
 const MAX_RUN_HISTORY = 40;
 // v407: redeploy the /run-now endpoint for the one-time development validation.
 // v406 diagnostics: persist a fixed, non-sensitive failure stage for the next Cron health check.
@@ -310,7 +310,7 @@ export async function runOneResearchJob(env, options = {}) {
     confidence: parsed.confidence,
     createdAt: fetchedAt
   };
-  await env.RESULTS.put(GROWTH_THREAD_KEY, JSON.stringify([threadEntry, ...priorThread.filter(item => item?.id !== id)].slice(0, MAX_GROWTH_THREAD_ENTRIES)));
+  await env.RESULTS.put(GROWTH_THREAD_KEY, JSON.stringify([threadEntry, ...priorThread.filter(item => item?.topicId !== source.id && item?.id !== id)].slice(0, MAX_GROWTH_THREAD_ENTRIES)));
   await env.RESULTS.put(CURSOR_KEY, String((cursor + 1) % SOURCES.length));
   return record;
   } catch (error) {
