@@ -178,6 +178,22 @@ test("scheduled research rotates into ALVIS development handoff and autonomy doc
       }
     });
   }
+  const firstCycleThread = await env.RESULTS.get("state:public-growth-thread", "json");
+  assert.equal(firstCycleThread.length, 13);
+  assert.equal(new Set(firstCycleThread.map(item => item.topicId)).size, 13);
+  const firstTopicId = firstCycleThread.find(item => item.topicId === "workers-limits")?.id;
+  const fourteenth = await runOneResearchJob(env, {
+    now: () => Date.parse("2026-12-18T00:00:00.000Z"),
+    fetchImpl: async url => {
+      requested.push(String(url));
+      return sourceResponse("# Updated public source\\nNew bounded test content.");
+    }
+  });
+  const nextCycleThread = await env.RESULTS.get("state:public-growth-thread", "json");
+  assert.equal(nextCycleThread.length, 13);
+  assert.equal(nextCycleThread.filter(item => item.topicId === "workers-limits").length, 1);
+  assert.notEqual(nextCycleThread.find(item => item.topicId === "workers-limits")?.id, firstTopicId);
+  assert.equal(nextCycleThread[0].id, fourteenth.id);
   assert.ok(requested.includes("https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/docs/runtime/public-learning-context.md"));
   assert.ok(requested.includes("https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/docs/GOOGLE_DRIVE_AUTONOMY.md"));
   assert.ok(requested.includes("https://raw.githubusercontent.com/doka100-ui/ALVIS-PWA/development/workers/alvis-self-update-policy.mjs"));
