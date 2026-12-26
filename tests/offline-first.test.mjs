@@ -1823,3 +1823,33 @@ assert.match(app,/明日\|あした\|翌日/);
 assert.match(app,/userIsTomorrowDateQuestion\?1:0/);
 assert.match(app,/明日は/);
 assert.match(appStyles,/#chatPage \.alvis-chat-area>#alvisLatestReply\{[\s\S]*?height:clamp/);
+
+
+// v530: ALVIS free time runs only on the local model, stores bounded research notes in the encrypted vault,
+// and can report the latest unreported discovery when the user asks what ALVIS has been doing.
+assert.match(app,/id="freeTimePage"/,"free time must have a dedicated page");
+assert.match(app,/id="freeTimeEnabled"/,"automatic free-time activity must be controllable");
+assert.match(app,/5分間操作がないと1回だけ活動/,"automatic work must be delayed until an idle period");
+assert.match(app,/async function runAlvisFreeTimeSession/,"free-time activity must have a concrete execution path");
+assert.match(app,/buildAlvisFreeTimePrompt\(data\.history,data\.learnings\)/,"free-time research must use local conversation history and approved learnings");
+assert.match(app,/data\.freeTimeRecords\.push/,"research results must be saved in the encrypted vault data");
+assert.match(app,/freeTimeReport\.reportedAt=new Date\(\)\.toISOString\(\)/,"the next activity-question response must mark the discovery as reported");
+assert.match(app,/自由時間に、以前の会話を振り返っていました/,"ALVIS must be able to tell the user about its free-time work");
+assert.match(app,/document\.visibilityState!=="visible"/,"free-time activity must not run while the page is hidden");
+assert.match(app,/data\.freeTimeSettings\?\.enabled===false/,"automatic activity must respect the user's pause setting");
+const freeTimeHelpersStart=app.indexOf("function buildAlvisFreeTimePrompt(history,learnings){");
+const freeTimeHelpersEnd=app.indexOf("\nasync function runAlvisFreeTimeSession",freeTimeHelpersStart);
+assert.ok(freeTimeHelpersStart>=0&&freeTimeHelpersEnd>freeTimeHelpersStart,"free-time prompt and result parser must be independently testable");
+const freeTimeHelpers=new Function(app.slice(freeTimeHelpersStart,freeTimeHelpersEnd)+"; return {buildAlvisFreeTimePrompt,parseAlvisFreeTimeResult};")();
+const freeTimePrompt=freeTimeHelpers.buildAlvisFreeTimePrompt(
+  [{role:"user",text:"以前の話題を調べたい"},{role:"alvis",text:"一緒に考えよう"}],
+  [{status:"approved",text:"承認済みの学び"},{status:"pending",text:"未承認の候補"}]
+);
+assert.match(freeTimePrompt,/以前の話題を調べたい/);
+assert.match(freeTimePrompt,/承認済みの学び/);
+assert.doesNotMatch(freeTimePrompt,/未承認の候補/,"free-time research must not use pending learning candidates");
+const freeTimeParsed=freeTimeHelpers.parseAlvisFreeTimeResult("テーマ：会話の自然さ\n気づき：直近の会話では質問の意図を保つことが重要です。\n次に知りたいこと：どうすれば文脈を保てる？");
+assert.equal(freeTimeParsed.title,"会話の自然さ");
+assert.match(freeTimeParsed.summary,/質問の意図/);
+assert.equal(freeTimeParsed.nextQuestion,"どうすれば文脈を保てる？");
+assert.throws(()=>freeTimeHelpers.parseAlvisFreeTimeResult("研究結果なし"),/形式を読み取れません/);
