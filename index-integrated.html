@@ -2499,15 +2499,67 @@ function renderPublicLearningHistory(){
     const parsed=timestamp?new Date(timestamp):null;
     date.textContent=parsed&&!Number.isNaN(parsed.getTime())?(learning.status==="approved"&&learning.approvedAt?"承認日時: ":"記録日時: ")+parsed.toLocaleString("ja-JP"):"日時: 記録なし";
     const details=document.createElement("details");
-    const detailSummary=document.createElement("summary");detailSummary.textContent="学習内容・出典の詳細を見る";
-    const body=document.createElement("p");body.className="growth-copy";
-    body.textContent=learning.text.length>1800?learning.text.slice(0,1800)+"…":learning.text;
-    details.append(detailSummary,body);
+    const detailSummary=document.createElement("summary");detailSummary.textContent="学んだ内容・根拠・次の検証を見る";
+    details.appendChild(detailSummary);
+    const record=learning.sourceType==="external_research"&&learning.sourceWorkerRecord&&typeof learning.sourceWorkerRecord==="object"?learning.sourceWorkerRecord:null;
+    const addSection=(heading,value)=>{
+      if(value===null||value===undefined||value==="")return;
+      const label=document.createElement("strong");label.textContent=heading;
+      const paragraph=document.createElement("p");paragraph.className="growth-copy";
+      paragraph.textContent=String(value).slice(0,1800);
+      details.append(label,paragraph);
+    };
+    addSection("今回の要約",record?.summary||learning.text);
+    if(record?.findings?.length){
+      const heading=document.createElement("strong");heading.textContent="確認できた内容";
+      const list=document.createElement("ul");
+      record.findings.slice(0,6).forEach(item=>{
+        const li=document.createElement("li");
+        li.textContent=String(item?.claim||"").slice(0,500)+(item?.confidence?"（確信度: "+({high:"高",medium:"中",low:"低"}[item.confidence]||"低")+"）":"");
+        list.appendChild(li);
+      });
+      details.append(heading,list);
+    }
+    addSection("前回の学習との照合",record?.previousLearningReview);
+    if(Array.isArray(record?.nextExperiments)&&record.nextExperiments.length){
+      const heading=document.createElement("strong");heading.textContent="次に検証すること（未実施）";
+      const list=document.createElement("ul");
+      record.nextExperiments.slice(0,5).forEach(item=>{const li=document.createElement("li");li.textContent=String(item).slice(0,500);list.appendChild(li);});
+      details.append(heading,list);
+    }
+    addSection("留保・不明点",record?.caveats);
+    const confidence=document.createElement("p");confidence.className="small";
+    confidence.textContent="AIの確信度: "+({high:"高",medium:"中",low:"低"}[record?.confidence||learning.confidence]||"低")+" ／ この記録は公開資料のAI要約であり、内容の正しさを独立検証した意味ではありません。";
+    details.appendChild(confidence);
+    const proposal=record?.improvementProposal;
+    if(proposal&&typeof proposal==="object"){
+      const proposalBox=document.createElement("div");proposalBox.className="panel";
+      const heading=document.createElement("strong");heading.textContent="改善提案（まだ実装されていません）";
+      const proposalTitle=document.createElement("p");proposalTitle.className="growth-copy";proposalTitle.textContent=String(proposal.title||"名称なし");
+      proposalBox.append(heading,proposalTitle);
+      [["目的",proposal.goal],["提案理由",proposal.rationale],["確認方法",proposal.validation]].forEach(([name,value])=>{
+        if(!value)return;const line=document.createElement("p");line.className="small";line.textContent=name+": "+String(value).slice(0,700);proposalBox.appendChild(line);
+      });
+      details.appendChild(proposalBox);
+    }
     const source=document.createElement("p");source.className="small";
-    if(learning.sourceType==="external_research")source.textContent="学習元: "+(learning.sourceProvider||"公開調査")+(learning.sourceUrl?" ／ 出典: "+learning.sourceUrl:"");
+    if(learning.sourceType==="external_research")source.textContent="学習元: "+(learning.sourceProvider||"公開調査");
     else if(learning.sourceType==="external_ai")source.textContent="学習元: "+(learning.sourceProvider||"外部AI")+(learning.sourceModel?" ／ "+learning.sourceModel:"");
     else source.textContent="学習元: "+(learning.sourceTask?"自律タスクの振り返り":"ALVISの学習メモ");
-    details.appendChild(source);card.append(state,title,date,details);box.appendChild(card);
+    details.appendChild(source);
+    const sourceRecords=Array.isArray(record?.sources)?record.sources:[];
+    const urls=sourceRecords.map(item=>item?.url).filter(url=>typeof url==="string"&&/^https:\/\//i.test(url)).slice(0,5);
+    if(!urls.length&&typeof learning.sourceUrl==="string"&&/^https:\/\//i.test(learning.sourceUrl))urls.push(learning.sourceUrl);
+    if(urls.length){
+      const sourceHeading=document.createElement("strong");sourceHeading.textContent="出典";
+      const sourceList=document.createElement("ul");
+      urls.forEach(url=>{
+        const li=document.createElement("li");const link=document.createElement("a");
+        link.href=url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=url;sourceList.appendChild(li);li.appendChild(link);
+      });
+      details.append(sourceHeading,sourceList);
+    }
+    card.append(state,title,date,details);box.appendChild(card);
   });
 }
 
