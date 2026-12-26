@@ -61,6 +61,18 @@ p{margin:4px 0;color:#b9ccdd;line-height:1.55}
 @media(max-width:720px){.expression-option:after{font-size:9px}.expression-grid{gap:6px}.expression-picker{padding:10px}}
 
 
+#gazeOverlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.gaze-control{margin:12px 0 16px;padding:12px;border:1px solid #345b78;border-radius:12px;background:#081a2b}
+.gaze-control-title{color:#d9f2ff;font-size:13px;font-weight:700;margin-bottom:8px}
+.gaze-buttons{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.gaze-buttons button{padding:8px 3px;font-size:12px}
+.gaze-buttons button.selected{border-color:#8be1ff;background:#145477;box-shadow:0 0 9px #50caff44}
+.gaze-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.gaze-slot{min-width:0;padding:8px;border:1px solid #345b78;border-radius:9px;background:#10243a}
+.gaze-slot label{margin:0 0 5px}
+.gaze-slot input{width:100%;max-width:100%;font-size:11px}
+.gaze-note{font-size:11px;color:#91a9be;margin-top:8px;line-height:1.5}
+@media(max-width:420px){.gaze-buttons{gap:4px}.gaze-buttons button{font-size:11px;padding:8px 1px}.gaze-control{padding:10px}}
 .caption{padding:9px 4px 2px;text-align:center;color:#c9dced;font-size:12px}
 .controls{padding:16px}label{display:block;font-size:13px;color:#cfe4f6;margin:10px 0 6px}
 textarea{width:100%;min-height:116px;resize:vertical;border:1px solid #45617d;border-radius:11px;background:#081625;color:white;padding:12px;font:inherit;line-height:1.6}
@@ -100,13 +112,32 @@ select{width:100%;background:#0a1b2c}
 <div class="layout">
 <section class="card visual">
 <div class="frame" id="frame">
-<div id="portraitStage"><div id="portrait" role="img" aria-label="ALVIS 18号 表情"></div><div id="blinkSprite" aria-hidden="true"></div><div id="mouthOverlay" aria-hidden="true"><div id="mouthOverlayImage"></div></div></div><div class="hud-top"><span class="hud-chip"><strong>ALVIS</strong> / AVATAR 18</span><span class="hud-chip" id="voiceState">SYSTEM ONLINE</span></div><div class="hud-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div id="portraitStage"><div id="portrait" role="img" aria-label="ALVIS 18号 表情"></div><canvas id="gazeOverlay" aria-hidden="true"></canvas><div id="blinkSprite" aria-hidden="true"></div><div id="mouthOverlay" aria-hidden="true"><div id="mouthOverlayImage"></div></div></div><div class="hud-top"><span class="hud-chip"><strong>ALVIS</strong> / AVATAR 18</span><span class="hud-chip" id="voiceState">SYSTEM ONLINE</span></div><div class="hud-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 
 <div class="pill" id="pill">待機中</div>
 </div>
 <div class="caption">メインアバターの表情を9種類から切り替えます</div>
 </section>
 <section class="card controls">
+<div class="gaze-control" id="gazeControl">
+<div class="gaze-control-title">視線シフト（瞬きとは独立）</div>
+<div class="gaze-buttons" id="gazeButtons">
+<button type="button" data-gaze="center" class="selected">中央</button>
+<button type="button" data-gaze="left">左</button>
+<button type="button" data-gaze="right">右</button>
+<button type="button" data-gaze="up">上</button>
+<button type="button" data-gaze="down">下</button>
+</div>
+<label style="margin-top:9px"><input type="checkbox" id="autoGaze" checked> 自動で視線をキョロキョロさせる</label>
+<div class="gaze-control-title" style="margin-top:12px">視線差分画像スロット</div>
+<div class="gaze-slots">
+<div class="gaze-slot"><label for="gazeLeftFile">左（gaze_left）</label><input id="gazeLeftFile" type="file" accept="image/*"></div>
+<div class="gaze-slot"><label for="gazeRightFile">右（gaze_right）</label><input id="gazeRightFile" type="file" accept="image/*"></div>
+<div class="gaze-slot"><label for="gazeUpFile">上（gaze_up）</label><input id="gazeUpFile" type="file" accept="image/*"></div>
+<div class="gaze-slot"><label for="gazeDownFile">下（gaze_down）</label><input id="gazeDownFile" type="file" accept="image/*"></div>
+</div>
+<div class="gaze-note" id="gazeStatus">方向別画像は端末内に保存されます。未登録の方向は選択できません。</div>
+</div>
 <div class="expression-picker"><div class="expression-picker-title"><span>表情を選ぶ</span><span class="expression-current" id="expressionCurrent">通常</span></div><div class="expression-grid" id="expressionGrid">
 <button type="button" class="expression-option selected" data-expression="normal" data-label="通常" aria-label="通常"></button>
 <button type="button" class="expression-option" data-expression="smile" data-label="微笑み" aria-label="微笑み"></button>
@@ -134,6 +165,104 @@ const portrait=document.getElementById('portrait');
 const portraitStage=document.getElementById('portraitStage');
 const mouthOverlay=document.getElementById('mouthOverlay');
 const mouthOverlayImage=document.getElementById('mouthOverlayImage');
+const gazeCanvas=document.getElementById('gazeOverlay');
+const gazeCtx=gazeCanvas.getContext('2d');
+const gazeImages={left:null,right:null,up:null,down:null};
+const gazeLayers={left:null,right:null,up:null,down:null};
+let currentGaze='center',targetGaze='center',gazeAlpha=0,nextGazeTime=performance.now()+1800+Math.random()*2800,gazeAnimationFrame=0,gazeLastFrame=0;
+const gazeDirections=['left','right','up','down'];
+const gazeInputs={left:document.getElementById('gazeLeftFile'),right:document.getElementById('gazeRightFile'),up:document.getElementById('gazeUpFile'),down:document.getElementById('gazeDownFile')};
+const gazeStatus=document.getElementById('gazeStatus');
+const autoGaze=document.getElementById('autoGaze');
+function prepareGazeLayer(img){
+ const scale=Math.min(1,1400/Math.max(img.naturalWidth,img.naturalHeight));
+ const w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale));
+ const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+ const c=canvas.getContext('2d');
+ c.drawImage(img,0,0,w,h);
+ c.globalCompositeOperation='destination-in';
+ c.save();c.translate(w*.628,h*.389);c.scale(w*.265,h*.16);
+ const gradient=c.createRadialGradient(0,0,.42,0,0,1);
+ gradient.addColorStop(0,'rgba(0,0,0,1)');
+ gradient.addColorStop(.72,'rgba(0,0,0,.98)');
+ gradient.addColorStop(1,'rgba(0,0,0,0)');
+ c.fillStyle=gradient;c.beginPath();c.arc(0,0,1,0,Math.PI*2);c.fill();c.restore();
+ c.globalCompositeOperation='source-over';
+ return canvas;
+}
+async function setGazeImage(dir,blob,persist=true){
+ if(!gazeDirections.includes(dir)||!blob)return;
+ const url=URL.createObjectURL(blob),img=new Image();
+ try{
+  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error('画像を読み込めません'));img.src=url;});
+  const layer=prepareGazeLayer(img);
+  if(persist){if(!db)await openExpressionDB();await saveImage('gaze-'+dir+'-v1',blob);}
+  gazeImages[dir]=img;gazeLayers[dir]=layer;
+  const names={left:'左',right:'右',up:'上',down:'下'};
+  gazeStatus.textContent='登録済み：'+gazeDirections.filter(d=>gazeLayers[d]).map(d=>names[d]).join('・')+'。画像はこの端末に保存されています。';
+  updateGazeButtons();scheduleGazeAnimation();
+ }catch(error){gazeStatus.textContent='視線画像を読み込めませんでした：'+error.message;}
+ finally{URL.revokeObjectURL(url);}
+}
+function updateGazeButtons(){
+ document.querySelectorAll('[data-gaze]').forEach(button=>{
+  const dir=button.dataset.gaze;
+  button.disabled=dir!=='center'&&!gazeLayers[dir];
+  button.classList.toggle('selected',dir===targetGaze);
+ });
+}
+function setGaze(dir){
+ if(dir!=='center'&&!gazeLayers[dir]){gazeStatus.textContent='先にその方向の視線差分画像を読み込んでください。';return;}
+ targetGaze=dir;autoGaze.checked=false;nextGazeTime=0;
+ updateGazeButtons();scheduleGazeAnimation();
+}
+function scheduleGazeAnimation(){
+ if(gazeAnimationFrame||document.hidden)return;
+ gazeLastFrame=0;gazeAnimationFrame=requestAnimationFrame(updateGaze);
+}
+function updateGaze(now){
+ gazeAnimationFrame=0;
+ if(document.hidden)return;
+ const elapsed=gazeLastFrame?Math.min(48,now-gazeLastFrame):16;
+ gazeLastFrame=now;
+ if(autoGaze.checked&&now>=nextGazeTime){
+  const available=['center','center',...gazeDirections.filter(d=>gazeLayers[d])];
+  targetGaze=available[Math.floor(Math.random()*available.length)];
+  nextGazeTime=now+1800+Math.random()*2800;
+  updateGazeButtons();
+ }
+ const factor=1-Math.pow(.82,elapsed/16.67);
+ if(currentGaze!==targetGaze){
+  gazeAlpha*=1-factor;
+  if(gazeAlpha<.025){currentGaze=targetGaze;gazeAlpha=0;}
+ }else{
+  const goal=currentGaze==='center'?0:1;
+  gazeAlpha+=(goal-gazeAlpha)*factor;
+  if(Math.abs(goal-gazeAlpha)<.008)gazeAlpha=goal;
+ }
+ const dpr=Math.min(2,window.devicePixelRatio||1);
+ const w=Math.max(1,Math.round(portraitStage.clientWidth*dpr));
+ const h=Math.max(1,Math.round(portraitStage.clientHeight*dpr));
+ if(gazeCanvas.width!==w||gazeCanvas.height!==h){gazeCanvas.width=w;gazeCanvas.height=h;}
+ gazeCtx.clearRect(0,0,w,h);
+ const layer=currentGaze==='center'?null:gazeLayers[currentGaze];
+ if(layer&&gazeAlpha>.005){gazeCtx.globalAlpha=gazeAlpha;gazeCtx.drawImage(layer,0,0,w,h);gazeCtx.globalAlpha=1;}
+ if(autoGaze.checked||currentGaze!==targetGaze||gazeAlpha>.008)gazeAnimationFrame=requestAnimationFrame(updateGaze);
+}
+document.querySelectorAll('[data-gaze]').forEach(button=>button.addEventListener('click',()=>setGaze(button.dataset.gaze)));
+Object.entries(gazeInputs).forEach(([dir,input])=>input.addEventListener('change',async()=>{
+ const file=input.files?.[0];if(file)await setGazeImage(dir,file,true);input.value='';
+}));
+autoGaze.addEventListener('change',()=>{
+ if(autoGaze.checked){targetGaze='center';nextGazeTime=performance.now()+1800+Math.random()*2800;}
+ updateGazeButtons();scheduleGazeAnimation();
+});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){if(gazeAnimationFrame)cancelAnimationFrame(gazeAnimationFrame);gazeAnimationFrame=0;gazeLastFrame=0;}
+ else{scheduleGazeAnimation();}
+});
+window.addEventListener('resize',()=>scheduleGazeAnimation(),{passive:true});
+
 let currentPortraitUrl=portraitImage;
 let portraitLayoutToken=0;
 function fitPortraitStage(url,ratioOverride){
@@ -462,11 +591,14 @@ document.getElementById('clearExpressions').addEventListener('click',async()=>{
   const blinkEntry=entries.find(([key])=>key==='blink-fullface');
   if(stableBlinkEntry)await setFullFaceBlinkImage(stableBlinkEntry[1],false,true);
   else if(blinkEntry)await setFullFaceBlinkImage(blinkEntry[1],true,false);
+  for(const dir of gazeDirections){const entry=entries.find(([key])=>key==='gaze-'+dir+'-v1');if(entry)await setGazeImage(dir,entry[1],false);}
   const expressionEntries=entries.filter(([key])=>/^0[1-9]$/.test(String(key)));
   if(expressionEntries.length===9)setImageMap(expressionEntries);
  }catch(error){importNote.textContent='端末内保存を復元できませんでした：'+error.message;}
  applyExpression('normal');
  scheduleAlvisBlink();
+ updateGazeButtons();
+ scheduleGazeAnimation();
 })();
 const statusEl=document.getElementById('status'), voiceSel=document.getElementById('voice');
 let voices=[];
