@@ -112,6 +112,7 @@ test("scheduled research reads only a fixed public source and stores a pending p
   assert.match(prompt, /未信頼データ/);
   assert.equal(record.privacyClass, "public");
   assert.equal(record.reviewStatus, "pending");
+  assert.equal(record.selectionReason, "未調査テーマのため優先");
   assert.equal(record.improvementProposal.title, "テスト");
   assert.equal(record.findings[0].evidenceUrl, requestedUrl);
   assert.equal(await env.RESULTS.get("state:source-cursor"), "1");
@@ -184,6 +185,8 @@ test("previous-learning review is sanitized and shown in the encrypted learning 
   const html = readFileSync(new URL("../index-integrated.html", import.meta.url), "utf8");
   assert.ok(html.includes("record.previousLearningReview"));
   assert.match(html, /前回の学習との照合/);
+  assert.match(html, /今回の調査テーマを選んだ理由/);
+  assert.ok(html.includes("record?.selectionReason"));
 });
 
 test("scheduled research rotates into ALVIS development handoff and autonomy documents", async () => {
