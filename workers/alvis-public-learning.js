@@ -306,6 +306,7 @@ export async function runOneResearchJob(env, options = {}) {
     id,
     topicId: source.id,
     topic: source.topic,
+    selectionReason: selected.reason,
     createdAt: fetchedAt,
     completedAt: fetchedAt,
     sources: [{ url: source.url, title: source.topic, fetchedAt, excerpt: excerpt.slice(0, 1600) }],
