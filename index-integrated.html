@@ -264,37 +264,49 @@ window.ALVISUpdateAccessMask=()=>{};
 <a id="alvisAvatarStudioLink" href="./tools/avatar-main-v1.html?mode=studio&amp;build=avatar-main-v1-photo-slots-v545" style="color:#8be1ff;font-size:11px;text-decoration:underline">3D Studio</a><script>
 (()=>{
  const link=document.getElementById("alvisAvatarStudioLink");
- if(!link)return;
- let overlay=null,frame=null;
+ const frame=document.getElementById("alvisPhotoAvatarFrame");
+ if(!link||!frame)return;
+ let overlay=null,placeholder=null,originalStyle="",originalTitle="";
+ const setMode=mode=>{try{frame.contentWindow?.ALVISPhotoAvatarSetPresentationMode?.(mode);}catch(error){}};
  const close=()=>{
-  if(overlay)overlay.remove();
-  overlay=null;frame=null;
+  if(!overlay||!placeholder)return;
+  setMode("embedded");
+  placeholder.parentNode?.insertBefore(frame,placeholder.nextSibling);
+  placeholder.remove();
+  frame.setAttribute("style",originalStyle);
+  frame.title=originalTitle;
+  overlay.remove();
+  overlay=null;placeholder=null;
   document.documentElement.style.overflow="";
   document.body.style.overflow="";
+  if(document.getElementById("chatPage")?.dataset.displayMode==="avatar"){
+   try{frame.contentWindow?.ALVISPhotoAvatarSetActive?.(true);}catch(error){}
+  }
  };
  window.addEventListener("message",event=>{
-  if(event.origin!==location.origin||!frame||event.source!==frame.contentWindow)return;
+  if(event.origin!==location.origin||!overlay||event.source!==frame.contentWindow)return;
   if(event.data?.type==="ALVIS_AVATAR_STUDIO_CLOSE")close();
  });
  link.addEventListener("click",event=>{
   if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
   event.preventDefault();
   if(overlay)return;
+  placeholder=document.createComment("ALVIS shared avatar iframe position");
+  frame.parentNode.insertBefore(placeholder,frame);
+  originalStyle=frame.getAttribute("style")||"";
+  originalTitle=frame.title;
   overlay=document.createElement("div");
   overlay.id="alvisAvatarStudioOverlay";
-  Object.assign(overlay.style,{position:"fixed",inset:"0",zIndex:"2147483000",width:"100vw",height:"100dvh",background:"#030914",overflow:"hidden"});
-  frame=document.createElement("iframe");
+  Object.assign(overlay.style,{position:"fixed",inset:"0",zIndex:"2147483000",width:"100vw",height:"100dvh",background:"#030914",overflow:"auto",overscrollBehavior:"contain"});
   frame.title="ALVIS 18号 3D Studio";
-  frame.src=link.href;
-  frame.setAttribute("allow","autoplay");
-  Object.assign(frame.style,{display:"block",width:"100%",height:"100%",border:"0",background:"#030914"});
+  Object.assign(frame.style,{display:"block",width:"100%",height:"100%",maxHeight:"none",border:"0",borderRadius:"0",background:"#030914",overflow:"auto"});
   overlay.appendChild(frame);
   document.documentElement.style.overflow="hidden";
   document.body.style.overflow="hidden";
   document.body.appendChild(overlay);
+  setMode("studio");
  });
-})();
-</script>
+})();</script>
 <span style="color:#8be1ff;font-size:11px">PHOTO AVATAR / ACTIVE</span>
 </div>
 <iframe id="alvisPhotoAvatarFrame" title="ALVIS 18号 写真ベースアバターモード" src="./tools/avatar-main-v1.html?mode=embedded&build=avatar-main-v1-gaze-v547" loading="eager" allow="autoplay" style="display:block;width:100%;height:auto;max-height:none;overflow:hidden;border:1px solid #345b78;border-radius:14px;background:#07111e"></iframe>
