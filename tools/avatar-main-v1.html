@@ -39,6 +39,7 @@ header{background:var(--panel);border-bottom:1px solid var(--line);padding:12px 
 .brand{display:flex;align-items:center;gap:10px}.logo{width:26px;height:26px;border:2px solid var(--cyan);border-radius:50%;display:grid;place-items:center;color:var(--cyan);font-weight:800}
 h1{font-size:16px;margin:0}.sub{font-size:11px;color:var(--muted);margin-top:3px}.actions{display:flex;gap:7px;flex-wrap:wrap}
 button{background:var(--card);color:var(--text);border:1px solid var(--line);padding:8px 11px;border-radius:7px;font-size:12px;cursor:pointer}
+.actions a{display:inline-block;background:var(--card);color:var(--text);border:1px solid var(--line);padding:8px 11px;border-radius:7px;font-size:12px;text-decoration:none;cursor:pointer}
 button.primary{background:var(--blue);border-color:var(--blue)}button.good{background:#008b4c;border-color:#008b4c}button:disabled{opacity:.45}
 main{display:grid;grid-template-columns:minmax(280px, min(42vw,480px)) minmax(0,1fr);gap:16px;padding:16px;max-width:1500px;margin:auto}
 .preview,.slots{display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -81,7 +82,7 @@ input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);b
 </head>
 <body>
 <header><div class="brand"><div class="logo">A</div><div><h1>ALVIS 18号｜写真ベースおしゃべりアバター</h1><div class="sub">5母音・瞬き・顔向き・仕草・カスタムスロット</div></div></div>
-<div class="actions"><button id="importJson">📂 設定・画像読込</button><button class="primary" id="exportJson">💾 設定・画像保存</button><button id="backAlvis">ALVISへ戻る</button></div></header>
+<div class="actions"><button id="importJson">📂 設定・画像読込</button><button class="primary" id="exportJson">💾 設定・画像保存</button><a id="backAlvis" href="../index-integrated.html">ALVISへ戻る</a></div></header>
 <main>
 <section class="preview">
 <div class="canvas-wrap" id="canvasWrap"><canvas id="avatarCanvas"></canvas><canvas id="selectionCanvas" aria-label="動かす範囲の指定"></canvas><div class="status" id="statusText">写真を準備中</div><div class="tag">ALVIS 18号｜メインアバター</div></div>
@@ -712,7 +713,7 @@ $('pause').onclick=()=>{if(speechSynthesis.paused)speechSynthesis.resume();else 
 function openModal(){$('slotModal').classList.add('open');}
 $('addSlot').onclick=openModal;$('cancelSlot').onclick=()=>$('slotModal').classList.remove('open');
 $('confirmSlot').onclick=()=>{const name=$('slotName').value.trim(),id=$('slotId').value.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');if(!name||!id)return alert('名前とIDを入力してください');if(defsFor(id))return alert('そのIDは既に使われています');customSlots.push({id,name});saveSettings();buildSlots();$('slotModal').classList.remove('open');$('slotName').value='';$('slotId').value='';};
-$('backAlvis').addEventListener('click',()=>{window.location.href=new URL('../index-integrated.html',window.location.href).href;});
+// Return navigation uses a native link so it works even if avatar initialization fails.
 $('exportJson').onclick=async()=>{const out={version:1,parameters:cfg,customSlots,rangeSelection:{version:1,strokes:rangeSelection.strokes,brush:rangeSelection.brush,feather:rangeSelection.feather},breathing:{version:1,strength:breathConfig.strength,speed:breathConfig.speed},images:{}};for(const [k,im] of images){const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);out.images[k]=c.toDataURL('image/png');}const blob=new Blob([JSON.stringify(out)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='alvis-avatar-config.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 $('importJson').onclick=()=>$('jsonPicker').click();
 $('jsonPicker').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d.rangeSelection){const valid=validRangeSelection(d.rangeSelection);rangeSelection.strokes=valid.strokes;rangeSelection.brush=valid.brush;rangeSelection.feather=valid.feather;syncRangeControls();drawRangeSelection();saveRangeSelection();}if(d.breathing?.version===1){if(Number.isFinite(d.breathing.strength))breathConfig.strength=Math.max(5,Math.min(100,d.breathing.strength));if(Number.isFinite(d.breathing.speed))breathConfig.speed=Math.max(3,Math.min(10,d.breathing.speed));syncBreathControls();saveBreathSettings();}Object.assign(cfg,d.parameters||{});for(const k of ['mouthX','mouthY','mouthW','mouthH','eyeX','eyeY','eyeW','eyeH','feather']){if(Number.isFinite(Number(cfg[k]))){$(k).value=cfg[k];$('v-'+k).textContent=cfg[k]+(k==='feather'?'px':'%');}}customSlots.splice(0,customSlots.length,...(d.customSlots||[]));buildSlots();for(const [k,url] of Object.entries(d.images||{})){const im=await imageFrom(url);images.set(k,im);updateThumb(k,url);await saveBlob(k,await fetch(url).then(r=>r.blob()));}if(images.has('base')){resizeCanvas();startBreathingIfReady();}saveSettings();syncSettingsControls();}catch(err){alert('JSONの読み込みに失敗しました');}e.target.value='';};
