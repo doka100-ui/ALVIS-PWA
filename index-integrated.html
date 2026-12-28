@@ -266,8 +266,9 @@ window.ALVISUpdateAccessMask=()=>{};
  const link=document.getElementById("alvisAvatarStudioLink");
  const frame=document.getElementById("alvisPhotoAvatarFrame");
  if(!link||!frame)return;
- let overlay=null,placeholder=null,originalStyle="",originalTitle="";
- const setMode=mode=>{try{frame.contentWindow?.ALVISPhotoAvatarSetPresentationMode?.(mode);}catch(error){}};
+ let overlay=null,placeholder=null,originalStyle="",originalTitle="",currentMode="embedded";
+ const setMode=mode=>{currentMode=mode;try{frame.contentWindow?.ALVISPhotoAvatarSetPresentationMode?.(mode);}catch(error){}};
+ frame.addEventListener("load",()=>setMode(currentMode));
  const close=()=>{
   if(!overlay||!placeholder)return;
   setMode("embedded");
@@ -279,6 +280,7 @@ window.ALVISUpdateAccessMask=()=>{};
   overlay=null;placeholder=null;
   document.documentElement.style.overflow="";
   document.body.style.overflow="";
+  refreshPhotoAvatarLayout();
   if(document.getElementById("chatPage")?.dataset.displayMode==="avatar"){
    try{frame.contentWindow?.ALVISPhotoAvatarSetActive?.(true);}catch(error){}
   }
@@ -6058,6 +6060,7 @@ function refreshPhotoAvatarLayout(){
       const canvasWrap=doc?.querySelector("#canvasWrap");
       const innerMain=doc?.querySelector("main");
       if(!preview||!canvasWrap||!innerMain)return;
+      if(frame.parentElement?.id==="alvisAvatarStudioOverlay"){frame.style.height="100%";frame.style.maxHeight="none";return;}
       // The iframe's auto height is not intrinsic on iOS Safari. Size it from
       // the actual portrait canvas, whose aspect ratio follows the loaded photo.
       // Include the photo-slot controls below the portrait; sizing to the portrait alone clipped every upload button.
