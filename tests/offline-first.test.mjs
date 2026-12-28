@@ -9,8 +9,8 @@ const sw = await readFile(new URL("../service-worker.js", import.meta.url), "utf
 const appBuildId = app.match(/const ALVIS_APP_BUILD_ID="(v\d+)"/)?.[1];
 const cacheName = sw.match(/const CACHE_NAME = "(alvis-cache-v\d+-integrated)"/)?.[1];
 assert.ok(appBuildId && cacheName, "current app and cache versions must be discoverable");
-assert.equal(appBuildId,"v546","password-free settings release must use app build v546");
-assert.equal(cacheName,"alvis-cache-v546-integrated","service worker cache must match the app build");
+assert.equal(appBuildId,"v548","shared avatar renderer release must use app build v548");
+assert.equal(cacheName,"alvis-cache-v548-integrated","service worker cache must match the app build");
 const settingsPanel=app.slice(app.indexOf('<div class="panel" id="settingsFilePanel"'),app.indexOf('</section>',app.indexOf('<div class="panel" id="settingsFilePanel"')));
 assert.ok(settingsPanel.includes("パスワードなしのJSONファイル"),"settings panel must explain password-free JSON export");
 assert.ok(!settingsPanel.includes("settingsFilePassword"),"settings panel must not expose password inputs");
