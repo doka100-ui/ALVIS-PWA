@@ -168,7 +168,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v546</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v547</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -297,7 +297,10 @@ window.ALVISUpdateAccessMask=()=>{};
 </script>
 <span style="color:#8be1ff;font-size:11px">PHOTO AVATAR / ACTIVE</span>
 </div>
-<iframe id="alvisPhotoAvatarFrame" title="ALVIS 18号 写真ベースアバターモード" src="./tools/avatar-main-v1.html?mode=embedded&build=avatar-main-v1-photo-slots-v545" loading="eager" allow="autoplay" style="display:block;width:100%;height:auto;max-height:none;overflow:hidden;border:1px solid #345b78;border-radius:14px;background:#07111e"></iframe>
+<iframe id="alvisPhotoAvatarFrame" title="ALVIS 18号 写真ベースアバターモード" src="./tools/avatar-main-v1.html?mode=embedded&build=avatar-main-v1-gaze-v547" loading="eager" allow="autoplay" style="display:block;width:100%;height:auto;max-height:none;overflow:hidden;border:1px solid #345b78;border-radius:14px;background:#07111e"></iframe>
+<script>
+(()=>{const frame=document.getElementById("alvisPhotoAvatarFrame");if(!frame)return;frame.addEventListener("load",()=>{try{if(document.getElementById("chatPage")?.dataset.displayMode==="avatar")frame.contentWindow?.ALVISPhotoAvatarSetActive?.(true);}catch(error){}});})();
+</script>
 </div>
 </div>
 <div class="alvis-hologram-frame" aria-label="ALVISホログラム・チャット表示枠">
@@ -861,7 +864,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v546";
+const ALVIS_APP_BUILD_ID="v547";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -6080,7 +6083,11 @@ function applyAlvisDisplayMode(mode,save=true){
   if(!chatPage)return;
   chatPage.dataset.displayMode=safeMode;
   window.ALVISAvatarSetActive?.(safeMode==="avatar");
-  if(safeMode==="avatar")refreshPhotoAvatarLayout();
+  if(safeMode==="avatar"){
+  refreshPhotoAvatarLayout();
+  const photoFrame=document.getElementById("alvisPhotoAvatarFrame");
+  try{photoFrame?.contentWindow?.ALVISPhotoAvatarSetActive?.(true);}catch(error){}
+ }
   $("jarvisModeButton")?.setAttribute("aria-pressed",String(safeMode==="jarvis"));
   $("avatarModeButton")?.setAttribute("aria-pressed",String(safeMode==="avatar"));
   if(save){try{localStorage.setItem(ALVIS_DISPLAY_MODE_KEY,safeMode);}catch(error){}}
