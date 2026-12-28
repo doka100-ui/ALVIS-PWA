@@ -168,7 +168,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v541</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v542</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -236,7 +236,7 @@ window.ALVISUpdateAccessMask=()=>{};
 </div>
 <div class="panel" id="settingsFilePanel" style="margin-top:14px">
 <h3>設定ファイル</h3>
-<p class="small">音声・表示・自律動作・Google Drive・写真アバターの調整値など、ALVISの設定を暗号化ファイルにまとめて保存します。別の端末でも同じ設定を読み込めます。記憶・会話履歴・写真本体・ログイン情報は含みません。</p>
+<p class="small">音声・表示・自律動作・AI連携・Google Drive接続情報・写真アバターの位置調整・範囲選択・呼吸設定など、ALVISの設定を暗号化ファイルにまとめます。別端末にも読み込めます。記憶・会話履歴・写真本体・ログイン情報・クラウド同期用トークンは含みません。</p>
 <label for="settingsFilePassword" class="small">設定ファイル用パスワード（8文字以上）</label>
 <input id="settingsFilePassword" type="password" autocomplete="new-password" placeholder="設定ファイルを保護するパスワード">
 <label for="settingsFilePasswordConfirm" class="small">保存時のパスワード確認</label>
@@ -265,7 +265,7 @@ window.ALVISUpdateAccessMask=()=>{};
 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px">
 <strong style="color:#dff7ff;font-size:14px">ALVIS 18号｜標準アバター</strong>
 <a id="alvisPhotoTalkingLink" href="./tools/avatar-talking-v2.html?build=c442632-restore-20261219" target="_blank" rel="noopener" style="color:#8be1ff;font-size:11px;text-decoration:underline">別画面で開く</a>
-<a id="alvisAvatarStudioLink" href="./tools/avatar-main-v1.html?mode=studio&amp;build=avatar-main-v1-photo-slots-v541" style="color:#8be1ff;font-size:11px;text-decoration:underline">3D Studio</a><script>
+<a id="alvisAvatarStudioLink" href="./tools/avatar-main-v1.html?mode=studio&amp;build=avatar-main-v1-photo-slots-v542" style="color:#8be1ff;font-size:11px;text-decoration:underline">3D Studio</a><script>
 (()=>{
  const link=document.getElementById("alvisAvatarStudioLink");
  if(!link)return;
@@ -301,7 +301,7 @@ window.ALVISUpdateAccessMask=()=>{};
 </script>
 <span style="color:#8be1ff;font-size:11px">PHOTO AVATAR / ACTIVE</span>
 </div>
-<iframe id="alvisPhotoAvatarFrame" title="ALVIS 18号 写真ベースアバターモード" src="./tools/avatar-main-v1.html?mode=embedded&build=avatar-main-v1-photo-slots-v541" loading="eager" allow="autoplay" style="display:block;width:100%;height:auto;max-height:none;overflow:hidden;border:1px solid #345b78;border-radius:14px;background:#07111e"></iframe>
+<iframe id="alvisPhotoAvatarFrame" title="ALVIS 18号 写真ベースアバターモード" src="./tools/avatar-main-v1.html?mode=embedded&build=avatar-main-v1-photo-slots-v542" loading="eager" allow="autoplay" style="display:block;width:100%;height:auto;max-height:none;overflow:hidden;border:1px solid #345b78;border-radius:14px;background:#07111e"></iframe>
 </div>
 </div>
 <div class="alvis-hologram-frame" aria-label="ALVISホログラム・チャット表示枠">
@@ -865,7 +865,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v541";
+const ALVIS_APP_BUILD_ID="v542";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -6357,6 +6357,7 @@ function collectPortableAlvisSettings(){
   localSettings,
   vaultSettings:{
    voiceSettings:collectVoiceSettings(),
+   freeTimeSettings:{enabled:true},
    onlineAiSettings:{
     gatewayUrl:String($("onlineAiGatewayUrl")?$("onlineAiGatewayUrl").value:(data.onlineAiSettings?.gatewayUrl||"")).trim().slice(0,500),
     gatewayToken:String($("onlineAiGatewayToken")?$("onlineAiGatewayToken").value:(data.onlineAiSettings?.gatewayToken||"")).trim().slice(0,300)
@@ -6404,6 +6405,9 @@ function validatePortableAlvisSettings(payload){
   voiceStyle:["natural","gentle","bright","calm","energetic"].includes(sourceVoice.voiceStyle)?sourceVoice.voiceStyle:"natural",
   autoSpeak:typeof sourceVoice.autoSpeak==="boolean"?sourceVoice.autoSpeak:true
  };
+ const sourceFreeTime=payload.vaultSettings.freeTimeSettings;
+ if(sourceFreeTime!==undefined&&(!sourceFreeTime||typeof sourceFreeTime!=="object"||Array.isArray(sourceFreeTime)||sourceFreeTime.enabled!==true))throw new Error("自由時間設定が不正です。");
+ const freeTimeSettings={enabled:true};
  const sourceOnline=payload.vaultSettings.onlineAiSettings||{};
  const onlineAiSettings={
   gatewayUrl:typeof sourceOnline.gatewayUrl==="string"?sourceOnline.gatewayUrl.trim().slice(0,500):"",
@@ -6414,7 +6418,7 @@ function validatePortableAlvisSettings(payload){
   if(url.protocol!=="https:"||url.username||url.password||url.search||url.hash)throw new Error("設定ファイル内のAIゲートウェイURLが不正です。");
  }
  if(onlineAiSettings.gatewayToken&&onlineAiSettings.gatewayToken.length<32)throw new Error("設定ファイル内のAIゲートウェイトークンが短すぎます。");
- return {localSettings,voiceSettings,onlineAiSettings};
+ return {localSettings,voiceSettings,freeTimeSettings,onlineAiSettings};
 }
 async function exportPortableAlvisSettings(){
  if(!unlocked||!cryptoKey)throw new Error("先にALVISのロックを解除してください。");
@@ -6458,11 +6462,12 @@ async function importPortableAlvisSettings(file){
  if(!unlocked||sessionGeneration!==alvisSessionGeneration)throw new Error("ALVISのログイン状態が変わったため中止しました。");
  const previousLocal={};
  for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(isPortableAlvisSettingKey(key))previousLocal[key]=localStorage.getItem(key);}
- const previousData={voiceSettings:data.voiceSettings,onlineAiSettings:data.onlineAiSettings};
+ const previousData={voiceSettings:data.voiceSettings,freeTimeSettings:data.freeTimeSettings,onlineAiSettings:data.onlineAiSettings};
  try{
   Object.keys(previousLocal).forEach(key=>localStorage.removeItem(key));
   for(const [key,value] of Object.entries(parsed.localSettings))localStorage.setItem(key,value);
   data.voiceSettings=parsed.voiceSettings;
+  data.freeTimeSettings=parsed.freeTimeSettings;
   data.onlineAiSettings=parsed.onlineAiSettings;
   syncImportedAlvisSettingsToUi();
   const saved=await saveLocal();
@@ -6473,6 +6478,7 @@ async function importPortableAlvisSettings(file){
   for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(isPortableAlvisSettingKey(key))localStorage.removeItem(key);}
   for(const [key,value] of Object.entries(previousLocal))localStorage.setItem(key,value);
   data.voiceSettings=previousData.voiceSettings;
+  data.freeTimeSettings=previousData.freeTimeSettings;
   data.onlineAiSettings=previousData.onlineAiSettings;
   syncImportedAlvisSettingsToUi();
   throw error;
