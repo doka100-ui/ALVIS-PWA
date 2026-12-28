@@ -236,7 +236,7 @@ window.ALVISUpdateAccessMask=()=>{};
 </div>
 <div class="panel" id="settingsFilePanel" style="margin-top:14px">
 <h3>設定ファイル</h3>
-<p class="small">音声・表示・自律動作・AI連携・Google Drive接続情報・写真アバターの位置調整・範囲選択・呼吸設定など、ALVISの設定を暗号化ファイルにまとめます。別端末にも読み込めます。記憶・会話履歴・写真本体・ログイン情報・クラウド同期用トークンは含みません。</p>
+<p class="small">音声・表示・自律動作・AI連携・Google Drive接続情報・写真アバターの位置調整・範囲選択・呼吸設定など、ALVISの設定を暗号化ファイルにまとめます。別端末にも読み込めます。クラウド同期トークンもファイルパスワードで暗号化して含めます。記憶・会話履歴・写真本体・ログイン情報は含みません。</p>
 <label for="settingsFilePassword" class="small">設定ファイル用パスワード（8文字以上）</label>
 <input id="settingsFilePassword" type="password" autocomplete="new-password" placeholder="設定ファイルを保護するパスワード">
 <label for="settingsFilePasswordConfirm" class="small">保存時のパスワード確認</label>
@@ -6492,17 +6492,23 @@ async function importPortableAlvisSettings(file){
  }catch(error){throw new Error("パスワードが違うか、設定ファイルが破損しています。");}
  const parsed=validatePortableAlvisSettings(JSON.parse(new TextDecoder().decode(plain)));
  const sessionGeneration=alvisSessionGeneration;
- if(!confirm("このファイルの設定で、現在のALVIS設定だけを置き換えますか？\n記憶・会話履歴・写真本体・ログイン情報は変更しません。"))return false;
+ if(!confirm("このファイルの設定で、現在のALVIS設定だけを置き換えますか？\nクラウド同期トークンもファイル内の内容に置き換えます。記憶・会話履歴・写真本体・ログイン情報は変更しません。"))return false;
  if(!unlocked||sessionGeneration!==alvisSessionGeneration)throw new Error("ALVISのログイン状態が変わったため中止しました。");
  const previousLocal={};
  for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(isPortableAlvisSettingKey(key))previousLocal[key]=localStorage.getItem(key);}
- const previousData={voiceSettings:data.voiceSettings,freeTimeSettings:data.freeTimeSettings,onlineAiSettings:data.onlineAiSettings};\n const previousSyncTokenRecord=localStorage.getItem(SYNC_TOKEN_KEY);\n const previousSyncTokenInput=$("syncToken")?.value||"";\n const previousRememberSyncToken=$("rememberSyncToken")?.checked===true;
+ const previousData={voiceSettings:data.voiceSettings,freeTimeSettings:data.freeTimeSettings,onlineAiSettings:data.onlineAiSettings};
+ const previousSyncTokenRecord=localStorage.getItem(SYNC_TOKEN_KEY);
+ const previousSyncTokenInput=$("syncToken")?.value||"";
+ const previousRememberSyncToken=$("rememberSyncToken")?.checked===true;
  try{
   Object.keys(previousLocal).forEach(key=>localStorage.removeItem(key));
   for(const [key,value] of Object.entries(parsed.localSettings))localStorage.setItem(key,value);
   data.voiceSettings=parsed.voiceSettings;
   data.freeTimeSettings=parsed.freeTimeSettings;
   data.onlineAiSettings=parsed.onlineAiSettings;
+  if($("syncToken"))$("syncToken").value=parsed.syncToken;
+  if($("rememberSyncToken"))$("rememberSyncToken").checked=!!parsed.syncToken;
+  await rememberSyncToken();
   syncImportedAlvisSettingsToUi();
   const saved=await saveLocal();
   if(!saved||!unlocked||sessionGeneration!==alvisSessionGeneration)throw new Error("設定の端末内保存を確認できませんでした。");
@@ -6514,6 +6520,9 @@ async function importPortableAlvisSettings(file){
   data.voiceSettings=previousData.voiceSettings;
   data.freeTimeSettings=previousData.freeTimeSettings;
   data.onlineAiSettings=previousData.onlineAiSettings;
+  if(previousSyncTokenRecord===null)localStorage.removeItem(SYNC_TOKEN_KEY);else localStorage.setItem(SYNC_TOKEN_KEY,previousSyncTokenRecord);
+  if($("syncToken"))$("syncToken").value=previousSyncTokenInput;
+  if($("rememberSyncToken"))$("rememberSyncToken").checked=previousRememberSyncToken;
   syncImportedAlvisSettingsToUi();
   throw error;
  }
