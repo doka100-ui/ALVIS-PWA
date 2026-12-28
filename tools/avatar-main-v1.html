@@ -532,8 +532,18 @@ function drawMasked(im,cx,cy,rx,ry,feather){
  maskCtx.save();ellipse(maskCtx,cx,cy,rx,ry);maskCtx.clip();maskCtx.drawImage(im,0,0,w,h);maskCtx.restore();
  ctx.save();ctx.filter='blur('+feather+'px)';ctx.drawImage(maskCanvas,0,0,w,h);ctx.filter='none';ctx.drawImage(maskCanvas,0,0,w,h);ctx.restore();
 }
+function scheduleNextGaze(timestamp=performance.now(),delay=700){
+ const available=['center',...gazeDirs.filter(dir=>gazeImages.has(dir))];
+ const alternatives=available.filter(dir=>dir!==targetGaze);
+ const choices=alternatives.length?alternatives:available;
+ targetGaze=choices[Math.floor(Math.random()*choices.length)]||'center';
+ nextGazeTime=timestamp+delay+Math.random()*900;
+ updateGazeButtons();
+}
 function updateGaze(timestamp){
-  if($('autoGaze').checked&&!speaking&&timestamp>=nextGazeTime){const available=['center','center',...gazeDirs.filter(dir=>gazeImages.has(dir))];targetGaze=available[Math.floor(Math.random()*available.length)];nextGazeTime=timestamp+1800+Math.random()*2800;updateGazeButtons();}
+  if($('autoGaze').checked&&!speaking&&timestamp>=nextGazeTime){
+   scheduleNextGaze(timestamp,1800);
+  }
   const elapsed=Math.min(48,Math.max(1,timestamp-(lastGazeFrame||timestamp-16)));lastGazeFrame=timestamp;
   // Keep the previous direction visible while the next gaze image fades in.
   if(targetGaze!==gazeTransitionTo){gazeTransitionFrom=currentGaze;gazeTransitionTo=targetGaze;gazeTransition=0;}
@@ -707,7 +717,15 @@ function holdFrontForSpeech(){if(!speaking){speechGazeWasAuto=$('autoGaze').chec
  function releaseSpeechGaze(){if(speechGazeWasAuto){$('autoGaze').checked=true;targetGaze='center';nextGazeTime=performance.now()+1200;}else{$('autoGaze').checked=false;targetGaze=speechGazeBefore||'center';}updateGazeButtons();}
 window.ALVISPhotoAvatarSetSpeaking=value=>{
  if(value){holdFrontForSpeech();speaking=true;}
- else{speaking=false;releaseSpeechGaze();}
+ else{speaking=false;releaseSpeechGaze();if($('autoGaze').checked)nextGazeTime=performance.now()+650;}
+};
+window.ALVISPhotoAvatarSetActive=active=>{
+ if(!active)return;
+ if(avatarPageMode==='embedded'){
+  $('autoGaze').checked=true;
+  if(!speaking)scheduleNextGaze(performance.now(),650);
+  updateGazeButtons();
+ }
 };
  function speak(text){if(!('speechSynthesis'in window)){alert('このブラウザでは音声合成を利用できません');return;}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.onstart=()=>{window.ALVISPhotoAvatarSetSpeaking(true);$('statusText').textContent='発話中';vowelLoop();};u.onend=u.onerror=()=>{window.ALVISPhotoAvatarSetSpeaking(false);clearInterval(speechTimer);setState('base');$('statusText').textContent='待機中';wave.forEach(el=>el.style.height='2px');};speechSynthesis.speak(u);}
 $('speechTest').onclick=()=>speak('こんにちは、ALVISです。あ、い、う、え、お。自然に話せていますか？');
@@ -735,6 +753,10 @@ $('importJson').onclick=()=>$('jsonPicker').click();
 $('jsonPicker').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{const d=JSON.parse(await f.text());if(d.rangeSelection){const valid=validRangeSelection(d.rangeSelection);rangeSelection.strokes=valid.strokes;rangeSelection.brush=valid.brush;rangeSelection.feather=valid.feather;syncRangeControls();drawRangeSelection();saveRangeSelection();}if(d.breathing?.version===1){if(Number.isFinite(d.breathing.strength))breathConfig.strength=Math.max(5,Math.min(100,d.breathing.strength));if(Number.isFinite(d.breathing.speed))breathConfig.speed=Math.max(3,Math.min(10,d.breathing.speed));syncBreathControls();saveBreathSettings();}Object.assign(cfg,d.parameters||{});for(const k of ['mouthX','mouthY','mouthW','mouthH','eyeX','eyeY','eyeW','eyeH','feather']){if(Number.isFinite(Number(cfg[k]))){$(k).value=cfg[k];$('v-'+k).textContent=cfg[k]+(k==='feather'?'px':'%');}}customSlots.splice(0,customSlots.length,...(d.customSlots||[]));buildSlots();for(const [k,url] of Object.entries(d.images||{})){const im=await imageFrom(url);images.set(k,im);updateThumb(k,url);await saveBlob(k,await fetch(url).then(r=>r.blob()));}if(images.has('base')){resizeCanvas();startBreathingIfReady();}saveSettings();syncSettingsControls();}catch(err){alert('JSONの読み込みに失敗しました');}e.target.value='';};
 async function init(){loadSettings();syncSettingsControls();loadRangeSelection();syncRangeControls();loadBreathSettings();buildSlots();try{await restore();}catch(error){console.error('ALVIS avatar storage initialization failed:',error);$('statusText').textContent='写真保存領域を開けません：'+(error?.message||'不明なエラー');}
 updateGazeButtons();
+if(avatarPageMode==='embedded'){
+ $('autoGaze').checked=true;
+ if(gazeImages.size)scheduleNextGaze(performance.now(),650);
+}
 resizeCanvas();
 if(images.has('base')){$('statusText').textContent='待機中';startBreathingIfReady();}
 else{$('statusText').textContent='写真未設定';}
