@@ -739,6 +739,12 @@ render();
 window.addEventListener('resize',resizeCanvas);
 if('ResizeObserver' in window)new ResizeObserver(resizeCanvas).observe($('canvasWrap'));
 window.addEventListener('pageshow',()=>requestAnimationFrame(resizeCanvas));
+window.addEventListener('message',event=>{
+ if(event.origin!==location.origin||event.data?.type!=='ALVIS_RELOAD_PORTABLE_SETTINGS')return;
+ loadSettings();syncSettingsControls();loadRangeSelection();loadBreathSettings();
+ if(images.has('base'))startBreathingIfReady();
+ render();
+});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInterval(blinkTimer);if(speechSynthesis.speaking)speechSynthesis.pause();}else{requestAnimationFrame(resizeCanvas);if(speechSynthesis.paused)speechSynthesis.resume();}});
 if(avatarPageMode==='studio')$('studioSettings').open=true;
 init();
