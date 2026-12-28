@@ -168,7 +168,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v533</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v534</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -818,7 +818,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v533";
+const ALVIS_APP_BUILD_ID="v534";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -5985,10 +5985,8 @@ function refreshPhotoAvatarLayout(){
       if(!preview||!canvasWrap||!innerMain)return;
       // The iframe's auto height is not intrinsic on iOS Safari. Size it from
       // the actual portrait canvas, whose aspect ratio follows the loaded photo.
-      const previewHeight=preview.getBoundingClientRect().height;
-      const mainStyle=frame.contentWindow.getComputedStyle(innerMain);
-      const verticalPadding=(parseFloat(mainStyle.paddingTop)||0)+(parseFloat(mainStyle.paddingBottom)||0);
-      const height=Math.ceil(previewHeight+verticalPadding+2);
+      // Include the photo-slot controls below the portrait; sizing to the portrait alone clipped every upload button.
+      const height=Math.ceil(innerMain.scrollHeight+2);
       if(height>0)frame.style.height=height+"px";
       frame.style.maxHeight="none";
       frame.contentWindow?.dispatchEvent(new Event("resize"));
@@ -6006,6 +6004,9 @@ function refreshPhotoAvatarLayout(){
       frame._alvisAvatarLayoutObserver=new ResizeObserverCtor(fitToAvatar);
       frame._alvisAvatarLayoutObserver.observe(preview);
       frame._alvisAvatarLayoutObserver.observe(canvasWrap);
+      frame._alvisAvatarLayoutObserver.observe(innerMain);
+      const photoSlots=doc.querySelector(".slots");
+      if(photoSlots)frame._alvisAvatarLayoutObserver.observe(photoSlots);
       requestAnimationFrame(()=>requestAnimationFrame(fitToAvatar));
     }catch(error){}
   };
