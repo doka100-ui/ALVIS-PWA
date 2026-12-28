@@ -3166,8 +3166,8 @@ async function playKokoroBlob(blob,clean){
     if(player){player.classList.remove("hidden");player.load();}
     const playbackAudio=kokoroAudio;
     playbackAudio.onended=()=>{
-      setAlvisAvatarSpeaking(false);
       if(kokoroAudio===playbackAudio)releaseKokoroMediaPlayback();
+      setAlvisAvatarSpeaking(false);
       if(!unlocked||playbackSessionGeneration!==alvisSessionGeneration)return;
       stopAlvisLipSync();
       setStatus("voiceStatus","Kokoroの読み上げが完了しました。");
