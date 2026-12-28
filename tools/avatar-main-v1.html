@@ -149,7 +149,17 @@ input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--line);b
 'use strict';
 const $=id=>document.getElementById(id),canvas=$('avatarCanvas'),ctx=canvas.getContext('2d');
 const avatarPageMode=new URLSearchParams(location.search).get('mode');
-if(avatarPageMode==='studio'){document.documentElement.classList.add('studio-page');document.title='ALVIS 18号｜3D Studio';const heading=document.querySelector('header h1');if(heading)heading.textContent='ALVIS 18号｜3D Studio';}
+const setPresentationMode=mode=>{
+ const studio=mode==='studio';
+ document.documentElement.classList.toggle('embedded-avatar',!studio);
+ document.documentElement.classList.toggle('studio-page',studio);
+ document.title=studio?'ALVIS 18号｜3D Studio':'ALVIS 18号｜写真ベース・アバターモード';
+ const heading=document.querySelector('header h1');
+ if(heading)heading.textContent=studio?'ALVIS 18号｜3D Studio':'ALVIS 18号｜写真ベース・アバターモード';
+ requestAnimationFrame(()=>{resizeCanvas();render();});
+};
+window.ALVISPhotoAvatarSetPresentationMode=setPresentationMode;
+if(avatarPageMode==='studio')setPresentationMode('studio');
 const maskCanvas=document.createElement('canvas'),maskCtx=maskCanvas.getContext('2d');
 const selectionCanvas=$('selectionCanvas'),selectionCtx=selectionCanvas.getContext('2d');
 const breathSourceCanvas=document.createElement('canvas'),breathSourceCtx=breathSourceCanvas.getContext('2d',{willReadFrequently:true});
