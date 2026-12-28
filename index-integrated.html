@@ -6380,9 +6380,9 @@ function syncImportedAlvisSettingsToUi(){
  if($("onlineAiGatewayToken"))$("onlineAiGatewayToken").value=data.onlineAiSettings?.gatewayToken||"";
  if($("googleDriveAccountEmail"))$("googleDriveAccountEmail").value=localStorage.getItem("ALVIS_GOOGLE_DRIVE_ACCOUNT_EMAIL_V1")||"";
  if($("googleDriveClientId"))$("googleDriveClientId").value=localStorage.getItem("ALVIS_GOOGLE_DRIVE_CLIENT_ID_V1")||"";
- if($("publicLearningWorkerUrl"))$("publicLearningWorkerUrl").value=localStorage.getItem("ALVIS_PUBLIC_LEARNING_WORKER_URL_V1")||"";
+ if($("publicLearningWorkerUrl"))$("publicLearningWorkerUrl").value=localStorage.getItem("ALVIS_PUBLIC_LEARNING_WORKER_URL_V1")||"https://alvis-public-learning.dokodemodoa100.workers.dev";
  const mode=localStorage.getItem(ALVIS_DISPLAY_MODE_KEY);
- if(mode==="avatar"||mode==="jarvis")applyAlvisDisplayMode(mode,false);
+ applyAlvisDisplayMode(mode==="avatar"?"avatar":"jarvis",false);
  window.dispatchEvent(new Event("ALVIS_PORTABLE_SETTINGS_APPLIED"));
  const notify=frame=>{try{frame?.contentWindow?.postMessage({type:"ALVIS_RELOAD_PORTABLE_SETTINGS"},location.origin);}catch(error){}};
  notify($("alvisPhotoAvatarFrame"));
