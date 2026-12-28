@@ -713,18 +713,17 @@ $('pause').onclick=()=>{if(speechSynthesis.paused)speechSynthesis.resume();else 
 function openModal(){$('slotModal').classList.add('open');}
 $('addSlot').onclick=openModal;$('cancelSlot').onclick=()=>$('slotModal').classList.remove('open');
 $('confirmSlot').onclick=()=>{const name=$('slotName').value.trim(),id=$('slotId').value.trim().toLowerCase().replace(/[^a-z0-9_]/g,'');if(!name||!id)return alert('名前とIDを入力してください');if(defsFor(id))return alert('そのIDは既に使われています');customSlots.push({id,name});saveSettings();buildSlots();$('slotModal').classList.remove('open');$('slotName').value='';$('slotId').value='';};
-// Return to the exact unlocked ALVIS document that launched this Studio.
-// Use a same-tab, short-lived marker instead of document.referrer (which Safari may reduce).
+// When hosted by the ALVIS in-page Studio overlay, close only that overlay.
+// This keeps the original unlocked ALVIS document and its in-memory vault alive.
 const backAlvis=$('backAlvis');
 if(backAlvis){
  backAlvis.addEventListener('click',event=>{
-  let launchedFromAlvis=false;
-  try{
-   const stamp=Number(sessionStorage.getItem('alvis-studio-return-v1')||0);
-   launchedFromAlvis=stamp>0 && Date.now()-stamp<5*60*1000 && history.length>1;
-   if(launchedFromAlvis)sessionStorage.removeItem('alvis-studio-return-v1');
-  }catch(error){}
-  if(launchedFromAlvis){event.preventDefault();history.back();}
+  let embeddedInAlvis=false;
+  try{embeddedInAlvis=window.parent!==window&&!!window.parent.document.getElementById('alvisAvatarStudioLink');}catch(error){}
+  if(embeddedInAlvis){
+   event.preventDefault();
+   window.parent.postMessage({type:'ALVIS_AVATAR_STUDIO_CLOSE'},location.origin);
+  }
  });
 }
 $('exportJson').onclick=async()=>{const out={version:1,parameters:cfg,customSlots,rangeSelection:{version:1,strokes:rangeSelection.strokes,brush:rangeSelection.brush,feather:rangeSelection.feather},breathing:{version:1,strength:breathConfig.strength,speed:breathConfig.speed},images:{}};for(const [k,im] of images){const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);out.images[k]=c.toDataURL('image/png');}const blob=new Blob([JSON.stringify(out)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='alvis-avatar-config.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
