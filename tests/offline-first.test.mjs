@@ -16,7 +16,7 @@ assert.ok(settingsPanel.includes("パスワードなしのJSONファイル"),"se
 assert.ok(!settingsPanel.includes("settingsFilePassword"),"settings panel must not expose password inputs");
 const settingsExportStart=app.indexOf("async function exportPortableAlvisSettings()");
 const settingsImportStart=app.indexOf("async function importPortableAlvisSettings(file)",settingsExportStart);
-const settingsHandlersStart=app.indexOf('\\n$("exportSettingsFile")?.addEventListener',settingsImportStart);
+const settingsHandlersStart=app.indexOf('$("exportSettingsFile")?.addEventListener',settingsImportStart);
 assert.ok(settingsExportStart>=0&&settingsImportStart>settingsExportStart&&settingsHandlersStart>settingsImportStart,"portable settings functions must be present");
 const settingsExport=app.slice(settingsExportStart,settingsImportStart);
 const settingsImport=app.slice(settingsImportStart,settingsHandlersStart);
