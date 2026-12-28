@@ -1023,7 +1023,7 @@ assert.match(app,/source\.start\(0\)/);
 assert.match(app,/const alvisMediaAudioPipelines=new WeakMap\(\)/,"media audio source nodes must be reused per element");
 assert.match(app,/function startAlvisMediaLipSync\(mediaElement\)/,"Kokoro media fallback must expose a dedicated lip-sync bridge");
 assert.match(app,/createMediaElementSource\(mediaElement\)[\s\S]*?createAnalyser\(\)[\s\S]*?source\.connect\(analyser\)[\s\S]*?analyser\.connect\(alvisAudioContext\.destination\)/,"HTML audio must be routed through a reusable analyser");
-assert.match(app,/kokoroPlayer"\)\?\.addEventListener\("play",event=>startAlvisMediaLipSync/,"manual player playback must also start Avatar lip-sync");
+assert.match(app,/kokoroPlayer"\)\?\.addEventListener\("play",event=>\{setAlvisAvatarSpeaking\(true\);startAlvisMediaLipSync/,"manual player playback must start Avatar lip-sync and front-facing gaze");
 assert.match(app,/playbackAudio\.onended=\(\)=>\{[\s\S]*?stopAlvisLipSync\(\)/,"media playback end must close the Avatar mouth and release media resources");
 assert.match(app,/kokoroAudio\.onerror=\(\)=>\{[\s\S]*?stopAlvisLipSync\(\)/,"media playback errors must stop Avatar lip-sync");
 assert.match(app,/function releaseKokoroAudioSource\(\)/,"WebAudio playback stop must use the shared source cleanup helper");
