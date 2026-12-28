@@ -168,7 +168,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v542</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v543</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -265,7 +265,7 @@ window.ALVISUpdateAccessMask=()=>{};
 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px">
 <strong style="color:#dff7ff;font-size:14px">ALVIS 18号｜標準アバター</strong>
 <a id="alvisPhotoTalkingLink" href="./tools/avatar-talking-v2.html?build=c442632-restore-20261219" target="_blank" rel="noopener" style="color:#8be1ff;font-size:11px;text-decoration:underline">別画面で開く</a>
-<a id="alvisAvatarStudioLink" href="./tools/avatar-main-v1.html?mode=studio&amp;build=avatar-main-v1-photo-slots-v542" style="color:#8be1ff;font-size:11px;text-decoration:underline">3D Studio</a><script>
+<a id="alvisAvatarStudioLink" href="./tools/avatar-main-v1.html?mode=studio&amp;build=avatar-main-v1-photo-slots-v543" style="color:#8be1ff;font-size:11px;text-decoration:underline">3D Studio</a><script>
 (()=>{
  const link=document.getElementById("alvisAvatarStudioLink");
  if(!link)return;
@@ -301,7 +301,7 @@ window.ALVISUpdateAccessMask=()=>{};
 </script>
 <span style="color:#8be1ff;font-size:11px">PHOTO AVATAR / ACTIVE</span>
 </div>
-<iframe id="alvisPhotoAvatarFrame" title="ALVIS 18号 写真ベースアバターモード" src="./tools/avatar-main-v1.html?mode=embedded&build=avatar-main-v1-photo-slots-v542" loading="eager" allow="autoplay" style="display:block;width:100%;height:auto;max-height:none;overflow:hidden;border:1px solid #345b78;border-radius:14px;background:#07111e"></iframe>
+<iframe id="alvisPhotoAvatarFrame" title="ALVIS 18号 写真ベースアバターモード" src="./tools/avatar-main-v1.html?mode=embedded&build=avatar-main-v1-photo-slots-v543" loading="eager" allow="autoplay" style="display:block;width:100%;height:auto;max-height:none;overflow:hidden;border:1px solid #345b78;border-radius:14px;background:#07111e"></iframe>
 </div>
 </div>
 <div class="alvis-hologram-frame" aria-label="ALVISホログラム・チャット表示枠">
@@ -865,7 +865,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v542";
+const ALVIS_APP_BUILD_ID="v543";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -2911,11 +2911,22 @@ function setAlvisMouthViseme(viseme,strength=0.72){
   window.ALVISAvatarSetMouthViseme?.(viseme,strength);
   try{document.getElementById("alvisPhotoAvatarFrame")?.contentWindow?.ALVISPhotoAvatarSetMouthViseme?.(viseme,strength);}catch(error){}
 }
+function setAlvisAvatarSpeaking(value){
+  const speaking=!!value;
+  if(speaking){
+    window.ALVISAvatarSetAutoLookAt?.(false);
+    window.ALVISAvatarSetLookAt?.();
+  }else{
+    window.ALVISAvatarSetAutoLookAt?.(true);
+  }
+  try{document.getElementById("alvisPhotoAvatarFrame")?.contentWindow?.ALVISPhotoAvatarSetSpeaking?.(speaking);}catch(error){}
+}
 function stopAlvisLipSync(){
   if(alvisLipSyncFrame)cancelAnimationFrame(alvisLipSyncFrame);
   alvisLipSyncFrame=0;
   alvisLipSyncEnvelope=0;
   setAlvisMouthOpen(0);
+  setAlvisAvatarSpeaking(false);
 }
 // Kokoro lip-sync uses a gated, smoothed amplitude envelope rather than raw frame RMS.
 // Fast attack follows syllables; slower release avoids a chattering, mechanical jaw.
@@ -2923,6 +2934,7 @@ function startAlvisLipSync(analyser){
   stopAlvisLipSync();
   if(!analyser)return;
   alvisLipSyncNoiseFloor=0.006;
+  setAlvisAvatarSpeaking(true);
   const samples=new Uint8Array(analyser.fftSize);
   const tick=()=>{
     analyser.getByteTimeDomainData(samples);
@@ -2970,7 +2982,8 @@ function startAlvisMediaLipSync(mediaElement){
   alvisAudioContext.resume().then(connectAndStart).catch(()=>{});
   return false;
 }
-$("kokoroPlayer")?.addEventListener("play",event=>startAlvisMediaLipSync(event.currentTarget));
+$("kokoroPlayer")?.addEventListener("play",event=>{setAlvisAvatarSpeaking(true);startAlvisMediaLipSync(event.currentTarget);});
+$("kokoroPlayer")?.addEventListener("ended",()=>setAlvisAvatarSpeaking(false));
 // 読み上げ時だけ ALVIS の英字読みを日本語名に置き換える（画面表示・保存内容は変更しない）
 function unlockAlvisAudioFromGesture(){
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
@@ -3122,6 +3135,7 @@ async function playKokoroBlob(blob,clean){
         source.connect(lipAnalyser);
         lipAnalyser.connect(alvisAudioContext.destination);
         source.onended=()=>{
+          setAlvisAvatarSpeaking(false);
           if(kokoroAudioSource===source)kokoroAudioSource=null;
           source.onended=null;
           try{source.disconnect();}catch(error){}
@@ -3152,6 +3166,7 @@ async function playKokoroBlob(blob,clean){
     if(player){player.classList.remove("hidden");player.load();}
     const playbackAudio=kokoroAudio;
     playbackAudio.onended=()=>{
+      setAlvisAvatarSpeaking(false);
       if(kokoroAudio===playbackAudio)releaseKokoroMediaPlayback();
       if(!unlocked||playbackSessionGeneration!==alvisSessionGeneration)return;
       stopAlvisLipSync();
@@ -3248,13 +3263,14 @@ function speakAlvis(text,options={}){
   const selected=$("voiceSelect").value;
   const voice=availableSpeechVoices.find(item=>item.name===selected)||availableSpeechVoices.find(item=>/^ja(?:-|$)/i.test(item.lang));
   if(voice)utterance.voice=voice;
-  utterance.onstart=()=>{setAlvisMouthOpen(0.24);setStatus("voiceStatus","ALVISが話しています…");if(clean==="おかえりなさい")$("welcomeVoiceButton")?.classList.add("hidden");};
+  utterance.onstart=()=>{setAlvisAvatarSpeaking(true);setAlvisMouthOpen(0.24);setStatus("voiceStatus","ALVISが話しています…");if(clean==="おかえりなさい")$("welcomeVoiceButton")?.classList.add("hidden");};
   utterance.onboundary=event=>{if(speechSessionGeneration!==alvisSessionGeneration)return;updateAlvisSpeechViseme(clean,event);};
   utterance.onpause=()=>{if(speechSessionGeneration!==alvisSessionGeneration)return;setAlvisMouthOpen(0);};
-  utterance.onresume=()=>{if(speechSessionGeneration!==alvisSessionGeneration)return;setAlvisMouthOpen(0.2);};
-  utterance.onend=()=>{if(speechSessionGeneration!==alvisSessionGeneration)return;setAlvisMouthOpen(0);setStatus("voiceStatus","読み上げ完了");if(clean==="おかえりなさい")$("welcomeVoiceButton")?.classList.add("hidden");};
+  utterance.onresume=()=>{if(speechSessionGeneration!==alvisSessionGeneration)return;setAlvisAvatarSpeaking(true);setAlvisMouthOpen(0.2);};
+  utterance.onend=()=>{if(speechSessionGeneration!==alvisSessionGeneration)return;setAlvisAvatarSpeaking(false);setAlvisMouthOpen(0);setStatus("voiceStatus","読み上げ完了");if(clean==="おかえりなさい")$("welcomeVoiceButton")?.classList.add("hidden");};
   utterance.onerror=event=>{
     if(speechSessionGeneration!==alvisSessionGeneration)return;
+    setAlvisAvatarSpeaking(false);
     setAlvisMouthOpen(0);
     setStatus("voiceStatus","音声再生エラー: "+event.error);
     if(clean==="おかえりなさい")$("welcomeVoiceButton")?.classList.remove("hidden");
@@ -3267,6 +3283,7 @@ window.ALVISUnlockProactiveAudio=()=>unlockAlvisAudioFromGesture();
 function stopAlvisSpeech(){
   if("speechSynthesis" in window)window.speechSynthesis.cancel();
   setAlvisMouthOpen(0);
+  setAlvisAvatarSpeaking(false);
   releaseKokoroAudioSource();
   releaseKokoroMediaPlayback();
   setStatus("voiceStatus","読み上げを停止しました。");
