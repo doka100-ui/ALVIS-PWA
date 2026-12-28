@@ -121,12 +121,20 @@ async function exercise(browserType,label){
   assert.equal(await page.locator("#breathToggle").getAttribute("aria-pressed"),"true");
   assert.equal(await page.locator("#selectionCanvas").evaluate(el=>getComputedStyle(el).opacity),"0",label+" selection tint must hide during breathing preview");
   assert.deepEqual(errors,[],label+" photo avatar must not emit runtime errors");
+  const backLink=page.locator("#backAlvis");
+  await backLink.waitFor({state:"visible",timeout:10000});
+  assert.equal(await backLink.getAttribute("href"),"../index-integrated.html",label+" Studio return link must target the ALVIS dashboard");
+  await Promise.all([
+    page.waitForURL(url=>url.pathname.endsWith("/index-integrated.html"),{timeout:15000}),
+    backLink.click()
+  ]);
+  assert.ok(page.url().endsWith("/index-integrated.html"),label+" Studio return link must navigate to the ALVIS dashboard");
   const embeddedUrl=new URL("tools/avatar-main-v1.html?mode=embedded",previewUrl).href;
   const embeddedResponse=await page.goto(embeddedUrl,{waitUntil:"domcontentloaded",timeout:60000});
   assert.ok(embeddedResponse?.ok(),label+" embedded photo avatar page must load");
-  await page.locator("#slot-base .upload").waitFor({state:"visible",timeout:15000});
-  assert.equal(await page.locator("#slot-base .upload").textContent(),"写真を変更",label+" embedded avatar must expose base photo upload");
-  console.log("PASS",label,"photo upload is visible in embedded avatar and studio mode; selected region animates while background stays fixed");
+  await page.locator(".slots").waitFor({state:"attached",timeout:10000});
+  assert.equal(await page.locator(".slots").evaluate(el=>getComputedStyle(el).display),"none",label+" embedded avatar must keep Studio-only photo registration controls hidden");
+  console.log("PASS",label,"Studio return link navigates to ALVIS; embedded mode hides Studio-only photo registration; selected region animates while background stays fixed");
  }finally{
   await context.close();
   await browser.close();
