@@ -6715,6 +6715,18 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   toggle.addEventListener("click",()=>setEnabled(!enabled));
   proposalToggle.addEventListener("click",()=>setProposalEnabled(!proposalEnabled));
   proactiveToggle.addEventListener("click",()=>setProactiveEnabled(!proactiveEnabled));
+  window.addEventListener("ALVIS_PORTABLE_SETTINGS_APPLIED",()=>{
+    let nextMonitor=false,nextProposal=false,nextProactive=true;
+    try{
+      nextMonitor=localStorage.getItem(KEY)==="true";
+      nextProposal=localStorage.getItem(PROPOSAL_KEY)==="true";
+      const stored=localStorage.getItem(PROACTIVE_KEY);
+      nextProactive=stored===null||stored==="true";
+    }catch(error){}
+    setEnabled(nextMonitor);
+    setProposalEnabled(nextProposal);
+    setProactiveEnabled(nextProactive);
+  });
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&(enabled||proactiveEnabled)&&isUnlocked())start();else{stop();refresh();updateProposal();}});
   window.addEventListener("pageshow",()=>{if((enabled||proactiveEnabled)&&isUnlocked()&&document.visibilityState==="visible")start();});
   window.addEventListener("pagehide",stop);
@@ -7417,8 +7429,8 @@ function collectPortableAlvisSettings(){
   vaultSettings:{
    voiceSettings:collectVoiceSettings(),
    onlineAiSettings:{
-    gatewayUrl:String($("onlineAiGatewayUrl")?.value||data.onlineAiSettings?.gatewayUrl||"").trim().slice(0,500),
-    gatewayToken:String($("onlineAiGatewayToken")?.value||data.onlineAiSettings?.gatewayToken||"").trim().slice(0,300)
+    gatewayUrl:String($("onlineAiGatewayUrl")?$("onlineAiGatewayUrl").value:(data.onlineAiSettings?.gatewayUrl||"")).trim().slice(0,500),
+    gatewayToken:String($("onlineAiGatewayToken")?$("onlineAiGatewayToken").value:(data.onlineAiSettings?.gatewayToken||"")).trim().slice(0,300)
    }
   }
  };
