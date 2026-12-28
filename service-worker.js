@@ -7,7 +7,7 @@
 // v517: login build label matches the current app build.
 // v518: answer-cache AAD uses a portable byte literal for test and browser parity.
 // v520: preload the compact public Japanese knowledge pack for offline retrieval.
-const CACHE_NAME = "alvis-cache-v536-integrated";
+const CACHE_NAME = "alvis-cache-v535-integrated";
 // v251: keep the integrated PWA launch path available after the first online visit.
 const DEPENDENCY_CACHE_NAME = "alvis-deps-v2";
 const DEPENDENCY_ORIGINS = new Set([
@@ -96,19 +96,7 @@ self.addEventListener("fetch", (event) => {
     if (isIntegratedShellNavigation) {
       const shellUrl = new URL("./index-integrated.html", self.registration.scope).href;
       try {
-        // Safari can retain a previously loaded navigation response even after the
-        // Service Worker has activated. Give the shell request a worker-generation
-        // query key so each updated worker retrieves the matching current HTML.
-        const freshShellUrl = new URL(shellUrl);
-        freshShellUrl.searchParams.set("__alvis_worker_refresh", CACHE_NAME);
-        const freshShellRequest = new Request(freshShellUrl.href, {
-          method: "GET",
-          headers: request.headers,
-          credentials: request.credentials,
-          redirect: "follow",
-          cache: "reload"
-        });
-        const response = makeServiceWorkerSafeResponse(await fetch(freshShellRequest));
+        const response = makeServiceWorkerSafeResponse(await fetch(request, { cache: "no-store" }));
         if (response.ok && response.type !== "opaque") {
           try { await appCache.put(shellUrl, response.clone()); } catch (cacheError) {}
           return response;
