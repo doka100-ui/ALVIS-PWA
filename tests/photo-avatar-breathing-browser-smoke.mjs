@@ -3,7 +3,7 @@ import { chromium, webkit } from "playwright";
 
 const previewUrl=process.env.ALVIS_PREVIEW_URL;
 assert.ok(previewUrl,"ALVIS_PREVIEW_URL must point to the deployed development build");
-const avatarUrl=new URL("tools/avatar-main-v1.html?mode=studio",previewUrl).href;
+const avatarUrl=new URL("tools/avatar-main-v1.html?mode=studio&build=avatar-main-v1-photo-slots-v534",previewUrl).href;
 
 
 async function pixels(page){
@@ -121,7 +121,7 @@ async function exercise(browserType,label){
   assert.equal(await page.locator("#breathToggle").getAttribute("aria-pressed"),"true");
   assert.equal(await page.locator("#selectionCanvas").evaluate(el=>getComputedStyle(el).opacity),"0",label+" selection tint must hide during breathing preview");
   assert.deepEqual(errors,[],label+" photo avatar must not emit runtime errors");
-  const embeddedUrl=new URL("tools/avatar-main-v1.html?mode=embedded",previewUrl).href;
+  const embeddedUrl=new URL("tools/avatar-main-v1.html?mode=embedded&build=avatar-main-v1-photo-slots-v534",previewUrl).href;
   const embeddedResponse=await page.goto(embeddedUrl,{waitUntil:"domcontentloaded",timeout:60000});
   assert.ok(embeddedResponse?.ok(),label+" embedded photo avatar page must load");
   await page.locator("#slot-base .upload").waitFor({state:"visible",timeout:15000});
