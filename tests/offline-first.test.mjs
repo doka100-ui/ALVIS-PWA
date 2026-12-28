@@ -9,6 +9,23 @@ const sw = await readFile(new URL("../service-worker.js", import.meta.url), "utf
 const appBuildId = app.match(/const ALVIS_APP_BUILD_ID="(v\d+)"/)?.[1];
 const cacheName = sw.match(/const CACHE_NAME = "(alvis-cache-v\d+-integrated)"/)?.[1];
 assert.ok(appBuildId && cacheName, "current app and cache versions must be discoverable");
+assert.equal(appBuildId,"v546","password-free settings release must use app build v546");
+assert.equal(cacheName,"alvis-cache-v546-integrated","service worker cache must match the app build");
+const settingsPanel=app.slice(app.indexOf('<div class="panel" id="settingsFilePanel"'),app.indexOf('</section>',app.indexOf('<div class="panel" id="settingsFilePanel"')));
+assert.ok(settingsPanel.includes("パスワードなしのJSONファイル"),"settings panel must explain password-free JSON export");
+assert.ok(!settingsPanel.includes("settingsFilePassword"),"settings panel must not expose password inputs");
+const settingsExportStart=app.indexOf("async function exportPortableAlvisSettings()");
+const settingsImportStart=app.indexOf("async function importPortableAlvisSettings(file)",settingsExportStart);
+const settingsHandlersStart=app.indexOf('\\n$("exportSettingsFile")?.addEventListener',settingsImportStart);
+assert.ok(settingsExportStart>=0&&settingsImportStart>settingsExportStart&&settingsHandlersStart>settingsImportStart,"portable settings functions must be present");
+const settingsExport=app.slice(settingsExportStart,settingsImportStart);
+const settingsImport=app.slice(settingsImportStart,settingsHandlersStart);
+assert.ok(settingsExport.includes('fileType:"ALVIS_SETTINGS_FILE",settingsVersion:2')&&settingsExport.includes('JSON.stringify(portableFile,null,2)'),"settings export must write a readable v2 JSON file");
+assert.ok(!settingsExport.includes("deriveKey")&&!settingsExport.includes("crypto.subtle.encrypt")&&!settingsExport.includes("settingsFilePassword"),"settings export must not encrypt or request a password");
+assert.ok(settingsImport.includes("validatePortableAlvisSettings(envelope)")&&!settingsImport.includes("crypto.subtle.decrypt")&&!settingsImport.includes("settingsFilePassword"),"settings import must validate and apply JSON without a password");
+assert.ok(settingsImport.includes("旧パスワード暗号化形式"),"legacy encrypted files must fail with a clear compatibility message");
+assert.ok(settingsExport.includes("トークン類も含まれるため"),"export UI must warn that plaintext files contain tokens");
+
 const knowledgePack=JSON.parse(await readFile(new URL("../assets/alvis-knowledge-ja-v1.json",import.meta.url),"utf8"));
 assert.equal(knowledgePack.version,"1.0.0");
 assert.ok(knowledgePack.entries.length>=20,"offline knowledge pack must contain a useful starter corpus");
