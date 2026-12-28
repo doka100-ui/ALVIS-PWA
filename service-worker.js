@@ -7,7 +7,8 @@
 // v517: login build label matches the current app build.
 // v518: answer-cache AAD uses a portable byte literal for test and browser parity.
 // v520: preload the compact public Japanese knowledge pack for offline retrieval.
-const CACHE_NAME = "alvis-cache-v536-integrated";
+const ALVIS_SW_BUILD_ID = "v537";
+const CACHE_NAME = "alvis-cache-v537-integrated";
 // v251: keep the integrated PWA launch path available after the first online visit.
 const DEPENDENCY_CACHE_NAME = "alvis-deps-v2";
 const DEPENDENCY_ORIGINS = new Set([
@@ -36,12 +37,18 @@ self.addEventListener("install", (event) => {
     // Cache only the integrated login shell and its critical stylesheet before
     // activation. Do not make login availability wait for dashboard/Avatar images.
     await Promise.all(REQUIRED_FILES_TO_CACHE.map(async (file) => {
-      const request = new Request(file, { cache: "reload" });
+      // Use a build-specific URL so a stale CDN response cannot satisfy a new worker install.
+      const requestUrl = new URL(file, self.registration.scope);
+      if (file === "./index-integrated.html") requestUrl.searchParams.set("__alvis_build", ALVIS_SW_BUILD_ID);
+      const request = new Request(requestUrl.href, { cache: "reload" });
       const response = await fetch(request);
       if (!response.ok || response.type === "opaque") {
         throw new Error("Required ALVIS shell asset unavailable: " + file + " (" + response.status + ")");
       }
-      await cache.put(request, response);
+      const cacheKey = file === "./index-integrated.html"
+        ? new URL("./index-integrated.html", self.registration.scope).href
+        : request;
+      await cache.put(cacheKey, response);
     }));
     const shell = await cache.match("./index-integrated.html");
     if (!shell) throw new Error("Required ALVIS integrated shell could not be cached");
@@ -63,6 +70,20 @@ self.addEventListener("activate", (event) => {
         .map((key) => caches.delete(key))
     );
     await self.clients.claim();
+
+    // Refresh background ALVIS pages after activation without interrupting a visible session.
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of windows) {
+      try {
+        const clientUrl = new URL(client.url);
+        const isAlvisPage = clientUrl.origin === self.location.origin &&
+          (/\/index-integrated\.html$/.test(clientUrl.pathname) ||
+           /\/tools\/(?:avatar-main-v1|avatar-talking-v2)\.html$/.test(clientUrl.pathname));
+        if (!isAlvisPage || client.visibilityState !== "hidden") continue;
+        clientUrl.searchParams.set("__alvis_build", ALVIS_SW_BUILD_ID);
+        await client.navigate(clientUrl.href);
+      } catch (navigationError) {}
+    }
   })());
 });
 
@@ -96,7 +117,14 @@ self.addEventListener("fetch", (event) => {
     if (isIntegratedShellNavigation) {
       const shellUrl = new URL("./index-integrated.html", self.registration.scope).href;
       try {
-        const response = makeServiceWorkerSafeResponse(await fetch(request, { cache: "no-store" }));
+        const networkUrl = new URL(request.url);
+        networkUrl.searchParams.set("__alvis_build", ALVIS_SW_BUILD_ID);
+        const response = makeServiceWorkerSafeResponse(await fetch(networkUrl.href, {
+          cache: "no-store",
+          credentials: request.credentials,
+          redirect: request.redirect,
+          headers: request.headers
+        }));
         if (response.ok && response.type !== "opaque") {
           try { await appCache.put(shellUrl, response.clone()); } catch (cacheError) {}
           return response;
@@ -117,7 +145,14 @@ self.addEventListener("fetch", (event) => {
 
     if (isAvatarPageNavigation) {
       try {
-        const response = makeServiceWorkerSafeResponse(await fetch(request, { cache: "no-store" }));
+        const networkUrl = new URL(request.url);
+        networkUrl.searchParams.set("__alvis_build", ALVIS_SW_BUILD_ID);
+        const response = makeServiceWorkerSafeResponse(await fetch(networkUrl.href, {
+          cache: "no-store",
+          credentials: request.credentials,
+          redirect: request.redirect,
+          headers: request.headers
+        }));
         if (response.ok && response.type !== "opaque") {
           try { await appCache.put(request, response.clone()); } catch (cacheError) {}
           return response;
@@ -134,7 +169,14 @@ self.addEventListener("fetch", (event) => {
        /\.(?:mjs|js|css)$/.test(url.pathname));
     if (isFreshCodeAsset) {
       try {
-        const response = makeServiceWorkerSafeResponse(await fetch(request, { cache: "no-store" }));
+        const networkUrl = new URL(request.url);
+        networkUrl.searchParams.set("__alvis_build", ALVIS_SW_BUILD_ID);
+        const response = makeServiceWorkerSafeResponse(await fetch(networkUrl.href, {
+          cache: "no-store",
+          credentials: request.credentials,
+          redirect: request.redirect,
+          headers: request.headers
+        }));
         if (response.ok && response.type !== "opaque") {
           try { await appCache.put(request, response.clone()); } catch (cacheError) {}
           return response;
