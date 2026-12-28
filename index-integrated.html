@@ -6449,6 +6449,8 @@ async function importPortableAlvisSettings(file){
  const envelope=JSON.parse(await file.text());
  const enc=envelope?.encryption;
  if(envelope?.app!=="ALVIS"||envelope?.fileType!=="ALVIS_SETTINGS_FILE"||envelope?.settingsVersion!==1||enc?.algorithm!=="AES-GCM"||enc?.kdf!=="PBKDF2-SHA256"||enc?.iterations!==ITERATIONS||!Array.isArray(enc.salt)||enc.salt.length!==16||!Array.isArray(enc.iv)||enc.iv.length!==12||!Array.isArray(enc.encrypted)||enc.encrypted.length<16||enc.encrypted.length>20*1024*1024)throw new Error("ALVIS設定ファイルの形式が正しくありません。");
+ const validBytes=bytes=>bytes.every(value=>Number.isInteger(value)&&value>=0&&value<=255);
+ if(!validBytes(enc.salt)||!validBytes(enc.iv)||!validBytes(enc.encrypted))throw new Error("設定ファイルに不正な暗号データがあります。");
  const password=$("settingsFilePassword")?.value||"";
  if(password.length<8)throw new Error("設定ファイル用パスワードを入力してください。");
  let plain;
