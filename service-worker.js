@@ -96,7 +96,19 @@ self.addEventListener("fetch", (event) => {
     if (isIntegratedShellNavigation) {
       const shellUrl = new URL("./index-integrated.html", self.registration.scope).href;
       try {
-        const response = makeServiceWorkerSafeResponse(await fetch(request, { cache: "no-store" }));
+        // Safari can retain a previously loaded navigation response even after the
+        // Service Worker has activated. Give the shell request a worker-generation
+        // query key so each updated worker retrieves the matching current HTML.
+        const freshShellUrl = new URL(shellUrl);
+        freshShellUrl.searchParams.set("__alvis_worker_refresh", CACHE_NAME);
+        const freshShellRequest = new Request(freshShellUrl.href, {
+          method: "GET",
+          headers: request.headers,
+          credentials: request.credentials,
+          redirect: "follow",
+          cache: "reload"
+        });
+        const response = makeServiceWorkerSafeResponse(await fetch(freshShellRequest));
         if (response.ok && response.type !== "opaque") {
           try { await appCache.put(shellUrl, response.clone()); } catch (cacheError) {}
           return response;
