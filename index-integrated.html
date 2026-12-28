@@ -3135,12 +3135,12 @@ async function playKokoroBlob(blob,clean){
         source.connect(lipAnalyser);
         lipAnalyser.connect(alvisAudioContext.destination);
         source.onended=()=>{
-          setAlvisAvatarSpeaking(false);
           if(kokoroAudioSource===source)kokoroAudioSource=null;
           source.onended=null;
           try{source.disconnect();}catch(error){}
           try{source.buffer=null;}catch(error){}
           try{lipAnalyser.disconnect();}catch(error){}
+          setAlvisAvatarSpeaking(false);
           if(!unlocked||playbackSessionGeneration!==alvisSessionGeneration)return;
           stopAlvisLipSync();
           setStatus("voiceStatus","Kokoroの読み上げが完了しました。");
