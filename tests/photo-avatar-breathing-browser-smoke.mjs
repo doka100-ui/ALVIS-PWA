@@ -121,7 +121,12 @@ async function exercise(browserType,label){
   assert.equal(await page.locator("#breathToggle").getAttribute("aria-pressed"),"true");
   assert.equal(await page.locator("#selectionCanvas").evaluate(el=>getComputedStyle(el).opacity),"0",label+" selection tint must hide during breathing preview");
   assert.deepEqual(errors,[],label+" photo avatar must not emit runtime errors");
-  console.log("PASS",label,"selected region animates while distant background pixels remain identical");
+  const embeddedUrl=new URL("tools/avatar-main-v1.html?mode=embedded",previewUrl).href;
+  const embeddedResponse=await page.goto(embeddedUrl,{waitUntil:"domcontentloaded",timeout:60000});
+  assert.ok(embeddedResponse?.ok(),label+" embedded photo avatar page must load");
+  await page.locator("#slot-base .upload").waitFor({state:"visible",timeout:15000});
+  assert.equal(await page.locator("#slot-base .upload").textContent(),"写真を変更",label+" embedded avatar must expose base photo upload");
+  console.log("PASS",label,"photo upload is visible in embedded avatar and studio mode; selected region animates while background stays fixed");
  }finally{
   await context.close();
   await browser.close();
