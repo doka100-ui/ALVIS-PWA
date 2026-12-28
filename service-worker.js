@@ -72,7 +72,9 @@ self.addEventListener("activate", (event) => {
     await self.clients.claim();
 
     // Refresh background ALVIS pages after activation without interrupting a visible session.
-    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const windows = typeof self.clients.matchAll === "function"
+      ? await self.clients.matchAll({ type: "window", includeUncontrolled: true })
+      : [];
     for (const client of windows) {
       try {
         const clientUrl = new URL(client.url);
