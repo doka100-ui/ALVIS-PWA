@@ -168,7 +168,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v540</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v541</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -234,6 +234,20 @@ window.ALVISUpdateAccessMask=()=>{};
 <button type="button" data-page="syncPage"><span>クラウド同期</span><span aria-hidden="true">›</span></button>
 <button type="button" data-page="devicePage"><span>端末診断</span><span aria-hidden="true">›</span></button>
 </div>
+<div class="panel" id="settingsFilePanel" style="margin-top:14px">
+<h3>設定ファイル</h3>
+<p class="small">音声・表示・自律動作・Google Drive・写真アバターの調整値など、ALVISの設定を暗号化ファイルにまとめて保存します。別の端末でも同じ設定を読み込めます。記憶・会話履歴・写真本体・ログイン情報は含みません。</p>
+<label for="settingsFilePassword" class="small">設定ファイル用パスワード（8文字以上）</label>
+<input id="settingsFilePassword" type="password" autocomplete="new-password" placeholder="設定ファイルを保護するパスワード">
+<label for="settingsFilePasswordConfirm" class="small">保存時のパスワード確認</label>
+<input id="settingsFilePasswordConfirm" type="password" autocomplete="new-password" placeholder="保存時のみ入力">
+<div class="actions">
+<button id="exportSettingsFile" type="button">全設定をファイルに保存</button>
+<button id="importSettingsFile" class="secondary" type="button">設定ファイルを読み込む</button>
+</div>
+<input id="settingsFilePicker" type="file" accept="application/json,.json" hidden>
+<div id="settingsFileStatus" class="small" role="status" aria-live="polite">設定ファイルはパスワードで暗号化されます。</div>
+</div>
 </div>
 </section>
 <section id="chatPage">
@@ -251,7 +265,7 @@ window.ALVISUpdateAccessMask=()=>{};
 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px">
 <strong style="color:#dff7ff;font-size:14px">ALVIS 18号｜標準アバター</strong>
 <a id="alvisPhotoTalkingLink" href="./tools/avatar-talking-v2.html?build=c442632-restore-20261219" target="_blank" rel="noopener" style="color:#8be1ff;font-size:11px;text-decoration:underline">別画面で開く</a>
-<a id="alvisAvatarStudioLink" href="./tools/avatar-main-v1.html?mode=studio&amp;build=avatar-main-v1-photo-slots-v540" style="color:#8be1ff;font-size:11px;text-decoration:underline">3D Studio</a><script>
+<a id="alvisAvatarStudioLink" href="./tools/avatar-main-v1.html?mode=studio&amp;build=avatar-main-v1-photo-slots-v541" style="color:#8be1ff;font-size:11px;text-decoration:underline">3D Studio</a><script>
 (()=>{
  const link=document.getElementById("alvisAvatarStudioLink");
  if(!link)return;
@@ -287,7 +301,7 @@ window.ALVISUpdateAccessMask=()=>{};
 </script>
 <span style="color:#8be1ff;font-size:11px">PHOTO AVATAR / ACTIVE</span>
 </div>
-<iframe id="alvisPhotoAvatarFrame" title="ALVIS 18号 写真ベースアバターモード" src="./tools/avatar-main-v1.html?mode=embedded&build=avatar-main-v1-photo-slots-v540" loading="eager" allow="autoplay" style="display:block;width:100%;height:auto;max-height:none;overflow:hidden;border:1px solid #345b78;border-radius:14px;background:#07111e"></iframe>
+<iframe id="alvisPhotoAvatarFrame" title="ALVIS 18号 写真ベースアバターモード" src="./tools/avatar-main-v1.html?mode=embedded&build=avatar-main-v1-photo-slots-v541" loading="eager" allow="autoplay" style="display:block;width:100%;height:auto;max-height:none;overflow:hidden;border:1px solid #345b78;border-radius:14px;background:#07111e"></iframe>
 </div>
 </div>
 <div class="alvis-hologram-frame" aria-label="ALVISホログラム・チャット表示枠">
@@ -851,7 +865,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v540";
+const ALVIS_APP_BUILD_ID="v541";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -7378,6 +7392,159 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
       }
     }).observe(appPanel, { attributes: true, attributeFilter: ["class"] });
   };
+
+const PORTABLE_SETTINGS_EXCLUDED_KEYS=new Set([
+ "ALVIS_ENCRYPTED_V1","ALVIS_SYNC_TOKEN_ENCRYPTED_V1","ALVIS_BIOMETRIC_UNLOCK_V1","ALVIS_ANSWER_CACHE_ENCRYPTED_V1"
+]);
+function isPortableAlvisSettingKey(key){
+ if(typeof key!=="string"||key.length>160)return false;
+ if(PORTABLE_SETTINGS_EXCLUDED_KEYS.has(key)||/DIAGNOSTIC|LAST_|DAILY_|CACHE_ENCRYPTED/i.test(key))return false;
+ return key.startsWith("ALVIS_")||key.startsWith("ALVISAvatarMainV1.");
+}
+function collectPortableAlvisSettings(){
+ const localSettings={};
+ for(let i=0;i<localStorage.length;i++){
+  const key=localStorage.key(i);
+  if(!isPortableAlvisSettingKey(key))continue;
+  const value=localStorage.getItem(key);
+  if(typeof value==="string"&&value.length<=2*1024*1024)localSettings[key]=value;
+ }
+ return {
+  app:"ALVIS",
+  settingsVersion:1,
+  createdAt:new Date().toISOString(),
+  localSettings,
+  vaultSettings:{
+   voiceSettings:collectVoiceSettings(),
+   onlineAiSettings:{
+    gatewayUrl:String($("onlineAiGatewayUrl")?.value||data.onlineAiSettings?.gatewayUrl||"").trim().slice(0,500),
+    gatewayToken:String($("onlineAiGatewayToken")?.value||data.onlineAiSettings?.gatewayToken||"").trim().slice(0,300)
+   }
+  }
+ };
+}
+function setSettingsFileStatus(message,isError=false){
+ const node=$("settingsFileStatus");
+ if(node){node.textContent=message;node.style.color=isError?"#ffb4a8":"";}
+}
+function syncImportedAlvisSettingsToUi(){
+ const voice=data.voiceSettings||{};
+ if($("ttsEngine"))$("ttsEngine").value=["standard","kokoro"].includes(voice.engine)?voice.engine:"standard";
+ if($("kokoroVoice"))$("kokoroVoice").value=["jf_alpha","jf_gongitsune","jf_nezumi","jf_tebukuro"].includes(voice.kokoroVoice)?voice.kokoroVoice:"jf_alpha";
+ if($("kokoroRate")){$("kokoroRate").value=String(Math.min(1.10,Math.max(.96,Number(voice.kokoroRate)||.98)));updateKokoroRateLabel();}
+ if($("voiceStyle"))$("voiceStyle").value=["natural","gentle","bright","calm","energetic"].includes(voice.voiceStyle)?voice.voiceStyle:"natural";
+ if($("autoSpeak"))$("autoSpeak").checked=voice.autoSpeak!==false;
+ if($("voiceSelect")&&Array.from($("voiceSelect").options).some(option=>option.value===voice.voiceName))$("voiceSelect").value=voice.voiceName;
+ if($("onlineAiGatewayUrl"))$("onlineAiGatewayUrl").value=data.onlineAiSettings?.gatewayUrl||"";
+ if($("onlineAiGatewayToken"))$("onlineAiGatewayToken").value=data.onlineAiSettings?.gatewayToken||"";
+ if($("googleDriveAccountEmail"))$("googleDriveAccountEmail").value=localStorage.getItem("ALVIS_GOOGLE_DRIVE_ACCOUNT_EMAIL_V1")||"";
+ if($("googleDriveClientId"))$("googleDriveClientId").value=localStorage.getItem("ALVIS_GOOGLE_DRIVE_CLIENT_ID_V1")||"";
+ if($("publicLearningWorkerUrl"))$("publicLearningWorkerUrl").value=localStorage.getItem("ALVIS_PUBLIC_LEARNING_WORKER_URL_V1")||"";
+ const mode=localStorage.getItem(ALVIS_DISPLAY_MODE_KEY);
+ if(mode==="avatar"||mode==="jarvis")applyAlvisDisplayMode(mode,false);
+ window.dispatchEvent(new Event("ALVIS_PORTABLE_SETTINGS_APPLIED"));
+ const notify=frame=>{try{frame?.contentWindow?.postMessage({type:"ALVIS_RELOAD_PORTABLE_SETTINGS"},location.origin);}catch(error){}};
+ notify($("alvisPhotoAvatarFrame"));
+ notify(document.querySelector("#alvisAvatarStudioOverlay iframe"));
+}
+function validatePortableAlvisSettings(payload){
+ if(!payload||payload.app!=="ALVIS"||payload.settingsVersion!==1||!payload.localSettings||typeof payload.localSettings!=="object"||Array.isArray(payload.localSettings)||!payload.vaultSettings||typeof payload.vaultSettings!=="object")throw new Error("設定ファイルの内容またはバージョンが正しくありません。");
+ const localSettings={};
+ for(const [key,value] of Object.entries(payload.localSettings)){
+  if(!isPortableAlvisSettingKey(key)||typeof value!=="string"||value.length>2*1024*1024)throw new Error("設定項目に不正な値があります: "+String(key).slice(0,80));
+  localSettings[key]=value;
+ }
+ const sourceVoice=payload.vaultSettings.voiceSettings||{};
+ const voiceSettings={
+  engine:["standard","kokoro"].includes(sourceVoice.engine)?sourceVoice.engine:"standard",
+  kokoroVoice:["jf_alpha","jf_gongitsune","jf_nezumi","jf_tebukuro"].includes(sourceVoice.kokoroVoice)?sourceVoice.kokoroVoice:"jf_alpha",
+  kokoroRate:Number.isFinite(Number(sourceVoice.kokoroRate))?Math.min(1.10,Math.max(.96,Number(sourceVoice.kokoroRate))):.98,
+  voiceName:typeof sourceVoice.voiceName==="string"?sourceVoice.voiceName.slice(0,200):"",
+  voiceStyle:["natural","gentle","bright","calm","energetic"].includes(sourceVoice.voiceStyle)?sourceVoice.voiceStyle:"natural",
+  autoSpeak:typeof sourceVoice.autoSpeak==="boolean"?sourceVoice.autoSpeak:true
+ };
+ const sourceOnline=payload.vaultSettings.onlineAiSettings||{};
+ const onlineAiSettings={
+  gatewayUrl:typeof sourceOnline.gatewayUrl==="string"?sourceOnline.gatewayUrl.trim().slice(0,500):"",
+  gatewayToken:typeof sourceOnline.gatewayToken==="string"?sourceOnline.gatewayToken.trim().slice(0,300):""
+ };
+ if(onlineAiSettings.gatewayUrl){
+  const url=new URL(onlineAiSettings.gatewayUrl);
+  if(url.protocol!=="https:"||url.username||url.password||url.search||url.hash)throw new Error("設定ファイル内のAIゲートウェイURLが不正です。");
+ }
+ if(onlineAiSettings.gatewayToken&&onlineAiSettings.gatewayToken.length<32)throw new Error("設定ファイル内のAIゲートウェイトークンが短すぎます。");
+ return {localSettings,voiceSettings,onlineAiSettings};
+}
+async function exportPortableAlvisSettings(){
+ if(!unlocked||!cryptoKey)throw new Error("先にALVISのロックを解除してください。");
+ const password=$("settingsFilePassword")?.value||"";
+ const confirmation=$("settingsFilePasswordConfirm")?.value||"";
+ if(password.length<8)throw new Error("設定ファイル用パスワードは8文字以上にしてください。");
+ if(password!==confirmation)throw new Error("パスワード確認欄が一致しません。");
+ const payload=collectPortableAlvisSettings();
+ const salt=crypto.getRandomValues(new Uint8Array(16));
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const key=await deriveKey(password,salt);
+ const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(payload)));
+ const envelope={
+  app:"ALVIS",fileType:"ALVIS_SETTINGS_FILE",settingsVersion:1,
+  encryption:{algorithm:"AES-GCM",kdf:"PBKDF2-SHA256",iterations:ITERATIONS,salt:Array.from(salt),iv:Array.from(iv),encrypted:Array.from(new Uint8Array(encrypted))}
+ };
+ const blob=new Blob([JSON.stringify(envelope,null,2)],{type:"application/json;charset=utf-8"});
+ const url=URL.createObjectURL(blob),anchor=document.createElement("a");
+ anchor.href=url;anchor.download="alvis-settings-"+new Date().toISOString().slice(0,10)+".json";
+ document.body.appendChild(anchor);anchor.click();anchor.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1500);
+ setSettingsFileStatus("全設定を暗号化ファイルに保存しました。写真本体・記憶・会話履歴は含まれていません。");
+}
+async function importPortableAlvisSettings(file){
+ if(!unlocked||!cryptoKey)throw new Error("先にALVISのロックを解除してください。");
+ if(!file||file.size<=0||file.size>8*1024*1024)throw new Error("設定ファイルが空か、8MBを超えています。");
+ const envelope=JSON.parse(await file.text());
+ const enc=envelope?.encryption;
+ if(envelope?.app!=="ALVIS"||envelope?.fileType!=="ALVIS_SETTINGS_FILE"||envelope?.settingsVersion!==1||enc?.algorithm!=="AES-GCM"||enc?.kdf!=="PBKDF2-SHA256"||enc?.iterations!==ITERATIONS||!Array.isArray(enc.salt)||enc.salt.length!==16||!Array.isArray(enc.iv)||enc.iv.length!==12||!Array.isArray(enc.encrypted)||enc.encrypted.length<16||enc.encrypted.length>8*1024*1024)throw new Error("ALVIS設定ファイルの形式が正しくありません。");
+ const password=$("settingsFilePassword")?.value||"";
+ if(password.length<8)throw new Error("設定ファイル用パスワードを入力してください。");
+ let plain;
+ try{
+  const key=await deriveKey(password,new Uint8Array(enc.salt));
+  plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:new Uint8Array(enc.iv)},key,new Uint8Array(enc.encrypted));
+ }catch(error){throw new Error("パスワードが違うか、設定ファイルが破損しています。");}
+ const parsed=validatePortableAlvisSettings(JSON.parse(new TextDecoder().decode(plain)));
+ const sessionGeneration=alvisSessionGeneration;
+ if(!confirm("このファイルの設定で、現在のALVIS設定だけを置き換えますか？\n記憶・会話履歴・写真本体・ログイン情報は変更しません。"))return false;
+ if(!unlocked||sessionGeneration!==alvisSessionGeneration)throw new Error("ALVISのログイン状態が変わったため中止しました。");
+ const previousLocal={};
+ for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(isPortableAlvisSettingKey(key))previousLocal[key]=localStorage.getItem(key);}
+ const previousData={voiceSettings:data.voiceSettings,onlineAiSettings:data.onlineAiSettings};
+ try{
+  Object.keys(previousLocal).forEach(key=>localStorage.removeItem(key));
+  for(const [key,value] of Object.entries(parsed.localSettings))localStorage.setItem(key,value);
+  data.voiceSettings=parsed.voiceSettings;
+  data.onlineAiSettings=parsed.onlineAiSettings;
+  syncImportedAlvisSettingsToUi();
+  const saved=await saveLocal();
+  if(!saved||!unlocked||sessionGeneration!==alvisSessionGeneration)throw new Error("設定の端末内保存を確認できませんでした。");
+  setSettingsFileStatus("設定ファイルを読み込みました。記憶・会話履歴・写真本体はそのままです。");
+  return true;
+ }catch(error){
+  for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(isPortableAlvisSettingKey(key))localStorage.removeItem(key);}
+  for(const [key,value] of Object.entries(previousLocal))localStorage.setItem(key,value);
+  data.voiceSettings=previousData.voiceSettings;
+  data.onlineAiSettings=previousData.onlineAiSettings;
+  syncImportedAlvisSettingsToUi();
+  throw error;
+ }
+}
+$("exportSettingsFile")?.addEventListener("click",()=>{void exportPortableAlvisSettings().catch(error=>setSettingsFileStatus("保存できませんでした: "+(error?.message||error),true));});
+$("importSettingsFile")?.addEventListener("click",()=>$("settingsFilePicker")?.click());
+$("settingsFilePicker")?.addEventListener("change",async event=>{
+ const file=event.target.files?.[0];if(!file)return;
+ try{await importPortableAlvisSettings(file);}
+ catch(error){setSettingsFileStatus("読み込みできませんでした: "+(error?.message||error),true);}
+ finally{event.target.value="";}
+});
+
 })();
 </script>
 <script type="module" src="./assets/alvis-development-agent-client.mjs"></script>
