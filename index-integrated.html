@@ -236,17 +236,13 @@ window.ALVISUpdateAccessMask=()=>{};
 </div>
 <div class="panel" id="settingsFilePanel" style="margin-top:14px">
 <h3>設定ファイル</h3>
-<p class="small">音声・表示・自律動作・AI連携・Google Drive接続情報・写真アバターの位置調整・範囲選択・呼吸設定など、ALVISの設定を暗号化ファイルにまとめます。別端末にも読み込めます。クラウド同期トークンもファイルパスワードで暗号化して含めます。記憶・会話履歴・写真本体・ログイン情報は含みません。</p>
-<label for="settingsFilePassword" class="small">設定ファイル用パスワード（8文字以上）</label>
-<input id="settingsFilePassword" type="password" autocomplete="new-password" placeholder="設定ファイルを保護するパスワード">
-<label for="settingsFilePasswordConfirm" class="small">保存時のパスワード確認</label>
-<input id="settingsFilePasswordConfirm" type="password" autocomplete="new-password" placeholder="保存時のみ入力">
+<p class="small">音声・表示・自律動作・AI連携・Google Drive接続情報・写真アバターの位置調整・範囲選択・呼吸設定など、ALVISの設定をパスワードなしのJSONファイルに保存します。別端末にも読み込めます。クラウド同期トークンやAI連携トークンも含まれます。ファイルを入手した人は設定情報を読めるため、安全な場所に保管してください。記憶・会話履歴・写真本体・ログイン情報は含みません。</p>
 <div class="actions">
 <button id="exportSettingsFile" type="button">全設定をファイルに保存</button>
 <button id="importSettingsFile" class="secondary" type="button">設定ファイルを読み込む</button>
 </div>
 <input id="settingsFilePicker" type="file" accept="application/json,.json" hidden>
-<div id="settingsFileStatus" class="small" role="status" aria-live="polite">設定ファイルはパスワードで暗号化されます。</div>
+<div id="settingsFileStatus" class="small" role="status" aria-live="polite">パスワード不要で設定ファイルを保存・読み込みできます。</div>
 </div>
 </div>
 </section>
@@ -865,7 +861,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v545";
+const ALVIS_APP_BUILD_ID="v546";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -6420,7 +6416,7 @@ function syncImportedAlvisSettingsToUi(){
  notify(document.querySelector("#alvisAvatarStudioOverlay iframe"));
 }
 function validatePortableAlvisSettings(payload){
- if(!payload||payload.app!=="ALVIS"||payload.settingsVersion!==1||!payload.localSettings||typeof payload.localSettings!=="object"||Array.isArray(payload.localSettings)||!payload.vaultSettings||typeof payload.vaultSettings!=="object")throw new Error("設定ファイルの内容またはバージョンが正しくありません。");
+ if(!payload||payload.app!=="ALVIS"||payload.fileType!=="ALVIS_SETTINGS_FILE"||payload.settingsVersion!==2||!payload.localSettings||typeof payload.localSettings!=="object"||Array.isArray(payload.localSettings)||!payload.vaultSettings||typeof payload.vaultSettings!=="object")throw new Error("設定ファイルの内容またはバージョンが正しくありません。");
  const localSettings={};
  for(const [key,value] of Object.entries(payload.localSettings)){
   if(!isPortableAlvisSettingKey(key)||typeof value!=="string"||value.length>2*1024*1024)throw new Error("設定項目に不正な値があります: "+String(key).slice(0,80));
@@ -6454,45 +6450,24 @@ function validatePortableAlvisSettings(payload){
 }
 async function exportPortableAlvisSettings(){
  if(!unlocked||!cryptoKey)throw new Error("先にALVISのロックを解除してください。");
- const password=$("settingsFilePassword")?.value||"";
- const confirmation=$("settingsFilePasswordConfirm")?.value||"";
- if(password.length<8)throw new Error("設定ファイル用パスワードは8文字以上にしてください。");
- if(password!==confirmation)throw new Error("パスワード確認欄が一致しません。");
  const payload=await collectPortableAlvisSettings();
  if(new TextEncoder().encode(JSON.stringify(payload)).byteLength>6*1024*1024)throw new Error("設定ファイルの内容が6MBを超えています。不要な範囲データを整理してください。");
- const salt=crypto.getRandomValues(new Uint8Array(16));
- const iv=crypto.getRandomValues(new Uint8Array(12));
- const key=await deriveKey(password,salt);
- const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,new TextEncoder().encode(JSON.stringify(payload)));
- const envelope={
-  app:"ALVIS",fileType:"ALVIS_SETTINGS_FILE",settingsVersion:1,
-  encryption:{algorithm:"AES-GCM",kdf:"PBKDF2-SHA256",iterations:ITERATIONS,salt:Array.from(salt),iv:Array.from(iv),encrypted:Array.from(new Uint8Array(encrypted))}
- };
- const blob=new Blob([JSON.stringify(envelope,null,2)],{type:"application/json;charset=utf-8"});
+ const portableFile={...payload,fileType:"ALVIS_SETTINGS_FILE",settingsVersion:2};
+ const blob=new Blob([JSON.stringify(portableFile,null,2)],{type:"application/json;charset=utf-8"});
  const url=URL.createObjectURL(blob),anchor=document.createElement("a");
  anchor.href=url;anchor.download="alvis-settings-"+new Date().toISOString().slice(0,10)+".json";
  document.body.appendChild(anchor);anchor.click();anchor.remove();
  setTimeout(()=>URL.revokeObjectURL(url),1500);
- setSettingsFileStatus("全設定を暗号化ファイルに保存しました。写真本体・記憶・会話履歴は含まれていません。");
+ setSettingsFileStatus("全設定をパスワードなしのJSONファイルに保存しました。トークン類も含まれるため、安全な場所に保管してください。");
 }
 async function importPortableAlvisSettings(file){
  if(!unlocked||!cryptoKey)throw new Error("先にALVISのロックを解除してください。");
  if(!file||file.size<=0||file.size>20*1024*1024)throw new Error("設定ファイルが空か、20MBを超えています。");
  const envelope=JSON.parse(await file.text());
- const enc=envelope?.encryption;
- if(envelope?.app!=="ALVIS"||envelope?.fileType!=="ALVIS_SETTINGS_FILE"||envelope?.settingsVersion!==1||enc?.algorithm!=="AES-GCM"||enc?.kdf!=="PBKDF2-SHA256"||enc?.iterations!==ITERATIONS||!Array.isArray(enc.salt)||enc.salt.length!==16||!Array.isArray(enc.iv)||enc.iv.length!==12||!Array.isArray(enc.encrypted)||enc.encrypted.length<16||enc.encrypted.length>20*1024*1024)throw new Error("ALVIS設定ファイルの形式が正しくありません。");
- const validBytes=bytes=>bytes.every(value=>Number.isInteger(value)&&value>=0&&value<=255);
- if(!validBytes(enc.salt)||!validBytes(enc.iv)||!validBytes(enc.encrypted))throw new Error("設定ファイルに不正な暗号データがあります。");
- const password=$("settingsFilePassword")?.value||"";
- if(password.length<8)throw new Error("設定ファイル用パスワードを入力してください。");
- let plain;
- try{
-  const key=await deriveKey(password,new Uint8Array(enc.salt));
-  plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:new Uint8Array(enc.iv)},key,new Uint8Array(enc.encrypted));
- }catch(error){throw new Error("パスワードが違うか、設定ファイルが破損しています。");}
- const parsed=validatePortableAlvisSettings(JSON.parse(new TextDecoder().decode(plain)));
+ if(envelope?.encryption)throw new Error("このファイルは旧パスワード暗号化形式です。新しいパスワード不要形式の設定ファイルを使用してください。");
+ const parsed=validatePortableAlvisSettings(envelope);
  const sessionGeneration=alvisSessionGeneration;
- if(!confirm("このファイルの設定で、現在のALVIS設定だけを置き換えますか？\nクラウド同期トークンもファイル内の内容に置き換えます。記憶・会話履歴・写真本体・ログイン情報は変更しません。"))return false;
+ if(!confirm("このファイルの設定で、現在のALVIS設定だけを置き換えますか？\\nクラウド同期トークンもファイル内の内容に置き換えます。記憶・会話履歴・写真本体・ログイン情報は変更しません。"))return false;
  if(!unlocked||sessionGeneration!==alvisSessionGeneration)throw new Error("ALVISのログイン状態が変わったため中止しました。");
  const previousLocal={};
  for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(isPortableAlvisSettingKey(key))previousLocal[key]=localStorage.getItem(key);}
