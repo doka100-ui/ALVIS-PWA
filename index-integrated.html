@@ -5998,14 +5998,15 @@ function refreshPhotoAvatarLayout(){
       const doc=frame.contentDocument;
       const preview=doc?.querySelector(".preview");
       const canvasWrap=doc?.querySelector("#canvasWrap");
+      const innerMain=doc?.querySelector("main");
+      const photoSlots=doc?.querySelector(".slots");
       const ResizeObserverCtor=frame.contentWindow?.ResizeObserver;
-      if(!preview||!canvasWrap||!ResizeObserverCtor)return;
+      if(!preview||!canvasWrap||!innerMain||!ResizeObserverCtor)return;
       frame._alvisAvatarLayoutObserver?.disconnect();
       frame._alvisAvatarLayoutObserver=new ResizeObserverCtor(fitToAvatar);
       frame._alvisAvatarLayoutObserver.observe(preview);
       frame._alvisAvatarLayoutObserver.observe(canvasWrap);
       frame._alvisAvatarLayoutObserver.observe(innerMain);
-      const photoSlots=doc.querySelector(".slots");
       if(photoSlots)frame._alvisAvatarLayoutObserver.observe(photoSlots);
       requestAnimationFrame(()=>requestAnimationFrame(fitToAvatar));
     }catch(error){}
