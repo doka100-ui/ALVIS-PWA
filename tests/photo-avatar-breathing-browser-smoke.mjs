@@ -125,10 +125,10 @@ async function exercise(browserType,label){
   await backLink.waitFor({state:"visible",timeout:10000});
   assert.equal(await backLink.getAttribute("href"),"../index-integrated.html",label+" Studio return link must target the ALVIS dashboard");
   await Promise.all([
-    page.waitForURL(url=>url.pathname.endsWith("/index-integrated.html"),{timeout:15000}),
+    page.waitForURL(url=>url.pathname.endsWith("/index-integrated.html")||url.pathname.endsWith("/index-integrated"),{timeout:15000}),
     backLink.click()
   ]);
-  assert.ok(page.url().endsWith("/index-integrated.html"),label+" Studio return link must navigate to the ALVIS dashboard");
+  assert.ok(/\/index-integrated(?:\.html)?$/.test(new URL(page.url()).pathname),label+" Studio return link must navigate to the ALVIS dashboard");
   const embeddedUrl=new URL("tools/avatar-main-v1.html?mode=embedded",previewUrl).href;
   const embeddedResponse=await page.goto(embeddedUrl,{waitUntil:"domcontentloaded",timeout:60000});
   assert.ok(embeddedResponse?.ok(),label+" embedded photo avatar page must load");
