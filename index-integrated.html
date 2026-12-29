@@ -545,7 +545,7 @@ window.ALVISUpdateAccessMask=()=>{};
 </div>
 <div class="panel">
 <h2>ALVIS完全バックアップ</h2>
-<p class="small">記憶・会話履歴・暗号化写真保管庫・アバター写真と視線差分・端末設定を1つのファイルにまとめます。AIモデルや再取得できるキャッシュは含めません。バックアップには個人データが含まれるため、安全な場所に保管してください。</p>
+<p class="small">記憶・履歴・暗号化写真保管庫・アバター写真・視線差分・3D Studioモデル・端末設定を1つのファイルにまとめます。アバター素材と3DモデルもALVISの暗号鍵で暗号化します。Qwenなど再取得できるAIモデルやキャッシュは含めません。</p>
 <div class="actions">
 <button id="exportRecoveryBundle" type="button">完全バックアップを保存</button>
 </div>
@@ -1869,6 +1869,7 @@ async function exportAlvisRecoveryBundle(){
   const value=localStorage.getItem(key);if(typeof value==="string")localSettings[key]=value;
  }
  const vaultRecords=await readAllAlvisVaultPhotos();
+ if(vaultRecords.length>1000)throw new Error("写真保管庫が1000件を超えています。不要な重複写真を整理してください");
  let vaultBytes=0;
  const photoRecords=vaultRecords.map(record=>{
   if(!record||typeof record.id!=="string"||!(record.iv instanceof ArrayBuffer)||!(record.encrypted instanceof ArrayBuffer))throw new Error("写真保管庫に未対応のデータがあります");
@@ -1879,6 +1880,7 @@ async function exportAlvisRecoveryBundle(){
  const frame=$("alvisPhotoAvatarFrame");
  if(!frame?.contentWindow?.ALVISPhotoAvatarExportRecoveryAssets)throw new Error("アバター画面の準備ができていません。アバターモードを一度開いてから再実行してください");
  const rawAvatarAssets=await frame.contentWindow.ALVISPhotoAvatarExportRecoveryAssets();
+ if(rawAvatarAssets.records.length>100)throw new Error("アバター素材が100件を超えています");
  const avatarAssets={version:2,records:[]};
  for(const item of rawAvatarAssets.records)avatarAssets.records.push({...await encryptAlvisRecoveryAsset("avatar",item.key,item.data,30*1024*1024),format:item.format,version:item.version,type:item.type});
  const rawAvatarModels=await readAllAlvisAvatarModels();
