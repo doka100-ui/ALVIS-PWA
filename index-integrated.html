@@ -1953,7 +1953,7 @@ window.ALVISRestoreBackupJsonText = async function(content) {
    catch(error){throw new Error("写真保管庫の復号検証に失敗しました。パスワードまたはバックアップを確認してください");}
   }
  }
- if(!confirm(full?"完全バックアップの内容で、記憶・履歴・写真・設定をこの端末に復元しますか？\n現在のデータは復元処理が成功するまで保護します。":"バックアップの内容で、この端末の記憶・履歴を置き換えますか？"))return false;
+ if(!confirm(full?"完全バックアップの内容で、記憶・履歴・写真・アバター素材・3Dモデル・設定をこの端末に復元しますか？\n現在のデータは復元処理が成功するまで保護します。":"バックアップの内容で、この端末の記憶・履歴を置き換えますか？"))return false;
  if(!unlocked||restoreGeneration!==alvisSessionGeneration)throw new Error("ALVISがロックされたため復元を中止しました");
  const previous={data,cryptoKey,encryptionSalt,record:localStorage.getItem(DB_KEY)};
  const previousLocal={};for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(isPortableAlvisSettingKey(key))previousLocal[key]=localStorage.getItem(key);}
