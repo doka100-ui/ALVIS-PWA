@@ -1887,7 +1887,8 @@ window.ALVISRestoreBackupJsonText = async function(content) {
  if(!backup||typeof backup!=="object"||Array.isArray(backup)||(backup.app!==undefined&&backup.app!=="ALVIS")||![undefined,1,2,3].includes(backup.backupVersion))throw new Error("ALVISバックアップの形式を確認できません");
  const record=backup.encryptedRecord||backup;
  if(record?.version!==1||!Array.isArray(record.salt)||record.salt.length!==16||!Array.isArray(record.iv)||record.iv.length!==12||!Array.isArray(record.encrypted)||record.encrypted.length<16||record.encrypted.length>1500000)throw new Error("暗号化バックアップの形式またはサイズが正しくありません");
- const full=backup.backupVersion===2||backup.backupVersion===3;\n const withModels=backup.backupVersion===3;
+ const full=backup.backupVersion===2||backup.backupVersion===3;
+ const withModels=backup.backupVersion===3;
  let localSettings={},photoRecords=[],avatarAssets=null;
  if(full){
   if(!backup.localSettings||typeof backup.localSettings!=="object"||Array.isArray(backup.localSettings)||!backup.photoVault||backup.photoVault.version!==1||!Array.isArray(backup.photoVault.records)||backup.photoVault.records.length>1000||!backup.avatarAssets||backup.avatarAssets.version!==1||!Array.isArray(backup.avatarAssets.records))throw new Error("完全バックアップの構成が正しくありません");
@@ -1900,6 +1901,16 @@ window.ALVISRestoreBackupJsonText = async function(content) {
    return {id:item.id,iv:iv.buffer,encrypted:encrypted.buffer,mime:"image/jpeg",size:Number(item.size)||0,name:String(item.name||"写真").slice(0,120),createdAt:String(item.createdAt||"")};
   });
   avatarAssets=backup.avatarAssets;
+  if(withModels&&(!backup.avatarModels||backup.avatarModels.version!==1||!Array.isArray(backup.avatarModels.records)||backup.avatarModels.records.length>4))throw new Error("3Dモデル復元データの形式が正しくありません");
+  if(withModels){
+   let totalModelBytes=0;const seenModelKeys=new Set();
+   for(const item of backup.avatarModels.records){
+    if(!item||!["android18","android18-vrm"].includes(item.key)||seenModelKeys.has(item.key)||typeof item.type!=="string"||typeof item.data!=="string")throw new Error("3Dモデルの項目が不正です");
+    seenModelKeys.add(item.key);totalModelBytes+=Math.floor(item.data.length*3/4);
+    if(totalModelBytes>80*1024*1024)throw new Error("3Dモデルの合計容量が80MBを超えています");
+    alvisBase64ToBytes(item.data,60*1024*1024);
+   }
+  }
  }
  const restoreGeneration=alvisSessionGeneration;
  const password=prompt("バックアップを復号するパスワードを入力してください");
@@ -1921,6 +1932,7 @@ window.ALVISRestoreBackupJsonText = async function(content) {
   previousPhotos=await readAllAlvisVaultPhotos();
   if(!avatarFrame?.contentWindow?.ALVISPhotoAvatarExportRecoveryAssets||!avatarFrame.contentWindow?.ALVISPhotoAvatarImportRecoveryAssets)throw new Error("アバター画面を開いてから復元してください");
   previousAvatar=await avatarFrame.contentWindow.ALVISPhotoAvatarExportRecoveryAssets();
+  if(withModels)previousModels=await readAllAlvisAvatarModels();
  }
  const restoredData=normalizeData(decrypted.parsed);
  try{
@@ -1935,6 +1947,7 @@ window.ALVISRestoreBackupJsonText = async function(content) {
   if(full){
    await replaceAllAlvisVaultPhotos(photoRecords);
    await avatarFrame.contentWindow.ALVISPhotoAvatarImportRecoveryAssets(avatarAssets);
+   if(withModels)await replaceAllAlvisAvatarModels(backup.avatarModels.records);
   }
  }catch(error){
   data=previous.data;cryptoKey=previous.cryptoKey;encryptionSalt=previous.encryptionSalt;
@@ -1945,6 +1958,7 @@ window.ALVISRestoreBackupJsonText = async function(content) {
    try{syncImportedAlvisSettingsToUi();}catch(rollbackError){console.error("ALVIS settings rollback failed",rollbackError);}
    try{await replaceAllAlvisVaultPhotos(previousPhotos);}catch(rollbackError){console.error("ALVIS photo rollback failed",rollbackError);}
    try{await avatarFrame.contentWindow.ALVISPhotoAvatarImportRecoveryAssets(previousAvatar);}catch(rollbackError){console.error("ALVIS avatar rollback failed",rollbackError);}
+   if(withModels){try{await replaceAllAlvisAvatarModels(previousModels);}catch(rollbackError){console.error("ALVIS 3D model rollback failed",rollbackError);}}
   }
   throw new Error("復元に失敗したため、復元前のデータへ戻しました。詳細: "+String(error?.message||error).slice(0,180));
  }
