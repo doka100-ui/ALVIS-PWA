@@ -12,14 +12,16 @@ assert.ok(appBuildId && cacheName, "current app and cache versions must be disco
 
 assert.match(app,/id="exportRecoveryBundle"/,"the integrated app must expose a full recovery export");
 assert.match(app,/id="restoreRecoveryBundle"/,"the integrated app must expose a full recovery restore");
-assert.match(app,/backupVersion:2/,"full recovery bundles must use a versioned format");
+assert.match(app,/backupVersion:3/,"full recovery bundles must use a versioned format including 3D models");
 assert.match(app,/ALVISPhotoAvatarExportRecoveryAssets/,"full recovery export must include photo avatar assets");
 assert.match(app,/ALVISPhotoAvatarImportRecoveryAssets/,"full recovery restore must include photo avatar assets");
 assert.match(app,/replaceAllAlvisVaultPhotos/,"full recovery restore must include encrypted photo vault records");
+assert.match(app,/avatarModels:\{version:1,records:avatarModels\}/,"full recovery export must include custom 3D Studio models");
+assert.match(app,/replaceAllAlvisAvatarModels\(backup\.avatarModels\.records\)/,"full recovery restore must include custom 3D Studio models");
 assert.match(app,/previousPhotos=await readAllAlvisVaultPhotos\(\)/,"photo vault must be snapshotted before restore");
 
-assert.equal(appBuildId,"v549","complete recovery bundle release must use app build v549");
-assert.equal(cacheName,"alvis-cache-v549-integrated","service worker cache must match the app build");
+assert.equal(appBuildId,"v550","complete recovery bundle release must use app build v550");
+assert.equal(cacheName,"alvis-cache-v550-integrated","service worker cache must match the app build");
 const settingsPanel=app.slice(app.indexOf('<div class="panel" id="settingsFilePanel"'),app.indexOf('</section>',app.indexOf('<div class="panel" id="settingsFilePanel"')));
 assert.ok(settingsPanel.includes("パスワードなしのJSONファイル"),"settings panel must explain password-free JSON export");
 assert.ok(!settingsPanel.includes("settingsFilePassword"),"settings panel must not expose password inputs");
