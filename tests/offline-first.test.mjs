@@ -26,12 +26,17 @@ assert.match(app,/encryptAlvisRecoveryAsset\("avatar"/,"avatar photos must be en
 assert.match(app,/encryptAlvisRecoveryAsset\("model"/,"3D Studio models must be encrypted in the exported recovery file");
 assert.match(app,/decryptAlvisRecoveryAsset\("avatar"/,"avatar recovery must decrypt with the existing vault key");
 assert.match(app,/decryptAlvisRecoveryAsset\("model"/,"3D model recovery must decrypt with the existing vault key");
-assert.match(app,/replaceAllAlvisAvatarModels\(restoredAvatarModels\)/,"3D models must be restored only after successful decryption");
+assert.match(app,/replaceAllAlvisAvatarModels\\(restoredAvatarModels\\)/,"3D models must be restored only after successful decryption");
+assert.match(app,/avatarModels\\.records\\.length/,"recovery status must report the actual number of saved 3D model records");
+assert.match(app,/if\\(photoRecords\\.length\\)await replaceAllAlvisVaultPhotos\\(photoRecords\\)/,"an empty photo-vault section must not erase existing photos during restore");
+assert.match(app,/if\\(restoredAvatarAssets\\.records\\.length\\)await avatarFrame\\.contentWindow\\.ALVISPhotoAvatarImportRecoveryAssets\\(restoredAvatarAssets\\)/,"an empty avatar section must not erase existing avatar images during restore");
+assert.match(app,/if\\(withModels&&restoredAvatarModels\\.length\\)await replaceAllAlvisAvatarModels\\(restoredAvatarModels\\)/,"an empty 3D model section must not erase existing models during restore");
+assert.match(app,/preservedEmptySections/,"restore confirmation and completion must disclose preserved empty sections");
 
 assert.match(app,/previousPhotos=await readAllAlvisVaultPhotos\(\)/,"photo vault must be snapshotted before restore");
 
-assert.equal(appBuildId,"v550","complete recovery bundle release must use app build v550");
-assert.equal(cacheName,"alvis-cache-v550-integrated","service worker cache must match the app build");
+assert.equal(appBuildId,"v551","safe recovery restore release must use app build v551");
+assert.equal(cacheName,"alvis-cache-v551-integrated","service worker cache must match the app build");
 const settingsPanel=app.slice(app.indexOf('<div class="panel" id="settingsFilePanel"'),app.indexOf('</section>',app.indexOf('<div class="panel" id="settingsFilePanel"')));
 assert.ok(settingsPanel.includes("パスワードなしのJSONファイル"),"settings panel must explain password-free JSON export");
 assert.ok(!settingsPanel.includes("settingsFilePassword"),"settings panel must not expose password inputs");
