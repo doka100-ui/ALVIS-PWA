@@ -1919,7 +1919,7 @@ window.ALVISRestoreBackupJsonText = async function(content) {
    return {id:item.id,iv:iv.buffer,encrypted:encrypted.buffer,mime:"image/jpeg",size:Number(item.size)||0,name:String(item.name||"写真").slice(0,120),createdAt:String(item.createdAt||"")};
   });
   avatarAssets=backup.avatarAssets;
-  if(withModels&&(!backup.avatarModels||backup.avatarModels.version!==1||!Array.isArray(backup.avatarModels.records)||backup.avatarModels.records.length>4))throw new Error("3Dモデル復元データの形式が正しくありません");
+  if(withModels&&(!backup.avatarModels||backup.avatarModels.version!==2||!Array.isArray(backup.avatarModels.records)||backup.avatarModels.records.length>4))throw new Error("3Dモデル復元データの形式が正しくありません");
   if(withModels){
    let totalModelBytes=0;const seenModelKeys=new Set();
    for(const item of backup.avatarModels.records){
@@ -1976,8 +1976,8 @@ window.ALVISRestoreBackupJsonText = async function(content) {
   if(!saved||!unlocked||restoreGeneration!==alvisSessionGeneration)throw new Error("記憶・履歴の保存を確認できませんでした");
   if(full){
    await replaceAllAlvisVaultPhotos(photoRecords);
-   await avatarFrame.contentWindow.ALVISPhotoAvatarImportRecoveryAssets(avatarAssets);
-   if(withModels)await replaceAllAlvisAvatarModels(backup.avatarModels.records);
+   await avatarFrame.contentWindow.ALVISPhotoAvatarImportRecoveryAssets(restoredAvatarAssets);
+   if(withModels)await replaceAllAlvisAvatarModels(restoredAvatarModels);
   }
  }catch(error){
   data=previous.data;cryptoKey=previous.cryptoKey;encryptionSalt=previous.encryptionSalt;
