@@ -1793,11 +1793,11 @@ async function encryptAlvisRecoveryAsset(scope,key,base64,maxBytes){
  const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:aad},cryptoKey,bytes);
  return {key,iv:alvisBytesToBase64(iv),encrypted:alvisBytesToBase64(encrypted)};
 }
-async function decryptAlvisRecoveryAsset(scope,item,key,maxBytes){
+async function decryptAlvisRecoveryAsset(scope,item,key,maxBytes,decryptionKey){
  const iv=alvisBase64ToBytes(item.iv,12),encrypted=alvisBase64ToBytes(item.encrypted,maxBytes+16);
  if(iv.length!==12||encrypted.length<16)throw new Error("暗号化された素材データが不正です");
  const aad=new TextEncoder().encode("ALVIS_RECOVERY_V3|"+scope+"|"+key);
- const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv,additionalData:aad},decryptedRecoveryKey,encrypted);
+ const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv,additionalData:aad},decryptionKey,encrypted);
  return alvisBytesToBase64(plain);
 }
 async function readAllAlvisVaultPhotos(){
@@ -1907,9 +1907,9 @@ window.ALVISRestoreBackupJsonText = async function(content) {
  if(record?.version!==1||!Array.isArray(record.salt)||record.salt.length!==16||!Array.isArray(record.iv)||record.iv.length!==12||!Array.isArray(record.encrypted)||record.encrypted.length<16||record.encrypted.length>1500000)throw new Error("暗号化バックアップの形式またはサイズが正しくありません");
  const full=backup.backupVersion===2||backup.backupVersion===3;
  const withModels=backup.backupVersion===3;
- let localSettings={},photoRecords=[],avatarAssets=null;
+ let localSettings={},photoRecords=[],avatarAssets=null,restoredAvatarModels=[];
  if(full){
-  if(!backup.localSettings||typeof backup.localSettings!=="object"||Array.isArray(backup.localSettings)||!backup.photoVault||backup.photoVault.version!==1||!Array.isArray(backup.photoVault.records)||backup.photoVault.records.length>1000||!backup.avatarAssets||backup.avatarAssets.version!==1||!Array.isArray(backup.avatarAssets.records))throw new Error("完全バックアップの構成が正しくありません");
+  if(!backup.localSettings||typeof backup.localSettings!=="object"||Array.isArray(backup.localSettings)||!backup.photoVault||backup.photoVault.version!==1||!Array.isArray(backup.photoVault.records)||backup.photoVault.records.length>1000||!backup.avatarAssets||backup.avatarAssets.version!==(withModels?2:1)||!Array.isArray(backup.avatarAssets.records))throw new Error("完全バックアップの構成が正しくありません");
   for(const [key,value] of Object.entries(backup.localSettings)){if(!isPortableAlvisSettingKey(key)||typeof value!=="string"||value.length>2*1024*1024)throw new Error("設定データが不正です: "+String(key).slice(0,80));localSettings[key]=value;}
   let photoBytes=0;photoRecords=backup.photoVault.records.map(item=>{
    if(!item||typeof item.id!=="string"||item.id.length>120)throw new Error("写真保管庫の項目が不正です");
@@ -1923,10 +1923,10 @@ window.ALVISRestoreBackupJsonText = async function(content) {
   if(withModels){
    let totalModelBytes=0;const seenModelKeys=new Set();
    for(const item of backup.avatarModels.records){
-    if(!item||!["android18","android18-vrm"].includes(item.key)||seenModelKeys.has(item.key)||typeof item.type!=="string"||typeof item.data!=="string")throw new Error("3Dモデルの項目が不正です");
-    seenModelKeys.add(item.key);totalModelBytes+=Math.floor(item.data.length*3/4);
+    if(!item||!["android18","android18-vrm"].includes(item.key)||seenModelKeys.has(item.key)||typeof item.type!=="string"||typeof item.iv!=="string"||typeof item.encrypted!=="string")throw new Error("3Dモデルの項目が不正です");
+    seenModelKeys.add(item.key);totalModelBytes+=Math.floor(item.encrypted.length*3/4);
     if(totalModelBytes>80*1024*1024)throw new Error("3Dモデルの合計容量が80MBを超えています");
-    alvisBase64ToBytes(item.data,60*1024*1024);
+    alvisBase64ToBytes(item.iv,12);alvisBase64ToBytes(item.encrypted,60*1024*1024+16);
    }
   }
  }
@@ -1935,6 +1935,18 @@ window.ALVISRestoreBackupJsonText = async function(content) {
  if(password===null)return false;
  const decrypted=await decryptRecord(record,password);
  if(!unlocked||restoreGeneration!==alvisSessionGeneration)throw new Error("ALVISがロックされたため復元を中止しました");
+ let restoredAvatarAssets=avatarAssets;
+ if(withModels){
+  restoredAvatarAssets={version:1,records:[]};
+  for(const item of avatarAssets.records){
+   const data=await decryptAlvisRecoveryAsset("avatar",item,item.key,30*1024*1024,decrypted.key);
+   restoredAvatarAssets.records.push({key:item.key,format:item.format,version:item.version,type:item.type,data});
+  }
+  for(const item of backup.avatarModels.records){
+   const data=await decryptAlvisRecoveryAsset("model",item,item.key,60*1024*1024,decrypted.key);
+   restoredAvatarModels.push({key:item.key,type:item.type,data});
+  }
+ }
  if(full){
   for(const photo of photoRecords){
    try{await crypto.subtle.decrypt({name:"AES-GCM",iv:new Uint8Array(photo.iv)},decrypted.key,photo.encrypted);}
