@@ -544,13 +544,21 @@ window.ALVISUpdateAccessMask=()=>{};
 <div id="memoryList"></div>
 </div>
 <div class="panel">
-<h2>暗号化バックアップ</h2>
+<h2>ALVIS完全バックアップ</h2>
+<p class="small">記憶・会話履歴・暗号化写真保管庫・アバター写真と視線差分・端末設定を1つのファイルにまとめます。AIモデルや再取得できるキャッシュは含めません。バックアップには個人データが含まれるため、安全な場所に保管してください。</p>
 <div class="actions">
-<button id="backupButton" class="secondary">バックアップを書き出す</button>
+<button id="exportRecoveryBundle" type="button">完全バックアップを保存</button>
 </div>
-<label for="restoreFile" class="small">バックアップファイル</label>
+<label for="recoveryBundleFile" class="small">完全バックアップファイル</label>
+<input id="recoveryBundleFile" type="file" accept="application/json,.json">
+<button id="restoreRecoveryBundle" class="secondary" type="button">完全バックアップから復元</button>
+<div id="recoveryBundleStatus" class="small" role="status" aria-live="polite">写真を含むため、ファイル容量は写真の量によって変わります。</div>
+<hr>
+<h3>記憶・会話履歴のみのバックアップ（旧形式）</h3>
+<div class="actions"><button id="backupButton" class="secondary">暗号化データのみ保存</button></div>
+<label for="restoreFile" class="small">旧形式バックアップファイル</label>
 <input id="restoreFile" type="file" accept="application/json,.json">
-<button id="restoreButton" class="secondary">バックアップから復元</button>
+<button id="restoreButton" class="secondary">旧形式から復元</button>
 </div>
 </section>
 
@@ -1767,55 +1775,134 @@ window.ALVISBuildApprovedPublicLearningExport = async function() {
   return buildApprovedPublicLearningExport(data.learnings);
 };
 
+
+function alvisBytesToBase64(value){
+ const bytes=value instanceof Uint8Array?value:new Uint8Array(value);let binary='';
+ for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,offset+0x8000));
+ return btoa(binary);
+}
+function alvisBase64ToBytes(value,maxBytes){
+ if(typeof value!=="string"||value.length>Math.ceil(maxBytes*4/3)+8)throw new Error("バックアップ内のデータ容量が不正です");
+ const binary=atob(value);if(binary.length>maxBytes)throw new Error("バックアップ内のデータ容量が上限を超えています");
+ const bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return bytes;
+}
+async function readAllAlvisVaultPhotos(){
+ const db=await openAlvisPhotoVault();
+ return await new Promise((resolve,reject)=>{
+  const tx=db.transaction(ALVIS_PHOTO_STORE,"readonly"),request=tx.objectStore(ALVIS_PHOTO_STORE).getAll();
+  request.onsuccess=()=>resolve(request.result||[]);request.onerror=()=>reject(request.error||new Error("写真保管庫を読み取れません"));
+ });
+}
+async function replaceAllAlvisVaultPhotos(records){
+ const db=await openAlvisPhotoVault();
+ await new Promise((resolve,reject)=>{
+  const tx=db.transaction(ALVIS_PHOTO_STORE,"readwrite"),store=tx.objectStore(ALVIS_PHOTO_STORE);
+  store.clear();for(const record of records)store.put(record);
+  tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("写真保管庫の復元に失敗しました"));tx.onabort=()=>reject(tx.error||new Error("写真保管庫の復元が中断されました"));
+ });
+}
+async function exportAlvisRecoveryBundle(){
+ if(!unlocked||!cryptoKey)throw new Error("先にALVISのロックを解除してください");
+ await persistVoiceSettings();
+ const encryptedRecord=JSON.parse(localStorage.getItem(DB_KEY)||"null");
+ if(!encryptedRecord||encryptedRecord.version!==1)throw new Error("記憶・履歴の暗号化データが見つかりません");
+ const localSettings={};
+ for(let i=0;i<localStorage.length;i++){
+  const key=localStorage.key(i);if(!isPortableAlvisSettingKey(key))continue;
+  const value=localStorage.getItem(key);if(typeof value==="string")localSettings[key]=value;
+ }
+ const vaultRecords=await readAllAlvisVaultPhotos();
+ let vaultBytes=0;
+ const photoRecords=vaultRecords.map(record=>{
+  if(!record||typeof record.id!=="string"||!(record.iv instanceof ArrayBuffer)||!(record.encrypted instanceof ArrayBuffer))throw new Error("写真保管庫に未対応のデータがあります");
+  vaultBytes+=record.encrypted.byteLength+record.iv.byteLength;
+  return {id:record.id,iv:alvisBytesToBase64(record.iv),encrypted:alvisBytesToBase64(record.encrypted),mime:record.mime||"image/jpeg",size:Number(record.size)||0,name:String(record.name||"写真"),createdAt:String(record.createdAt||"")};
+ });
+ if(vaultBytes>80*1024*1024)throw new Error("写真保管庫が80MBを超えています。写真を削除せず、必要な写真だけを別途保管してから再検討してください");
+ const frame=$("alvisPhotoAvatarFrame");
+ if(!frame?.contentWindow?.ALVISPhotoAvatarExportRecoveryAssets)throw new Error("アバター画面の準備ができていません。アバターモードを一度開いてから再実行してください");
+ const avatarAssets=await frame.contentWindow.ALVISPhotoAvatarExportRecoveryAssets();
+ const bundle={app:"ALVIS",backupVersion:2,createdAt:new Date().toISOString(),encryptedRecord,localSettings,photoVault:{version:1,records:photoRecords},avatarAssets};
+ const json=JSON.stringify(bundle);
+ const bytes=new TextEncoder().encode(json).byteLength;
+ if(bytes>100*1024*1024)throw new Error("完全バックアップが100MBを超えています。不要な重複写真を整理してから保存してください");
+ const blob=new Blob([json],{type:"application/json;charset=utf-8"});
+ const url=URL.createObjectURL(blob),anchor=document.createElement("a");
+ anchor.href=url;anchor.download="ALVIS_FULL_BACKUP_"+new Date().toISOString().replace(/[:.]/g,"-")+".json";
+ document.body.appendChild(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
+ const mb=(bytes/1024/1024).toFixed(2);
+ $("recoveryBundleStatus").textContent="完全バックアップを作成しました（"+mb+"MB）。記憶・履歴、写真保管庫 "+photoRecords.length+"件、アバター素材 "+avatarAssets.records.length+"件、端末設定を含みます。";
+ return true;
+}
 window.ALVISRestoreBackupJsonText = async function(content) {
-  if (!unlocked) throw new Error("先にALVISの保管庫へログインしてください。");
-  if (typeof content !== "string" || new TextEncoder().encode(content).byteLength > 5 * 1024 * 1024) {
-    throw new Error("バックアップファイルが大きすぎるか、テキスト形式ではありません。");
+ if(!unlocked||!cryptoKey)throw new Error("先にALVISの保管庫へログインしてください");
+ if(typeof content!=="string"||new TextEncoder().encode(content).byteLength>100*1024*1024)throw new Error("バックアップファイルが100MBを超えているか、テキスト形式ではありません");
+ const backup=JSON.parse(content);
+ if(!backup||typeof backup!=="object"||Array.isArray(backup)||(backup.app!==undefined&&backup.app!=="ALVIS")||![undefined,1,2].includes(backup.backupVersion))throw new Error("ALVISバックアップの形式を確認できません");
+ const record=backup.encryptedRecord||backup;
+ if(record?.version!==1||!Array.isArray(record.salt)||record.salt.length!==16||!Array.isArray(record.iv)||record.iv.length!==12||!Array.isArray(record.encrypted)||record.encrypted.length<16||record.encrypted.length>1500000)throw new Error("暗号化バックアップの形式またはサイズが正しくありません");
+ const full=backup.backupVersion===2;
+ let localSettings={},photoRecords=[],avatarAssets=null;
+ if(full){
+  if(!backup.localSettings||typeof backup.localSettings!=="object"||Array.isArray(backup.localSettings)||!backup.photoVault||backup.photoVault.version!==1||!Array.isArray(backup.photoVault.records)||backup.photoVault.records.length>1000||!backup.avatarAssets||backup.avatarAssets.version!==1||!Array.isArray(backup.avatarAssets.records))throw new Error("完全バックアップの構成が正しくありません");
+  for(const [key,value] of Object.entries(backup.localSettings)){if(!isPortableAlvisSettingKey(key)||typeof value!=="string"||value.length>2*1024*1024)throw new Error("設定データが不正です: "+String(key).slice(0,80));localSettings[key]=value;}
+  let photoBytes=0;photoRecords=backup.photoVault.records.map(item=>{
+   if(!item||typeof item.id!=="string"||item.id.length>120)throw new Error("写真保管庫の項目が不正です");
+   const iv=alvisBase64ToBytes(item.iv,12),encrypted=alvisBase64ToBytes(item.encrypted,20*1024*1024);
+   if(iv.length!==12||encrypted.length<16)throw new Error("写真の暗号データが不正です");
+   photoBytes+=encrypted.length;if(photoBytes>80*1024*1024)throw new Error("写真保管庫の合計容量が80MBを超えています");
+   return {id:item.id,iv:iv.buffer,encrypted:encrypted.buffer,mime:"image/jpeg",size:Number(item.size)||0,name:String(item.name||"写真").slice(0,120),createdAt:String(item.createdAt||"")};
+  });
+  avatarAssets=backup.avatarAssets;
+ }
+ const restoreGeneration=alvisSessionGeneration;
+ const password=prompt("バックアップを復号するパスワードを入力してください");
+ if(password===null)return false;
+ const decrypted=await decryptRecord(record,password);
+ if(!unlocked||restoreGeneration!==alvisSessionGeneration)throw new Error("ALVISがロックされたため復元を中止しました");
+ if(full){
+  for(const photo of photoRecords){
+   try{await crypto.subtle.decrypt({name:"AES-GCM",iv:new Uint8Array(photo.iv)},decrypted.key,photo.encrypted);}
+   catch(error){throw new Error("写真保管庫の復号検証に失敗しました。パスワードまたはバックアップを確認してください");}
   }
-  const backup = JSON.parse(content);
-  if (!backup || typeof backup !== "object" || Array.isArray(backup) ||
-      (backup.app !== undefined && backup.app !== "ALVIS") ||
-      (backup.backupVersion !== undefined && backup.backupVersion !== 1)) {
-    throw new Error("ALVISバックアップの形式を確認できません。");
+ }
+ if(!confirm(full?"完全バックアップの内容で、記憶・履歴・写真・設定をこの端末に復元しますか？\n現在のデータは復元処理が成功するまで保護します。":"バックアップの内容で、この端末の記憶・履歴を置き換えますか？"))return false;
+ if(!unlocked||restoreGeneration!==alvisSessionGeneration)throw new Error("ALVISがロックされたため復元を中止しました");
+ const previous={data,cryptoKey,encryptionSalt,record:localStorage.getItem(DB_KEY)};
+ const previousLocal={};for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(isPortableAlvisSettingKey(key))previousLocal[key]=localStorage.getItem(key);}
+ let previousPhotos=null,previousAvatar=null,avatarFrame=$("alvisPhotoAvatarFrame");
+ if(full){
+  previousPhotos=await readAllAlvisVaultPhotos();
+  if(!avatarFrame?.contentWindow?.ALVISPhotoAvatarExportRecoveryAssets||!avatarFrame.contentWindow?.ALVISPhotoAvatarImportRecoveryAssets)throw new Error("アバター画面を開いてから復元してください");
+  previousAvatar=await avatarFrame.contentWindow.ALVISPhotoAvatarExportRecoveryAssets();
+ }
+ const restoredData=normalizeData(decrypted.parsed);
+ try{
+  if(full){
+   for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(isPortableAlvisSettingKey(key))localStorage.removeItem(key);}
+   for(const [key,value] of Object.entries(localSettings))localStorage.setItem(key,value);
   }
-  const record = backup.encryptedRecord || backup;
-  if (record?.version !== 1 ||
-      !Array.isArray(record.salt) || record.salt.length !== 16 ||
-      !Array.isArray(record.iv) || record.iv.length !== 12 ||
-      !Array.isArray(record.encrypted) || record.encrypted.length < 16 ||
-      record.encrypted.length > 1500000) {
-    throw new Error("暗号化バックアップの形式またはサイズが正しくありません。");
+  data=restoredData;cryptoKey=decrypted.key;encryptionSalt=decrypted.salt;
+  const saved=await saveLocal();
+  if(!saved||!unlocked||restoreGeneration!==alvisSessionGeneration)throw new Error("記憶・履歴の保存を確認できませんでした");
+  if(full){
+   await replaceAllAlvisVaultPhotos(photoRecords);
+   await avatarFrame.contentWindow.ALVISPhotoAvatarImportRecoveryAssets(avatarAssets);
   }
-  const restoreGeneration = alvisSessionGeneration;
-  const password = prompt("バックアップを復号するパスワードを入力してください。");
-  if (password === null) return false;
-  const decrypted = await decryptRecord(record, password);
-  if (!unlocked || restoreGeneration !== alvisSessionGeneration) {
-    throw new Error("ALVISがロックされたため、復元を中止しました。");
+ }catch(error){
+  data=previous.data;cryptoKey=previous.cryptoKey;encryptionSalt=previous.encryptionSalt;
+  if(previous.record===null)localStorage.removeItem(DB_KEY);else localStorage.setItem(DB_KEY,previous.record);
+  for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(isPortableAlvisSettingKey(key))localStorage.removeItem(key);}
+  for(const [key,value] of Object.entries(previousLocal))localStorage.setItem(key,value);
+  if(full){
+   try{await replaceAllAlvisVaultPhotos(previousPhotos);}catch(rollbackError){console.error("ALVIS photo rollback failed",rollbackError);}
+   try{await avatarFrame.contentWindow.ALVISPhotoAvatarImportRecoveryAssets(previousAvatar);}catch(rollbackError){console.error("ALVIS avatar rollback failed",rollbackError);}
   }
-  if (!confirm("バックアップの内容で、この端末のデータを置き換えますか？")) return false;
-  if (!unlocked || restoreGeneration !== alvisSessionGeneration) {
-    throw new Error("ALVISがロックされたため、復元を中止しました。");
-  }
-  const previous={data,cryptoKey,encryptionSalt};
-  const restoredData=normalizeData(decrypted.parsed);
-  data=restoredData;
-  cryptoKey=decrypted.key;
-  encryptionSalt=decrypted.salt;
-  try{
-    const saved=await saveLocal();
-    if(!saved||!unlocked||restoreGeneration!==alvisSessionGeneration||data!==restoredData){
-      throw new Error("復元中にセッションが変わったため、端末内データは更新しませんでした。");
-    }
-  }catch(error){
-    if(unlocked&&restoreGeneration===alvisSessionGeneration&&data===restoredData){
-      data=previous.data;cryptoKey=previous.cryptoKey;encryptionSalt=previous.encryptionSalt;
-    }
-    throw error;
-  }
-  renderAll();
-  alert("端末内に復元しました。クラウドにも反映するには同期状態を確認してください。");
-  return true;
+  throw new Error("復元に失敗したため、復元前のデータへ戻しました。詳細: "+String(error?.message||error).slice(0,180));
+ }
+ renderAll();
+ alert(full?"完全バックアップを復元しました。記憶・履歴・写真・アバター素材・設定を確認してください。":"記憶・履歴を復元しました。");
+ return true;
 };
 
 async function saveLocal(){
@@ -5667,6 +5754,20 @@ $("syncLoad").addEventListener("click",async()=>{
   catch(e){setStatus("syncStatus","復元エラー: "+e.message+"\n端末内データは変更していません。");}
 });
 
+$("exportRecoveryBundle")?.addEventListener("click",async()=>{
+ const button=$("exportRecoveryBundle"),status=$("recoveryBundleStatus");
+ button.disabled=true;status.textContent="保存データを確認しています…";
+ try{await exportAlvisRecoveryBundle();}
+ catch(error){status.textContent="完全バックアップを作成できませんでした: "+(error?.message||error);status.style.color="#ffb4a8";}
+ finally{button.disabled=false;}
+});
+$("restoreRecoveryBundle")?.addEventListener("click",async()=>{
+ const file=$("recoveryBundleFile")?.files?.[0];if(!file){$("recoveryBundleStatus").textContent="完全バックアップファイルを選択してください";return;}
+ const button=$("restoreRecoveryBundle");button.disabled=true;
+ try{await window.ALVISRestoreBackupJsonText(await file.text());$("recoveryBundleStatus").textContent="復元が完了しました";}
+ catch(error){$("recoveryBundleStatus").textContent="復元できませんでした: "+(error?.message||error);$("recoveryBundleStatus").style.color="#ffb4a8";}
+ finally{button.disabled=false;$("recoveryBundleFile").value="";}
+});
 $("backupButton").addEventListener("click",async()=>{
   await persistVoiceSettings();
   const record=localStorage.getItem(DB_KEY);
