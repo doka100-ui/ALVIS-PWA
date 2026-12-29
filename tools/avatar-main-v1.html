@@ -672,6 +672,53 @@ async function restore(){
   }
  }
 }
+
+async function exportRecoveryAssets(){
+ await openDB();
+ const entries=await new Promise((resolve,reject)=>{
+  const tx=db.transaction('images','readonly'),store=tx.objectStore('images'),keys=store.getAllKeys(),values=store.getAll();
+  tx.oncomplete=()=>resolve(keys.result.map((key,index)=>({key:String(key),record:values.result[index]})));
+  tx.onerror=()=>reject(tx.error||new Error('アバター写真を読み取れません'));
+ });
+ const out=[];
+ for(const entry of entries){
+  let record=entry.record;
+  if(record instanceof Blob)record={format:'ALVISAvatarImageBuffer',version:1,type:record.type||'image/png',data:await record.arrayBuffer()};
+  else if(record instanceof ArrayBuffer)record={format:'ALVISAvatarImageBuffer',version:1,type:'image/png',data:record};
+  if(!record||record.format!=='ALVISAvatarImageBuffer'||record.version!==1||!(record.data instanceof ArrayBuffer))throw new Error('未対応のアバター画像データがあります: '+entry.key);
+  const bytes=new Uint8Array(record.data);let binary='';
+  for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,offset+0x8000));
+  out.push({key:entry.key,format:record.format,version:record.version,type:String(record.type||'image/png'),data:btoa(binary)});
+ }
+ return {version:1,records:out};
+}
+async function importRecoveryAssets(payload){
+ if(!payload||payload.version!==1||!Array.isArray(payload.records)||payload.records.length>100)throw new Error('アバター復元データの形式が正しくありません');
+ const decoded=[];
+ let total=0;
+ for(const item of payload.records){
+  if(!item||typeof item.key!=='string'||item.key.length>120||item.format!=='ALVISAvatarImageBuffer'||item.version!==1||typeof item.type!=='string'||typeof item.data!=='string'||item.data.length>40*1024*1024)throw new Error('アバター画像データが不正です');
+  const binary=atob(item.data);total+=binary.length;if(total>80*1024*1024)throw new Error('アバター画像の合計容量が80MBを超えています');
+  const bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+  const blob=new Blob([bytes],{type:item.type});
+  const image=await imageFrom(URL.createObjectURL(blob));
+  if(!image.naturalWidth||!image.naturalHeight)throw new Error('画像を検証できません: '+item.key);
+  decoded.push([item.key,{format:item.format,version:1,type:item.type,data:bytes.buffer}]);
+ }
+ if(!db)await openDB();
+ await new Promise((resolve,reject)=>{
+  const tx=db.transaction('images','readwrite'),store=tx.objectStore('images');
+  store.clear();for(const [key,record] of decoded)store.put(record,key);
+  tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('アバター画像の復元に失敗しました'));tx.onabort=()=>reject(tx.error||new Error('アバター画像の復元が中断されました'));
+ });
+ for(const url of photoUrls.values())URL.revokeObjectURL(url);
+ photoUrls.clear();images.clear();gazeImages.clear();
+ await restore();updateGazeButtons();resizeCanvas();render();
+ return true;
+}
+window.ALVISPhotoAvatarExportRecoveryAssets=exportRecoveryAssets;
+window.ALVISPhotoAvatarImportRecoveryAssets=importRecoveryAssets;
+
 function blink(){const seq=[0,.5,1,.5,0];let i=0;clearInterval(blinkTimer);blinkTimer=setInterval(()=>{eye=seq[i++];if(i>=seq.length){clearInterval(blinkTimer);eye=0;}},65);}
 setInterval(()=>{if(!document.hidden&&Math.random()>.25)blink();},2600);
 $('blinkTest').onclick=blink;
