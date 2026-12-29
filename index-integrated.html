@@ -1881,9 +1881,9 @@ window.ALVISRestoreBackupJsonText = async function(content) {
   if(full){
    for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(isPortableAlvisSettingKey(key))localStorage.removeItem(key);}
    for(const [key,value] of Object.entries(localSettings))localStorage.setItem(key,value);
-   syncImportedAlvisSettingsToUi();
   }
   data=restoredData;cryptoKey=decrypted.key;encryptionSalt=decrypted.salt;
+  if(full)syncImportedAlvisSettingsToUi();
   const saved=await saveLocal();
   if(!saved||!unlocked||restoreGeneration!==alvisSessionGeneration)throw new Error("記憶・履歴の保存を確認できませんでした");
   if(full){
@@ -1896,6 +1896,7 @@ window.ALVISRestoreBackupJsonText = async function(content) {
   for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(isPortableAlvisSettingKey(key))localStorage.removeItem(key);}
   for(const [key,value] of Object.entries(previousLocal))localStorage.setItem(key,value);
   if(full){
+   try{syncImportedAlvisSettingsToUi();}catch(rollbackError){console.error("ALVIS settings rollback failed",rollbackError);}
    try{await replaceAllAlvisVaultPhotos(previousPhotos);}catch(rollbackError){console.error("ALVIS photo rollback failed",rollbackError);}
    try{await avatarFrame.contentWindow.ALVISPhotoAvatarImportRecoveryAssets(previousAvatar);}catch(rollbackError){console.error("ALVIS avatar rollback failed",rollbackError);}
   }
