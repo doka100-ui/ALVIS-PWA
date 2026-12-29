@@ -16,7 +16,8 @@ assert.match(app,/backupVersion:3/,"full recovery bundles must use a versioned f
 assert.match(app,/ALVISPhotoAvatarExportRecoveryAssets/,"full recovery export must include photo avatar assets");
 assert.match(app,/ALVISPhotoAvatarImportRecoveryAssets/,"full recovery restore must include photo avatar assets");
 assert.match(app,/replaceAllAlvisVaultPhotos/,"full recovery restore must include encrypted photo vault records");
-assert.match(app,/avatarModels:\{version:2,records:avatarModels\}/,"full recovery export must include custom 3D Studio models");
+assert.match(app,/const avatarModels=\{version:2,records:\[\]\}/,"full recovery export must include custom 3D Studio models");
+assert.match(app,/photoVault:\{version:1,records:photoRecords\},avatarAssets,avatarModels/,"full recovery bundle must include the encrypted avatar and model payloads");
 assert.match(app,/replaceAllAlvisAvatarModels\(restoredAvatarModels\)/,"full recovery restore must include custom 3D Studio models");
 assert.match(app,/encryptAlvisRecoveryAsset\("avatar"/,"avatar photos must be encrypted in the exported recovery file");
 assert.match(app,/encryptAlvisRecoveryAsset\("model"/,"3D Studio models must be encrypted in the exported recovery file");
