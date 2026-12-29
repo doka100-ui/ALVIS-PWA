@@ -1786,6 +1786,20 @@ function alvisBase64ToBytes(value,maxBytes){
  const binary=atob(value);if(binary.length>maxBytes)throw new Error("バックアップ内のデータ容量が上限を超えています");
  const bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return bytes;
 }
+
+async function encryptAlvisRecoveryAsset(scope,key,base64,maxBytes){
+ const bytes=alvisBase64ToBytes(base64,maxBytes),iv=crypto.getRandomValues(new Uint8Array(12));
+ const aad=new TextEncoder().encode("ALVIS_RECOVERY_V3|"+scope+"|"+key);
+ const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:aad},cryptoKey,bytes);
+ return {key,iv:alvisBytesToBase64(iv),encrypted:alvisBytesToBase64(encrypted)};
+}
+async function decryptAlvisRecoveryAsset(scope,item,key,maxBytes){
+ const iv=alvisBase64ToBytes(item.iv,12),encrypted=alvisBase64ToBytes(item.encrypted,maxBytes+16);
+ if(iv.length!==12||encrypted.length<16)throw new Error("暗号化された素材データが不正です");
+ const aad=new TextEncoder().encode("ALVIS_RECOVERY_V3|"+scope+"|"+key);
+ const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv,additionalData:aad},decryptedRecoveryKey,encrypted);
+ return alvisBytesToBase64(plain);
+}
 async function readAllAlvisVaultPhotos(){
  const db=await openAlvisPhotoVault();
  return await new Promise((resolve,reject)=>{
@@ -1864,11 +1878,15 @@ async function exportAlvisRecoveryBundle(){
  if(vaultBytes>80*1024*1024)throw new Error("写真保管庫が80MBを超えています。写真を削除せず、必要な写真だけを別途保管してから再検討してください");
  const frame=$("alvisPhotoAvatarFrame");
  if(!frame?.contentWindow?.ALVISPhotoAvatarExportRecoveryAssets)throw new Error("アバター画面の準備ができていません。アバターモードを一度開いてから再実行してください");
- const avatarAssets=await frame.contentWindow.ALVISPhotoAvatarExportRecoveryAssets();
- const avatarModels=await readAllAlvisAvatarModels();
- let modelBytes=0;for(const model of avatarModels){modelBytes+=Math.floor(model.data.length*3/4);if(!["android18","android18-vrm"].includes(model.key))throw new Error("未対応の3Dモデル保存項目があります: "+model.key);}
+ const rawAvatarAssets=await frame.contentWindow.ALVISPhotoAvatarExportRecoveryAssets();
+ const avatarAssets={version:2,records:[]};
+ for(const item of rawAvatarAssets.records)avatarAssets.records.push({...await encryptAlvisRecoveryAsset("avatar",item.key,item.data,30*1024*1024),format:item.format,version:item.version,type:item.type});
+ const rawAvatarModels=await readAllAlvisAvatarModels();
+ let modelBytes=0;for(const model of rawAvatarModels){modelBytes+=Math.floor(model.data.length*3/4);if(!["android18","android18-vrm"].includes(model.key))throw new Error("未対応の3Dモデル保存項目があります: "+model.key);}
  if(modelBytes>80*1024*1024)throw new Error("3Dモデルの合計容量が80MBを超えています");
- const bundle={app:"ALVIS",backupVersion:3,createdAt:new Date().toISOString(),encryptedRecord,localSettings,photoVault:{version:1,records:photoRecords},avatarAssets,avatarModels:{version:1,records:avatarModels}};
+ const avatarModels={version:2,records:[]};
+ for(const model of rawAvatarModels)avatarModels.records.push({...await encryptAlvisRecoveryAsset("model",model.key,model.data,60*1024*1024),type:model.type});
+ const bundle={app:"ALVIS",backupVersion:3,createdAt:new Date().toISOString(),encryptedRecord,localSettings,photoVault:{version:1,records:photoRecords},avatarAssets,avatarModels};
  const json=JSON.stringify(bundle);
  const bytes=new TextEncoder().encode(json).byteLength;
  if(bytes>100*1024*1024)throw new Error("完全バックアップが100MBを超えています。不要な重複写真を整理してから保存してください");
