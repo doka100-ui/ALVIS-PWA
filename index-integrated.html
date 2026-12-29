@@ -1906,7 +1906,7 @@ async function exportAlvisRecoveryBundle(){
  anchor.href=url;anchor.download="ALVIS_FULL_BACKUP_"+new Date().toISOString().replace(/[:.]/g,"-")+".json";
  document.body.appendChild(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
  const mb=(bytes/1024/1024).toFixed(2);
- $("recoveryBundleStatus").textContent="完全バックアップを作成しました（"+mb+"MB）。記憶・履歴、暗号化写真 "+photoRecords.length+"件、暗号化アバター素材 "+avatarAssets.records.length+"件、暗号化3Dモデル "+avatarModels.length+"件、端末設定を含みます。";
+  $("recoveryBundleStatus").textContent="完全バックアップを作成しました（"+mb+"MB）。記憶・履歴、写真保管庫 "+photoRecords.length+"件、アバター画像 "+avatarAssets.records.length+"件、3Dモデル "+avatarModels.records.length+"件、端末設定を含みます。";
  return true;
 }
 window.ALVISRestoreBackupJsonText = async function(content) {
@@ -1969,7 +1969,12 @@ window.ALVISRestoreBackupJsonText = async function(content) {
    catch(error){throw new Error("写真保管庫の復号検証に失敗しました。パスワードまたはバックアップを確認してください");}
   }
  }
- if(!confirm(full?"完全バックアップの内容で、記憶・履歴・写真・アバター素材・3Dモデル・設定をこの端末に復元しますか？\n現在のデータは復元処理が成功するまで保護します。":"バックアップの内容で、この端末の記憶・履歴を置き換えますか？"))return false;
+ const preservedEmptySections=[];
+ if(full&&photoRecords.length===0)preservedEmptySections.push("写真保管庫");
+ if(full&&restoredAvatarAssets?.records?.length===0)preservedEmptySections.push("アバター画像");
+ if(withModels&&restoredAvatarModels.length===0)preservedEmptySections.push("3Dモデル");
+ const emptySectionNotice=preservedEmptySections.length?"\nバックアップ内で0件の項目（"+preservedEmptySections.join("・")+"）は、この端末の既存データを上書きせず保持します。":"";
+ if(!confirm(full?"完全バックアップの内容で、記憶・履歴・写真・アバター素材・3Dモデル・設定をこの端末に復元しますか？\n現在のデータは復元処理が成功するまで保護します。"+emptySectionNotice:"バックアップの内容で、この端末の記憶・履歴を置き換えますか？"))return false;
  if(!unlocked||restoreGeneration!==alvisSessionGeneration)throw new Error("ALVISがロックされたため復元を中止しました");
  const previous={data,cryptoKey,encryptionSalt,record:localStorage.getItem(DB_KEY)};
  const previousLocal={};for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(isPortableAlvisSettingKey(key))previousLocal[key]=localStorage.getItem(key);}
@@ -1993,9 +1998,9 @@ window.ALVISRestoreBackupJsonText = async function(content) {
   const saved=await saveLocal();
   if(!saved||!unlocked||restoreGeneration!==alvisSessionGeneration)throw new Error("記憶・履歴の保存を確認できませんでした");
   if(full){
-   await replaceAllAlvisVaultPhotos(photoRecords);
-   await avatarFrame.contentWindow.ALVISPhotoAvatarImportRecoveryAssets(restoredAvatarAssets);
-   if(withModels)await replaceAllAlvisAvatarModels(restoredAvatarModels);
+   if(photoRecords.length)await replaceAllAlvisVaultPhotos(photoRecords);
+   if(restoredAvatarAssets.records.length)await avatarFrame.contentWindow.ALVISPhotoAvatarImportRecoveryAssets(restoredAvatarAssets);
+   if(withModels&&restoredAvatarModels.length)await replaceAllAlvisAvatarModels(restoredAvatarModels);
   }
  }catch(error){
   data=previous.data;cryptoKey=previous.cryptoKey;encryptionSalt=previous.encryptionSalt;
@@ -2012,7 +2017,7 @@ window.ALVISRestoreBackupJsonText = async function(content) {
   throw new Error("復元に失敗したため、復元前のデータへ戻しました。詳細: "+String(error?.message||error).slice(0,180));
  }
  renderAll();
- alert(full?"完全バックアップを復元しました。記憶・履歴・写真・アバター素材・3Dモデル・設定を確認してください。":"記憶・履歴を復元しました。");
+ alert(full?"完全バックアップを復元しました。記憶・履歴・設定と、バックアップに含まれる写真・アバター素材・3Dモデルを確認してください。"+(preservedEmptySections.length?"\n0件だった項目は既存データを保持しました："+preservedEmptySections.join("・"):""):"記憶・履歴を復元しました。");
  return true;
 };
 
