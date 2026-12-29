@@ -1801,6 +1801,49 @@ async function replaceAllAlvisVaultPhotos(records){
   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("写真保管庫の復元に失敗しました"));tx.onabort=()=>reject(tx.error||new Error("写真保管庫の復元が中断されました"));
  });
 }
+
+async function readAllAlvisAvatarModels(){
+ const db=await new Promise((resolve,reject)=>{
+  const request=indexedDB.open("ALVISAvatarAssets",1);
+  request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains("models"))request.result.createObjectStore("models");};
+  request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error("3Dモデル保管庫を開けません"));
+ });
+ try{
+  return await new Promise((resolve,reject)=>{
+   const tx=db.transaction("models","readonly"),store=tx.objectStore("models"),keys=store.getAllKeys(),values=store.getAll();
+   tx.oncomplete=async()=>{
+    try{
+     const out=[];
+     for(let i=0;i<keys.result.length;i++){
+      const key=String(keys.result[i]),value=values.result[i];
+      const blob=value instanceof Blob?value:new Blob([value],{type:"model/gltf-binary"});
+      out.push({key,type:blob.type||"model/gltf-binary",data:alvisBytesToBase64(await blob.arrayBuffer())});
+     }
+     resolve(out);
+    }catch(error){reject(error);}
+   };
+   tx.onerror=()=>reject(tx.error||new Error("3Dモデルを読み取れません"));
+  });
+ }finally{db.close();}
+}
+async function replaceAllAlvisAvatarModels(records){
+ const db=await new Promise((resolve,reject)=>{
+  const request=indexedDB.open("ALVISAvatarAssets",1);
+  request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains("models"))request.result.createObjectStore("models");};
+  request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error("3Dモデル保管庫を開けません"));
+ });
+ try{
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction("models","readwrite"),store=tx.objectStore("models");
+   store.clear();
+   for(const item of records){
+    const bytes=alvisBase64ToBytes(item.data,60*1024*1024);
+    store.put(new Blob([bytes],{type:item.type||"model/gltf-binary"}),item.key);
+   }
+   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("3Dモデルの復元に失敗しました"));tx.onabort=()=>reject(tx.error||new Error("3Dモデルの復元が中断されました"));
+  });
+ }finally{db.close();}
+}
 async function exportAlvisRecoveryBundle(){
  if(!unlocked||!cryptoKey)throw new Error("先にALVISのロックを解除してください");
  await persistVoiceSettings();
@@ -1822,7 +1865,10 @@ async function exportAlvisRecoveryBundle(){
  const frame=$("alvisPhotoAvatarFrame");
  if(!frame?.contentWindow?.ALVISPhotoAvatarExportRecoveryAssets)throw new Error("アバター画面の準備ができていません。アバターモードを一度開いてから再実行してください");
  const avatarAssets=await frame.contentWindow.ALVISPhotoAvatarExportRecoveryAssets();
- const bundle={app:"ALVIS",backupVersion:2,createdAt:new Date().toISOString(),encryptedRecord,localSettings,photoVault:{version:1,records:photoRecords},avatarAssets};
+ const avatarModels=await readAllAlvisAvatarModels();
+ let modelBytes=0;for(const model of avatarModels){modelBytes+=Math.floor(model.data.length*3/4);if(!["android18","android18-vrm"].includes(model.key))throw new Error("未対応の3Dモデル保存項目があります: "+model.key);}
+ if(modelBytes>80*1024*1024)throw new Error("3Dモデルの合計容量が80MBを超えています");
+ const bundle={app:"ALVIS",backupVersion:3,createdAt:new Date().toISOString(),encryptedRecord,localSettings,photoVault:{version:1,records:photoRecords},avatarAssets,avatarModels:{version:1,records:avatarModels}};
  const json=JSON.stringify(bundle);
  const bytes=new TextEncoder().encode(json).byteLength;
  if(bytes>100*1024*1024)throw new Error("完全バックアップが100MBを超えています。不要な重複写真を整理してから保存してください");
@@ -1838,10 +1884,10 @@ window.ALVISRestoreBackupJsonText = async function(content) {
  if(!unlocked||!cryptoKey)throw new Error("先にALVISの保管庫へログインしてください");
  if(typeof content!=="string"||new TextEncoder().encode(content).byteLength>100*1024*1024)throw new Error("バックアップファイルが100MBを超えているか、テキスト形式ではありません");
  const backup=JSON.parse(content);
- if(!backup||typeof backup!=="object"||Array.isArray(backup)||(backup.app!==undefined&&backup.app!=="ALVIS")||![undefined,1,2].includes(backup.backupVersion))throw new Error("ALVISバックアップの形式を確認できません");
+ if(!backup||typeof backup!=="object"||Array.isArray(backup)||(backup.app!==undefined&&backup.app!=="ALVIS")||![undefined,1,2,3].includes(backup.backupVersion))throw new Error("ALVISバックアップの形式を確認できません");
  const record=backup.encryptedRecord||backup;
  if(record?.version!==1||!Array.isArray(record.salt)||record.salt.length!==16||!Array.isArray(record.iv)||record.iv.length!==12||!Array.isArray(record.encrypted)||record.encrypted.length<16||record.encrypted.length>1500000)throw new Error("暗号化バックアップの形式またはサイズが正しくありません");
- const full=backup.backupVersion===2;
+ const full=backup.backupVersion===2||backup.backupVersion===3;\n const withModels=backup.backupVersion===3;
  let localSettings={},photoRecords=[],avatarAssets=null;
  if(full){
   if(!backup.localSettings||typeof backup.localSettings!=="object"||Array.isArray(backup.localSettings)||!backup.photoVault||backup.photoVault.version!==1||!Array.isArray(backup.photoVault.records)||backup.photoVault.records.length>1000||!backup.avatarAssets||backup.avatarAssets.version!==1||!Array.isArray(backup.avatarAssets.records))throw new Error("完全バックアップの構成が正しくありません");
@@ -1870,7 +1916,7 @@ window.ALVISRestoreBackupJsonText = async function(content) {
  if(!unlocked||restoreGeneration!==alvisSessionGeneration)throw new Error("ALVISがロックされたため復元を中止しました");
  const previous={data,cryptoKey,encryptionSalt,record:localStorage.getItem(DB_KEY)};
  const previousLocal={};for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(isPortableAlvisSettingKey(key))previousLocal[key]=localStorage.getItem(key);}
- let previousPhotos=null,previousAvatar=null,avatarFrame=$("alvisPhotoAvatarFrame");
+ let previousPhotos=null,previousAvatar=null,previousModels=null,avatarFrame=$("alvisPhotoAvatarFrame");
  if(full){
   previousPhotos=await readAllAlvisVaultPhotos();
   if(!avatarFrame?.contentWindow?.ALVISPhotoAvatarExportRecoveryAssets||!avatarFrame.contentWindow?.ALVISPhotoAvatarImportRecoveryAssets)throw new Error("アバター画面を開いてから復元してください");
@@ -1903,7 +1949,7 @@ window.ALVISRestoreBackupJsonText = async function(content) {
   throw new Error("復元に失敗したため、復元前のデータへ戻しました。詳細: "+String(error?.message||error).slice(0,180));
  }
  renderAll();
- alert(full?"完全バックアップを復元しました。記憶・履歴・写真・アバター素材・設定を確認してください。":"記憶・履歴を復元しました。");
+ alert(full?"完全バックアップを復元しました。記憶・履歴・写真・アバター素材・3Dモデル・設定を確認してください。":"記憶・履歴を復元しました。");
  return true;
 };
 
