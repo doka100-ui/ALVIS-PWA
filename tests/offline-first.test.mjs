@@ -9,8 +9,17 @@ const sw = await readFile(new URL("../service-worker.js", import.meta.url), "utf
 const appBuildId = app.match(/const ALVIS_APP_BUILD_ID="(v\d+)"/)?.[1];
 const cacheName = sw.match(/const CACHE_NAME = "(alvis-cache-v\d+-integrated)"/)?.[1];
 assert.ok(appBuildId && cacheName, "current app and cache versions must be discoverable");
-assert.equal(appBuildId,"v548","shared avatar renderer release must use app build v548");
-assert.equal(cacheName,"alvis-cache-v548-integrated","service worker cache must match the app build");
+
+assert.match(app,/id="exportRecoveryBundle"/,"the integrated app must expose a full recovery export");
+assert.match(app,/id="restoreRecoveryBundle"/,"the integrated app must expose a full recovery restore");
+assert.match(app,/backupVersion:2/,"full recovery bundles must use a versioned format");
+assert.match(app,/ALVISPhotoAvatarExportRecoveryAssets/,"full recovery export must include photo avatar assets");
+assert.match(app,/ALVISPhotoAvatarImportRecoveryAssets/,"full recovery restore must include photo avatar assets");
+assert.match(app,/replaceAllAlvisVaultPhotos/,"full recovery restore must include encrypted photo vault records");
+assert.match(app,/previousPhotos=await readAllAlvisVaultPhotos\(\)/,"photo vault must be snapshotted before restore");
+
+assert.equal(appBuildId,"v549","complete recovery bundle release must use app build v549");
+assert.equal(cacheName,"alvis-cache-v549-integrated","service worker cache must match the app build");
 const settingsPanel=app.slice(app.indexOf('<div class="panel" id="settingsFilePanel"'),app.indexOf('</section>',app.indexOf('<div class="panel" id="settingsFilePanel"')));
 assert.ok(settingsPanel.includes("パスワードなしのJSONファイル"),"settings panel must explain password-free JSON export");
 assert.ok(!settingsPanel.includes("settingsFilePassword"),"settings panel must not expose password inputs");
