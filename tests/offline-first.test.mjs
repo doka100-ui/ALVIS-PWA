@@ -18,6 +18,12 @@ assert.match(app,/ALVISPhotoAvatarImportRecoveryAssets/,"full recovery restore m
 assert.match(app,/replaceAllAlvisVaultPhotos/,"full recovery restore must include encrypted photo vault records");
 assert.match(app,/avatarModels:\{version:1,records:avatarModels\}/,"full recovery export must include custom 3D Studio models");
 assert.match(app,/replaceAllAlvisAvatarModels\(backup\.avatarModels\.records\)/,"full recovery restore must include custom 3D Studio models");
+assert.match(app,/encryptAlvisRecoveryAsset\("avatar"/,"avatar photos must be encrypted in the exported recovery file");
+assert.match(app,/encryptAlvisRecoveryAsset\("model"/,"3D Studio models must be encrypted in the exported recovery file");
+assert.match(app,/decryptAlvisRecoveryAsset\("avatar"/,"avatar recovery must decrypt with the existing vault key");
+assert.match(app,/decryptAlvisRecoveryAsset\("model"/,"3D model recovery must decrypt with the existing vault key");
+assert.match(app,/replaceAllAlvisAvatarModels\(restoredAvatarModels\)/,"3D models must be restored only after successful decryption");
+
 assert.match(app,/previousPhotos=await readAllAlvisVaultPhotos\(\)/,"photo vault must be snapshotted before restore");
 
 assert.equal(appBuildId,"v550","complete recovery bundle release must use app build v550");
