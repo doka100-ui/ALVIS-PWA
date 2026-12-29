@@ -13,6 +13,9 @@ assert.ok(appBuildId && cacheName, "current app and cache versions must be disco
 assert.match(app,/id="exportRecoveryBundle"/,"the integrated app must expose a full recovery export");
 assert.match(app,/id="restoreRecoveryBundle"/,"the integrated app must expose a full recovery restore");
 assert.match(app,/backupVersion:3/,"full recovery bundles must use a versioned format including 3D models");
+assert.match(app,/syncTokenRecord,localSettings/,"full recovery bundles must preserve the encrypted cloud sync token");
+assert.match(app,/additionalData:SYNC_TOKEN_AAD/,"restored cloud sync tokens must be verified with the vault key");
+
 assert.match(app,/ALVISPhotoAvatarExportRecoveryAssets/,"full recovery export must include photo avatar assets");
 assert.match(app,/ALVISPhotoAvatarImportRecoveryAssets/,"full recovery restore must include photo avatar assets");
 assert.match(app,/replaceAllAlvisVaultPhotos/,"full recovery restore must include encrypted photo vault records");
