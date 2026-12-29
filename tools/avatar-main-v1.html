@@ -700,9 +700,9 @@ async function importRecoveryAssets(payload){
   if(!item||typeof item.key!=='string'||item.key.length>120||item.format!=='ALVISAvatarImageBuffer'||item.version!==1||typeof item.type!=='string'||typeof item.data!=='string'||item.data.length>40*1024*1024)throw new Error('アバター画像データが不正です');
   const binary=atob(item.data);total+=binary.length;if(total>80*1024*1024)throw new Error('アバター画像の合計容量が80MBを超えています');
   const bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
-  const blob=new Blob([bytes],{type:item.type});
-  const image=await imageFrom(URL.createObjectURL(blob));
-  if(!image.naturalWidth||!image.naturalHeight)throw new Error('画像を検証できません: '+item.key);
+  const blob=new Blob([bytes],{type:item.type}),objectUrl=URL.createObjectURL(blob);
+  try{const image=await imageFrom(objectUrl);if(!image.naturalWidth||!image.naturalHeight)throw new Error('画像を検証できません: '+item.key);}
+  finally{URL.revokeObjectURL(objectUrl);}
   decoded.push([item.key,{format:item.format,version:1,type:item.type,data:bytes.buffer}]);
  }
  if(!db)await openDB();
@@ -713,6 +713,7 @@ async function importRecoveryAssets(payload){
  });
  for(const url of photoUrls.values())URL.revokeObjectURL(url);
  photoUrls.clear();images.clear();gazeImages.clear();
+ loadSettings();syncSettingsControls();loadRangeSelection();syncRangeControls();loadBreathSettings();syncBreathControls();buildSlots();
  await restore();updateGazeButtons();resizeCanvas();render();
  return true;
 }
