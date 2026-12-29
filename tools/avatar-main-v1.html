@@ -713,6 +713,10 @@ async function importRecoveryAssets(payload){
  });
  for(const url of photoUrls.values())URL.revokeObjectURL(url);
  photoUrls.clear();images.clear();gazeImages.clear();
+ Object.assign(cfg,{mouthX:50,mouthY:65,mouthW:25,mouthH:15,eyeX:50,eyeY:38,eyeW:52,eyeH:16,feather:18,showGuide:false});
+ customSlots.splice(0,customSlots.length);
+ rangeSelection.strokes=[];rangeSelection.brush=5;rangeSelection.feather=12;
+ breathConfig.strength=55;breathConfig.speed=6;breathAutoStart=true;
  loadSettings();syncSettingsControls();loadRangeSelection();syncRangeControls();loadBreathSettings();syncBreathControls();buildSlots();
  await restore();updateGazeButtons();resizeCanvas();render();
  return true;
