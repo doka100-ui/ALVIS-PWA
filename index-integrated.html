@@ -1897,7 +1897,7 @@ async function exportAlvisRecoveryBundle(){
  anchor.href=url;anchor.download="ALVIS_FULL_BACKUP_"+new Date().toISOString().replace(/[:.]/g,"-")+".json";
  document.body.appendChild(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
  const mb=(bytes/1024/1024).toFixed(2);
- $("recoveryBundleStatus").textContent="完全バックアップを作成しました（"+mb+"MB）。記憶・履歴、写真保管庫 "+photoRecords.length+"件、アバター素材 "+avatarAssets.records.length+"件、端末設定を含みます。";
+ $("recoveryBundleStatus").textContent="完全バックアップを作成しました（"+mb+"MB）。記憶・履歴、暗号化写真 "+photoRecords.length+"件、暗号化アバター素材 "+avatarAssets.records.length+"件、暗号化3Dモデル "+avatarModels.length+"件、端末設定を含みます。";
  return true;
 }
 window.ALVISRestoreBackupJsonText = async function(content) {
