@@ -1863,6 +1863,12 @@ async function exportAlvisRecoveryBundle(){
  await persistVoiceSettings();
  const encryptedRecord=JSON.parse(localStorage.getItem(DB_KEY)||"null");
  if(!encryptedRecord||encryptedRecord.version!==1)throw new Error("記憶・履歴の暗号化データが見つかりません");
+ const rawSyncTokenRecord=localStorage.getItem(SYNC_TOKEN_KEY);
+ let syncTokenRecord=null;
+ if(rawSyncTokenRecord){
+  syncTokenRecord=JSON.parse(rawSyncTokenRecord);
+  if(syncTokenRecord?.version!==1||!Array.isArray(syncTokenRecord.iv)||syncTokenRecord.iv.length!==12||!Array.isArray(syncTokenRecord.encrypted)||syncTokenRecord.encrypted.length<16||syncTokenRecord.encrypted.length>4096)throw new Error("クラウド同期トークンの暗号化データが不正です");
+ }
  const localSettings={};
  for(let i=0;i<localStorage.length;i++){
   const key=localStorage.key(i);if(!isPortableAlvisSettingKey(key))continue;
@@ -1891,7 +1897,7 @@ async function exportAlvisRecoveryBundle(){
  if(vaultBytes+avatarBytes+modelBytes>70*1024*1024)throw new Error("写真・アバター素材・3Dモデルの合計が70MBを超えています。大きな素材は別保管し、必要な写真を選んでください");
  const avatarModels={version:2,records:[]};
  for(const model of rawAvatarModels)avatarModels.records.push({...await encryptAlvisRecoveryAsset("model",model.key,model.data,60*1024*1024),type:model.type});
- const bundle={app:"ALVIS",backupVersion:3,createdAt:new Date().toISOString(),encryptedRecord,localSettings,photoVault:{version:1,records:photoRecords},avatarAssets,avatarModels};
+ const bundle={app:"ALVIS",backupVersion:3,createdAt:new Date().toISOString(),encryptedRecord,syncTokenRecord,localSettings,photoVault:{version:1,records:photoRecords},avatarAssets,avatarModels};
  const json=JSON.stringify(bundle);
  const bytes=new TextEncoder().encode(json).byteLength;
  if(bytes>100*1024*1024)throw new Error("完全バックアップが100MBを超えています。不要な重複写真を整理してから保存してください");
@@ -1924,6 +1930,7 @@ window.ALVISRestoreBackupJsonText = async function(content) {
    return {id:item.id,iv:iv.buffer,encrypted:encrypted.buffer,mime:"image/jpeg",size:Number(item.size)||0,name:String(item.name||"写真").slice(0,120),createdAt:String(item.createdAt||"")};
   });
   avatarAssets=backup.avatarAssets;
+  if(withModels&&backup.syncTokenRecord!==null&&(!backup.syncTokenRecord||backup.syncTokenRecord.version!==1||!Array.isArray(backup.syncTokenRecord.iv)||backup.syncTokenRecord.iv.length!==12||!Array.isArray(backup.syncTokenRecord.encrypted)||backup.syncTokenRecord.encrypted.length<16||backup.syncTokenRecord.encrypted.length>4096))throw new Error("クラウド同期トークンの暗号化データが不正です");
   if(withModels&&(!backup.avatarModels||backup.avatarModels.version!==2||!Array.isArray(backup.avatarModels.records)||backup.avatarModels.records.length>4))throw new Error("3Dモデル復元データの形式が正しくありません");
   if(withModels){
    let totalModelBytes=0;const seenModelKeys=new Set();
@@ -1940,6 +1947,10 @@ window.ALVISRestoreBackupJsonText = async function(content) {
  if(password===null)return false;
  const decrypted=await decryptRecord(record,password);
  if(!unlocked||restoreGeneration!==alvisSessionGeneration)throw new Error("ALVISがロックされたため復元を中止しました");
+ if(withModels&&backup.syncTokenRecord){
+  try{await crypto.subtle.decrypt({name:"AES-GCM",iv:new Uint8Array(backup.syncTokenRecord.iv),additionalData:SYNC_TOKEN_AAD},decrypted.key,new Uint8Array(backup.syncTokenRecord.encrypted));}
+  catch(error){throw new Error("クラウド同期トークンの復号検証に失敗しました");}
+ }
  let restoredAvatarAssets=avatarAssets;
  if(withModels){
   restoredAvatarAssets={version:1,records:[]};
@@ -1962,6 +1973,7 @@ window.ALVISRestoreBackupJsonText = async function(content) {
  if(!unlocked||restoreGeneration!==alvisSessionGeneration)throw new Error("ALVISがロックされたため復元を中止しました");
  const previous={data,cryptoKey,encryptionSalt,record:localStorage.getItem(DB_KEY)};
  const previousLocal={};for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(isPortableAlvisSettingKey(key))previousLocal[key]=localStorage.getItem(key);}
+ const previousSyncTokenRecord=localStorage.getItem(SYNC_TOKEN_KEY);
  let previousPhotos=null,previousAvatar=null,previousModels=null,avatarFrame=$("alvisPhotoAvatarFrame");
  if(full){
   previousPhotos=await readAllAlvisVaultPhotos();
@@ -1974,6 +1986,7 @@ window.ALVISRestoreBackupJsonText = async function(content) {
   if(full){
    for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(isPortableAlvisSettingKey(key))localStorage.removeItem(key);}
    for(const [key,value] of Object.entries(localSettings))localStorage.setItem(key,value);
+   if(withModels){if(backup.syncTokenRecord)localStorage.setItem(SYNC_TOKEN_KEY,JSON.stringify(backup.syncTokenRecord));else localStorage.removeItem(SYNC_TOKEN_KEY);}
   }
   data=restoredData;cryptoKey=decrypted.key;encryptionSalt=decrypted.salt;
   if(full)syncImportedAlvisSettingsToUi();
@@ -1989,6 +2002,7 @@ window.ALVISRestoreBackupJsonText = async function(content) {
   if(previous.record===null)localStorage.removeItem(DB_KEY);else localStorage.setItem(DB_KEY,previous.record);
   for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(isPortableAlvisSettingKey(key))localStorage.removeItem(key);}
   for(const [key,value] of Object.entries(previousLocal))localStorage.setItem(key,value);
+  if(previousSyncTokenRecord===null)localStorage.removeItem(SYNC_TOKEN_KEY);else localStorage.setItem(SYNC_TOKEN_KEY,previousSyncTokenRecord);
   if(full){
    try{syncImportedAlvisSettingsToUi();}catch(rollbackError){console.error("ALVIS settings rollback failed",rollbackError);}
    try{await replaceAllAlvisVaultPhotos(previousPhotos);}catch(rollbackError){console.error("ALVIS photo rollback failed",rollbackError);}
