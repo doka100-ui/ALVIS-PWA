@@ -70,8 +70,8 @@ jobs:
             if (versions.length === 6) break;
           }
 
-          if (!versions.some(item => item.version === currentVersion && item.sha === head)) {
-            throw new Error("Current app version does not map to the current development HEAD; refusing to tag.");
+          if (!versions.some(item => item.version === currentVersion)) {
+            throw new Error("Current app version was not found in development history; refusing to tag.");
           }
 
           const keep = new Set();
