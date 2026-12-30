@@ -180,7 +180,23 @@ jobs:
                 const html = await response.text();
                 const actualBuild = html.match(/ALVIS_APP_BUILD_ID\s*=\s*["'](v\d+)["']/)?.[1];
                 if (actualBuild === expectedBuild) {
+                  const manifestUrl = "https://development.alvis-pwa.pages.dev/alvis-rollback-points.json?deploy=" + process.env.GH_SHA;
+                  const manifestResponse = await fetch(manifestUrl, {
+                    cache: "no-store",
+                    headers: { "Cache-Control": "no-cache" },
+                    signal: AbortSignal.timeout(10000)
+                  });
+                  if (!manifestResponse.ok) throw new Error("Rollback manifest returned HTTP " + manifestResponse.status);
+                  const manifest = await manifestResponse.json();
+                  if (manifest.schemaVersion !== 1 || manifest.branch !== "development" ||
+                      manifest.currentVersion !== expectedBuild || !Array.isArray(manifest.versions) ||
+                      manifest.versions.length !== 6 ||
+                      manifest.versions.some(item => !/^v\\d+$/.test(item.version) ||
+                        item.tag !== "alvis-auto-" + item.version || !/^[a-f0-9]{40}$/.test(item.commit))) {
+                    throw new Error("Deployed rollback manifest does not match the current development build or six verified versions.");
+                  }
                   console.log(`Verified ${url}: ${actualBuild}`);
+                  console.log("Verified deployed rollback manifest:", manifest.versions.map(item => item.version).join(", "));
                   process.exit(0);
                 }
                 console.log(`Expected ${expectedBuild}; received ${actualBuild || "unknown"}`);
