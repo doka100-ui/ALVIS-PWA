@@ -104,6 +104,7 @@ jobs:
           }
 
           const keep = new Set();
+          const expectedVersionByTag = new Map();
           const resolveCommit = async (object) => {
             if (object.type === "commit") return object.sha;
             if (object.type === "tag") {
@@ -116,6 +117,7 @@ jobs:
           for (const item of versions) {
             const tagName = "alvis-auto-v" + item.version;
             keep.add(tagName);
+            expectedVersionByTag.set(tagName, item.version);
             let existing = null;
             try { existing = await api("/git/ref/tags/" + tagName); }
             catch (error) { if (error.status !== 404) throw error; }
@@ -128,19 +130,18 @@ jobs:
                   existingVersion = readVersion(run(["show", existingCommit + ":index-integrated.html"]));
                 } catch {}
               }
-              if (existingCommit !== item.sha) {
-                if (existingVersion === item.version) {
-                  throw new Error("Rollback tag points to a different commit with the same app version: " +
-                    tagName + ". Refusing to replace it automatically; no tags will be pruned.");
-                }
-                console.log("Repairing stale rollback tag:", tagName,
-                  "old commit:", existingCommit, "old app version:", existingVersion,
-                  "verified commit:", item.sha);
-                await api("/git/refs/tags/" + encodeURIComponent(tagName), {
-                  method: "PATCH",
-                  body: JSON.stringify({ sha: item.sha, force: true })
-                });
+              if (existingVersion === item.version) {
+                console.log("Preserving verified immutable rollback tag:", tagName,
+                  verifiedCommit = existingCommit, "v" + existingVersion);
+                continue;
               }
+              console.log("Repairing stale rollback tag:", tagName,
+                "old commit:", existingCommit, "old app version:", existingVersion,
+                "verified commit:", item.sha);
+              await api("/git/refs/tags/" + encodeURIComponent(tagName), {
+                method: "PATCH",
+                body: JSON.stringify({ sha: item.sha, force: true })
+              });
               const verifiedRef = await api("/git/ref/tags/" + tagName);
               const verifiedCommit = await resolveCommit(verifiedRef.object || {});
               const taggedSource = run(["show", verifiedCommit + ":index-integrated.html"]);
@@ -149,7 +150,7 @@ jobs:
                 throw new Error("Rollback tag verification failed after repair: " + tagName +
                   ". No tags will be pruned.");
               }
-              console.log("Verified rollback tag:", tagName, verifiedCommit, "v" + taggedVersion);
+              console.log("Verified repaired rollback tag:", tagName, verifiedCommit, "v" + taggedVersion);
               continue;
             }
 
@@ -164,6 +165,20 @@ jobs:
               const raced = await api("/git/ref/tags/" + tagName);
               console.log("Tag created concurrently; preserving:", tagName, await resolveCommit(raced.object || {}));
             }
+          }
+
+          for (const tagName of keep) {
+            const ref = await api("/git/ref/tags/" + tagName);
+            const commit = await resolveCommit(ref.object || {});
+            if (!commit) throw new Error("Cannot resolve rollback tag " + tagName + "; no tags will be pruned.");
+            const actualVersion = readVersion(run(["show", commit + ":index-integrated.html"]));
+            const expectedVersion = expectedVersionByTag.get(tagName);
+            if (actualVersion !== expectedVersion) {
+              throw new Error("Final rollback verification failed: " + tagName +
+                " expected v" + expectedVersion + " but found v" + actualVersion +
+                ". No tags will be pruned.");
+            }
+            console.log("Final rollback verification passed:", tagName, commit, "v" + actualVersion);
           }
 
           const existingRefs = await api("/git/matching-refs/tags/alvis-auto-v");
