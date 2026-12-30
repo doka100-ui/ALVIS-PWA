@@ -2038,7 +2038,7 @@ window.ALVISRestoreCloudBackupBlob = async function(blob) {
  const headerLength=view.getUint32(0,false);
  if(headerLength<2||headerLength>16384||4+headerLength+16>bytes.byteLength)throw new Error("クラウドバックアップのヘッダーが不正です");
  const header=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,4,headerLength)));
- if(header?.app!=="ALVIS"||header.cloudBackupVersion!==1||typeof header.appBuildId!=="string"||!/^v\\d+$/.test(header.appBuildId)||
+ if(header?.app!=="ALVIS"||header.cloudBackupVersion!==1||typeof header.appBuildId!=="string"||!/^v\d+$/.test(header.appBuildId)||
     !Number.isSafeInteger(header.payloadBytes)||header.payloadBytes<1||header.payloadBytes>100*1024*1024||
     !["gzip","none"].includes(header.compression)||!Array.isArray(header.salt)||header.salt.length!==16||
     !Array.isArray(header.iv)||header.iv.length!==12)throw new Error("ALVISクラウドバックアップの形式が正しくありません");
@@ -7471,13 +7471,13 @@ $("settingsFilePicker")?.addEventListener("change",async event=>{
   }
   function isCloudBackupFile(file) {
     return !!file && typeof file.name === "string" &&
-      /^ALVIS_CLOUD_BACKUP_v\\d+_[a-f0-9]{12}_[A-Za-z0-9_-]+\\.alvisenc$/i.test(file.name);
+      /^ALVIS_CLOUD_BACKUP_v\d+_[a-f0-9]{12}_[A-Za-z0-9_-]+\.alvisenc$/i.test(file.name);
   }
   async function pruneCloudBackupVersions(client, version) {
     const files = (await listAllDriveFiles(client, version)).filter(isCloudBackupFile);
     const groups = new Map();
     for (const file of files) {
-      const build = file.name.match(/^ALVIS_CLOUD_BACKUP_(v\\d+)_/i)?.[1];
+      const build = file.name.match(/^ALVIS_CLOUD_BACKUP_(v\d+)_/i)?.[1];
       if (!build) continue;
       if (!groups.has(build)) groups.set(build, []);
       groups.get(build).push(file);
@@ -7819,7 +7819,7 @@ $("settingsFilePicker")?.addEventListener("change",async event=>{
       }
       backupFiles = allFiles
         .filter(file => file && typeof file.id === "string" &&
-          ((typeof file.name === "string" && /^ALVIS_BACKUP_[A-Za-z0-9_-]+\\.json$/i.test(file.name) && file.mimeType === "application/json") ||
+          ((typeof file.name === "string" && /^ALVIS_BACKUP_[A-Za-z0-9_-]+\.json$/i.test(file.name) && file.mimeType === "application/json") ||
            (isCloudBackupFile(file) && file.mimeType === "application/vnd.alvis.encrypted-backup")))
         .slice(0, BACKUP_LIST_PAGE_SIZE * MAX_BACKUP_LIST_PAGES);
       const placeholder = document.createElement("option");
