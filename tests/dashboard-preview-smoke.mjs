@@ -605,6 +605,50 @@ async function verifyLoginFlow(browserType) {
   page.on("pageerror", error => pageErrors.push({ name: error.name, message: error.message, stack: error.stack || "" }));
   try {
     await page.goto(previewUrl, { waitUntil: "domcontentloaded", timeout: 120000 });
+    // Exercise the exact public-learning button path with a deterministic public-only
+    // Worker fixture. This catches lexical-scope failures hidden by the general dashboard smoke.
+    await page.route("https://alvis-public-learning.dokodemodoa100.workers.dev/**", async route => {
+      const url = new URL(route.request().url());
+      const headers = {
+        "content-type": "application/json",
+        "access-control-allow-origin": "*",
+        "cache-control": "no-store"
+      };
+      if (url.pathname === "/health") {
+        await route.fulfill({ status: 200, headers, body: JSON.stringify({
+          ok: true,
+          service: "alvis-public-learning",
+          dataClass: "public-only",
+          lastRun: null,
+          recentRuns: []
+        }) });
+        return;
+      }
+      if (url.pathname === "/results") {
+        await route.fulfill({ status: 200, headers, body: JSON.stringify({
+          schemaVersion: 1,
+          privacyClass: "public",
+          reviewStatus: "pending",
+          results: [{
+            schemaVersion: 1,
+            privacyClass: "public",
+            reviewStatus: "pending",
+            id: "smoke-public-learning-record",
+            topic: "ALVIS公開学習ボタンの回帰確認",
+            summary: "Playwrightの使い捨て保管庫で取得処理を確認するテスト用データです。",
+            confidence: "high",
+            completedAt: "2026-12-06T00:00:00.000Z",
+            sources: [{ url: "https://developers.cloudflare.com/workers/", title: "Cloudflare Workers", fetchedAt: "2026-12-06T00:00:00.000Z" }],
+            findings: [],
+            nextExperiments: [],
+            caveats: "テスト専用データです。"
+          }]
+        }) });
+        return;
+      }
+      await route.fulfill({ status: 404, headers, body: "{}" });
+    });
+
     await page.waitForSelector("#unlockButton", { state: "visible", timeout: 30000 });
     await page.locator("#accessCodeInput").fill("ALVIS-smoke-test-password-2026");
     await page.locator("#unlockButton").click();
@@ -655,49 +699,6 @@ async function verifyLoginFlow(browserType) {
       browserName + ": proactive controller must not interrupt an unanswered ALVIS message");
     console.log("PASS " + browserName + ": proactive conversation respects the unanswered-reply safety gate");
 
-    // Exercise the exact public-learning button path with a deterministic public-only
-    // Worker fixture. This catches lexical-scope failures hidden by the general dashboard smoke.
-    await page.route("https://alvis-public-learning.dokodemodoa100.workers.dev/**", async route => {
-      const url = new URL(route.request().url());
-      const headers = {
-        "content-type": "application/json",
-        "access-control-allow-origin": "*",
-        "cache-control": "no-store"
-      };
-      if (url.pathname === "/health") {
-        await route.fulfill({ status: 200, headers, body: JSON.stringify({
-          ok: true,
-          service: "alvis-public-learning",
-          dataClass: "public-only",
-          lastRun: null,
-          recentRuns: []
-        }) });
-        return;
-      }
-      if (url.pathname === "/results") {
-        await route.fulfill({ status: 200, headers, body: JSON.stringify({
-          schemaVersion: 1,
-          privacyClass: "public",
-          reviewStatus: "pending",
-          results: [{
-            schemaVersion: 1,
-            privacyClass: "public",
-            reviewStatus: "pending",
-            id: "smoke-public-learning-record",
-            topic: "ALVIS公開学習ボタンの回帰確認",
-            summary: "Playwrightの使い捨て保管庫で取得処理を確認するテスト用データです。",
-            confidence: "high",
-            completedAt: "2026-12-06T00:00:00.000Z",
-            sources: [{ url: "https://developers.cloudflare.com/workers/", title: "Cloudflare Workers", fetchedAt: "2026-12-06T00:00:00.000Z" }],
-            findings: [],
-            nextExperiments: [],
-            caveats: "テスト専用データです。"
-          }]
-        }) });
-        return;
-      }
-      await route.fulfill({ status: 404, headers, body: "{}" });
-    });
     await page.locator('#appPanel > nav button[data-page="settingsPage"]').click();
     await page.locator('#settingsPage button[data-page="growthPage"]').click();
     await page.locator("#fetchPublicLearningResults").click();
