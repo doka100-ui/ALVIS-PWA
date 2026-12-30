@@ -7,8 +7,8 @@
 // v517: login build label matches the current app build.
 // v518: answer-cache AAD uses a portable byte literal for test and browser parity.
 // v520: preload the compact public Japanese knowledge pack for offline retrieval.
-const ALVIS_SW_BUILD_ID = "v553";
-const CACHE_NAME = "alvis-cache-v553-integrated";
+const ALVIS_SW_BUILD_ID = "v554";
+const CACHE_NAME = "alvis-cache-v554-integrated";
 // v251: keep the integrated PWA launch path available after the first online visit.
 const DEPENDENCY_CACHE_NAME = "alvis-deps-v2";
 const DEPENDENCY_ORIGINS = new Set([
