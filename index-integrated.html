@@ -5439,7 +5439,7 @@ async function sendToAlvis(){
     const hasUntrustedReferences=numberedResearchSources.length>0||relevantLearnings.some(item=>item.sourceType==="external_ai")||!!onlineReferenceText;
     const systemPrompt=buildCompactAlvisSystemPrompt(japanDateTime.date,japanDateTime.time,hasUntrustedReferences,isWeatherQuestion(text));
     const commanderGuidance="【ALVIS司令塔の判断】依頼分類："+routingDecision.label+"。判断理由："+routingDecision.reason+"。あなたはALVIS本体の担当AIとして、依頼の目的を保ち、必要な承認済み文脈だけを使い、事実・推測・不確実性を分けて回答する。外部AIや有料APIが使われたと装わず、オンライン情報が確認できない場合は最新情報を断定しない。";
-    const activeSystemPrompt=systemPrompt+"\\n"+commanderGuidance;
+    const activeSystemPrompt=systemPrompt+"\n"+commanderGuidance;
     const evidenceBundle=buildAlvisEvidenceBundle(memoryText,learningContext,alvisKnowledgeResult?.entries||[]);
     const activePromptWithJapanesePack=activeSystemPrompt+"\n"+buildJapaneseLanguageGuidance(text,true)+"\n"+buildCompactConversationVariationGuidance(text,data.history)+"\n【承認済み記憶】"+(evidenceBundle.memoryText||"なし")+"\n【承認済み学び・参考資料】"+(evidenceBundle.learningText||"なし")+"\n【ダウンロード済み一般知識・参考資料】"+(evidenceBundle.knowledgeText||"なし");
     inferenceDiagnostic={webllmVersion:alvisWebLLMVersion,model:ALVIS_MODEL_ID,contextWindow:ALVIS_CONTEXT_WINDOW,userChars:text.length,systemChars:activePromptWithJapanesePack.length,conversationChars:conversationForGeneration.reduce((total,item)=>total+String(item.content||"").length,0),externalReferenceChars:onlineReferenceText.length,messageCount:1+conversationForGeneration.length+(onlineReferenceText?1:0),maxTokens:responseTokenLimit};
