@@ -527,7 +527,7 @@ assert.match(japanesePack.buildJapaneseLanguageGuidance("明日の天気は？")
 assert.match(japanesePack.buildJapaneseLanguageGuidance("こんにちは"),/自然な表現例/);
 assert.match(app,/const conversationalMarkers=/);
 assert.match(app,/引用等を本人の主張と混同せず/);
-assert.match(app,/ユーザーが言っていない経験・感情・意見を勝手に補わない/);
+assert.match(app,/ユーザーの経験・感情を補わない/);
 assert.match(app,/buildJapaneseLanguageGuidance\(text,true\)/);
 assert.match(app,/相手の発言の肯定・否定、質問、引用を取り違えず/);
 const compactGuidance=japanesePack.buildJapaneseLanguageGuidance("ほんとですね。そんなに頑張ってないんですか？",true);
