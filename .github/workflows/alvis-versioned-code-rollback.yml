@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: alvis-versioned-code-rollback
@@ -30,7 +30,7 @@ jobs:
 
       - name: Create rollback points for current and five previous app versions
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.ALVIS_ROLLBACK_TOKEN }}
           GH_REPOSITORY: ${{ github.repository }}
         shell: bash
         run: |
@@ -59,7 +59,7 @@ jobs:
                 ? " Confirm the workflow has contents: write permission and repository Actions policy allows GITHUB_TOKEN writes."
                 : "";
               const acceptedPermissions = response.headers.get("X-Accepted-GitHub-Permissions") || "not supplied";
-            const error = new Error("GitHub API " + response.status + " " + path + ": " + body.slice(0, 1000) + " Required permissions: " + acceptedPermissions + permissionHint);
+                          const error = new Error("GitHub API " + response.status + " " + path + ": " + body.slice(0, 1000) + " Required permissions: " + acceptedPermissions + permissionHint);
               error.status = response.status;
               throw error;
             }
