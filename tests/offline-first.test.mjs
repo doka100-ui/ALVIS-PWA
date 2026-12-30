@@ -404,7 +404,7 @@ assert.doesNotMatch(app,/conic-gradient\(from 0deg at 50% 46%/,"no starburst ray
 assert.doesNotMatch(app,/clip-path:circle\(0% at 50% 46%\)/,"no game-like circular mask reveal");
 assert.match(appStyles,/prefers-reduced-motion:reduce[\s\S]*?body\.auth-transitioning:before,body\.auth-transitioning:after/,"transition must respect reduced-motion preference");
 assert.match(app,/\},980\)/,"transition cleanup must allow the refined reveal to finish");
-assert.ok(app.includes("質問には直接答え"));
+assert.ok(app.includes("質問に直接答え"));
 assert.ok(app.includes("analyzeConversationRepetition(reply,data.history).repeated"),"response repetition check must remain active");
 assert.ok(app.includes("buildNonRepeatingEmotionFallback(text,data.history)"),"emotion fallback must remain active");
 assert.match(send,/userIsSimpleFatigueShare=text\.length<=80/,"short fatigue sharing must be recognized for local instant response");
