@@ -34,6 +34,11 @@ assert.match(app,/if\(withModels&&restoredAvatarModels\.length\)await replaceAll
 assert.match(app,/preservedEmptySections/,"restore confirmation and completion must disclose preserved empty sections");
 
 assert.match(app,/previousPhotos=await readAllAlvisVaultPhotos\(\)/,"photo vault must be snapshotted before restore");
+assert.match(app,/const ALVIS_AUTO_BACKUP_DB="ALVIS_AUTO_BACKUP_V1"/,"automatic data backups must use a dedicated IndexedDB store");
+assert.match(app,/crypto\.subtle\.digest\("SHA-256"/,"automatic backups must be integrity-checked before use");
+assert.match(app,/records\.slice\(5\)/,"automatic backups must retain no more than five version snapshots");
+assert.match(app,/createAlvisAutomaticBackup\(\)/,"automatic backups must be scheduled after successful vault unlock");
+assert.match(app,/restoreLatestAlvisAutomaticBackup\(\)/,"the latest verified automatic backup must be restorable");
 
 assert.equal(appBuildId,"v553","safe recovery restore release must use app build v553");
 assert.equal(cacheName,"alvis-cache-v553-integrated","service worker cache must match the app build");
