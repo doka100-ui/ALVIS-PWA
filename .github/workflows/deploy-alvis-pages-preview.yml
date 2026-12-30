@@ -191,7 +191,7 @@ jobs:
                   if (manifest.schemaVersion !== 1 || manifest.branch !== "development" ||
                       manifest.currentVersion !== expectedBuild || !Array.isArray(manifest.versions) ||
                       manifest.versions.length !== 6 ||
-                      manifest.versions.some(item => !/^v\\d+$/.test(item.version) ||
+                      manifest.versions.some(item => !/^v\d+$/.test(item.version) ||
                         item.tag !== "alvis-auto-" + item.version || !/^[a-f0-9]{40}$/.test(item.commit))) {
                     throw new Error("Deployed rollback manifest does not match the current development build or six verified versions.");
                   }
