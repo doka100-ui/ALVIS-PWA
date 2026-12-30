@@ -95,7 +95,7 @@ jobs:
             const version = readVersion(source);
             if (version === null || seen.has(version)) continue;
             seen.add(version);
-            versions.push({ version, sha });
+            versions.push({ version, sha: version === currentVersion ? head : sha });
             if (versions.length === 6) break;
           }
 
@@ -130,7 +130,7 @@ jobs:
                   existingVersion = readVersion(run(["show", existingCommit + ":index-integrated.html"]));
                 } catch {}
               }
-              if (existingVersion === item.version) {
+              if (existingCommit === item.sha && existingVersion === item.version) {
                 console.log("Preserving verified immutable rollback tag:", tagName,
                   existingCommit, "v" + existingVersion);
                 continue;
