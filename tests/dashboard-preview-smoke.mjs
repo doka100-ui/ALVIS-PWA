@@ -712,7 +712,7 @@ async function verifyLoginFlow(browserType) {
     }));
     assert.match(rollbackUi.current, /v560/);
     assert.deepEqual(rollbackUi.versions, ["v560", "v559", "v558", "v557", "v556", "v555"]);
-    assert.match(rollbackUi.actionsLink, /alvis-restore-verification\\.yml$/);
+    assert.ok(rollbackUi.actionsLink.endsWith("alvis-restore-verification.yml"));
     console.log("PASS " + browserName + ": ALVIS Settings lists six verified app-code rollback points and opens the safe verification workflow");
 
     await page.locator('#settingsPage button[data-page="growthPage"]').click();
