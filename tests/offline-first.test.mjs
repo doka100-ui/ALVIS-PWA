@@ -683,7 +683,7 @@ assert.match(app,/事実を捏造せず不明は不明と伝える/);
 assert.match(app,/承認済み記憶は関連時だけ使い/,"ALVIS must use only relevant approved memories naturally");
 assert.match(app,/古い情報は確認する/,"ALVIS must not treat stale memories as current facts");
 assert.match(app,/人格を一貫させる/u,"ALVIS system prompt must define a consistent companion personality");
-assert.match(app,/人間の実体験を装わない/u,"human-like expression must not claim human experiences");
+assert.match(app,/人間の実体験を装わず/u,"human-like expression must not claim human experiences");
 assert.match(app, /const isBriefConversationalTurn=text\.length<=180/);
 assert.match(app, /const responseTokenLimit=isBriefConversationalTurn\?64:192/);
 assert.equal((app.match(/max_tokens:responseTokenLimit/g)||[]).length, 1);
