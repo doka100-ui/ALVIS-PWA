@@ -84,9 +84,10 @@ jobs:
             } catch {}
             if (existing) {
               if (existing !== item.sha) {
-                throw new Error("Existing rollback tag " + tag + " points to a different commit; refusing to overwrite it.");
+                console.log("Preserving existing immutable rollback tag:", tag, existing, "(new code commit for this version:", item.sha + ")");
+              } else {
+                console.log("Already retained:", tag, item.sha);
               }
-              console.log("Already retained:", tag, item.sha);
               continue;
             }
             run(["tag", "-a", tag, item.sha, "-m", "ALVIS app version v" + item.version + " rollback point"]);
