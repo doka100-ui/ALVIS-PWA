@@ -36,7 +36,7 @@ jobs:
         run: |
           set -euo pipefail
           node <<'NODE'
-          const { execFileSync } = require("node:child_process");
+          import { execFileSync } from "node:child_process";
 
           const token = process.env.GH_TOKEN;
           const repository = process.env.GH_REPOSITORY;
