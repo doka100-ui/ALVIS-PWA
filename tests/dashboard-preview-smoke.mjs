@@ -700,6 +700,21 @@ async function verifyLoginFlow(browserType) {
     console.log("PASS " + browserName + ": proactive conversation respects the unanswered-reply safety gate");
 
     await page.locator('#appPanel > nav button[data-page="settingsPage"]').click();
+    await page.locator("#appCodeRecoveryPanel").waitFor({ state: "visible" });
+    await page.waitForFunction(() =>
+      document.querySelectorAll("#appCodeRollbackVersion option").length === 6 &&
+      document.getElementById("appCodeRollbackStatus")?.textContent.includes("復元ポイント")
+    , null, { timeout: 15000 });
+    const rollbackUi = await page.evaluate(() => ({
+      current: document.getElementById("appCodeCurrentVersion")?.textContent || "",
+      versions: [...(document.getElementById("appCodeRollbackVersion")?.options || [])].map(option => option.value),
+      actionsLink: document.getElementById("appCodeRestoreActionsLink")?.getAttribute("href") || ""
+    }));
+    assert.match(rollbackUi.current, /v557/);
+    assert.deepEqual(rollbackUi.versions, ["v557", "v556", "v555", "v554", "v553", "v552"]);
+    assert.match(rollbackUi.actionsLink, /alvis-restore-verification\\.yml$/);
+    console.log("PASS " + browserName + ": ALVIS Settings lists six verified app-code rollback points and opens the safe verification workflow");
+
     await page.locator('#settingsPage button[data-page="growthPage"]').click();
     await page.locator("#fetchPublicLearningResults").click();
     await page.waitForFunction(() => {
