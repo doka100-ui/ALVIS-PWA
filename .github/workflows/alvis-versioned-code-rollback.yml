@@ -30,7 +30,7 @@ jobs:
 
       - name: Create rollback points for current and five previous app versions
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.ALVIS_ROLLBACK_TOKEN || github.token }}
           GH_REPOSITORY: ${{ github.repository }}
         shell: bash
         run: |
@@ -55,7 +55,10 @@ jobs:
             });
             const body = await response.text();
             if (!response.ok) {
-              const error = new Error("GitHub API " + response.status + " " + path + ": " + body.slice(0, 1000));
+              const permissionHint = response.status === 403
+                ? " Configure repository Actions secret ALVIS_ROLLBACK_TOKEN with a fine-grained token granting Contents: Read and write and Workflows: Read and write."
+                : "";
+              const error = new Error("GitHub API " + response.status + " " + path + ": " + body.slice(0, 1000) + permissionHint);
               error.status = response.status;
               throw error;
             }
