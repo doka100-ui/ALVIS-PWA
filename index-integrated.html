@@ -1983,7 +1983,9 @@ async function exportAlvisRecoveryBundle({download=true,returnContent=false}={})
  if(vaultBytes+avatarBytes+modelBytes>70*1024*1024)throw new Error("写真・アバター素材・3Dモデルの合計が70MBを超えています。大きな素材は別保管し、必要な写真を選んでください");
  const avatarModels={version:2,records:[]};
  for(const model of rawAvatarModels)avatarModels.records.push({...await encryptAlvisRecoveryAsset("model",model.key,model.data,60*1024*1024),type:model.type});
- const bundle={app:"ALVIS",backupVersion:3,appBuildId:ALVIS_APP_BUILD_ID,createdAt:new Date().toISOString(),encryptedRecord,syncTokenRecord,localSettings,photoVault:{version:1,records:photoRecords},avatarAssets,avatarModels};
+ const contentFingerprintInput=JSON.stringify({appBuildId:ALVIS_APP_BUILD_ID,data,syncTokenRecord,localSettings,photoVault:photoRecords,avatarAssets:rawAvatarAssets.records,avatarModels:rawAvatarModels});
+ const contentFingerprint=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(contentFingerprintInput))),value=>value.toString(16).padStart(2,"0")).join("");
+ const bundle={app:"ALVIS",backupVersion:3,appBuildId:ALVIS_APP_BUILD_ID,createdAt:new Date().toISOString(),contentFingerprint,encryptedRecord,syncTokenRecord,localSettings,photoVault:{version:1,records:photoRecords},avatarAssets,avatarModels};
  const json=JSON.stringify(bundle);
  const bytes=new TextEncoder().encode(json).byteLength;
  if(bytes>100*1024*1024)throw new Error("完全バックアップが100MBを超えています。不要な重複写真を整理してから保存してください");
@@ -2027,7 +2029,8 @@ window.ALVISCreateEncryptedDriveBackupBlob = async function() {
  const prefix=new Uint8Array(4);new DataView(prefix.buffer).setUint32(0,headerBytes.byteLength,false);
  const blob=new Blob([prefix,headerBytes,ciphertext],{type:"application/vnd.alvis.encrypted-backup"});
  if(blob.size>150*1024*1024)throw new Error("暗号化バックアップが150MBを超えています。不要な素材を整理してください");
- const fingerprint=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",plainBytes)),value=>value.toString(16).padStart(2,"0")).join("");
+ const fingerprint=typeof bundle.contentFingerprint==="string"&&/^[a-f0-9]{64}$/.test(bundle.contentFingerprint)?bundle.contentFingerprint:"";
+ if(!fingerprint)throw new Error("完全バックアップの内容識別情報を確認できません");
  return {blob,fingerprint,appBuildId:bundle.appBuildId,createdAt:bundle.createdAt,plainBytes:plainBytes.byteLength};
 };
 window.ALVISRestoreCloudBackupBlob = async function(blob) {
