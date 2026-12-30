@@ -38,7 +38,7 @@ assert.match(app,/const ALVIS_AUTO_BACKUP_DB="ALVIS_AUTO_BACKUP_V1"/,"automatic 
 assert.match(app,/crypto\.subtle\.digest\("SHA-256"/,"automatic backups must be integrity-checked before use");
 assert.match(app,/records\.slice\(5\)/,"automatic backups must retain no more than five version snapshots");
 assert.match(app,/createAlvisAutomaticBackup\(\)/,"automatic backups must be scheduled after successful vault unlock");
-assert.match(app,/restoreLatestAlvisAutomaticBackup\(\)/,"the latest verified automatic backup must be restorable");
+assert.match(app,/restoreAlvisAutomaticBackup\(appBuildId\)/,"any selected verified automatic backup version must be restorable");
 
 assert.equal(appBuildId,"v554","safe recovery restore release must use app build v554");
 assert.equal(cacheName,"alvis-cache-v554-integrated","service worker cache must match the app build");
