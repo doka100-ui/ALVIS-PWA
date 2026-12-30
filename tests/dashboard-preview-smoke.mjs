@@ -605,30 +605,6 @@ async function verifyLoginFlow(browserType) {
   page.on("pageerror", error => pageErrors.push({ name: error.name, message: error.message, stack: error.stack || "" }));
   try {
     await page.goto(previewUrl, { waitUntil: "domcontentloaded", timeout: 120000 });
-    await page.locator('#appPanel > nav button[data-page="settingsPage"]').click();
-    await page.locator('#settingsPage button[data-page="growthPage"]').click();
-    await page.locator("#fetchPublicLearningResults").click();
-    await page.waitForFunction(() => {
-      const status = document.getElementById("publicLearningWorkerStatus")?.textContent || "";
-      return status.includes("取得完了") || status.includes("取得エラー");
-    }, null, { timeout: 15000 });
-    const publicLearningResult = await page.evaluate(() => ({
-      status: document.getElementById("publicLearningWorkerStatus")?.textContent || "",
-      historySummary: document.getElementById("publicLearningHistorySummary")?.textContent || "",
-      historyText: document.getElementById("publicLearningHistoryList")?.textContent || ""
-    }));
-    assert.match(publicLearningResult.status, /取得完了/,
-      browserName + ": public-learning button must complete with a valid Worker response; status=" + publicLearningResult.status);
-    assert.doesNotMatch(publicLearningResult.status, /Can't find variable: data|ReferenceError|data is not defined/,
-      browserName + ": public-learning button must not lose access to the encrypted app state");
-    assert.match(publicLearningResult.historyText, /公開学習の要約/,
-      browserName + ": validated public learning must be stored in the disposable encrypted test vault; observed=" + JSON.stringify(publicLearningResult));
-    assert.match(publicLearningResult.historySummary, /自動整理済み \d+件/,
-      browserName + ": imported public learning must be automatically organized as Level 2; observed=" + JSON.stringify(publicLearningResult));
-    assert.match(publicLearningResult.historySummary, /承認待ち 0件/,
-      browserName + ": Level 2 public learning must not be counted as awaiting Level 3 approval; observed=" + JSON.stringify(publicLearningResult));
-    assert.deepEqual(pageErrors, [], browserName + ": login and public-learning import must not produce uncaught JavaScript errors");
-    await page.reload({ waitUntil: "domcontentloaded" });
     // Exercise the exact public-learning button path with a deterministic public-only
     // Worker fixture. This catches lexical-scope failures hidden by the general dashboard smoke.
     await page.route("https://alvis-public-learning.dokodemodoa100.workers.dev/**", async route => {
@@ -723,7 +699,30 @@ async function verifyLoginFlow(browserType) {
       browserName + ": proactive controller must not interrupt an unanswered ALVIS message");
     console.log("PASS " + browserName + ": proactive conversation respects the unanswered-reply safety gate");
 
-
+    await page.locator('#appPanel > nav button[data-page="settingsPage"]').click();
+    await page.locator('#settingsPage button[data-page="growthPage"]').click();
+    await page.locator("#fetchPublicLearningResults").click();
+    await page.waitForFunction(() => {
+      const status = document.getElementById("publicLearningWorkerStatus")?.textContent || "";
+      return status.includes("取得完了") || status.includes("取得エラー");
+    }, null, { timeout: 15000 });
+    const publicLearningResult = await page.evaluate(() => ({
+      status: document.getElementById("publicLearningWorkerStatus")?.textContent || "",
+      historySummary: document.getElementById("publicLearningHistorySummary")?.textContent || "",
+      historyText: document.getElementById("publicLearningHistoryList")?.textContent || ""
+    }));
+    assert.match(publicLearningResult.status, /取得完了/,
+      browserName + ": public-learning button must complete with a valid Worker response; status=" + publicLearningResult.status);
+    assert.doesNotMatch(publicLearningResult.status, /Can't find variable: data|ReferenceError|data is not defined/,
+      browserName + ": public-learning button must not lose access to the encrypted app state");
+    assert.match(publicLearningResult.historyText, /公開学習の要約/,
+      browserName + ": validated public learning must be stored in the disposable encrypted test vault; observed=" + JSON.stringify(publicLearningResult));
+    assert.match(publicLearningResult.historySummary, /自動整理済み \d+件/,
+      browserName + ": imported public learning must be automatically organized as Level 2; observed=" + JSON.stringify(publicLearningResult));
+    assert.match(publicLearningResult.historySummary, /承認待ち 0件/,
+      browserName + ": Level 2 public learning must not be counted as awaiting Level 3 approval; observed=" + JSON.stringify(publicLearningResult));
+    assert.deepEqual(pageErrors, [], browserName + ": login and public-learning import must not produce uncaught JavaScript errors");
+    await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForSelector("#unlockButton", { state: "visible", timeout: 30000 });
     await page.locator("#accessCodeInput").fill("ALVIS-smoke-test-password-2026");
     await page.locator("#unlockButton").click();
