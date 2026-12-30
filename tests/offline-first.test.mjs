@@ -680,6 +680,8 @@ assert.match(app,/function buildCompactAlvisSystemPrompt\(/);
 assert.match(app,/自然で簡潔な日本語を使い、一人称は「私」/);
 assert.match(app,/複数の質問を漏らさず/);
 assert.match(app,/事実を捏造せず、不明は不明と伝える/);
+assert.match(app,/人格は一貫させ、自然で率直に話し/u,"ALVIS system prompt must define a consistent companion personality");
+assert.match(app,/人間の実体験を装わない/u,"human-like expression must not claim human experiences");
 assert.match(app, /const isBriefConversationalTurn=text\.length<=180/);
 assert.match(app, /const responseTokenLimit=isBriefConversationalTurn\?64:192/);
 assert.equal((app.match(/max_tokens:responseTokenLimit/g)||[]).length, 1);
