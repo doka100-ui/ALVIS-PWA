@@ -132,7 +132,7 @@ jobs:
               }
               if (existingVersion === item.version) {
                 console.log("Preserving verified immutable rollback tag:", tagName,
-                  verifiedCommit = existingCommit, "v" + existingVersion);
+                  existingCommit, "v" + existingVersion);
                 continue;
               }
               console.log("Repairing stale rollback tag:", tagName,
