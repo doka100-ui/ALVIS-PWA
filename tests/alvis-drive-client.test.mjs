@@ -90,6 +90,52 @@ test("uploads a new text file as multipart without updating or replacing existin
   assert.match(call.options.headers["Content-Type"], /multipart\/related/);
 });
 
+test("uploads large backup blobs with resumable 256KB-aligned chunks", async () => {
+  const calls = [];
+  const headers = values => ({ get: key => values[String(key).toLowerCase()] || null });
+  const client = createAlvisDriveClient({
+    accessToken: "temporary",
+    fetchImpl: async (url, options) => {
+      calls.push({ url: String(url), options });
+      if (String(url).includes("uploadType=resumable")) {
+        return { ok: true, status: 200, headers: headers({ location: "https://upload.example/session/123" }) };
+      }
+      if (options.headers["Content-Range"] === "bytes 0-262143/524288") {
+        return { ok: false, status: 308, headers: headers({ range: "bytes=0-262143" }) };
+      }
+      return jsonResponse({ id: "backup_12345", name: "backup.alvisenc" });
+    }
+  });
+  const result = await client.uploadBlob({
+    folderId: "folder_12345",
+    name: "backup.alvisenc",
+    blob: new Blob(["x".repeat(512 * 1024)]),
+    chunkSize: 256 * 1024
+  });
+  assert.equal(result.id, "backup_12345");
+  assert.equal(calls.length, 3);
+  assert.match(calls[0].url, /uploadType=resumable/);
+  assert.equal(calls[0].options.headers["X-Upload-Content-Length"], String(512 * 1024));
+  assert.equal(calls[1].options.headers["Content-Range"], "bytes 0-262143/524288");
+  assert.equal(calls[2].options.headers["Content-Range"], "bytes 262144-524287/524288");
+  assert.equal(calls[2].options.headers.Authorization, "Bearer temporary");
+});
+
+test("downloads a cloud backup as a Blob without decoding its encrypted bytes", async () => {
+  let call;
+  const client = createAlvisDriveClient({
+    accessToken: "temporary",
+    fetchImpl: async (url, options) => {
+      call = { url: String(url), options };
+      return { ok: true, status: 200, blob: async () => new Blob([new Uint8Array([0, 255, 1])]) };
+    }
+  });
+  const result = await client.downloadBlob("backup_12345");
+  assert.equal(result.size, 3);
+  assert.match(call.url, /files\/backup_12345\?alt=media/);
+  assert.equal(call.options.headers.Authorization, "Bearer temporary");
+});
+
 test("downloads and deletes only an explicitly supplied Drive file ID", async () => {
   const calls = [];
   const client = createAlvisDriveClient({
