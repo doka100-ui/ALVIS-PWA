@@ -168,7 +168,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v556</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v557</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -257,6 +257,7 @@ window.ALVISUpdateAccessMask=()=>{};
 <button id="openAppCodeRestoreVerification" type="button" disabled>選択したバージョンを検証</button>
 </div>
 <div id="appCodeRollbackStatus" class="small" role="status" aria-live="polite">復元ポイントを確認しています。</div>
+<a id="appCodeRestoreActionsLink" href="https://github.com/doka100-ui/ALVIS-PWA/actions/workflows/alvis-restore-verification.yml" target="_blank" rel="noopener" class="small">GitHubの復元検証画面を開く</a>
 <p class="small">安全のため、ここから直接アプリを書き換えることはありません。検証を開始するとGitHubの画面が開きます。実際の復元・公開反映は別の承認操作が必要です。</p>
 </div>
 </div>
@@ -911,7 +912,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v556";
+const ALVIS_APP_BUILD_ID="v557";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -8136,7 +8137,7 @@ $("settingsFilePicker")?.addEventListener("change",async event=>{
   const open = document.getElementById("openAppCodeRestoreVerification");
   if (!select || !current || !status || !refresh || !open) return;
 
-  current.textContent = "現在のアプリ：v556";
+  current.textContent = "現在のアプリ：v557";
   let verifiedVersions = [];
 
   async function loadRollbackPoints() {
@@ -8190,13 +8191,14 @@ $("settingsFilePicker")?.addEventListener("change",async event=>{
       return;
     }
     const actionUrl = "https://github.com/doka100-ui/ALVIS-PWA/actions/workflows/alvis-restore-verification.yml";
-    const opened = window.open(actionUrl, "_blank", "noopener");
+    const opened = window.open(actionUrl, "_blank");
+    if (opened) opened.opener = null;
     const copyVersion = navigator.clipboard?.writeText
       ? navigator.clipboard.writeText(selected.version).then(() => true).catch(() => false)
       : Promise.resolve(false);
     void copyVersion.then(copied => {
       status.textContent = selected.version + " の検証画面を開きました。" +
-        (opened ? " GitHubで「Run workflow」を押してください。" : " GitHub画面を開けない場合は、リンクを開いてください。") +
+        (opened ? " GitHubで「Run workflow」を押してください。" : " 下のGitHubリンクから開いてください。") +
         (copied ? " バージョン番号はコピー済みです。" : " 入力するバージョン：" + selected.version);
     });
   });
