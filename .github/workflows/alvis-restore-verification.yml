@@ -78,7 +78,7 @@ jobs:
             process.stdin.setEncoding("utf8");
             process.stdin.on("data", chunk => source += chunk);
             process.stdin.on("end", () => {
-              const match = source.match(/const\\s+ALVIS_APP_BUILD_ID\\s*=\\s*["\\x27]v?(\\d+)["\\x27]/);
+              const match = source.match(/const\s+ALVIS_APP_BUILD_ID\s*=\s*"v?(\d+)"/);
               if (!match) process.exit(2);
               process.stdout.write(match[1]);
             });
