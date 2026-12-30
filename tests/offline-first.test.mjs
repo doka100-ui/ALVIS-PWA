@@ -40,8 +40,8 @@ assert.match(app,/records\.slice\(5\)/,"automatic backups must retain no more th
 assert.match(app,/createAlvisAutomaticBackup\(\)/,"automatic backups must be scheduled after successful vault unlock");
 assert.match(app,/restoreAlvisAutomaticBackup\(appBuildId\)/,"any selected verified automatic backup version must be restorable");
 
-assert.equal(appBuildId,"v561","encrypted cloud backup release must use app build v561");
-assert.equal(cacheName,"alvis-cache-v561-integrated","service worker cache must match the app build");
+assert.equal(appBuildId,"v562","encrypted cloud backup release must use app build v562");
+assert.equal(cacheName,"alvis-cache-v562-integrated","service worker cache must match the app build");
 assert.match(app,/id="googleDriveAutoBackup"/,"Drive automatic backup must have a user-visible opt-out");
 assert.ok(app.includes("window.ALVISCreateEncryptedDriveBackupBlob"),"cloud upload must use the complete recovery bundle");
 assert.ok(app.includes("window.ALVISRestoreCloudBackupBlob"),"cloud restore must decrypt the complete recovery bundle");
@@ -680,6 +680,8 @@ assert.match(app,/function buildCompactAlvisSystemPrompt\(/);
 assert.match(app,/自然で簡潔な日本語を使い、一人称は「私」/);
 assert.match(app,/複数の質問を漏らさず/);
 assert.match(app,/事実を捏造せず、不明は不明と伝える/);
+assert.match(app,/承認済み記憶は今回の話題に関係する場合だけ自然に活用し/,"ALVIS must use only relevant approved memories naturally");
+assert.match(app,/古い情報が現在も正しいと決めつけない/,"ALVIS must not treat stale memories as current facts");
 assert.match(app,/人格は一貫させ、自然で率直に話し/u,"ALVIS system prompt must define a consistent companion personality");
 assert.match(app,/人間の実体験を装わない/u,"human-like expression must not claim human experiences");
 assert.match(app, /const isBriefConversationalTurn=text\.length<=180/);
