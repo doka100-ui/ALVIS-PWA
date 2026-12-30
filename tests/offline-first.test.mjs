@@ -43,13 +43,13 @@ assert.match(app,/restoreAlvisAutomaticBackup\(appBuildId\)/,"any selected verif
 assert.equal(appBuildId,"v555","encrypted cloud backup release must use app build v555");
 assert.equal(cacheName,"alvis-cache-v555-integrated","service worker cache must match the app build");
 assert.match(app,/id="googleDriveAutoBackup"/,"Drive automatic backup must have a user-visible opt-out");
-assert.match(app,/window\\.ALVISCreateEncryptedDriveBackupBlob/,"cloud upload must use the complete recovery bundle");
-assert.match(app,/window\\.ALVISRestoreCloudBackupBlob/,"cloud restore must decrypt the complete recovery bundle");
+assert.match(app,/window\.ALVISCreateEncryptedDriveBackupBlob/,"cloud upload must use the complete recovery bundle");
+assert.match(app,/window\.ALVISRestoreCloudBackupBlob/,"cloud restore must decrypt the complete recovery bundle");
 assert.match(app,/ALVIS_CLOUD_BACKUP_V1/,"the complete recovery bundle must be encrypted as a single authenticated payload");
 assert.match(app,/uploadCompleteDriveBackup/,"Drive backup must support automatic and manual upload");
 assert.match(app,/pruneCloudBackupVersions/,"Drive backup retention must keep only the latest five app versions");
 assert.match(app,/ALVIS_LOCAL_DATA_SAVED/,"successful local saves must schedule cloud backup");
-assert.match(app,/client\\.uploadBlob/,"large complete backups must use resumable binary uploads");
+assert.match(app,/client\.uploadBlob/,"large complete backups must use resumable binary uploads");
 
 const settingsPanel=app.slice(app.indexOf('<div class="panel" id="settingsFilePanel"'),app.indexOf('</section>',app.indexOf('<div class="panel" id="settingsFilePanel"')));
 assert.ok(settingsPanel.includes("パスワードなしのJSONファイル"),"settings panel must explain password-free JSON export");
