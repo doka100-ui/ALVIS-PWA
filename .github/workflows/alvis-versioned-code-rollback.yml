@@ -122,12 +122,19 @@ jobs:
 
             if (existing) {
               const existingCommit = await resolveCommit(existing.object || {});
-              if (existingCommit === item.sha) {
-                console.log("Already retained:", tagName, item.sha);
-              } else {
-                console.log("Preserving immutable rollback tag:", tagName, existingCommit,
-                  "(version history candidate:", item.sha + ")");
+              if (existingCommit !== item.sha) {
+                throw new Error("Rollback tag integrity failure: " + tagName +
+                  " points to " + existingCommit + " but the verified app-version commit is " + item.sha +
+                  ". No tags will be pruned.");
               }
+              const taggedSource = run(["show", existingCommit + ":index-integrated.html"]);
+              const taggedVersion = readVersion(taggedSource);
+              if (taggedVersion !== item.version) {
+                throw new Error("Rollback tag content mismatch: " + tagName +
+                  " contains ALVIS_APP_BUILD_ID v" + taggedVersion +
+                  ". No tags will be pruned.");
+              }
+              console.log("Verified existing rollback tag:", tagName, existingCommit);
               continue;
             }
 
