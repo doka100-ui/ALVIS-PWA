@@ -15,6 +15,8 @@ on:
       - "tests/alvis-drive-client.test.mjs"
       - "tests/alvis-dashboard.test.mjs"
       - "assets/alvis-age-calculator.mjs"
+      - "assets/alvis-task-router.mjs"
+      - "tests/alvis-task-router.test.mjs"
       - "tests/alvis-age-calculator.test.mjs"
       - "tools/avatar-studio.html"
       - "tests/avatar-studio.test.mjs"
@@ -53,6 +55,8 @@ jobs:
         run: node --test tests/alvis-proactive-conversation.test.mjs
       - name: Run deterministic Japanese-era age calculator tests
         run: node --test tests/alvis-age-calculator.test.mjs
+      - name: Run ALVIS commander task router tests
+        run: node --test tests/alvis-task-router.test.mjs
       - name: Run isolated Google Drive adapter tests
         run: node --test tests/alvis-drive-client.test.mjs
       - name: Run isolated avatar studio regression tests
