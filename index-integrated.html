@@ -5257,12 +5257,8 @@ async function sendToAlvis(){
   let calculateAlvisAge;
   let classifyAlvisTask;
   try{
-    const [ageModule,routerModule]=await Promise.all([
-      import("./assets/alvis-age-calculator.mjs"),
-      import("./assets/alvis-task-router.mjs")
-    ]);
-    calculateAlvisAge=ageModule.calculateAlvisAge;
-    classifyAlvisTask=routerModule.classifyAlvisTask;
+    ({calculateAlvisAge}=await import("./assets/alvis-age-calculator.mjs"));
+    ({classifyAlvisTask}=await import("./assets/alvis-task-router.mjs"));
   }catch(error){alvisSendPreparationInProgress=false;setStatus("aiStatus","判断モジュールを読み込めませんでした。入力内容は保持しています。");return;}
   const ageResult=calculateAlvisAge(text);
   const imageAttachment=pendingChatImage;
