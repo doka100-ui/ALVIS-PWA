@@ -1,0 +1,129 @@
+name: ALVIS restore verification (safe dry run)
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - ".github/workflows/alvis-restore-verification.yml"
+  workflow_dispatch:
+    inputs:
+      target_version:
+        description: "復元確認するALVISバージョン（例: v554）"
+        required: true
+        default: "v554"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alvis-restore-verification
+  cancel-in-progress: false
+
+jobs:
+  verify-and-package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository history and rollback tags
+        uses: actions/checkout@v4
+        with:
+          ref: development
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify selected rollback point and package its source
+        id: verify
+        env:
+          TARGET_VERSION: ${{ inputs.target_version || 'v554' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ ! "$TARGET_VERSION" =~ ^v?[0-9]+$ ]]; then
+            echo "::error::バージョンは v554 または 554 の形式で指定してください。"
+            exit 1
+          fi
+          VERSION="${TARGET_VERSION#v}"
+          TAG="alvis-auto-v${VERSION}"
+
+          git fetch --force --tags origin
+          git fetch origin development:refs/remotes/origin/development
+
+          if ! git show-ref --verify --quiet "refs/tags/$TAG"; then
+            echo "::error::復元ポイント $TAG が見つかりません。"
+            exit 1
+          fi
+
+          COMMIT="$(git rev-parse "$TAG^{commit}")"
+          if [[ -z "$COMMIT" ]] || ! git cat-file -e "$COMMIT^{commit}"; then
+            echo "::error::タグ $TAG の参照先コミットを解決できません。"
+            exit 1
+          fi
+
+          if ! git merge-base --is-ancestor "$COMMIT" refs/remotes/origin/development; then
+            echo "::error::対象コミットが development の履歴にありません。安全のため中止します。"
+            exit 1
+          fi
+
+          git cat-file -e "$COMMIT:index-integrated.html"
+          if ! git ls-tree -r --name-only "$COMMIT" | grep -q '^assets/'; then
+            echo "::error::対象コミットに assets/ がありません。"
+            exit 1
+          fi
+
+          ACTUAL_VERSION="$(git show "$COMMIT:index-integrated.html" | node -e '
+            let source = "";
+            process.stdin.setEncoding("utf8");
+            process.stdin.on("data", chunk => source += chunk);
+            process.stdin.on("end", () => {
+              const match = source.match(/const\\s+ALVIS_APP_BUILD_ID\\s*=\\s*["\\x27]v?(\\d+)["\\x27]/);
+              if (!match) process.exit(2);
+              process.stdout.write(match[1]);
+            });
+          ')"
+
+          if [[ "$ACTUAL_VERSION" != "$VERSION" ]]; then
+            echo "::error::タグは v$VERSION を示していますが、HTML内の ALVIS_APP_BUILD_ID は v$ACTUAL_VERSION です。"
+            exit 1
+          fi
+
+          mkdir -p restore-verification
+          ARCHIVE="restore-verification/ALVIS-v${VERSION}-source.zip"
+          git archive --format=zip --output="$ARCHIVE" "$COMMIT"
+          test -s "$ARCHIVE"
+
+          CHECKSUM="$(sha256sum "$ARCHIVE" | awk '{print $1}')"
+          cat > restore-verification/RESTORE-MANIFEST.txt <<EOF
+          ALVIS safe restore verification
+          Target app version: v${VERSION}
+          Rollback tag: ${TAG}
+          Verified commit: ${COMMIT}
+          Source branch: development
+          ALVIS_APP_BUILD_ID: v${ACTUAL_VERSION}
+          Archive: ALVIS-v${VERSION}-source.zip
+          SHA-256: ${CHECKSUM}
+
+          This is a verification package only.
+          No branch, tag, deployed site, or live application was changed.
+          EOF
+
+          echo "target_version=v${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "target_commit=$COMMIT" >> "$GITHUB_OUTPUT"
+          echo "archive_sha256=$CHECKSUM" >> "$GITHUB_OUTPUT"
+
+          echo "Rollback tag verified: $TAG"
+          echo "Resolved commit: $COMMIT"
+          echo "ALVIS_APP_BUILD_ID: v$ACTUAL_VERSION"
+          echo "Source archive created: $ARCHIVE"
+          echo "SHA-256: $CHECKSUM"
+          echo "No restore, branch update, or deployment was performed."
+
+      - name: Upload verified source package
+        uses: actions/upload-artifact@v4
+        with:
+          name: alvis-restore-verification-${{ steps.verify.outputs.target_version }}
+          path: restore-verification/
+          if-no-files-found: error
+          retention-days: 30
