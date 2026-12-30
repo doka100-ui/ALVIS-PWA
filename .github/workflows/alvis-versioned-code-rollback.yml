@@ -56,7 +56,7 @@ jobs:
             const body = await response.text();
             if (!response.ok) {
               const permissionHint = response.status === 403
-                ? " Configure repository Actions secret ALVIS_ROLLBACK_TOKEN with a fine-grained token granting Contents: Read and write and Workflows: Read and write."
+                ? " Configure repository Actions secret ALVIS_ROLLBACK_TOKEN with a fine-grained token granting Contents: Read and write for this repository only."
                 : "";
               const error = new Error("GitHub API " + response.status + " " + path + ": " + body.slice(0, 1000) + permissionHint);
               error.status = response.status;
