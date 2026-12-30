@@ -10,6 +10,7 @@ on:
       - "assets/**"
       - "tools/**"
       - "service-worker.js"
+      - "alvis-rollback-points.json"
       - "manifest*.json"
       - "refresh*.html"
       - "startup-check.html"
