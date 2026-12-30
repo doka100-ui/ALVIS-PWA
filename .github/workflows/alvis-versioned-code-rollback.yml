@@ -1,0 +1,108 @@
+name: ALVIS versioned code rollback points
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - "index-integrated.html"
+      - ".github/workflows/alvis-versioned-code-rollback.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: alvis-versioned-code-rollback
+  cancel-in-progress: false
+
+jobs:
+  retain-versioned-code:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out complete development history
+        uses: actions/checkout@v4
+        with:
+          ref: development
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Create rollback points for current and five previous app versions
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          node <<'NODE'
+          const { execFileSync } = require("node:child_process");
+
+          const run = (args) => execFileSync("git", args, { encoding: "utf8" }).trim();
+          const readVersion = (source) => {
+            const match = source.match(/const\s+ALVIS_APP_BUILD_ID\s*=\s*["']v?(\d+)["']/);
+            return match ? Number(match[1]) : null;
+          };
+
+          const head = run(["rev-parse", "HEAD"]);
+          const headSource = run(["show", "HEAD:index-integrated.html"]);
+          const currentVersion = readVersion(headSource);
+          if (!Number.isSafeInteger(currentVersion)) {
+            throw new Error("ALVIS_APP_BUILD_ID was not found; no rollback tag was created.");
+          }
+
+          const commits = run(["log", "--format=%H", "development", "--", "index-integrated.html"])
+            .split("\n").filter(Boolean);
+          const versions = [];
+          const seen = new Set();
+
+          for (const sha of commits) {
+            let source;
+            try {
+              source = run(["show", sha + ":index-integrated.html"]);
+            } catch {
+              continue;
+            }
+            const version = readVersion(source);
+            if (version === null || seen.has(version)) continue;
+            seen.add(version);
+            versions.push({ version, sha });
+            if (versions.length === 6) break;
+          }
+
+          if (!versions.some(item => item.version === currentVersion && item.sha === head)) {
+            throw new Error("Current app version does not map to the current development HEAD; refusing to tag.");
+          }
+
+          const keep = new Set();
+          for (const item of versions) {
+            const tag = "alvis-auto-v" + item.version;
+            keep.add(tag);
+            let existing = "";
+            try {
+              existing = run(["rev-parse", "refs/tags/" + tag + "^{}"]);
+            } catch {}
+            if (existing) {
+              if (existing !== item.sha) {
+                throw new Error("Existing rollback tag " + tag + " points to a different commit; refusing to overwrite it.");
+              }
+              console.log("Already retained:", tag, item.sha);
+              continue;
+            }
+            run(["tag", "-a", tag, item.sha, "-m", "ALVIS app version v" + item.version + " rollback point"]);
+            run(["push", "origin", "refs/tags/" + tag]);
+            console.log("Created:", tag, item.sha);
+          }
+
+          const oldTags = run(["tag", "--list", "alvis-auto-v*"]).split("\n").filter(Boolean);
+          for (const tag of oldTags) {
+            if (keep.has(tag)) continue;
+            run(["push", "origin", ":refs/tags/" + tag]);
+            run(["tag", "-d", tag]);
+            console.log("Pruned old automatic rollback point:", tag);
+          }
+
+          console.log("Retained app-code rollback points:", [...keep].join(", "));
+          console.log("Current app version:", "v" + currentVersion);
+          console.log("Current development HEAD:", head);
+          NODE
