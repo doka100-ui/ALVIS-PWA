@@ -168,7 +168,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v553</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v554</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -552,7 +552,10 @@ window.ALVISUpdateAccessMask=()=>{};
 <label for="recoveryBundleFile" class="small">完全バックアップファイル</label>
 <input id="recoveryBundleFile" type="file" accept="application/json,.json">
 <button id="restoreRecoveryBundle" class="secondary" type="button">完全バックアップから復元</button>
-<button id="restoreAutomaticBackup" class="secondary" type="button">この端末の自動バックアップから復元</button>
+<label for="automaticBackupVersion" class="small">復元する自動バックアップのバージョン（最大5世代）</label>
+<select id="automaticBackupVersion" style="width:100%;padding:12px;border-radius:10px;background:#0f172a;color:white;border:1px solid #475569;margin:4px 0 8px"><option value="">自動バックアップを確認しています…</option></select>
+<button id="refreshAutomaticBackups" class="secondary" type="button">自動バックアップ一覧を更新</button>
+<button id="restoreAutomaticBackup" class="secondary" type="button">選択したバージョンから復元</button>
 <div id="recoveryBundleStatus" class="small" role="status" aria-live="polite">写真を含むため、ファイル容量は写真の量によって変わります。</div>
 <hr>
 <h3>記憶・会話履歴のみのバックアップ（旧形式）</h3>
@@ -890,7 +893,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v553";
+const ALVIS_APP_BUILD_ID="v554";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -1896,10 +1899,23 @@ async function readAlvisAutomaticBackups(){
   request.onerror=()=>reject(request.error||new Error("自動バックアップ一覧を読み取れません"));
  });}finally{db.close();}
 }
-async function restoreLatestAlvisAutomaticBackup(){
+async function refreshAlvisAutomaticBackupOptions(){
+ const select=$("automaticBackupVersion");if(!select)return [];
  const records=await readAlvisAutomaticBackups();
- if(!records.length)throw new Error("この端末に自動バックアップはありません");
- const record=records[0],bytes=new TextEncoder().encode(record.payload||"");
+ select.replaceChildren();
+ if(!records.length){const option=document.createElement("option");option.value="";option.textContent="自動バックアップはまだありません";select.appendChild(option);return records;}
+ for(const record of records){
+  const option=document.createElement("option");option.value=record.appBuildId;
+  option.textContent=record.appBuildId+" — "+new Date(record.createdAt).toLocaleString()+"（"+(Number(record.byteLength)/1024/1024).toFixed(2)+"MB）";
+  select.appendChild(option);
+ }
+ return records;
+}
+async function restoreAlvisAutomaticBackup(appBuildId){
+ const records=await readAlvisAutomaticBackups();
+ const record=records.find(item=>item.appBuildId===appBuildId);
+ if(!record)throw new Error("選択したバージョンの自動バックアップが見つかりません");
+ const bytes=new TextEncoder().encode(record.payload||"");
  const digest=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes)),v=>v.toString(16).padStart(2,"0")).join("");
  if(digest!==record.sha256||bytes.byteLength!==record.byteLength)throw new Error("自動バックアップの検証に失敗しました。元データは変更していません");
  await window.ALVISRestoreBackupJsonText(record.payload);
@@ -3737,7 +3753,7 @@ async function unlock(){
       },transitionDuration+120);
     }
     setStatus("appStatus","保管庫を解除しました。");
-    window.setTimeout(()=>{if(unlocked)createAlvisAutomaticBackup().catch(error=>console.warn("ALVIS automatic backup:",error));},Math.max(transitionDuration,0)+1200);
+    window.setTimeout(async()=>{if(unlocked){await createAlvisAutomaticBackup().catch(error=>console.warn("ALVIS automatic backup:",error));await refreshAlvisAutomaticBackupOptions().catch(()=>{});}},Math.max(transitionDuration,0)+1200);
     updateAlvisFreeTimeSchedule();
     setAutoState("未接続（同期状態を確認してください）");
     // ログイン後、端末に保存済みのモデルだけを自動起動する。
@@ -5957,14 +5973,19 @@ $("restoreRecoveryBundle")?.addEventListener("click",async()=>{
  catch(error){$("recoveryBundleStatus").textContent="復元できませんでした: "+(error?.message||error);$("recoveryBundleStatus").style.color="#ffb4a8";}
  finally{button.disabled=false;$("recoveryBundleFile").value="";}
 });
+$("refreshAutomaticBackups")?.addEventListener("click",async()=>{
+ const status=$("recoveryBundleStatus");
+ try{const records=await refreshAlvisAutomaticBackupOptions();status.textContent=records.length+"世代の自動バックアップを確認しました。";}
+ catch(error){status.textContent="一覧を読み取れません: "+(error?.message||error);}
+});
 $("restoreAutomaticBackup")?.addEventListener("click",async()=>{
- const button=$("restoreAutomaticBackup"),status=$("recoveryBundleStatus");button.disabled=true;
+ const button=$("restoreAutomaticBackup"),status=$("recoveryBundleStatus"),version=$("automaticBackupVersion")?.value;button.disabled=true;
  try{
-  const records=await readAlvisAutomaticBackups();
-  if(!records.length)throw new Error("この端末に自動バックアップはありません");
-  const latest=records[0];
-  if(!confirm("自動バックアップ "+latest.appBuildId+"（"+new Date(latest.createdAt).toLocaleString()+"）から復元します。現在のデータは復元前の保護処理を行ったうえで置き換わります。続けますか？"))return;
-  const restored=await restoreLatestAlvisAutomaticBackup();
+  const records=await refreshAlvisAutomaticBackupOptions();
+  const selected=records.find(item=>item.appBuildId===version);
+  if(!selected)throw new Error("復元するバージョンを選択してください");
+  if(!confirm("自動バックアップ "+selected.appBuildId+"（"+new Date(selected.createdAt).toLocaleString()+"）から復元します。現在のデータは復元前の保護処理を行ったうえで置き換わります。続けますか？"))return;
+  const restored=await restoreAlvisAutomaticBackup(version);
   status.textContent="自動バックアップ "+restored.appBuildId+" から復元しました。";
  }catch(error){status.textContent="自動バックアップを復元できませんでした: "+(error?.message||error);status.style.color="#ffb4a8";}
  finally{button.disabled=false;}
