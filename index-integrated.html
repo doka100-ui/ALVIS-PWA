@@ -168,7 +168,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v557</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v558</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -912,7 +912,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v557";
+const ALVIS_APP_BUILD_ID="v558";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -8137,7 +8137,6 @@ $("settingsFilePicker")?.addEventListener("change",async event=>{
   const open = document.getElementById("openAppCodeRestoreVerification");
   if (!select || !current || !status || !refresh || !open) return;
 
-  current.textContent = "現在のアプリ：v557";
   let verifiedVersions = [];
 
   async function loadRollbackPoints() {
@@ -8167,7 +8166,7 @@ $("settingsFilePicker")?.addEventListener("change",async event=>{
         option.textContent = item.version + (item.version === manifest.currentVersion ? "（現在）" : "");
         select.appendChild(option);
       }
-      current.textContent = "現在のアプリ：v556 ／ 保存済み：" + safe.length + "世代";
+      current.textContent = "現在のアプリ：" + manifest.currentVersion + " ／ 保存済み：" + safe.length + "世代";
       status.textContent = "復元ポイント " + safe.map(item => item.version).join("・") + " を確認しました。最終更新：" +
         (manifest.generatedAt ? new Date(manifest.generatedAt).toLocaleString() : "日時不明");
       open.disabled = safe.length === 0;
