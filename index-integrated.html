@@ -8153,7 +8153,7 @@ $("settingsFilePicker")?.addEventListener("change",async event=>{
         throw new Error("復元ポイント一覧の形式が正しくありません。");
       }
       const safe = manifest.versions.filter(item =>
-        item && /^v\\d+$/.test(item.version) &&
+        item && /^v\d+$/.test(item.version) &&
         item.tag === "alvis-auto-" + item.version &&
         /^[a-f0-9]{40}$/.test(item.commit)
       );
