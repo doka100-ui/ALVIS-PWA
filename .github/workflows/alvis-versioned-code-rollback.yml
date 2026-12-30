@@ -58,7 +58,8 @@ jobs:
               const permissionHint = response.status === 403
                 ? " Configure repository Actions secret ALVIS_ROLLBACK_TOKEN with a fine-grained token granting Contents: Read and write for this repository only."
                 : "";
-              const error = new Error("GitHub API " + response.status + " " + path + ": " + body.slice(0, 1000) + permissionHint);
+              const acceptedPermissions = response.headers.get("X-Accepted-GitHub-Permissions") || "not supplied";
+            const error = new Error("GitHub API " + response.status + " " + path + ": " + body.slice(0, 1000) + " Required permissions: " + acceptedPermissions + permissionHint);
               error.status = response.status;
               throw error;
             }
@@ -81,7 +82,7 @@ jobs:
           const repositoryInfo = await api("");
           console.log("Authenticated GitHub account:", identity.login);
           console.log("Repository access reported by GitHub:", JSON.stringify(repositoryInfo.permissions || {}));
-          console.log("Repository visibility:", repositoryInfo.visibility || repositoryInfo.private ? "private" : "public");
+          console.log("Repository visibility:", repositoryInfo.visibility || (repositoryInfo.private ? "private" : "public"));
 
           const run = (args) => execFileSync("git", args, { encoding: "utf8" }).trim();
           const readVersion = (source) => {
