@@ -159,7 +159,7 @@ export function createAlvisDriveClient({ accessToken: initialAccessToken, fetchI
 
       const parseOffset = response => {
         const range = response.headers.get("Range") || "";
-        const match = range.match(/bytes=0-(\\d+)/i);
+        const match = range.match(/bytes=0-(\d+)/i);
         return match ? Number(match[1]) + 1 : 0;
       };
       const uploadRequest = async (url, options) => {
@@ -182,6 +182,7 @@ export function createAlvisDriveClient({ accessToken: initialAccessToken, fetchI
 
       let offset = 0;
       let completed = null;
+      let noProgressRetries = 0;
       while (offset < size) {
         const end = Math.min(offset + chunkBytes, size);
         try {
@@ -199,6 +200,7 @@ export function createAlvisDriveClient({ accessToken: initialAccessToken, fetchI
               throw new Error("Google Drive returned an invalid resumable upload range");
             }
             offset = nextOffset;
+            noProgressRetries = 0;
             continue;
           }
           if (!response.ok) throw new Error(`Google Drive upload failed (HTTP ${response.status})`);
@@ -212,11 +214,14 @@ export function createAlvisDriveClient({ accessToken: initialAccessToken, fetchI
           });
           if (probe.status === 308) {
             const nextOffset = parseOffset(probe);
-            if (nextOffset < 0 || nextOffset >= size) {
-              if (nextOffset === size) throw new Error("Google Drive upload is complete but its file response was not returned");
-              throw error;
+            if (nextOffset >= size) throw new Error("Google Drive upload is complete but its file response was not returned");
+            if (nextOffset <= offset) {
+              noProgressRetries += 1;
+              if (noProgressRetries > 2) throw error;
+            } else {
+              offset = nextOffset;
+              noProgressRetries = 0;
             }
-            offset = nextOffset;
             continue;
           }
           if (probe.ok) {
