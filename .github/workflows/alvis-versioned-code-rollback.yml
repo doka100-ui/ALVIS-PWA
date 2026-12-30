@@ -167,6 +167,7 @@ jobs:
             }
           }
 
+          const verifiedVersions = [];
           for (const tagName of keep) {
             const ref = await api("/git/ref/tags/" + tagName);
             const commit = await resolveCommit(ref.object || {});
@@ -178,6 +179,7 @@ jobs:
                 " expected v" + expectedVersion + " but found v" + actualVersion +
                 ". No tags will be pruned.");
             }
+            verifiedVersions.push({ version: "v" + actualVersion, tag: tagName, commit });
             console.log("Final rollback verification passed:", tagName, commit, "v" + actualVersion);
           }
 
@@ -188,6 +190,32 @@ jobs:
             await api("/git/refs/tags/" + encodeURIComponent(tagName), { method: "DELETE" });
             console.log("Pruned old automatic rollback point:", tagName);
           }
+
+          verifiedVersions.sort((a, b) => Number(b.version.slice(1)) - Number(a.version.slice(1)));
+          const manifest = {
+            schemaVersion: 1,
+            branch: "development",
+            currentVersion: "v" + currentVersion,
+            generatedAt: new Date().toISOString(),
+            versions: verifiedVersions
+          };
+          let manifestSha = null;
+          try {
+            const existingManifest = await api("/contents/alvis-rollback-points.json?ref=development");
+            manifestSha = existingManifest.sha || null;
+          } catch (error) {
+            if (error.status !== 404) throw error;
+          }
+          await api("/contents/alvis-rollback-points.json", {
+            method: "PUT",
+            body: JSON.stringify({
+              message: "chore: refresh verified ALVIS rollback point manifest",
+              content: Buffer.from(JSON.stringify(manifest, null, 2) + "\n").toString("base64"),
+              branch: "development",
+              ...(manifestSha ? { sha: manifestSha } : {})
+            })
+          });
+          console.log("Published verified rollback point manifest:", manifest.versions.map(item => item.version).join(", "));
 
           console.log("Retained app-code rollback points:", [...keep].join(", "));
           console.log("Current app version:", "v" + currentVersion);
