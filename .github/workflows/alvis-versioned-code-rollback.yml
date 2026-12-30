@@ -26,17 +26,41 @@ jobs:
         with:
           ref: development
           fetch-depth: 0
-          persist-credentials: true
+          persist-credentials: false
 
       - name: Create rollback points for current and five previous app versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
         shell: bash
         run: |
           set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
           node <<'NODE'
           const { execFileSync } = require("node:child_process");
+
+          const token = process.env.GH_TOKEN;
+          const repository = process.env.GH_REPOSITORY;
+          if (!token || !repository) throw new Error("GitHub API credentials are unavailable.");
+
+          const api = async (path, options = {}) => {
+            const response = await fetch("https://api.github.com/repos/" + repository + path, {
+              ...options,
+              headers: {
+                Accept: "application/vnd.github+json",
+                Authorization: "Bearer " + token,
+                "X-GitHub-Api-Version": "2022-11-28",
+                ...(options.body ? { "Content-Type": "application/json" } : {}),
+                ...(options.headers || {})
+              }
+            });
+            const body = await response.text();
+            if (!response.ok) {
+              const error = new Error("GitHub API " + response.status + " " + path + ": " + body.slice(0, 1000));
+              error.status = response.status;
+              throw error;
+            }
+            return body ? JSON.parse(body) : null;
+          };
 
           const run = (args) => execFileSync("git", args, { encoding: "utf8" }).trim();
           const readVersion = (source) => {
@@ -58,11 +82,8 @@ jobs:
 
           for (const sha of commits) {
             let source;
-            try {
-              source = run(["show", sha + ":index-integrated.html"]);
-            } catch {
-              continue;
-            }
+            try { source = run(["show", sha + ":index-integrated.html"]); }
+            catch { continue; }
             const version = readVersion(source);
             if (version === null || seen.has(version)) continue;
             seen.add(version);
@@ -75,32 +96,52 @@ jobs:
           }
 
           const keep = new Set();
+          const resolveCommit = async (object) => {
+            if (object.type === "commit") return object.sha;
+            if (object.type === "tag") {
+              const tag = await api("/git/tags/" + object.sha);
+              return tag.object?.sha || null;
+            }
+            return null;
+          };
+
           for (const item of versions) {
-            const tag = "alvis-auto-v" + item.version;
-            keep.add(tag);
-            let existing = "";
-            try {
-              existing = run(["rev-parse", "refs/tags/" + tag + "^{}"]);
-            } catch {}
+            const tagName = "alvis-auto-v" + item.version;
+            keep.add(tagName);
+            let existing = null;
+            try { existing = await api("/git/ref/tags/" + tagName); }
+            catch (error) { if (error.status !== 404) throw error; }
+
             if (existing) {
-              if (existing !== item.sha) {
-                console.log("Preserving existing immutable rollback tag:", tag, existing, "(new code commit for this version:", item.sha + ")");
+              const existingCommit = await resolveCommit(existing.object || {});
+              if (existingCommit === item.sha) {
+                console.log("Already retained:", tagName, item.sha);
               } else {
-                console.log("Already retained:", tag, item.sha);
+                console.log("Preserving immutable rollback tag:", tagName, existingCommit,
+                  "(version history candidate:", item.sha + ")");
               }
               continue;
             }
-            run(["tag", "-a", tag, item.sha, "-m", "ALVIS app version v" + item.version + " rollback point"]);
-            run(["push", "origin", "refs/tags/" + tag]);
-            console.log("Created:", tag, item.sha);
+
+            try {
+              await api("/git/refs", {
+                method: "POST",
+                body: JSON.stringify({ ref: "refs/tags/" + tagName, sha: item.sha })
+              });
+              console.log("Created lightweight rollback tag via GitHub API:", tagName, item.sha);
+            } catch (error) {
+              if (error.status !== 422) throw error;
+              const raced = await api("/git/ref/tags/" + tagName);
+              console.log("Tag created concurrently; preserving:", tagName, await resolveCommit(raced.object || {}));
+            }
           }
 
-          const oldTags = run(["tag", "--list", "alvis-auto-v*"]).split("\n").filter(Boolean);
-          for (const tag of oldTags) {
-            if (keep.has(tag)) continue;
-            run(["push", "origin", ":refs/tags/" + tag]);
-            run(["tag", "-d", tag]);
-            console.log("Pruned old automatic rollback point:", tag);
+          const existingRefs = await api("/git/matching-refs/tags/alvis-auto-v");
+          for (const ref of existingRefs) {
+            const tagName = ref.ref.replace(/^refs\/tags\//, "");
+            if (keep.has(tagName)) continue;
+            await api("/git/refs/tags/" + encodeURIComponent(tagName), { method: "DELETE" });
+            console.log("Pruned old automatic rollback point:", tagName);
           }
 
           console.log("Retained app-code rollback points:", [...keep].join(", "));
