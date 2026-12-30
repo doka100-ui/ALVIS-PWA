@@ -122,19 +122,34 @@ jobs:
 
             if (existing) {
               const existingCommit = await resolveCommit(existing.object || {});
+              let existingVersion = null;
+              if (existingCommit) {
+                try {
+                  existingVersion = readVersion(run(["show", existingCommit + ":index-integrated.html"]));
+                } catch {}
+              }
               if (existingCommit !== item.sha) {
-                throw new Error("Rollback tag integrity failure: " + tagName +
-                  " points to " + existingCommit + " but the verified app-version commit is " + item.sha +
-                  ". No tags will be pruned.");
+                if (existingVersion === item.version) {
+                  throw new Error("Rollback tag points to a different commit with the same app version: " +
+                    tagName + ". Refusing to replace it automatically; no tags will be pruned.");
+                }
+                console.log("Repairing stale rollback tag:", tagName,
+                  "old commit:", existingCommit, "old app version:", existingVersion,
+                  "verified commit:", item.sha);
+                await api("/git/refs/tags/" + encodeURIComponent(tagName), {
+                  method: "PATCH",
+                  body: JSON.stringify({ sha: item.sha, force: true })
+                });
               }
-              const taggedSource = run(["show", existingCommit + ":index-integrated.html"]);
+              const verifiedRef = await api("/git/ref/tags/" + tagName);
+              const verifiedCommit = await resolveCommit(verifiedRef.object || {});
+              const taggedSource = run(["show", verifiedCommit + ":index-integrated.html"]);
               const taggedVersion = readVersion(taggedSource);
-              if (taggedVersion !== item.version) {
-                throw new Error("Rollback tag content mismatch: " + tagName +
-                  " contains ALVIS_APP_BUILD_ID v" + taggedVersion +
+              if (verifiedCommit !== item.sha || taggedVersion !== item.version) {
+                throw new Error("Rollback tag verification failed after repair: " + tagName +
                   ". No tags will be pruned.");
               }
-              console.log("Verified existing rollback tag:", tagName, existingCommit);
+              console.log("Verified rollback tag:", tagName, verifiedCommit, "v" + taggedVersion);
               continue;
             }
 
