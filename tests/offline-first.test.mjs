@@ -40,8 +40,8 @@ assert.match(app,/records\.slice\(5\)/,"automatic backups must retain no more th
 assert.match(app,/createAlvisAutomaticBackup\(\)/,"automatic backups must be scheduled after successful vault unlock");
 assert.match(app,/restoreLatestAlvisAutomaticBackup\(\)/,"the latest verified automatic backup must be restorable");
 
-assert.equal(appBuildId,"v553","safe recovery restore release must use app build v553");
-assert.equal(cacheName,"alvis-cache-v553-integrated","service worker cache must match the app build");
+assert.equal(appBuildId,"v554","safe recovery restore release must use app build v554");
+assert.equal(cacheName,"alvis-cache-v554-integrated","service worker cache must match the app build");
 const settingsPanel=app.slice(app.indexOf('<div class="panel" id="settingsFilePanel"'),app.indexOf('</section>',app.indexOf('<div class="panel" id="settingsFilePanel"')));
 assert.ok(settingsPanel.includes("パスワードなしのJSONファイル"),"settings panel must explain password-free JSON export");
 assert.ok(!settingsPanel.includes("settingsFilePassword"),"settings panel must not expose password inputs");
