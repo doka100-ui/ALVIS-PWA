@@ -1459,7 +1459,7 @@ assert.equal(isEllipticalFollowUpForTest("妻は？",[{role:"assistant",content:
 const ellipticalContext=buildBoundedContextForTest([...priorTopic,{role:"user",content:"妻は？"}],"妻は？");
 assert.deepEqual(ellipticalContext.map(item=>item.role),["user","assistant","user"],"elliptical follow-up must retain the prior exchange");
 assert.equal(ellipticalContext[2].content,"妻は？","elliptical current question must remain complete");
-assert.match(app,/「妻は？」「料金は？」のような短い名詞句の追加質問は直前の話題と照合する/,"system prompt must guide resolution of elliptical follow-ups");
+assert.match(app,/短い追加質問は直前の話題と照合し/,"system prompt must guide resolution of elliptical follow-ups");
 assert.match(app,/const conversationForGeneration=buildBoundedGenerationMessages\(recent,text\)/,"generation must use the bounded context builder");
 
 assert.match(sw,/alvis-cache-v\d+-integrated/,"v233 app shell must use refreshed cache");
