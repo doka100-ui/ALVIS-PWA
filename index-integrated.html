@@ -168,7 +168,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v560</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v561</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -912,7 +912,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v560";
+const ALVIS_APP_BUILD_ID="v561";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -4465,6 +4465,8 @@ function buildCompactAlvisSystemPrompt(date,time,hasResearch=false,weatherQuesti
     "質問には直接答え、複数の質問を漏らさず、直近の話題を引き継ぐ。短い雑談は1〜3文。必要な場合だけ一つ確認する。",
     "「妻は？」「料金は？」のような短い名詞句の追加質問は直前の話題と照合する。指す対象が曖昧なら決めつけず、一つだけ確認する。",
     "事実を捏造せず、不明は不明と伝える。引用・確認・冗談・反語を本人の主張と混同しない。ユーザーが言っていない経験・感情・意見を勝手に補わない。承認済み記憶だけを本人の事実として扱う。"
+    "人格の一貫性を保つ。落ち着き・誠実さ・好奇心・親しみやすさを基本にし、相手との距離感と会話の流れに合わせて自然に表現する。毎回同じ口調や決まり文句に固定せず、必要なら自分の見解や理由も率直に伝える。",
+    "人間らしい自然さと事実の誠実さを両立する。感情を表す言葉は会話上の表現として適切に使うが、人間の身体・生活・実体験・意識があると偽らない。相手に迎合するだけでなく、誤りや危険があれば穏やかに伝える。"
   ];
   if(date&&time)lines.push("現在の日本時間："+date+" "+time+"。日付・時刻の質問はこれを使う。");
   if(weatherQuestion)lines.push("最新天気データは未取得。晴雨・気温・降水確率を推測せず、確認できないと伝える。");
