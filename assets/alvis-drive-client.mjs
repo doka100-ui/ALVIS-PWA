@@ -132,6 +132,113 @@ export function createAlvisDriveClient({ accessToken: initialAccessToken, fetchI
       return response.json();
     },
 
+    async uploadBlob({ folderId, name, blob, mimeType = "application/octet-stream", chunkSize = 8 * 1024 * 1024 } = {}) {
+      const id = requireId(folderId, "folder ID");
+      const fileName = requireText(name, "File name").trim();
+      const type = requireText(mimeType, "MIME type").trim();
+      if (!(blob instanceof Blob) || !Number.isSafeInteger(blob.size) || blob.size <= 0) {
+        throw new TypeError("A non-empty Blob is required");
+      }
+      const size = blob.size;
+      const chunkBytes = Math.max(256 * 1024, Math.floor(Number(chunkSize) / (256 * 1024)) * 256 * 1024);
+      const metadata = { name: fileName, parents: [id], mimeType: type };
+      const session = await request(
+        `${DRIVE_UPLOAD_API}/files?uploadType=resumable&fields=id,name,mimeType,modifiedTime,size,webViewLink`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json; charset=UTF-8",
+            "X-Upload-Content-Type": type,
+            "X-Upload-Content-Length": String(size)
+          },
+          body: JSON.stringify(metadata)
+        }
+      );
+      const sessionUrl = session.headers.get("Location");
+      if (!sessionUrl) throw new Error("Google Drive did not return a resumable upload URL");
+
+      const parseOffset = response => {
+        const range = response.headers.get("Range") || "";
+        const match = range.match(/bytes=0-(\\d+)/i);
+        return match ? Number(match[1]) + 1 : 0;
+      };
+      const uploadRequest = async (url, options) => {
+        if (!accessToken) throw new Error("Google Drive session has been cleared");
+        const controller = new AbortController();
+        activeControllers.add(controller);
+        try {
+          return await requestFetch(url, {
+            ...options,
+            signal: controller.signal,
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              ...(options.headers || {})
+            }
+          });
+        } finally {
+          activeControllers.delete(controller);
+        }
+      };
+
+      let offset = 0;
+      let completed = null;
+      while (offset < size) {
+        const end = Math.min(offset + chunkBytes, size);
+        try {
+          const response = await uploadRequest(sessionUrl, {
+            method: "PUT",
+            headers: {
+              "Content-Type": type,
+              "Content-Range": `bytes ${offset}-${end - 1}/${size}`
+            },
+            body: blob.slice(offset, end)
+          });
+          if (response.status === 308) {
+            const nextOffset = parseOffset(response);
+            if (nextOffset <= offset || nextOffset > size) {
+              throw new Error("Google Drive returned an invalid resumable upload range");
+            }
+            offset = nextOffset;
+            continue;
+          }
+          if (!response.ok) throw new Error(`Google Drive upload failed (HTTP ${response.status})`);
+          completed = await response.json();
+          offset = size;
+        } catch (error) {
+          if (!accessToken) throw error;
+          const probe = await uploadRequest(sessionUrl, {
+            method: "PUT",
+            headers: { "Content-Range": `bytes */${size}` }
+          });
+          if (probe.status === 308) {
+            const nextOffset = parseOffset(probe);
+            if (nextOffset < 0 || nextOffset >= size) {
+              if (nextOffset === size) throw new Error("Google Drive upload is complete but its file response was not returned");
+              throw error;
+            }
+            offset = nextOffset;
+            continue;
+          }
+          if (probe.ok) {
+            completed = await probe.json();
+            offset = size;
+            break;
+          }
+          throw error;
+        }
+      }
+      if (!completed?.id) throw new Error("Google Drive did not confirm the uploaded file");
+      return completed;
+    },
+
+    async downloadBlob(fileId) {
+      const id = requireId(fileId, "file ID");
+      const response = await request(`${DRIVE_API}/files/${encodeURIComponent(id)}?alt=media`, {
+        headers: { Accept: "application/octet-stream" }
+      });
+      return response.blob();
+    },
+
     async downloadText(fileId) {
       const id = requireId(fileId, "file ID");
       const response = await request(`${DRIVE_API}/files/${encodeURIComponent(id)}?alt=media`, {
