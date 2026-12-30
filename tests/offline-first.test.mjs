@@ -35,8 +35,8 @@ assert.match(app,/preservedEmptySections/,"restore confirmation and completion m
 
 assert.match(app,/previousPhotos=await readAllAlvisVaultPhotos\(\)/,"photo vault must be snapshotted before restore");
 
-assert.equal(appBuildId,"v551","safe recovery restore release must use app build v551");
-assert.equal(cacheName,"alvis-cache-v551-integrated","service worker cache must match the app build");
+assert.equal(appBuildId,"v553","safe recovery restore release must use app build v553");
+assert.equal(cacheName,"alvis-cache-v553-integrated","service worker cache must match the app build");
 const settingsPanel=app.slice(app.indexOf('<div class="panel" id="settingsFilePanel"'),app.indexOf('</section>',app.indexOf('<div class="panel" id="settingsFilePanel"')));
 assert.ok(settingsPanel.includes("パスワードなしのJSONファイル"),"settings panel must explain password-free JSON export");
 assert.ok(!settingsPanel.includes("settingsFilePassword"),"settings panel must not expose password inputs");
