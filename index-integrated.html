@@ -2009,7 +2009,7 @@ window.ALVISCreateEncryptedDriveBackupBlob = async function() {
  if(salt.length!==16||salt.some(value=>!Number.isInteger(value)||value<0||value>255))throw new Error("完全バックアップの暗号化情報を確認できません");
  const plainBytes=new TextEncoder().encode(json);
  let payloadBytes=plainBytes,compression="none";
- if(typeof CompressionStream==="function"){
+ if(typeof CompressionStream==="function"&&typeof DecompressionStream==="function"){
   try{
    payloadBytes=await new Response(new Blob([plainBytes]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
    compression="gzip";
@@ -3820,6 +3820,7 @@ async function unlock(){
       },transitionDuration+120);
     }
     setStatus("appStatus","保管庫を解除しました。");
+    try{window.dispatchEvent(new CustomEvent("ALVIS_LOCAL_DATA_SAVED"));}catch(error){}
     window.setTimeout(async()=>{if(unlocked){await createAlvisAutomaticBackup().catch(error=>console.warn("ALVIS automatic backup:",error));await refreshAlvisAutomaticBackupOptions().catch(()=>{});}},Math.max(transitionDuration,0)+1200);
     updateAlvisFreeTimeSchedule();
     setAutoState("未接続（同期状態を確認してください）");
@@ -7533,7 +7534,9 @@ $("settingsFilePicker")?.addEventListener("change",async event=>{
         isCloudBackupFile(file) &&
         file.name.startsWith("ALVIS_CLOUD_BACKUP_" + built.appBuildId + "_" + fingerprintPrefix + "_"));
       if (duplicate) {
-        setStatus("このALVISバージョンの同じ内容は、すでにDriveへ暗号化保存されています。");
+        const retained = await pruneCloudBackupVersions(client, version);
+        if (version !== sessionVersion || client !== drive) return false;
+        setStatus("このALVISバージョンの同じ内容は、すでにDriveへ暗号化保存されています。直近" + retained.versions + "バージョンを保持しています。");
         return true;
       }
       const stamp = new Date().toISOString().replace(/[:.]/g, "-");
