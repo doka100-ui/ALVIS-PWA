@@ -2,22 +2,22 @@
   "schemaVersion": 1,
   "branch": "development",
   "currentVersion": "v563",
-  "generatedAt": "2026-12-30T10:05:57.937Z",
+  "generatedAt": "2026-12-30T10:09:04.846Z",
   "versions": [
     {
       "version": "v563",
       "tag": "alvis-auto-v563",
-      "commit": "fed0ae41e620c496a0e06e4a835da2cf6c4f0d1d"
+      "commit": "c35c631f7e57e2bb6d6ab8cfa780d512ea22de85"
     },
     {
       "version": "v562",
       "tag": "alvis-auto-v562",
-      "commit": "f08763cb4f627587782130a02000f8a262bbf5a7"
+      "commit": "d9f5e0a67f4953e93bef13827735093cbaca90aa"
     },
     {
       "version": "v561",
       "tag": "alvis-auto-v561",
-      "commit": "8ab783c546f56918f7acc9e35016af2fef220029"
+      "commit": "e27a942b35c983f1aba5461695ae39e7b3e8f00f"
     },
     {
       "version": "v560",
