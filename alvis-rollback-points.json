@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "branch": "development",
   "currentVersion": "v566",
-  "generatedAt": "2027-01-01T15:15:44.764Z",
+  "generatedAt": "2027-01-01T15:21:10.850Z",
   "versions": [
     {
       "version": "v566",
       "tag": "alvis-auto-v566",
-      "commit": "b22b37ebb9f50b21cccb7fdb567bdc921e9b80ec"
+      "commit": "1a3cd84b26316b7b9ce05a8156e64b7c14bd71f1"
     },
     {
       "version": "v565",
