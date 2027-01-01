@@ -149,6 +149,27 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
  }
 }catch(error){}})();
 </script>
+<!-- v566 maintenance: recover Safari even when the main module fails before its own SW updater runs. -->
+<script>
+(()=>{
+  if(!("serviceWorker" in navigator)||!location.protocol.startsWith("http"))return;
+  const build="v566";
+  const reloadKey="ALVIS_SW_CONTROLLER_REFRESHED_"+build;
+  let reloadScheduled=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{
+    if(reloadScheduled)return;
+    try{
+      if(sessionStorage.getItem(reloadKey)==="1")return;
+      sessionStorage.setItem(reloadKey,"1");
+    }catch(storageError){return;}
+    reloadScheduled=true;
+    location.reload();
+  });
+  navigator.serviceWorker.register("./service-worker.js",{updateViaCache:"none"})
+    .then(registration=>registration.update())
+    .catch(()=>{});
+})();
+</script>
 </head>
 <body>
 <!-- v385: display user questions and ALVIS answers in a compact scrollable conversation pane. -->
