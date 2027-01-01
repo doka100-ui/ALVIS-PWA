@@ -44,10 +44,12 @@ assert.match(app,/records\.slice\(5\)/,"automatic backups must retain no more th
 assert.match(app,/createAlvisAutomaticBackup\(\)/,"automatic backups must be scheduled after successful vault unlock");
 assert.match(app,/restoreAlvisAutomaticBackup\(appBuildId\)/,"any selected verified automatic backup version must be restorable");
 
-assert.equal(appBuildId,"v568","ALVIS safety hotfix must use app build v568");
-assert.equal(cacheName,"alvis-cache-v568-integrated","service worker cache must match the app build");
+assert.equal(appBuildId,"v569","ALVIS startup recovery hotfix must use app build v569");
+assert.equal(cacheName,"alvis-cache-v569-integrated","service worker cache must match the app build");
 assert.match(app,/alvis-answer-synthesis\.mjs/,"v567 must load the answer comparison module");
 assert.match(app,/alvisComparisonInstruction/,"v567 must pass comparison rules into the local synthesis prompt");
+assert.match(app,/ALVIS_IPHONE_LEGACY_GEMMA_SELECTION/,"an unsupported saved iPhone Gemma selection must bypass automatic model startup");
+assert.match(app,/以前のGemma選択を安全のため解除しました。モデルは自動起動していません。/,"legacy Gemma recovery must leave model selection available before loading");
 assert.match(app,/id="googleDriveAutoBackup"/,"Drive automatic backup must have a user-visible opt-out");
 assert.ok(app.includes("window.ALVISCreateEncryptedDriveBackupBlob"),"cloud upload must use the complete recovery bundle");
 assert.ok(app.includes("window.ALVISRestoreCloudBackupBlob"),"cloud restore must decrypt the complete recovery bundle");
