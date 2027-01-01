@@ -17,13 +17,22 @@ function memoryStorage() {
   };
 }
 
-test("iPhone catalog contains lightweight, standard, and Japanese comparison models but excludes 4B", () => {
+test("iPhone catalog excludes experimental Gemma and keeps Qwen choices", () => {
   const ids = getAlvisModelCatalog("iPhone").map(model => model.id);
   assert.deepEqual(ids, [
     "Qwen3-0.6B-q4f16_1-MLC",
-    "Qwen3-1.7B-q4f16_1-MLC",
-    "gemma-2-2b-jpn-it-q4f16_1-MLC"
+    "Qwen3-1.7B-q4f16_1-MLC"
   ]);
+});
+
+test("iPad catalog includes experimental Japanese Gemma for separate testing", () => {
+  assert.ok(getAlvisModelCatalog("iPad").some(model => model.id === "gemma-2-2b-jpn-it-q4f16_1-MLC"));
+});
+
+test("a previously saved iPhone Gemma choice safely falls back to Qwen3 1.7B", () => {
+  const storage = memoryStorage();
+  storage.setItem(getAlvisModelSelectionStorageKey("iPhone"), "gemma-2-2b-jpn-it-q4f16_1-MLC");
+  assert.equal(loadAlvisModelSelection("iPhone", storage).id, "Qwen3-1.7B-q4f16_1-MLC");
 });
 
 test("iPad catalog retains its 4B default and includes smaller alternatives", () => {
@@ -54,7 +63,7 @@ test("unsupported device model cannot be saved", () => {
 });
 
 test("models requiring shader-f16 are rejected before loading when the feature is missing", () => {
-  const gemma = resolveAlvisModelSelection("iPhone", "gemma-2-2b-jpn-it-q4f16_1-MLC");
+  const gemma = resolveAlvisModelSelection("iPad", "gemma-2-2b-jpn-it-q4f16_1-MLC");
   assert.deepEqual(checkAlvisModelGpuRequirements(gemma, []), {
     compatible: false,
     missingFeatures: ["shader-f16"]
