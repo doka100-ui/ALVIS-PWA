@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#061426">
+  <title>ALVIS Safari 復旧</title>
+  <style>
+    :root{color-scheme:dark;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#061426;color:#eaf6ff}
+    body{min-height:100svh;display:grid;place-items:center;margin:0;padding:24px;box-sizing:border-box}
+    main{width:min(100%,440px);padding:28px;border:1px solid #24577a;border-radius:18px;background:#0a2038;box-shadow:0 12px 48px #0008}
+    h1{font-size:20px;letter-spacing:.06em;margin:0 0 18px}
+    p{line-height:1.7;color:#c6dced}
+    #status{color:#8de4ff;font-weight:600;overflow-wrap:anywhere}
+    button,a{display:block;width:100%;box-sizing:border-box;text-align:center;padding:14px;border:1px solid #4a9bc5;border-radius:10px;background:#123b5b;color:#fff;font-size:16px;text-decoration:none}
+    button:disabled{opacity:.5}
+    a{margin-top:10px}
+    .note{font-size:13px;color:#a9c5d9}
+  </style>
+</head>
+<body>
+<main>
+  <h1>ALVIS SAFARI RECOVERY</h1>
+  <p id="status">Safari専用の復旧処理を準備しています…</p>
+  <p>Safariに残ったALVISの古いService Workerとアプリ画面キャッシュだけを整理します。</p>
+  <p class="note">会話・長期記憶・履歴・ログイン情報・IndexedDB・Qwen3モデル・WebLLMのモデルキャッシュ・ホーム画面アプリの保存領域には触れません。</p>
+  <button id="run" type="button">Safariを安全に修復する</button>
+  <a id="open" href="./index-integrated.html" hidden>ALVISを開く</a>
+</main>
+<script>
+(()=>{
+  const status=document.getElementById("status");
+  const run=document.getElementById("run");
+  const open=document.getElementById("open");
+  let busy=false;
+  async function recover(){
+    if(busy)return;
+    busy=true;run.disabled=true;open.hidden=true;
+    try{
+      if(!("serviceWorker" in navigator))throw new Error("このSafariではService Workerを利用できません");
+      status.textContent="Safariに登録されたALVISのService Workerを解除しています…";
+      const registrations=await navigator.serviceWorker.getRegistrations();
+      const scopePrefix=new URL("./",location.href).href;
+      for(const registration of registrations){
+        const scope=registration.scope;
+        if(scope.startsWith(scopePrefix)){
+          const removed=await registration.unregister();
+          if(!removed)throw new Error("Service Workerの解除を確認できませんでした");
+        }
+      }
+      status.textContent="Safari内のALVIS画面キャッシュだけを整理しています…";
+      if("caches" in window){
+        const keys=await caches.keys();
+        for(const key of keys){
+          if(/^alvis-cache-/i.test(key)){
+            const deleted=await caches.delete(key);
+            if(!deleted)throw new Error("ALVIS画面キャッシュを整理できませんでした: "+key);
+          }
+        }
+      }
+      status.textContent="Safari専用の復旧が完了しました。新しい画面を開きます…";
+      const target=new URL("./index-integrated.html",location.href);
+      target.searchParams.set("alvis_safari_recovery","v566");
+      setTimeout(()=>location.replace(target.href),500);
+    }catch(error){
+      status.textContent="復旧を完了できませんでした: "+String(error?.message||error);
+      run.disabled=false;busy=false;open.hidden=false;
+    }
+  }
+  run.addEventListener("click",recover);
+})();
+</script>
+</body>
+</html>
