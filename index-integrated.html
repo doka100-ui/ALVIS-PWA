@@ -5347,7 +5347,8 @@ async function sendToAlvis(){
   const userIsSimpleFatigueShare=text.length<=80&&!/[?？]/u.test(text)&&/(?:疲れた|疲れちゃった|くたくた|へとへと|しんどい|今日は大変だった|疲れている)/u.test(text);
   // AI自身の「今日は何をしていた？」は、日常生活を装わず短く自然に即答する。
   const userIsAssistantActivityQuestion=/^(?:今日は|今日|今は|今)\s*(?:何してた|何をしてた|何している|何してる|何をしている|何をしてる)(?:の|ん)?[？?。！!\s]*$/u.test(text);
-  const userIsAlvisNameQuestion=isAlvisNameQuestion(text);\n  const userIsAlvisSelfIntroductionQuestion=isAlvisSelfIntroductionQuestion(text);
+  const userIsAlvisNameQuestion=isAlvisNameQuestion(text);
+  const userIsAlvisSelfIntroductionQuestion=isAlvisSelfIntroductionQuestion(text);
   const japanDateTime=getJapanDateTime();
   const userIsDateQuestion=isDateQuestion(text);
   const userIsTomorrowDateQuestion=/^(?:明日|あした|翌日)/u.test(text.normalize("NFKC").replace(/[\s　]/g,""));
