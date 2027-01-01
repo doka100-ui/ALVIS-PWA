@@ -44,8 +44,8 @@ assert.match(app,/records\.slice\(5\)/,"automatic backups must retain no more th
 assert.match(app,/createAlvisAutomaticBackup\(\)/,"automatic backups must be scheduled after successful vault unlock");
 assert.match(app,/restoreAlvisAutomaticBackup\(appBuildId\)/,"any selected verified automatic backup version must be restorable");
 
-assert.equal(appBuildId,"v567","ALVIS answer comparison and synthesis release must use app build v567");
-assert.equal(cacheName,"alvis-cache-v567-integrated","service worker cache must match the app build");
+assert.equal(appBuildId,"v568","ALVIS safety hotfix must use app build v568");
+assert.equal(cacheName,"alvis-cache-v568-integrated","service worker cache must match the app build");
 assert.match(app,/alvis-answer-synthesis\.mjs/,"v567 must load the answer comparison module");
 assert.match(app,/alvisComparisonInstruction/,"v567 must pass comparison rules into the local synthesis prompt");
 assert.match(app,/id="googleDriveAutoBackup"/,"Drive automatic backup must have a user-visible opt-out");
