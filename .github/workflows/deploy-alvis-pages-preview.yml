@@ -8,6 +8,7 @@ on:
       - "index-integrated.html"
       - "index.html"
       - "assets/**"
+      - "tests/alvis-answer-synthesis.test.mjs"
       - "tools/**"
       - "service-worker.js"
       - "alvis-rollback-points.json"
