@@ -1,0 +1,35 @@
+name: ALVIS v567 answer synthesis tests
+
+on:
+  push:
+    branches:
+      - development
+    paths:
+      - "assets/alvis-answer-synthesis.mjs"
+      - "tests/alvis-answer-synthesis.test.mjs"
+      - ".github/workflows/alvis-answer-synthesis-tests.yml"
+  pull_request:
+    branches:
+      - development
+    paths:
+      - "assets/alvis-answer-synthesis.mjs"
+      - "tests/alvis-answer-synthesis.test.mjs"
+      - ".github/workflows/alvis-answer-synthesis-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref || 'development' }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check assets/alvis-answer-synthesis.mjs
+      - run: node --test tests/alvis-answer-synthesis.test.mjs
