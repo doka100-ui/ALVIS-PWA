@@ -829,13 +829,16 @@ window.ALVISUpdateAccessMask=()=>{};
  </div>
  <div class="panel">
  <h2>AI頭脳ライブラリ</h2>
- <p class="small">この端末に対応する無料のローカルAIモデルを選べます。初回読み込み時にモデルファイルをダウンロードし、WebLLMの端末内キャッシュへ保存します。モデルは同時に1つだけ起動し、切り替え時は先に現在のモデルを終了してください。既存の記憶・履歴・Qwen3モデルキャッシュは変更しません。</p>
+ <p class="small">この端末に対応する無料のローカルAIモデルを複数登録・保存できます。モデル本体は選んだものを順番に読み込み、WebLLMの端末内キャッシュへ保持します。GPUメモリ保護のため、同時に起動するモデルは1つだけです。「選択モデルへ切り替え」で現在のモデルを安全に終了してから次のモデルを起動できます。既存の記憶・履歴・モデルキャッシュは削除しません。</p>
  <label for="alvisModelSelect" class="small">この端末で使うAI頭脳</label>
  <select id="alvisModelSelect" style="width:100%;padding:12px;border-radius:10px;background:#0f172a;color:white;border:1px solid #475569;margin:4px 0 8px"></select>
  <div id="alvisModelDescription" class="small" aria-live="polite" style="margin:4px 0 10px;line-height:1.7"></div>
  <button id="alvisApplyModelSelection" class="secondary" type="button">選択したAIを保存</button>
+ <button id="switchAiModel" type="button" style="margin-top:8px">選択モデルへ切り替え</button>
  <button id="loadAiModel" type="button" style="margin-top:8px">選択したAIを読み込む</button>
  <button id="unloadAiModel" class="secondary" disabled>モデルを終了してメモリ解放</button>
+ <button id="refreshAlvisModelCache" class="secondary" type="button" style="margin-top:8px">保存済みモデルを確認</button>
+ <div id="alvisModelCacheStatus" class="small" aria-live="polite" style="margin:8px 0;white-space:pre-wrap">保存済みモデルの状態は未確認です。</div>
  <div id="aiStatus" class="small" aria-live="polite">AI未接続。選択したAIを読み込んでください。</div>
  </div>
 <div class="panel">
@@ -4149,6 +4152,47 @@ function lockApp(){
   setStatus("lockStatus","ロック中");
 }
 
+function applyAlvisModelSelection(selected){
+  ALVIS_SELECTED_MODEL=selected;
+  ALVIS_MODEL_ID=selected.id;
+  ALVIS_MODEL_LABEL=selected.label;
+  ALVIS_CONTEXT_WINDOW=selected.contextWindow;
+  ALVIS_MODEL_VRAM_ESTIMATE_MB=selected.vramRequiredMB;
+  alvisModelCacheAtStart=null;
+  alvisModelCacheAfterInit=null;
+  if($("loadAiModel"))$("loadAiModel").textContent=selected.label+"を読み込む";
+  recordAlvisModelLoadTrace("選択モデルを変更："+selected.id);
+  updateHudAiStatus($("aiStatus")?.textContent||"");
+  updateAlvisModelLibraryUi();
+}
+async function refreshAlvisModelCacheStatus(){
+  const output=$("alvisModelCacheStatus");
+  const button=$("refreshAlvisModelCache");
+  if(!output||!button)return;
+  if(!navigator.onLine&&!CreateMLCEngine&&!alvisHasModelInCache){
+    output.textContent="モデルキャッシュ確認用ライブラリが未準備です。通信可能な状態で一度読み込んだ後に確認してください。";
+    return;
+  }
+  button.disabled=true;
+  output.textContent="端末内のWebLLMキャッシュを読み取り中…（ダウンロード・削除は行いません）";
+  try{
+    if(!alvisHasModelInCache){
+      const webllm=await import("https://esm.run/@mlc-ai/web-llm@0.2.87");
+      alvisHasModelInCache=typeof webllm.hasModelInCache==="function"?webllm.hasModelInCache:null;
+      CreateMLCEngine=CreateMLCEngine||webllm.CreateMLCEngine;
+      alvisWebLLMVersion="0.2.87（CDN指定）";
+    }
+    if(typeof alvisHasModelInCache!=="function")throw new Error("このWebLLM版ではキャッシュ確認機能を利用できません。");
+    const rows=[];
+    for(const model of ALVIS_MODEL_CATALOG){
+      const cached=await alvisHasModelInCache(model.id);
+      rows.push((cached?"保存済み":"未保存")+"： "+model.label);
+    }
+    output.textContent=rows.join("\n")+"\n※保存済みは端末内キャッシュの存在確認です。モデルを同時起動するものではありません。";
+  }catch(error){
+    output.textContent="キャッシュ確認に失敗しました。既存モデルや記憶は変更していません。詳細："+String(error?.message||error).slice(0,140);
+  }finally{button.disabled=false;}
+}
 function updateAlvisModelLibraryUi(){
   const select=$("alvisModelSelect");
   if(!select)return;
@@ -4181,22 +4225,45 @@ $("alvisApplyModelSelection")?.addEventListener("click",()=>{
   }
   try{
     const selected=saveAlvisModelSelection(ALVIS_DEVICE_PROFILE.deviceType,$("alvisModelSelect")?.value||"",localStorage);
-    ALVIS_SELECTED_MODEL=selected;
-    ALVIS_MODEL_ID=selected.id;
-    ALVIS_MODEL_LABEL=selected.label;
-    ALVIS_CONTEXT_WINDOW=selected.contextWindow;
-    ALVIS_MODEL_VRAM_ESTIMATE_MB=selected.vramRequiredMB;
-    alvisModelCacheAtStart=null;
-    alvisModelCacheAfterInit=null;
-    if($("loadAiModel"))$("loadAiModel").textContent=selected.label+"を読み込む";
+    applyAlvisModelSelection(selected);
     setStatus("aiStatus",selected.label+"を選択しました。初回はモデルファイルのダウンロードが必要です。既存のモデルキャッシュとALVISの記憶は保持されています。");
-    recordAlvisModelLoadTrace("選択モデルを変更："+selected.id);
-    updateHudAiStatus($("aiStatus")?.textContent||"");
-    updateAlvisModelLibraryUi();
   }catch(error){
     setStatus("aiStatus","モデル選択を保存できませんでした："+String(error?.message||error).slice(0,140));
   }
 });
+$("switchAiModel")?.addEventListener("click",async()=>{
+  if(aiLoading||!unlocked)return;
+  const requested=resolveAlvisModelSelection(ALVIS_DEVICE_PROFILE.deviceType,$("alvisModelSelect")?.value||"");
+  if(!requested)return;
+  const button=$("switchAiModel");
+  button.disabled=true;
+  try{
+    if(aiEngine&&requested.id===ALVIS_MODEL_ID){
+      setStatus("aiStatus",requested.label+"はすでに起動しています。");
+      return;
+    }
+    if(aiEngine){
+      const current=aiEngine;
+      setStatus("aiStatus",ALVIS_MODEL_LABEL+"を安全に終了しています…");
+      $("sendChat").disabled=true;
+      $("unloadAiModel").disabled=true;
+      await current.unload();
+      if(aiEngine===current)aiEngine=null;
+      aiLoadProgress=0;
+      updateChatSendButton();
+    }
+    const selected=saveAlvisModelSelection(ALVIS_DEVICE_PROFILE.deviceType,requested.id,localStorage);
+    applyAlvisModelSelection(selected);
+    setStatus("aiStatus",selected.label+"へ切り替えます。保存済みモデルがあれば再利用し、未保存なら初回取得します。");
+    $("loadAiModel").click();
+  }catch(error){
+    if(aiEngine===null&&String(error?.message||"").includes("解放")){
+      alvisEngineCleanupError=String(error?.message||error).slice(0,180);
+    }
+    setStatus("aiStatus","モデル切り替えを中止しました。安全のため別モデルは起動していません。詳細："+String(error?.message||error).slice(0,160));
+  }finally{button.disabled=false;}
+});
+$("refreshAlvisModelCache")?.addEventListener("click",refreshAlvisModelCacheStatus);
 $("hudAiAction")?.addEventListener("click",()=>{
   if(aiLoading||aiEngine)return;
   const loadButton=$("loadAiModel");
