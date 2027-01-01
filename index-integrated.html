@@ -189,7 +189,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v566</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v567</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -941,7 +941,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v566";
+const ALVIS_APP_BUILD_ID="v567";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -5414,9 +5414,11 @@ async function sendToAlvis(){
   let calculateAlvisAge;
   let classifyAlvisTask;
   let resolveAlvisExecutionRoute;
+  let buildAlvisComparisonContext;
   try{
     ({calculateAlvisAge}=await import("./assets/alvis-age-calculator.mjs"));
     ({classifyAlvisTask,resolveAlvisExecutionRoute}=await import("./assets/alvis-task-router.mjs"));
+    ({buildAlvisComparisonContext}=await import("./assets/alvis-answer-synthesis.mjs"));
   }catch(error){alvisSendPreparationInProgress=false;setStatus("aiStatus","判断モジュールを読み込めませんでした。入力内容は保持しています。");return;}
   const ageResult=calculateAlvisAge(text);
   const imageAttachment=pendingChatImage;
@@ -5580,6 +5582,7 @@ async function sendToAlvis(){
     // 保存済みの全履歴は保持し、推論時だけ直近の関連会話に絞る。
     const recent=buildConversationMessages(data.history,text);
     let onlineReferenceText="";
+    let alvisComparisonInstruction="";
     let externalLearningCandidateCount=0;
     const useOnlineForThisTurn=executionRoute.externalCall;
     $("useOnlineAi").checked=false;
@@ -5589,8 +5592,10 @@ async function sendToAlvis(){
         const opinions=await requestOnlineAiCollaboration(text);
         if(!isCurrentSession())return;
         externalLearningCandidateCount=queueExternalAiLearningCandidates(text,opinions);
-        onlineReferenceText=opinions.map((item,index)=>"【外部AI "+(index+1)+"："+item.provider+(item.model?" / "+item.model:"")+"】\n"+item.text).join("\n\n").slice(0,500);
-        setStatus("aiStatus","外部AI "+opinions.length+"件の意見を取得。端末内ALVISが内容を比較しています…");
+        const comparison=buildAlvisComparisonContext(opinions);
+        onlineReferenceText=comparison.context;
+        alvisComparisonInstruction=comparison.instruction;
+        setStatus("aiStatus","外部AI "+opinions.length+"件の参考回答を取得。ALVISが一致点・相違点を確認して統合します…");
       }catch(error){
         if(!isCurrentSession())return;
         setStatus("aiStatus","オンラインAIは利用できません。端末内AIだけで続けます（"+(error?.message||"接続エラー")+"）。");
@@ -5605,7 +5610,7 @@ async function sendToAlvis(){
     const hasUntrustedReferences=numberedResearchSources.length>0||relevantLearnings.some(item=>item.sourceType==="external_ai")||!!onlineReferenceText;
     const systemPrompt=buildCompactAlvisSystemPrompt(japanDateTime.date,japanDateTime.time,hasUntrustedReferences,isWeatherQuestion(text));
     const commanderGuidance="【ALVIS司令塔の判断】依頼分類："+routingDecision.label+"。判断理由："+routingDecision.reason+"。実行経路："+executionRoute.routeLabel+"。経路理由："+executionRoute.routeReason+"。あなたはALVIS本体の担当AIとして、依頼の目的を保ち、必要な承認済み文脈だけを使い、事実・推測・不確実性を分けて回答する。外部AIや有料APIが使われたと装わず、オンライン情報が確認できない場合は最新情報を断定しない。";
-    const activeSystemPrompt=systemPrompt+"\n"+commanderGuidance;
+    const activeSystemPrompt=systemPrompt+"\n"+commanderGuidance+(alvisComparisonInstruction?"\n"+alvisComparisonInstruction:"");
     const evidenceBundle=buildAlvisEvidenceBundle(memoryText,learningContext,alvisKnowledgeResult?.entries||[]);
     const activePromptWithJapanesePack=activeSystemPrompt+"\n"+buildJapaneseLanguageGuidance(text,true)+"\n"+buildCompactConversationVariationGuidance(text,data.history)+"\n【承認済み記憶】"+(evidenceBundle.memoryText||"なし")+"\n【承認済み学び・参考資料】"+(evidenceBundle.learningText||"なし")+"\n【ダウンロード済み一般知識・参考資料】"+(evidenceBundle.knowledgeText||"なし");
     inferenceDiagnostic={webllmVersion:alvisWebLLMVersion,model:ALVIS_MODEL_ID,contextWindow:ALVIS_CONTEXT_WINDOW,userChars:text.length,systemChars:activePromptWithJapanesePack.length,conversationChars:conversationForGeneration.reduce((total,item)=>total+String(item.content||"").length,0),externalReferenceChars:onlineReferenceText.length,messageCount:1+conversationForGeneration.length+(onlineReferenceText?1:0),maxTokens:responseTokenLimit};
