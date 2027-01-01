@@ -168,7 +168,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v563</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v564</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -828,11 +828,15 @@ window.ALVISUpdateAccessMask=()=>{};
  <div id="faceIdSetupStatus" class="small" aria-live="polite">未設定。パスワードログインはいつでも利用できます。</div>
  </div>
  <div class="panel">
- <h2>AIモデル管理</h2>
- <p class="small">チャット画面上部の円から、この端末に適したQwen3モデルを起動できます。モデルを終了すると端末のメモリを解放します。</p>
- <button id="loadAiModel" class="hidden" type="button">Qwen3モデルを読み込む</button>
- <button id="unloadAiModel" class="secondary" disabled>モデルを終了</button>
- <div id="aiStatus" class="small" aria-live="polite">AI未接続。ALVIS画面上部の円を押してモデルを読み込んでください。</div>
+ <h2>AI頭脳ライブラリ</h2>
+ <p class="small">この端末に対応する無料のローカルAIモデルを選べます。初回読み込み時にモデルファイルをダウンロードし、WebLLMの端末内キャッシュへ保存します。モデルは同時に1つだけ起動し、切り替え時は先に現在のモデルを終了してください。既存の記憶・履歴・Qwen3モデルキャッシュは変更しません。</p>
+ <label for="alvisModelSelect" class="small">この端末で使うAI頭脳</label>
+ <select id="alvisModelSelect" style="width:100%;padding:12px;border-radius:10px;background:#0f172a;color:white;border:1px solid #475569;margin:4px 0 8px"></select>
+ <div id="alvisModelDescription" class="small" aria-live="polite" style="margin:4px 0 10px;line-height:1.7"></div>
+ <button id="alvisApplyModelSelection" class="secondary" type="button">選択したAIを保存</button>
+ <button id="loadAiModel" type="button" style="margin-top:8px">選択したAIを読み込む</button>
+ <button id="unloadAiModel" class="secondary" disabled>モデルを終了してメモリ解放</button>
+ <div id="aiStatus" class="small" aria-live="polite">AI未接続。選択したAIを読み込んでください。</div>
  </div>
 <div class="panel">
 <h2>端末・オフライン診断</h2>
@@ -878,6 +882,7 @@ window.ALVISUpdateAccessMask=()=>{};
 </script>
 <script type="module">
 import { shouldStartProactiveConversation, buildProactiveConversationPrompt, normalizeProactiveMessage, fallbackProactiveMessage, initialProactiveConversationEnabled, isAwaitingUserReply } from "./assets/alvis-proactive-conversation.mjs";
+import { getAlvisModelCatalog, loadAlvisModelSelection, resolveAlvisModelSelection, saveAlvisModelSelection, checkAlvisModelGpuRequirements } from "./assets/alvis-model-catalog.mjs";
 // WebLLMはService Worker登録後に遅延importし、依存コードを端末キャッシュへ保存できるようにする。
 
 "use strict";
@@ -912,7 +917,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v563";
+const ALVIS_APP_BUILD_ID="v564";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -1282,11 +1287,13 @@ const ALVIS_DEVICE_PROFILE=resolveAlvisDeviceProfile({
   maxTouchPoints:navigator.maxTouchPoints||0
 });
 const ALVIS_IS_IPHONE=ALVIS_DEVICE_PROFILE.deviceType==="iPhone";
-const ALVIS_MODEL_ID=ALVIS_DEVICE_PROFILE.modelId;
-const ALVIS_MODEL_LABEL=ALVIS_DEVICE_PROFILE.modelLabel;
-const ALVIS_CONTEXT_WINDOW=ALVIS_DEVICE_PROFILE.contextWindow;
-// WebLLM v0.2.87公式モデル定義の必要VRAM目安。端末の実メモリ容量ではない。
-const ALVIS_MODEL_VRAM_ESTIMATE_MB=ALVIS_MODEL_ID==="Qwen3-4B-q4f16_1-MLC"?3431.59:2037;
+const ALVIS_MODEL_CATALOG=getAlvisModelCatalog(ALVIS_DEVICE_PROFILE.deviceType);
+let ALVIS_SELECTED_MODEL=loadAlvisModelSelection(ALVIS_DEVICE_PROFILE.deviceType);
+let ALVIS_MODEL_ID=ALVIS_SELECTED_MODEL?.id||ALVIS_DEVICE_PROFILE.modelId;
+let ALVIS_MODEL_LABEL=ALVIS_SELECTED_MODEL?.label||ALVIS_DEVICE_PROFILE.modelLabel;
+let ALVIS_CONTEXT_WINDOW=ALVIS_SELECTED_MODEL?.contextWindow||ALVIS_DEVICE_PROFILE.contextWindow;
+// WebLLM v0.2.87のモデル定義に基づくGPUメモリ目安。端末の空きメモリ量ではない。
+let ALVIS_MODEL_VRAM_ESTIMATE_MB=ALVIS_SELECTED_MODEL?.vramRequiredMB||(ALVIS_MODEL_ID==="Qwen3-4B-q4f16_1-MLC"?3432:2037);
 if($("loadAiModel"))$("loadAiModel").textContent=ALVIS_MODEL_LABEL+"を読み込む";
 
 
@@ -4142,6 +4149,54 @@ function lockApp(){
   setStatus("lockStatus","ロック中");
 }
 
+function updateAlvisModelLibraryUi(){
+  const select=$("alvisModelSelect");
+  if(!select)return;
+  select.replaceChildren();
+  for(const model of ALVIS_MODEL_CATALOG){
+    const option=document.createElement("option");
+    option.value=model.id;
+    option.textContent=model.label+" · GPU目安 "+(model.vramRequiredMB/1024).toFixed(1)+"GB"+(model.experimental?" · 実験":"");
+    select.appendChild(option);
+  }
+  select.value=ALVIS_MODEL_ID;
+  const model=resolveAlvisModelSelection(ALVIS_DEVICE_PROFILE.deviceType,select.value);
+  const description=$("alvisModelDescription");
+  if(description&&model){
+    description.textContent="担当："+model.role+"。"+model.description+" 推定GPUメモリ："+model.vramRequiredMB+"MB。実際の動作は端末・Safariの空きメモリ・GPU機能に左右されます。";
+  }
+  if($("loadAiModel"))$("loadAiModel").textContent=model?model.label+"を読み込む":"AIモデルを読み込む";
+}
+updateAlvisModelLibraryUi();
+$("alvisModelSelect")?.addEventListener("change",()=>{
+  const model=resolveAlvisModelSelection(ALVIS_DEVICE_PROFILE.deviceType,$("alvisModelSelect").value);
+  const description=$("alvisModelDescription");
+  if(description&&model)description.textContent="選択候補："+model.role+"。"+model.description+" 推定GPUメモリ："+model.vramRequiredMB+"MB。";
+});
+$("alvisApplyModelSelection")?.addEventListener("click",()=>{
+  if(aiEngine||aiLoading){
+    $("alvisModelSelect").value=ALVIS_MODEL_ID;
+    setStatus("aiStatus","モデル切り替え前に、現在のAIを「モデルを終了」から停止してください。実行中のモデルは変更していません。");
+    return;
+  }
+  try{
+    const selected=saveAlvisModelSelection(ALVIS_DEVICE_PROFILE.deviceType,$("alvisModelSelect")?.value||"",localStorage);
+    ALVIS_SELECTED_MODEL=selected;
+    ALVIS_MODEL_ID=selected.id;
+    ALVIS_MODEL_LABEL=selected.label;
+    ALVIS_CONTEXT_WINDOW=selected.contextWindow;
+    ALVIS_MODEL_VRAM_ESTIMATE_MB=selected.vramRequiredMB;
+    alvisModelCacheAtStart=null;
+    alvisModelCacheAfterInit=null;
+    if($("loadAiModel"))$("loadAiModel").textContent=selected.label+"を読み込む";
+    setStatus("aiStatus",selected.label+"を選択しました。初回はモデルファイルのダウンロードが必要です。既存のモデルキャッシュとALVISの記憶は保持されています。");
+    recordAlvisModelLoadTrace("選択モデルを変更："+selected.id);
+    updateHudAiStatus($("aiStatus")?.textContent||"");
+    updateAlvisModelLibraryUi();
+  }catch(error){
+    setStatus("aiStatus","モデル選択を保存できませんでした："+String(error?.message||error).slice(0,140));
+  }
+});
 $("hudAiAction")?.addEventListener("click",()=>{
   if(aiLoading||aiEngine)return;
   const loadButton=$("loadAiModel");
@@ -4226,6 +4281,15 @@ $("loadAiModel").addEventListener("click",async()=>{
       }catch(cacheCheckError){
         recordAlvisModelLoadTrace("モデル重みキャッシュ事前確認：失敗（"+String(cacheCheckError?.message||cacheCheckError||"不明").slice(0,100)+"）");
         setStatus("aiStatus","モデル重みキャッシュの状態を確認できません。既存キャッシュを保持したまま起動を試します…");
+      }
+    }
+    if(ALVIS_SELECTED_MODEL?.requiredFeatures?.length){
+      setAlvisLoadStage("選択モデルのGPU対応を事前確認中");
+      const adapter=await navigator.gpu?.requestAdapter();
+      const compatibility=checkAlvisModelGpuRequirements(ALVIS_SELECTED_MODEL,adapter?.features||[]);
+      if(!adapter||!compatibility.compatible){
+        const missing=compatibility.missingFeatures.join(", ")||"WebGPU adapter";
+        throw new Error("この端末のGPUは選択モデルの必須機能に対応していません（"+missing+"）。モデル本体をダウンロードする前に停止しました。別のモデルを選択してください。");
       }
     }
     let loadedEngine;
