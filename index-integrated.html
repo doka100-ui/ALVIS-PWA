@@ -153,7 +153,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <script>
 (()=>{
   if(!("serviceWorker" in navigator)||!location.protocol.startsWith("http"))return;
-  const build="v568";
+  const build="v569";
   const reloadKey="ALVIS_SW_CONTROLLER_REFRESHED_"+build;
   let reloadScheduled=false;
   navigator.serviceWorker.addEventListener("controllerchange",()=>{
@@ -189,7 +189,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v568</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v569</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -906,7 +906,7 @@ window.ALVISUpdateAccessMask=()=>{};
 </script>
 <script type="module">
 import { shouldStartProactiveConversation, buildProactiveConversationPrompt, normalizeProactiveMessage, fallbackProactiveMessage, initialProactiveConversationEnabled, isAwaitingUserReply } from "./assets/alvis-proactive-conversation.mjs";
-import { getAlvisModelCatalog, loadAlvisModelSelection, resolveAlvisModelSelection, saveAlvisModelSelection, checkAlvisModelGpuRequirements } from "./assets/alvis-model-catalog.mjs";
+import { getAlvisModelCatalog, getAlvisModelSelectionStorageKey, loadAlvisModelSelection, resolveAlvisModelSelection, saveAlvisModelSelection, checkAlvisModelGpuRequirements } from "./assets/alvis-model-catalog.mjs";
 // WebLLMはService Worker登録後に遅延importし、依存コードを端末キャッシュへ保存できるようにする。
 
 "use strict";
@@ -941,7 +941,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v568";
+const ALVIS_APP_BUILD_ID="v569";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -1311,6 +1311,7 @@ const ALVIS_DEVICE_PROFILE=resolveAlvisDeviceProfile({
   maxTouchPoints:navigator.maxTouchPoints||0
 });
 const ALVIS_IS_IPHONE=ALVIS_DEVICE_PROFILE.deviceType==="iPhone";
+const ALVIS_IPHONE_LEGACY_GEMMA_SELECTION=(()=>{try{return ALVIS_IS_IPHONE&&localStorage.getItem(getAlvisModelSelectionStorageKey(ALVIS_DEVICE_PROFILE.deviceType))==="gemma-2-2b-jpn-it-q4f16_1-MLC";}catch{return false;}})();
 const ALVIS_MODEL_CATALOG=getAlvisModelCatalog(ALVIS_DEVICE_PROFILE.deviceType);
 let ALVIS_SELECTED_MODEL=loadAlvisModelSelection(ALVIS_DEVICE_PROFILE.deviceType);
 let ALVIS_MODEL_ID=ALVIS_SELECTED_MODEL?.id||ALVIS_DEVICE_PROFILE.modelId;
@@ -3893,7 +3894,9 @@ async function unlock(){
         }
         const cached=await alvisHasModelInCache(ALVIS_MODEL_ID);
         if(!unlocked||aiEngine||aiLoading)return;
-        if(cached){
+        if(cached&&ALVIS_IPHONE_LEGACY_GEMMA_SELECTION){
+          setStatus("aiStatus","以前のGemma選択を安全のため解除しました。モデルは自動起動していません。モデル選択からQwen3を選び、手動で読み込めます。");
+        }else if(cached){
           setStatus("aiStatus",ALVIS_MODEL_LABEL+"の保存済みモデルを検出しました。自動起動します…");
           $("loadAiModel")?.click();
         }else{
