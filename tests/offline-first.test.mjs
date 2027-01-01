@@ -969,7 +969,10 @@ assert.match(app,/id="voicePanel"/);
 assert.match(app,/document\.querySelectorAll\("button\[data-page\]"\)[\s\S]*?navigateAlvisPage\(button\.dataset\.page\)/);
 assert.match(app,/\.hud-shortcut\[data-scroll\][\s\S]*?scrollIntoView/);
 assert.doesNotMatch(app,/<strong>ローカルAIモデル<\/strong>/,"the local model panel must no longer appear in chat");
-assert.match(app,/id="devicePage" class="hidden">[\s\S]*?id="loadAiModel" class="hidden"/,"model controls must be kept in device settings");
+assert.match(app,/id="devicePage" class="hidden">[\s\S]*?id="alvisModelSelect"/,"the selectable AI model library must remain in device settings");
+assert.match(app,/id="alvisApplyModelSelection"/,"model selection must require an explicit save action");
+assert.match(app,/id="loadAiModel" type="button"/,"the selected local model must be explicitly loadable");
+assert.match(app,/checkAlvisModelGpuRequirements/,"models with GPU feature requirements must be checked before downloading");
 assert.match(app,/id="unloadAiModel"/,"model unload control must remain available");
 assert.match(sw,/const CACHE_NAME = "alvis-cache-v\d+-integrated"/);
 
