@@ -8,8 +8,8 @@
 // v518: answer-cache AAD uses a portable byte literal for test and browser parity.
 // v520: preload the compact public Japanese knowledge pack for offline retrieval.
 // v555: full encrypted Google Drive backups and resumable cloud restore.
-const ALVIS_SW_BUILD_ID = "v565";
-const CACHE_NAME = "alvis-cache-v565-integrated";
+const ALVIS_SW_BUILD_ID = "v566";
+const CACHE_NAME = "alvis-cache-v566-integrated";
 // v251: keep the integrated PWA launch path available after the first online visit.
 const DEPENDENCY_CACHE_NAME = "alvis-deps-v2";
 const DEPENDENCY_ORIGINS = new Set([
