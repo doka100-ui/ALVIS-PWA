@@ -920,7 +920,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v565";
+const ALVIS_APP_BUILD_ID="v566";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -5391,14 +5391,16 @@ async function sendToAlvis(){
   const input=$("chatInput");
   const text=input.value.trim();
   let calculateAlvisAge;
-  let classifyAlvisTask;
+  let classifyAlvisTask;\n  let resolveAlvisExecutionRoute;
   try{
     ({calculateAlvisAge}=await import("./assets/alvis-age-calculator.mjs"));
-    ({classifyAlvisTask}=await import("./assets/alvis-task-router.mjs"));
+    ({classifyAlvisTask,resolveAlvisExecutionRoute}=await import("./assets/alvis-task-router.mjs"));
   }catch(error){alvisSendPreparationInProgress=false;setStatus("aiStatus","判断モジュールを読み込めませんでした。入力内容は保持しています。");return;}
   const ageResult=calculateAlvisAge(text);
   const imageAttachment=pendingChatImage;
-  const routingDecision=classifyAlvisTask(text,{online:navigator.onLine,hasImage:!!imageAttachment});
+  const routingOptions={online:navigator.onLine===true,hasImage:!!imageAttachment,externalOptIn:$("useOnlineAi")?.checked===true,gatewayConfigured:!!String(data.onlineAiSettings?.gatewayUrl||"").trim()&&!!String(data.onlineAiSettings?.gatewayToken||"").trim()};
+  const routingDecision=classifyAlvisTask(text,routingOptions);
+  const executionRoute=resolveAlvisExecutionRoute(text,routingOptions);
   if(!text&&!imageAttachment){alvisSendPreparationInProgress=false;return;}
   const requestSessionGeneration=alvisSessionGeneration;
   const isCurrentSession=()=>unlocked&&requestSessionGeneration===alvisSessionGeneration;
@@ -5540,7 +5542,7 @@ async function sendToAlvis(){
       setStatus("aiStatus","ダウンロード済み日本語知識データから即答しました（Qwen3未使用・オフライン対応）。");
       return;
     }
-    setStatus("aiStatus","ALVIS司令塔："+routingDecision.label+"。端末内Qwen3が回答を組み立てています…");
+    setStatus("aiStatus","ALVIS司令塔："+routingDecision.label+" → "+executionRoute.routeLabel+"。"+executionRoute.routeReason+"。");
     const relevantMemories=selectRelevantMemories(text,data.memories,data.history);
     const memoryText=relevantMemories.map(item=>item.text).join("\n");
     const relevantLearnings=selectRelevantLearnings(text,data.history,data.learnings);
@@ -5557,7 +5559,7 @@ async function sendToAlvis(){
     const recent=buildConversationMessages(data.history,text);
     let onlineReferenceText="";
     let externalLearningCandidateCount=0;
-    const useOnlineForThisTurn=!!$("useOnlineAi")?.checked;
+    const useOnlineForThisTurn=executionRoute.externalCall;
     $("useOnlineAi").checked=false;
     if(useOnlineForThisTurn){
       try{
@@ -5580,7 +5582,7 @@ async function sendToAlvis(){
     const conversationForGeneration=buildBoundedGenerationMessages(recent,text);
     const hasUntrustedReferences=numberedResearchSources.length>0||relevantLearnings.some(item=>item.sourceType==="external_ai")||!!onlineReferenceText;
     const systemPrompt=buildCompactAlvisSystemPrompt(japanDateTime.date,japanDateTime.time,hasUntrustedReferences,isWeatherQuestion(text));
-    const commanderGuidance="【ALVIS司令塔の判断】依頼分類："+routingDecision.label+"。判断理由："+routingDecision.reason+"。あなたはALVIS本体の担当AIとして、依頼の目的を保ち、必要な承認済み文脈だけを使い、事実・推測・不確実性を分けて回答する。外部AIや有料APIが使われたと装わず、オンライン情報が確認できない場合は最新情報を断定しない。";
+    const commanderGuidance="【ALVIS司令塔の判断】依頼分類："+routingDecision.label+"。判断理由："+routingDecision.reason+"。実行経路："+executionRoute.routeLabel+"。経路理由："+executionRoute.routeReason+"。あなたはALVIS本体の担当AIとして、依頼の目的を保ち、必要な承認済み文脈だけを使い、事実・推測・不確実性を分けて回答する。外部AIや有料APIが使われたと装わず、オンライン情報が確認できない場合は最新情報を断定しない。";
     const activeSystemPrompt=systemPrompt+"\n"+commanderGuidance;
     const evidenceBundle=buildAlvisEvidenceBundle(memoryText,learningContext,alvisKnowledgeResult?.entries||[]);
     const activePromptWithJapanesePack=activeSystemPrompt+"\n"+buildJapaneseLanguageGuidance(text,true)+"\n"+buildCompactConversationVariationGuidance(text,data.history)+"\n【承認済み記憶】"+(evidenceBundle.memoryText||"なし")+"\n【承認済み学び・参考資料】"+(evidenceBundle.learningText||"なし")+"\n【ダウンロード済み一般知識・参考資料】"+(evidenceBundle.knowledgeText||"なし");
