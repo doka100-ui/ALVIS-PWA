@@ -16,6 +16,8 @@ on:
       - "tests/alvis-dashboard.test.mjs"
       - "assets/alvis-age-calculator.mjs"
       - "assets/alvis-task-router.mjs"
+      - "assets/alvis-model-catalog.mjs"
+      - "tests/alvis-model-catalog.test.mjs"
       - "tests/alvis-task-router.test.mjs"
       - "tests/alvis-age-calculator.test.mjs"
       - "tools/avatar-studio.html"
