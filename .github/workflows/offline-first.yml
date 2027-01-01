@@ -34,6 +34,8 @@ on:
       - "tests/alvis-dashboard.test.mjs"
       - "assets/alvis-age-calculator.mjs"
       - "tests/alvis-age-calculator.test.mjs"
+      - "assets/alvis-model-catalog.mjs"
+      - "tests/alvis-model-catalog.test.mjs"
       - "tools/avatar-studio.html"
       - "tests/avatar-studio.test.mjs"
       - ".github/workflows/offline-first.yml"
@@ -59,6 +61,8 @@ jobs:
         run: node --test tests/alvis-age-calculator.test.mjs
       - name: Run ALVIS commander task router tests
         run: node --test tests/alvis-task-router.test.mjs
+      - name: Run ALVIS model catalog and GPU safety tests
+        run: node --test tests/alvis-model-catalog.test.mjs
       - name: Run isolated Google Drive adapter tests
         run: node --test tests/alvis-drive-client.test.mjs
       - name: Run isolated avatar studio regression tests
