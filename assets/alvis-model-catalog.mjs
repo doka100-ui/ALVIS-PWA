@@ -34,7 +34,7 @@ const CATALOG = Object.freeze([
     description: "Qwenとは異なる日本語モデル。iPhoneではメモリ負荷が高い可能性があるため実験扱いです。",
     vramRequiredMB: 1896,
     contextWindow: 1024,
-    devices: Object.freeze(["iPhone", "iPad"]),
+    devices: Object.freeze(["iPad"]),
     requiredFeatures: Object.freeze(["shader-f16"]),
     experimental: true,
     defaultFor: Object.freeze([])
