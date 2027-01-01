@@ -9,6 +9,10 @@ const sw = await readFile(new URL("../service-worker.js", import.meta.url), "utf
 const appBuildId = app.match(/const ALVIS_APP_BUILD_ID="(v\d+)"/)?.[1];
 const cacheName = sw.match(/const CACHE_NAME = "(alvis-cache-v\d+-integrated)"/)?.[1];
 assert.ok(appBuildId && cacheName, "current app and cache versions must be discoverable");
+assert.match(app, /ALVIS_SW_CONTROLLER_REFRESHED_/,"a standalone classic-script bootstrap must refresh Safari after a new service worker takes control");
+assert.ok(app.indexOf('navigator.serviceWorker.register("./service-worker.js",{updateViaCache:"none"})') < app.indexOf('<script type="module">'),"Safari service worker recovery must run before the main module can fail");
+assert.ok(app.includes('registration.update()'),"the standalone Safari recovery bootstrap must request an immediate worker update");
+
 
 assert.match(app,/id="exportRecoveryBundle"/,"the integrated app must expose a full recovery export");
 assert.match(app,/id="restoreRecoveryBundle"/,"the integrated app must expose a full recovery restore");
