@@ -40,8 +40,8 @@ assert.match(app,/records\.slice\(5\)/,"automatic backups must retain no more th
 assert.match(app,/createAlvisAutomaticBackup\(\)/,"automatic backups must be scheduled after successful vault unlock");
 assert.match(app,/restoreAlvisAutomaticBackup\(appBuildId\)/,"any selected verified automatic backup version must be restorable");
 
-assert.equal(appBuildId,"v565","ALVIS multiple-model switching release must use app build v565");
-assert.equal(cacheName,"alvis-cache-v565-integrated","service worker cache must match the app build");
+assert.equal(appBuildId,"v566","ALVIS automatic execution routing release must use app build v566");
+assert.equal(cacheName,"alvis-cache-v566-integrated","service worker cache must match the app build");
 assert.match(app,/id="googleDriveAutoBackup"/,"Drive automatic backup must have a user-visible opt-out");
 assert.ok(app.includes("window.ALVISCreateEncryptedDriveBackupBlob"),"cloud upload must use the complete recovery bundle");
 assert.ok(app.includes("window.ALVISRestoreCloudBackupBlob"),"cloud restore must decrypt the complete recovery bundle");
@@ -1923,3 +1923,8 @@ assert.equal(freeTimeParsed.title,"会話の自然さ");
 assert.match(freeTimeParsed.summary,/質問の意図/);
 assert.equal(freeTimeParsed.nextQuestion,"どうすれば文脈を保てる？");
 assert.throws(()=>freeTimeHelpers.parseAlvisFreeTimeResult("研究結果なし"),/形式を読み取れません/);
+
+assert.match(app,/resolveAlvisExecutionRoute/,"v566 must calculate a task-specific execution route");
+assert.match(app,/executionRoute\.externalCall/,"v566 must use the router result to gate external collaboration");
+assert.match(app,/executionRoute\.routeReason/,"v566 must explain why the selected route was chosen");
+assert.match(app,/externalOptIn:\$\("useOnlineAi"\)\?\.checked===true/,"v566 must require explicit per-turn external AI consent");
