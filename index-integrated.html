@@ -5391,7 +5391,8 @@ async function sendToAlvis(){
   const input=$("chatInput");
   const text=input.value.trim();
   let calculateAlvisAge;
-  let classifyAlvisTask;\n  let resolveAlvisExecutionRoute;
+  let classifyAlvisTask;
+  let resolveAlvisExecutionRoute;
   try{
     ({calculateAlvisAge}=await import("./assets/alvis-age-calculator.mjs"));
     ({classifyAlvisTask,resolveAlvisExecutionRoute}=await import("./assets/alvis-task-router.mjs"));
