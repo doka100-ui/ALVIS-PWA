@@ -40,8 +40,8 @@ assert.match(app,/records\.slice\(5\)/,"automatic backups must retain no more th
 assert.match(app,/createAlvisAutomaticBackup\(\)/,"automatic backups must be scheduled after successful vault unlock");
 assert.match(app,/restoreAlvisAutomaticBackup\(appBuildId\)/,"any selected verified automatic backup version must be restorable");
 
-assert.equal(appBuildId,"v564","ALVIS commander release must use app build v564");
-assert.equal(cacheName,"alvis-cache-v564-integrated","service worker cache must match the app build");
+assert.equal(appBuildId,"v565","ALVIS multiple-model switching release must use app build v565");
+assert.equal(cacheName,"alvis-cache-v565-integrated","service worker cache must match the app build");
 assert.match(app,/id="googleDriveAutoBackup"/,"Drive automatic backup must have a user-visible opt-out");
 assert.ok(app.includes("window.ALVISCreateEncryptedDriveBackupBlob"),"cloud upload must use the complete recovery bundle");
 assert.ok(app.includes("window.ALVISRestoreCloudBackupBlob"),"cloud restore must decrypt the complete recovery bundle");
@@ -974,6 +974,11 @@ assert.match(app,/id="alvisApplyModelSelection"/,"model selection must require a
 assert.match(app,/id="loadAiModel" type="button"/,"the selected local model must be explicitly loadable");
 assert.match(app,/checkAlvisModelGpuRequirements/,"models with GPU feature requirements must be checked before downloading");
 assert.match(app,/id="unloadAiModel"/,"model unload control must remain available");
+assert.match(app,/id="switchAiModel"/,"v565 must provide one-step safe model switching");
+assert.match(app,/id="refreshAlvisModelCache"/,"v565 must list locally cached model weights without downloading or deleting them");
+assert.match(app,/async function refreshAlvisModelCacheStatus\(\)/,"model cache inventory must be read-only");
+assert.match(app,/await current\.unload\(\)[\s\S]*?saveAlvisModelSelection[\s\S]*?\$\("loadAiModel"\)\.click\(\)/,"model switching must unload the active engine before selecting and loading another");
+assert.match(app,/同時に起動するモデルは1つだけ/,"GPU safety must keep only one model engine active at a time");
 assert.match(sw,/const CACHE_NAME = "alvis-cache-v\d+-integrated"/);
 
 // v109 spatial hologram HUD: visual-only layers; existing model action and display modes stay wired.
