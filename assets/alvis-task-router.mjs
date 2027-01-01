@@ -55,3 +55,54 @@ export function classifyAlvisTask(question, options = {}) {
     matches: Object.freeze(matches)
   });
 }
+
+
+/**
+ * Select the execution path without performing network or model operations.
+ * External collaboration is never automatic: it requires a one-turn opt-in,
+ * an online connection, and an already configured gateway.
+ */
+export function resolveAlvisExecutionRoute(question, options = {}) {
+  const decision = classifyAlvisTask(question, options);
+  const online = options.online === true;
+  const hasImage = options.hasImage === true;
+  const externalOptIn = options.externalOptIn === true;
+  const gatewayConfigured = options.gatewayConfigured === true;
+
+  if (hasImage) {
+    return Object.freeze({
+      ...decision,
+      route: "local_image_archive",
+      routeLabel: "端末内の画像保管",
+      routeReason: "画像を暗号化保管し、画像認識を装わず端末内で処理する",
+      externalCall: false,
+      fallbackRoute: "local_only"
+    });
+  }
+
+  if (externalOptIn && online && gatewayConfigured) {
+    return Object.freeze({
+      ...decision,
+      route: "manual_external_assist",
+      routeLabel: "外部AI参考意見＋端末内Qwen3統合",
+      routeReason: "この1回だけ明示的に許可されたため、質問文のみをゲートウェイへ送り、最終回答は端末内Qwen3が統合する",
+      externalCall: true,
+      fallbackRoute: "local_model"
+    });
+  }
+
+  const route = online ? "local_model_online" : "local_model_offline";
+  const routeReason = decision.task === "current_information"
+    ? (online
+      ? "外部送信の明示許可がないため端末内Qwen3を使用し、最新情報は未確認として扱う"
+      : "通信がないため端末内Qwen3を使用し、最新情報は断定しない")
+    : "外部送信を行わず、端末内Qwen3と承認済みの端末内文脈を使用する";
+  return Object.freeze({
+    ...decision,
+    route,
+    routeLabel: online ? "端末内Qwen3" : "オフライン・端末内Qwen3",
+    routeReason,
+    externalCall: false,
+    fallbackRoute: "local_model"
+  });
+}
