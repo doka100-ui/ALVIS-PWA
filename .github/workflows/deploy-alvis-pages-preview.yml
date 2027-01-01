@@ -13,6 +13,7 @@ on:
       - "alvis-rollback-points.json"
       - "manifest*.json"
       - "refresh*.html"
+      - "safari-recovery.html"
       - "startup-check.html"
       - "recovery/**"
       - "_headers"
