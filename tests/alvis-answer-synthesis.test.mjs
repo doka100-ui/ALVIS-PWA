@@ -30,7 +30,7 @@ test("candidate count is bounded and text is length-limited", () => {
     provider: "P" + i, text: "x".repeat(2000)
   })));
   assert.equal(result.count, 3);
-  assert.ok(result.context.length <= 4200);
+  assert.ok(result.context.length <= 780);
 });
 
 test("one source is reported as one source, not a consensus", () => {
