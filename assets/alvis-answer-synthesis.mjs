@@ -7,12 +7,12 @@ export function buildAlvisComparisonContext(opinions, options = {}) {
     .map((item, index) => ({
       source: String(item.provider || "外部AI " + (index + 1)).slice(0, 48),
       model: String(item.model || "").slice(0, 64),
-      text: item.text.trim().slice(0, 1400)
+      text: item.text.trim().slice(0, 240)
     }));
   if (!candidates.length) return Object.freeze({ count: 0, context: "", instruction: "" });
   const context = candidates.map((item, index) =>
     "【参考回答" + (index + 1) + "： " + item.source + (item.model ? " / " + item.model : "") + "】\n" + item.text
-  ).join("\n\n").slice(0, 4200);
+  ).join("\n\n").slice(0, 780);
   const instruction = [
     "【v567 複数回答の比較・統合ルール】",
     "参考回答をそのまま採用せず、回答ごとに根拠と具体性を確認する。",
