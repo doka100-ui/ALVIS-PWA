@@ -270,7 +270,11 @@ assert.match(sw,/await self\.skipWaiting\(\)/);
 assert.match(app,/navigator\.serviceWorker\.register\("\.\/service-worker\.js",\{updateViaCache:"none"\}\)/);
 assert.match(app,/await registration\.update\(\)/);
 assert.match(app,/function waitForAlvisServiceWorkerActivation\(registration,timeoutMs=12000\)/);
-assert.ok(app.indexOf("navigator.serviceWorker.register(\"./service-worker.js\",{updateViaCache:\"none\"})")>app.indexOf("updateHudClock();"),"Service Worker update must start after the main page scripts have been parsed");
+assert.ok(app.lastIndexOf("navigator.serviceWorker.register(\"./service-worker.js\",{updateViaCache:\"none\"})")>app.indexOf("updateHudClock();"),"the main-module Service Worker update must remain a late non-blocking fallback");
+assert.match(app, /ALVIS_SW_CONTROLLER_REFRESHED_/,"standalone bootstrap must reload once after a new worker takes control");
+assert.ok(app.indexOf('navigator.serviceWorker.register("./service-worker.js",{updateViaCache:"none"})') < app.indexOf('<script type="module">'),"Safari recovery must run before the main module");
+assert.ok(app.includes('registration.update()'),"standalone bootstrap must request a worker update");
+
 assert.match(app,/alvisServiceWorkerReady=\(async\(\)=>\{/);
 assert.doesNotMatch(app,/await navigator\.serviceWorker\.ready/,"page startup must not wait indefinitely for Service Worker activation");
 // v280: a network-served refresh bridge escapes a stale v258 app-shell cache without clearing user data.
