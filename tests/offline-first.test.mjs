@@ -765,7 +765,7 @@ assert.ok(!app.includes("パスワードは忘れないように保管してね"
 // The integrated page must have balanced script tags and no source text after the HTML document.
 const openingScriptCount=(app.match(/<script\b/gi)||[]).length;
 const closingScriptCount=(app.match(/<\/script\s*>/gi)||[]).length;
-assert.equal(openingScriptCount,12,"integrated page keeps twelve balanced script blocks, including the app-code rollback controls, shared Avatar Studio overlay, recovery controls, and isolated development agent client");
+assert.equal(openingScriptCount,13,"integrated page keeps thirteen balanced script blocks, including the standalone Safari worker recovery bootstrap and existing app modules");
 assert.equal(closingScriptCount,openingScriptCount,"integrated page script tags must be balanced");
 const htmlEnd = app.toLowerCase().lastIndexOf("</html>");
 assert.ok(htmlEnd >= 0, "integrated page must close its HTML document");
