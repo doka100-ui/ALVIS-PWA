@@ -1114,8 +1114,8 @@ assert.deepEqual(resolveAlvisDeviceProfile({userAgent:"Mozilla/5.0 (iPad; CPU OS
 assert.deepEqual(resolveAlvisDeviceProfile({userAgent:"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) AppleWebKit/605.1.15",platform:"MacIntel",maxTouchPoints:5}),{deviceType:"iPad",isMobile:false,modelId:"Qwen3-4B-q4f16_1-MLC",modelLabel:"Qwen3-4B",contextWindow:1024},"iPadOS desktop-class Safari UA must retain the tablet profile");
 assert.deepEqual(resolveAlvisDeviceProfile({userAgent:"Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Mobile Safari/537.36"}),{deviceType:"Androidスマートフォン",isMobile:true,modelId:"Qwen3-1.7B-q4f16_1-MLC",modelLabel:"Qwen3-1.7B",contextWindow:1024});
 assert.deepEqual(resolveAlvisDeviceProfile({userAgent:"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) AppleWebKit/605.1.15",platform:"MacIntel",maxTouchPoints:0}),{deviceType:"その他",isMobile:false,modelId:"Qwen3-4B-q4f16_1-MLC",modelLabel:"Qwen3-4B",contextWindow:2048});
-assert.match(app,/const ALVIS_MODEL_ID=ALVIS_DEVICE_PROFILE\.modelId/);
-assert.match(app,/const ALVIS_CONTEXT_WINDOW=ALVIS_DEVICE_PROFILE\.contextWindow/);
+assert.match(app,/let ALVIS_MODEL_ID=ALVIS_SELECTED_MODEL\?\.id\|\|ALVIS_DEVICE_PROFILE\.modelId/);
+assert.match(app,/let ALVIS_CONTEXT_WINDOW=ALVIS_SELECTED_MODEL\?\.contextWindow\|\|ALVIS_DEVICE_PROFILE\.contextWindow/);
 assert.match(app,/CreateMLCEngine\(ALVIS_MODEL_ID,/);
 assert.match(app,/modelDevices:\[\]/,"GPU devices created during model initialization must be tracked temporarily");
 assert.match(app,/captureModelDevices\|\|alvisGpuDiagnostics\.modelDevices\.includes\(device\)/,"GPU loss immediately after CreateMLCEngine resolves must still be captured until the engine takes ownership");
