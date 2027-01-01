@@ -168,7 +168,7 @@ body.auth-transitioning:after{background:radial-gradient(circle at 50% 46%,trans
 <button id="faceIdUnlockButton" class="secondary hidden" type="button" style="width:100%;margin-top:10px">Face IDでログイン</button>
 <div id="faceIdLockStatus" class="small" aria-live="polite"></div>
 <div id="lockStatus" class="small" aria-live="polite"></div>
-<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v564</div>
+<div id="loginBuildVersion" class="login-build-version" aria-label="アプリバージョン">ALVIS APP v565</div>
 <div class="login-security"><span>◈ AES-256 ENCRYPTED</span><span>◉ LOCAL FIRST</span><span>⌁ PRIVATE VAULT</span></div>
 </section>
 <script>
@@ -917,7 +917,7 @@ let data = {memories:[],candidates:[],history:[],photoArchive:[],improvements:[]
 let cryptoKey = null;
 let encryptionSalt = null;
 let serverRevision = null;
-const ALVIS_APP_BUILD_ID="v564";
+const ALVIS_APP_BUILD_ID="v565";
 // v447: proactive conversation control is intentionally docked beneath the growth message in the left HUD.
 function getAlvisStorageContextLabel(){
   const standalone=window.navigator.standalone===true || !!window.matchMedia?.("(display-mode: standalone)")?.matches;
@@ -5090,6 +5090,11 @@ function isAlvisNameQuestion(value){
   return /^(?:(?:(?:あなた|君|きみ|ALVIS|アルヴィス)(?:の)?名前(?:は)?(?:何|なに|なん|誰|だれ)?(?:ですか)?|名前(?:は)?(?:何|なに|なん|誰|だれ)?(?:ですか)?|(?:あなた|君|きみ|ALVIS|アルヴィス)(?:は)?(?:誰|だれ|何者)(?:ですか)?|名前を教えて(?:ください)?|(?:あなた|君|きみ|ALVIS|アルヴィス)の名前を教えて(?:ください)?))$/iu.test(text);
 }
 
+function isAlvisSelfIntroductionQuestion(value){
+  const text=String(value||"").normalize("NFKC").replace(/[ \\t\\r\\n　]+/g,"").replace(/[?？。！!、,]/g,"");
+  return /^(?:(?:(?:あなた|君|きみ|ALVIS|アルヴィス)(?:のこと|について|自身)?(?:を)?(?:自己紹介|紹介)(?:して|してください|してくれる)?|(?:自己紹介|紹介)(?:して|してください)|(?:あなた|ALVIS|アルヴィス)の(?:趣味|好きなこと|得意なこと)(?:は|を)?(?:何|なに|なん)?(?:ですか)?|(?:趣味|好きなこと|得意なこと)(?:は|を)(?:何|なに|なん)?(?:ですか)?|(?:自分|自身)の言葉で紹介してください))$/iu.test(text);
+}
+
 async function prepareChatImage(file){
   if(!file||!/^image\//i.test(file.type))throw new Error("画像ファイルを選択してください。");
   if(file.size>12*1024*1024)throw new Error("写真は12MB以下のものを選んでください。");
@@ -5342,7 +5347,7 @@ async function sendToAlvis(){
   const userIsSimpleFatigueShare=text.length<=80&&!/[?？]/u.test(text)&&/(?:疲れた|疲れちゃった|くたくた|へとへと|しんどい|今日は大変だった|疲れている)/u.test(text);
   // AI自身の「今日は何をしていた？」は、日常生活を装わず短く自然に即答する。
   const userIsAssistantActivityQuestion=/^(?:今日は|今日|今は|今)\s*(?:何してた|何をしてた|何している|何してる|何をしている|何をしてる)(?:の|ん)?[？?。！!\s]*$/u.test(text);
-  const userIsAlvisNameQuestion=isAlvisNameQuestion(text);
+  const userIsAlvisNameQuestion=isAlvisNameQuestion(text);\n  const userIsAlvisSelfIntroductionQuestion=isAlvisSelfIntroductionQuestion(text);
   const japanDateTime=getJapanDateTime();
   const userIsDateQuestion=isDateQuestion(text);
   const userIsTomorrowDateQuestion=/^(?:明日|あした|翌日)/u.test(text.normalize("NFKC").replace(/[\s　]/g,""));
@@ -5350,7 +5355,7 @@ async function sendToAlvis(){
   const userIsCountryTimeFollowup=isCountryTimeFollowup(text,data.history);
   const memorySaveCommand=resolveExplicitMemorySaveCommand(text,data.history);
   const alvisKnowledgeQuickAnswer=alvisKnowledgeResult?.quickAnswer||"";
-  if(!imageAttachment&&!ageResult.handled&&!memorySaveCommand.handled&&!aiEngine&&!userIsDateQuestion&&!userIsTimeQuestion&&!userIsCountryTimeFollowup&&!userIsGreeting&&!userIsAssistantActivityQuestion&&!userIsAlvisNameQuestion&&!userIsSimpleFatigueShare&&!instantConversationReply&&!cachedConversationReply&&!alvisKnowledgeQuickAnswer){
+  if(!imageAttachment&&!ageResult.handled&&!memorySaveCommand.handled&&!aiEngine&&!userIsDateQuestion&&!userIsTimeQuestion&&!userIsCountryTimeFollowup&&!userIsGreeting&&!userIsAssistantActivityQuestion&&!userIsAlvisNameQuestion&&!userIsAlvisSelfIntroductionQuestion&&!userIsSimpleFatigueShare&&!instantConversationReply&&!cachedConversationReply&&!alvisKnowledgeQuickAnswer){
     alvisSendPreparationInProgress=false;
     setStatus("aiStatus",aiLoading?ALVIS_MODEL_LABEL+"を読み込み中です。完了後にもう一度送信してください。":"先にQwen3-4Bを読み込んでください。");
     return;
@@ -5423,6 +5428,15 @@ async function sendToAlvis(){
       await saveLocal();
       if(!isCurrentSession())return;
       setStatus("aiStatus","ALVISの基本情報から即答しました（Qwen3未使用・オフライン対応）。");
+      return;
+    }
+    if(userIsAlvisSelfIntroductionQuestion){
+      const instantReply="私はALVISです。あなた専用のAI相棒として、会話を通じて考えを整理し、承認された記憶や学びを活かして、次の行動を一緒に考えます。人間のような生活や趣味の実体験はありません。私が大切にしているのは、あなたとの対話から学び、知識を深め、役に立つ形で成長することです。";
+      applyAvatarEmotionFromConversation(text,instantReply);
+      data.history.push({role:"alvis",text:instantReply,createdAt:new Date().toISOString()});
+      await saveLocal();
+      if(!isCurrentSession())return;
+      setStatus("aiStatus","ALVISの自己紹介を端末内の基本情報から回答しました（Qwen3未使用・オフライン対応）。");
       return;
     }
     if(userIsSimpleFatigueShare){
